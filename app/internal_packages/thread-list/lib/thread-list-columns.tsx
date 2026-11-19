@@ -242,5 +242,6 @@ const cNarrow = new ListTabular.Column({
   },
 });
 
-export const Narrow = [cNarrow];
+// Nido always uses the narrow layout, so it keeps the hover actions of the wide one.
+export const Narrow = [cNarrow, c5];
 export const Wide = [c1, c2, c3, c4, c5];
