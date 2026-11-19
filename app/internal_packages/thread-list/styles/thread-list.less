@@ -5,12 +5,10 @@
 
 // MIXINS
 
+// Nido: focus and selection are grey (@background-selected), so content keeps its
+// normal colors instead of being inverted for a dark accent background.
 .inverseContent() {
-  // Note: these styles are also applied below
-  // subpixel antialiasing looks awful against dark background colors
-  -webkit-font-smoothing: antialiased;
-
-  color: @text-color-inverse;
+  color: @list-focused-color;
 
   .participants {
     .unread-true {
@@ -20,20 +18,11 @@
   .subject {
     font-weight: @font-weight-normal;
   }
+}
 
-  .thread-icon,
-  .draft-icon,
-  .mail-important-icon {
-    filter: brightness(600%) grayscale(100%);
-  }
-
-  .mail-label {
-    // Note - these !important styles override values set by a style tag
-    // since the color of the label is detemined programatically.
-    background: fade(@text-color-inverse, 20%) !important;
-    box-shadow: none !important;
-    filter: brightness(600%) grayscale(100%);
-  }
+// Always the two-line layout (sender/time, subject, snippet), whatever the width.
+mailspring-workspace {
+  --thread-list-narrow-style-width: 100000px;
 }
 
 // STYLES
@@ -230,15 +219,16 @@
     // Never show any unread styles when the thread is focused.
     // It will be marked as read and the delay from focus=>read
     // is noticeable.
+    // Weight is state: unread 660, read 400.
     .subject {
-      font-weight: @font-weight-semi-bold;
+      font-weight: 660;
       .emoji {
         font-weight: @font-weight-normal;
       }
     }
     .participants {
       .unread-true {
-        font-weight: @font-weight-semi-bold;
+        font-weight: 660;
       }
     }
   }
@@ -267,8 +257,18 @@
       margin-right: 0;
       margin-left: 0;
     }
+    // Unread dot in the accent color instead of the blue bitmap.
     &.thread-icon-unread {
-      background-image: url(../static/images/thread-list/icon-unread-@2x.png);
+      background-image: none;
+      display: inline-grid;
+      place-items: center;
+      &::after {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: @accent-primary;
+      }
     }
     &.thread-icon-replied {
       background-image: url(../static/images/thread-list/icon-replied-@2x.png);
