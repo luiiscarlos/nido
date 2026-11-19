@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Mailspring plugin (Electron 1.26.x): React components plus LESS stylesheets loaded by Mailspring's package system. Target OS first: Windows 11. Design mockups are static HTML artifacts until a direction is approved.
+Personal fork of Mailspring frozen at 1.26.2 (Electron, TypeScript/React, LESS). Changes are made in place in `app/static/style`, `app/internal_packages/*` and `app/src`. Target OS first: Windows 11. Full mockup: `design/nido-muestra.html`.
 
 ## Users
 
@@ -24,7 +24,7 @@ Not a new mail client: a skin and layout layer over Mailspring that removes chro
 
 ## Capabilities and Constraints
 
-- Must not modify Mailspring core; everything lives in the plugin.
+- Fork, not plugin (decided 2026-11-19): layout and styles may change anywhere in the code, but no Mailspring feature is removed and new features wait in "Pendiente de discutir" (`.docs/plan.md`). Personal use only, not published.
 - Confirmed layout decisions: Windows title bar = app icon left, "Mailspring" centered, minimize/maximize/close right, nothing else. Toolbar hidden. Add account and Settings visible from the main view. Everything else reachable from Settings or a separate page.
 - Plugin, not a theme (confirmed by the user): it must ship both light and dark modes, following the OS by default with a manual override. The orange accent was rejected; the user chose the monochrome accent: ivory/white in dark mode, near-black in light mode. Typography style (Bricolage display + Inter, weight as state) is approved; the overall greys are still under review.
 - Keep Mailspring's unified mailbox model (confirmed by the user): "Inbox" shows all accounts and expands as a tree with one child inbox per account; "Unread", "Starred", "Snoozed" and similar are plain cross-account buttons with no per-account children (Unread confirmed by the user: no expand). Account-specific folders/labels sit below, grouped by account.
