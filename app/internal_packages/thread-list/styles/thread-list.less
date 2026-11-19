@@ -528,3 +528,72 @@ body.is-blurred {
     -webkit-app-region: none;
   }
 }
+// Nido: Select (left) and Filter (right) bar under the search field.
+.thread-list-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 14px 0 18px;
+  border-bottom: 1px solid @border-color-secondary;
+  background: @background-primary;
+  font-size: @font-size-small;
+  color: @text-color-subtle;
+  svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  button {
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: default;
+    border-radius: 999px;
+    &:hover:not(:disabled) {
+      background: @background-hover;
+      color: @text-color;
+    }
+  }
+}
+.thread-list-tools-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: normal;
+  input {
+    margin: 0;
+    accent-color: @accent-primary;
+  }
+}
+.thread-list-tools-more {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+}
+.thread-list-tools-filter {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid @border-color-primary !important;
+}
+.thread-list-tools-count {
+  min-width: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: @accent-primary;
+  color: @text-color-inverse;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 16px;
+  text-align: center;
+}
