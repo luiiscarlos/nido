@@ -78,7 +78,8 @@ class PreferencesRoot extends React.Component<{ tab: any; tabs: any[]; selection
         tabIndex={0}
         localHandlers={this._localHandlers}
       >
-        <Flexbox direction="column">
+        {/* Nido: settings navigation is a left column, as in the mockup. */}
+        <Flexbox direction="row">
           <PreferencesTabsBar tabs={tabs} selection={selection} />
           <ScrollRegion className="preferences-content">
             <ConfigPropContainer

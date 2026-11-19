@@ -55,51 +55,49 @@
     }
   }
 
+  // Nido: a left navigation column with the sidebar's rounded rows and grey active state.
   .container-preference-tabs {
-    width: 100%;
-    background-color: @source-list-bg;
-    border-bottom: 1px solid @border-color-divider;
+    width: 220px;
+    flex-shrink: 0;
+    padding: 22px 10px;
+    background-color: @background-secondary;
+    border-right: 1px solid @border-color-secondary;
 
     .preferences-tabs {
       display: flex;
-      flex-direction: row;
-      padding-top: 10px;
-      background-color: @source-list-bg;
+      flex-direction: column;
+      gap: 1px;
+      background-color: transparent;
 
       .item {
         cursor: default;
-        margin: 0 auto;
-        flex: 1.3;
-        min-width: 54px;
-        max-width: 120px;
-        text-align: center;
-        padding-top: 8px;
+        display: flex;
+        align-items: center;
+        height: 32px;
+        padding: 0 14px;
+        border-radius: 999px;
+        color: @text-color-subtle;
 
-        &:active {
-          img {
-            filter: brightness(40%);
-          }
+        &:hover {
+          background: @background-hover;
+          color: @text-color;
         }
 
         &.active {
-          background: darken(@background-primary, 10%);
-          border-radius: @border-radius-large @border-radius-large 0 0;
-          box-shadow: @shadow-border;
+          background: @background-selected;
+          color: @text-color;
+          font-weight: @font-weight-semi-bold;
         }
 
         .tab-icon {
-          display: block;
-          margin: auto;
+          display: none;
         }
 
         .name {
-          padding: @padding-base-vertical * 1.5 @padding-base-horizontal * 0.3
-            @padding-large-vertical @padding-base-horizontal * 0.3;
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
           font-size: @font-size-small;
-          line-height: @font-size-small;
         }
       }
     }
@@ -107,7 +105,7 @@
 
   .preferences-content {
     flex: 8;
-    background-color: lighten(@background-secondary, 1%);
+    background-color: @background-primary;
     & > .scroll-region-content {
       padding: @padding-large-vertical * 3 @padding-large-horizontal * 3;
     }
@@ -282,18 +280,6 @@
   }
 }
 
-body.platform-win32 {
-  .preferences-wrap {
-    .well {
-      border-radius: 0;
-    }
-    .container-appearance {
-      .appearance-mode {
-        border-radius: 0;
-      }
-    }
-  }
-}
 
 @media (max-width: 680px) {
   .preferences-wrap {
@@ -301,14 +287,6 @@ body.platform-win32 {
     .container-general {
       .two-columns-flexbox {
         flex-direction: column;
-      }
-    }
-    .container-preference-tabs {
-      .preferences-tabs .item img.tab-icon {
-        margin-bottom: 10px;
-      }
-      .preferences-tabs .item .name {
-        display: none;
       }
     }
     .preferences-content > .scroll-region-content {
