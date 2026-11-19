@@ -16,7 +16,8 @@
 
 //=============================== Colors ===============================//
 //== Color Definitions
-@black: #231f20;
+// Nido palette (light): warm greys from design/nido-muestra.html
+@black: #1d1c19;
 @gray-base: #0a0b0c;
 @gray-darker: lighten(@gray-base, 13.5%); // #222
 @gray-dark: lighten(@gray-base, 20%); // #333
@@ -36,19 +37,21 @@
 // @accent-primary via CSS color-mix() so per-theme overrides of
 // @accent-primary also flow through automatically (LESS resolves @accent-
 // primary lazily to the theme's last declaration).
-@accent-primary: var(--system-accent, @blue);
+@accent-primary: var(--system-accent, @black);
 @accent-primary-dark: var(--system-accent-dark, color-mix(in srgb, @accent-primary, black 10%));
 
-@background-primary: @white;
-@background-off-primary: #fdfdfd;
-@background-secondary: #f6f6f6;
+@background-primary: #fbfaf7;
+@background-off-primary: #fbfaf7;
+@background-secondary: #f4f3ef;
 @background-tertiary: #6d7987;
+@background-hover: #efede8;
+@background-selected: #e3e1da;
 
 @color-info: @blue-dark;
-@color-success: #5cb346;
-@color-warning: #f0ad4e;
-@color-error: #d9534f;
-@color-danger: #d9534f;
+@color-success: #4d7a37;
+@color-warning: #9a6a12;
+@color-error: #c2362c;
+@color-danger: #c2362c;
 
 @component-active-color: @accent-primary-dark;
 @component-active-bg: @background-primary;
@@ -59,8 +62,8 @@
   rgba(253, 253, 253, 0.75) 100%
 );
 
-@border-color-primary: darken(@background-primary, 10%);
-@border-color-secondary: darken(@background-secondary, 10%);
+@border-color-primary: @background-selected;
+@border-color-secondary: #e1dfd8;
 @border-color-tertiary: darken(@background-tertiary, 10%);
 @border-color-divider: @border-color-secondary;
 
@@ -68,13 +71,13 @@
 
 // ----- Colors -----
 @text-color: @black;
-@text-color-subtle: fadeout(@text-color, 20%);
-@text-color-very-subtle: fadeout(@text-color, 50%);
+@text-color-subtle: #57534b;
+@text-color-very-subtle: #6e695f;
 @text-color-inverse: @white;
 @text-color-inverse-subtle: fadeout(@text-color-inverse, 20%);
 @text-color-inverse-very-subtle: fadeout(@text-color-inverse, 50%);
 
-@text-color-heading: #434648;
+@text-color-heading: @text-color;
 
 @text-color-link: @blue;
 @text-color-link-hover: @blue-dark;
@@ -85,12 +88,12 @@
 @text-color-search-match: #fff000;
 @text-color-search-current-match: #ff8b1a;
 
-@font-family-sans-serif: 'Nylas-Pro', 'Helvetica', sans-serif;
+@font-family-sans-serif: 'Inter', 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
 @font-family-serif: Georgia, 'Times New Roman', Times, serif;
 @font-family-monospace: 'DejaVu Sans Mono', Menlo, Monaco, Consolas, 'Courier New', monospace;
 
 @font-family: @font-family-sans-serif;
-@font-family-heading: @font-family-sans-serif;
+@font-family-heading: 'Bricolage Grotesque', 'Segoe UI Variable Display', @font-family-sans-serif;
 
 // ----- Font Weights -----
 @font-weight-thin: 200;
@@ -98,8 +101,7 @@
 @font-weight-normal: 400;
 @font-weight-medium: 500;
 // Semi-bold resolves to a CSS custom property defined in workspace.less
-// (600 default, 700 on Windows) because Nylas-Pro's heaviest face is
-// SemiBold at 600, while Windows system-ui (Segoe UI) needs 700.
+// (600 on every platform now that the UI font is Inter).
 @font-weight-semi-bold: var(--font-weight-semi-bold);
 
 // ----- Font Sizes -----
@@ -188,7 +190,7 @@
 
 //=============================== Inputs ===============================//
 
-@input-bg: @white;
+@input-bg: @background-secondary;
 @input-bg-disabled: @gray-lighter;
 
 @input-border-color: fadeout(@border-color-primary, 10%);
@@ -199,27 +201,28 @@
 //=============================== Components ===========================//
 
 //== Toolbar
-@toolbar-background-color: darken(@white, 17.5%);
+@toolbar-background-color: @background-secondary;
 // macOS only: the unified toolbar is taller and holds capsule-shaped buttons.
 @toolbar-height-darwin: 46px;
 @toolbar-btn-height-darwin: 30px;
 
 //== Account Sidebar
-@panel-background-color: @gray-lighter;
+@panel-background-color: @background-secondary;
 @source-list-bg: @panel-background-color;
 @source-list-active-bg: @panel-background-color;
 @source-list-active-color: @component-active-color;
 
 //== Thread List (e.g, `.list-group-item`, `.list-item`)
-@list-bg: @white;
-@list-border: #ddd;
-@list-hover-bg: darken(@list-bg, 4%);
-@list-focused-color: @list-bg;
-@list-focused-bg: @component-active-color;
+// Nido: hover and selection stay in greys (no accent slab on the open thread)
+@list-bg: @background-primary;
+@list-border: @border-color-secondary;
+@list-hover-bg: @background-hover;
+@list-focused-color: @text-color;
+@list-focused-bg: @background-selected;
 @list-focused-border: @list-focused-bg;
 @list-selected-color: inherit;
-@list-selected-bg: color-mix(in srgb, @component-active-color 17%, @list-bg);
-@list-selected-border: color-mix(in srgb, @component-active-color 50%, @list-bg);
+@list-selected-bg: @background-selected;
+@list-selected-border: @background-selected;
 
 //== Notifications
 @background-color-info: @blue-light;

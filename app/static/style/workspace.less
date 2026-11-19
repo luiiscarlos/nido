@@ -691,16 +691,5 @@ body.platform-win32 {
   }
 }
 
-// WINDOWS
-// The custom font looks blurry, system-ui looks better.
-// Segoe UI (system-ui on Windows) doesn't render font-weight: 600 (semi-bold)
-// with enough visual distinction from 400 (normal), so we bump to 700 (bold).
-
-body.platform-win32 {
-  --font-weight-semi-bold: 700;
-  font-family: system-ui;
-
-  mailspring-workspace {
-    font-family: system-ui;
-  }
-}
+// WINDOWS: Nido ships Inter (@font-family) instead of the blurry Nylas-Pro, so the
+// system-ui override and its 700 semi-bold bump for Segoe UI are no longer needed.
