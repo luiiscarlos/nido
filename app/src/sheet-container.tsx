@@ -5,6 +5,7 @@ import { localized, WorkspaceStore } from 'mailspring-exports';
 import Sheet from './sheet';
 import Toolbar from './sheet-toolbar';
 import WindowTitlebar from './window-titlebar';
+import AppRail from './app-rail';
 import { Flexbox } from './components/flexbox';
 import { InjectedComponentSet } from './components/injected-component-set';
 import { SheetDeclaration } from './flux/stores/workspace-store';
@@ -162,15 +163,18 @@ export default class SheetContainer extends React.Component<
       />
     ));
 
+    const hasRail = AppEnv.getWindowType() === 'default';
+
     return (
       <Flexbox
         direction="column"
-        className={`layout-mode-${this.state.mode}`}
+        className={`layout-mode-${this.state.mode}${hasRail ? ' has-app-rail' : ''}`}
         style={{ overflow: 'hidden' }}
       >
         {process.platform === 'win32' && AppEnv.getLoadSettings().frame !== false && (
           <WindowTitlebar />
         )}
+        {hasRail && <AppRail />}
         {this._toolbarContainerElement()}
 
         <div style={{ order: 1, zIndex: 2 }}>

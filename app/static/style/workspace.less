@@ -737,3 +737,67 @@ body {
   color: @text-color-subtle;
   letter-spacing: 0.01em;
 }
+
+// Nido app rail (main window): Mail, Calendar, Contacts, Activity, Settings. It sits
+// left of every column below the title bar; the rest of the workspace shifts right.
+.has-app-rail {
+  position: relative;
+  > :not(.window-titlebar):not(.app-rail) {
+    margin-left: 56px;
+  }
+}
+
+.app-rail {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  top: 0;
+  width: 56px;
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 0;
+  background: @background-secondary;
+  border-right: 1px solid @border-color-secondary;
+  .window-titlebar ~ & {
+    top: 32px;
+  }
+}
+
+.app-rail-gap {
+  flex: 1;
+}
+
+.app-rail-btn {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: @text-color-subtle;
+  display: grid;
+  place-items: center;
+  cursor: default;
+  svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  &:hover {
+    background: @background-hover;
+    color: @text-color;
+  }
+  &[aria-current='page'] {
+    background: @background-selected;
+    color: @text-color;
+    svg {
+      stroke-width: 1.9;
+    }
+  }
+}
