@@ -8,4 +8,7 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-19 · Mover .docs a docs/nido/ y actualizar las rutas que lo citan · commit 11e8300
 - [x] 2026-11-19 · Registrar decisiones: grises de la maqueta para la fase 1; Seleccionar y Filtrar entran en la fase 5 · commit 11e8300
 - [x] 2026-11-19 · Limpiar PRODUCT.md (contradicción «publicable» y línea «Open» ya resuelta) · commit 32cf0d9
-- [ ] 2026-11-19 · Fase 0: npm install + npm start, desactivar autoactualizador, quitar plugin antiguo
+- [x] 2026-11-19 · Fase 0: npm install + npm start, desactivar autoactualizador, quitar plugin antiguo · commits 56a7a1a dc10b38 601cf80
+- [x] 2026-11-19 · Ignorar en git los .pdb que deja la descarga de mailsync (app/*.pdb) · resuelto con app/mailspring/ en dc10b38
+- [ ] 2026-11-19 · Decidir qué hacer con app/package-lock.json (npm 12 subió parches de semver y undici)
+- [ ] 2026-11-19 · Documentar que npm 12 necesita `npm install --allow-git=all` (dependencias slate de GitHub)
