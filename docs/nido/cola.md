@@ -22,9 +22,10 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-19 · Iconos: sustituir los iconos de la app por Lucide (lucide-react); adelantado antes de la fase 6 a petición del usuario · commit 6a034ea (iconos sin equivalente siguen en mapa de bits)
 - [x] 2026-11-19 · Fase 6: lector · commit 3786229 (barra de acciones con Responder a la izquierda: pendiente de revisar en la fase 12)
 - [x] 2026-11-19 · Fase 7: estados · commit 76f1413 (bandeja vacía «Todo al día» de la maqueta: pendiente de discutir, es contenido nuevo)
-- [ ] 2026-11-19 · Fase 8: Ajustes
+- [x] 2026-11-19 · Fase 8: Ajustes · commit d0cf8c4
 - [ ] 2026-11-19 · Fase 9: Añadir cuenta
 - [ ] 2026-11-19 · Fase 10: Calendario, Actividad y Contactos
 - [ ] 2026-11-19 · Fase 11: Redactar
 - [ ] 2026-11-19 · Fase 12: revisión final
 - [ ] 2026-11-19 · Quitar el estilo «cuadrado» de Windows que queda en popovers, modales, contadores, adjuntos, etc. (unos 20 archivos)
+- [ ] 2026-11-19 · Ajustes: controles con el estilo de Nido (interruptores, desplegables, campos) y grupos Correo/Interfaz/Sistema en la navegación
