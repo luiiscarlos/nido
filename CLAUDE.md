@@ -41,8 +41,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Build and Development Commands
 
 ```bash
-# Install dependencies
-npm install
+# Install dependencies (npm >= 12 blocks git deps by default; slate comes from GitHub)
+npm install --allow-git=all
 
 # Run the app in development mode (uses --dev flag, data stored in Mailspring-dev folder)
 npm start
