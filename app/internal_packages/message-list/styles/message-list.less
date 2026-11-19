@@ -203,9 +203,9 @@ body.platform-win32 {
   }
 
   .message-subject-wrap {
-    margin: 5px auto 10px auto;
+    margin: 18px auto 12px auto;
     user-select: text;
-    line-height: @font-size-large * 1.8;
+    line-height: 1.12;
     display: flex;
     align-items: center;
     padding: 0 @padding-base-horizontal;
@@ -215,8 +215,12 @@ body.platform-win32 {
     margin-bottom: 1px;
     flex-shrink: 0;
   }
+  // Nido: the subject is the reader's headline (Bricolage 30 / 560).
   .message-subject {
-    font-size: @font-size-large;
+    font-family: @font-family-heading;
+    font-size: 30px;
+    font-weight: 560;
+    letter-spacing: -0.02em;
     color: @text-color;
     margin-right: @spacing-standard;
     overflow-wrap: anywhere;
@@ -279,11 +283,13 @@ body.platform-win32 {
 
     margin: 0 auto;
 
+    // Nido: messages are separated by a line, not cards.
     .message-item-white-wrap {
       background: @background-primary;
       border: 0;
-      box-shadow: 0 0 0.5px rgba(0, 0, 0, 0.28), 0 1px 1.5px rgba(0, 0, 0, 0.08);
-      border-radius: 4px;
+      border-bottom: 1px solid @border-color-primary;
+      box-shadow: none;
+      border-radius: 0;
     }
 
     padding-bottom: @message-spacing * 2;
@@ -293,7 +299,8 @@ body.platform-win32 {
 
     &.collapsed {
       .message-item-white-wrap {
-        background-color: darken(@background-primary, 2%);
+        background-color: @background-primary;
+        color: @text-color-subtle;
         padding-top: 19px;
         padding-bottom: 8px;
         margin-bottom: 0;
@@ -817,4 +824,14 @@ body.platform-win32 {
     border-right: 0;
     width: 1px;
   }
+}
+
+// Nido: labels are neutral pills, not Gmail's label colors.
+#message-list .mail-label {
+  background: @background-hover !important;
+  color: @text-color-subtle !important;
+  box-shadow: none !important;
+  border-radius: 999px;
+  filter: none;
+  padding: 0 10px;
 }
