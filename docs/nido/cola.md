@@ -15,8 +15,8 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-19 · Fase 1: sistema de diseño (tokens, fuentes, escala tipográfica) en ui-variables · commit 56bdca7 (escala y «el peso es el estado» se aplican en cada componente, fases 4–6)
 - [x] 2026-11-19 · Onboarding: mantenerlo pero con la marca de Nido (decidir qué significa «marca»: nombre, logo, estilo) · estilo + nombre solo en onboarding, commit 7debe83
 - [x] 2026-11-19 · Onboarding: quitar la página de venta de Mailspring Pro (la suscripción sigue en Ajustes › Suscripción) · commit fa1b139
-- [ ] 2026-11-19 · Fase 2: ventana sin marco y barra de título mínima
-- [ ] 2026-11-19 · Fase 3: quitar toolbar y menú de la app; reubicar acciones
+- [x] 2026-11-19 · Fase 2: ventana sin marco y barra de título mínima · overlay nativo, commits aae0c5d 19992e0
+- [x] 2026-11-19 · Fase 3: quitar toolbar y menú de la app; reubicar acciones · commits 079df7b 20f6f67 (acciones del lector y Actividad se reubican en fases 4 y 6)
 - [ ] 2026-11-19 · Fase 4: barra de apps (rail) y barra lateral
 - [ ] 2026-11-19 · Fase 5: lista de correos (2 líneas, Seleccionar y Filtrar)
 - [ ] 2026-11-19 · Fase 6: lector
