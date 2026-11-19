@@ -13,8 +13,8 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-19 · Decidir qué hacer con app/package-lock.json (npm 12 subió parches de semver y undici) · aceptados, commit 7a4e27d
 - [x] 2026-11-19 · Documentar que npm 12 necesita `npm install --allow-git=all` (dependencias slate de GitHub) · commit b397a45
 - [x] 2026-11-19 · Fase 1: sistema de diseño (tokens, fuentes, escala tipográfica) en ui-variables · commit 56bdca7 (escala y «el peso es el estado» se aplican en cada componente, fases 4–6)
-- [ ] 2026-11-19 · Onboarding: mantenerlo pero con la marca de Nido (decidir qué significa «marca»: nombre, logo, estilo)
-- [ ] 2026-11-19 · Onboarding: quitar la página de venta de Mailspring Pro (la suscripción sigue en Ajustes › Suscripción)
+- [x] 2026-11-19 · Onboarding: mantenerlo pero con la marca de Nido (decidir qué significa «marca»: nombre, logo, estilo) · estilo + nombre solo en onboarding, commit 7debe83
+- [x] 2026-11-19 · Onboarding: quitar la página de venta de Mailspring Pro (la suscripción sigue en Ajustes › Suscripción) · commit fa1b139
 - [ ] 2026-11-19 · Fase 2: ventana sin marco y barra de título mínima
 - [ ] 2026-11-19 · Fase 3: quitar toolbar y menú de la app; reubicar acciones
 - [ ] 2026-11-19 · Fase 4: barra de apps (rail) y barra lateral
