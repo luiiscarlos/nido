@@ -88,20 +88,6 @@ mailspring-workspace {
 
 body.is-blurred {
   .sheet-toolbar-container {
-    background-image: linear-gradient(
-      to bottom,
-      lighten(@toolbar-background-color, 14%),
-      lighten(@toolbar-background-color, 14%)
-    );
-
-    .btn.btn-toolbar {
-      background: none;
-      box-shadow: 0 0.5px 0 @btn-border-color, 0 -0.5px 0 @btn-border-color,
-        0.5px 0 0 @btn-border-color, -0.5px 0 0 @btn-border-color;
-      img {
-        opacity: 0.5;
-      }
-    }
     .item-container {
       .window-title {
         opacity: 0.5;
@@ -110,27 +96,27 @@ body.is-blurred {
   }
 }
 
+// Nido: no toolbar as a bar. Each column's slice takes its panel's background, so the
+// actions read as the header of the sidebar, the list and the reader.
 .sheet-toolbar-container {
-  background-image: -webkit-linear-gradient(
-    lighten(@toolbar-background-color, 10%) 0%,
-    lighten(@toolbar-background-color, 10%) 1.9%,
-    lighten(@toolbar-background-color, 9%) 2%,
-    @toolbar-background-color 100%
-  );
+  background: @background-primary;
   color: @text-color-heading;
+  .toolbar-RootSidebar {
+    background: @panel-background-color;
+  }
 }
 
 .sheet-toolbar {
   position: relative;
   -webkit-app-region: drag;
-  border-bottom: 1px solid darken(@toolbar-background-color, 9%);
+  border-bottom: 1px solid @border-color-secondary;
   width: 100%;
-  height: 34px;
+  height: 44px;
 
   // prevent flexbox from ever, ever resizing toolbars, no matter
   // how much it thinks other content is being squished
-  min-height: 34px;
-  max-height: 34px;
+  min-height: 44px;
+  max-height: 44px;
 
   // cover up the vertical resizing separators, so the toolbar appears
   // to be one continuous bar.
@@ -154,7 +140,7 @@ body.is-blurred {
       left: 50%;
       transform: translateX(-50%);
       -webkit-app-region: drag;
-      line-height: 34px;
+      line-height: 44px;
       &:hover {
         cursor: default;
       }
@@ -188,21 +174,33 @@ body.is-blurred {
     }
   }
 
+  // Flat round icon buttons with a soft hover, as in the mockup.
   .btn-toolbar {
-    margin-top: 5px;
-    margin-left: @spacing-three-quarters;
+    margin-top: 6px;
+    margin-left: 2px;
     margin-right: 0;
     flex-shrink: 0;
-    line-height: 1.75em;
-    height: 1.75em;
-    box-shadow: 0 0.5px 0.05px rgba(0, 0, 0, 0.4), 0 -0.5px 0 rgba(0, 0, 0, 0.12);
+    min-width: 32px;
+    height: 32px;
+    line-height: 32px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    box-shadow: none;
     img.content-mask {
-      background-color: fade(@text-color-heading, 80%);
+      background-color: @text-color-subtle;
+    }
+    &:hover {
+      background: @background-hover;
+      img.content-mask {
+        background-color: @text-color;
+      }
     }
   }
   .btn-toolbar:active {
+    background: @background-selected;
     img.content-mask {
-      background-color: fade(@text-color-heading, 90%);
+      background-color: @text-color;
     }
   }
   .btn-toolbar:only-of-type {

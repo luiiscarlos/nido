@@ -187,10 +187,10 @@ class ToolbarMenuControl extends React.Component {
     // On Wayland, the native menu bar does not render (Electron's ozone-wayland
     // backend bypasses GTK, and KDE Plasma's Global Menu may not be configured).
     // Show the hamburger menu button as a fallback so menus are always accessible.
+    // Nido removes the app menu on Windows; its options live in Settings and the app rail.
     const enabled =
-      process.platform === 'win32' ||
-      (process.platform === 'linux' &&
-        (AppEnv.config.get('core.workspace.menubarStyle') === 'hamburger' || isWaylandSession()));
+      process.platform === 'linux' &&
+      (AppEnv.config.get('core.workspace.menubarStyle') === 'hamburger' || isWaylandSession());
 
     if (!enabled) {
       return <span />;
