@@ -637,8 +637,7 @@ body.platform-linux {
   }
 }
 
-// WINDOWS
-// Make things a bit more square
+// WINDOWS (Nido keeps the mockup's rounded buttons instead of squaring them)
 
 body.platform-win32 {
   .item-compose {
@@ -647,10 +646,6 @@ body.platform-win32 {
 
   .toolbar-window-controls {
     display: none;
-  }
-
-  .btn {
-    border-radius: 0;
   }
 
   .flexbox-handle-vertical {
@@ -799,5 +794,29 @@ body {
     svg {
       stroke-width: 1.9;
     }
+  }
+}
+
+// Nido: Compose is the accent pill at the top of the sidebar (mockup), not a bare icon.
+.sheet-toolbar .toolbar-RootSidebar .item-spacer {
+  display: none;
+}
+.sheet-toolbar .toolbar-RootSidebar .btn.btn-toolbar.item-compose {
+  flex: 1;
+  margin: 5px 14px 0;
+  height: 34px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  background: @accent-primary;
+  color: @text-color-inverse;
+  font-weight: @font-weight-semi-bold;
+  img.content-mask {
+    background-color: @text-color-inverse;
+  }
+  &:hover {
+    filter: brightness(1.08);
   }
 }

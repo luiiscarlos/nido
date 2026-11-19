@@ -26,3 +26,31 @@
     transform: rotateX(180deg);
   }
 }
+
+.account-sidebar-add {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  margin: 6px 8px 8px;
+  padding: 0 12px;
+  border: 0;
+  border-top: 1px solid @border-color-secondary;
+  border-radius: 0;
+  background: none;
+  color: @text-color;
+  text-align: left;
+  cursor: default;
+  svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: @text-color-subtle;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+  &:hover {
+    border-radius: 999px;
+    background: @background-hover;
+  }
+}

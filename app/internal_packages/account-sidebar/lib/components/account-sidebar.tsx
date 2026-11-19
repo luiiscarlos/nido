@@ -74,6 +74,19 @@ export default class AccountSidebar extends React.Component<
             {this._renderUserSections(userSections)}
           </nav>
         </ScrollRegion>
+        {/* Nido: Add account always visible at the foot of the sidebar (mockup). */}
+        <button
+          type="button"
+          className="account-sidebar-add"
+          style={{ order: 3 }}
+          onClick={() => require('electron').ipcRenderer.send('command', 'application:add-account')}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="8" cy="8" r="6" />
+            <path d="M8 5v6M5 8h6" />
+          </svg>
+          {localized('Add Account')}
+        </button>
       </Flexbox>
     );
   }
