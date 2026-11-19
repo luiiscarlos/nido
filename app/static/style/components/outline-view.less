@@ -84,7 +84,15 @@
     padding-right: @spacing-standard;
     line-height: @line-height-large;
     clear: both;
-    height: 27px;
+    height: 30px;
+    // Nido: rounded rows with a soft hover, like the mockup's tree.
+    margin-right: 8px;
+    padding-left: 6px;
+    border-radius: 999px;
+    &:hover {
+      background: @background-hover;
+      color: @text-color;
+    }
 
     // The overflow needs to be `hidden` in order for the name to flex
     // fit within the contained space.
@@ -111,10 +119,11 @@
       order: 3;
       flex-shrink: 0;
       font-weight: @font-weight-semi-bold;
-      color: @count-color;
+      font-size: @font-size-smaller;
+      font-variant-numeric: tabular-nums;
+      color: @text-color;
+      background: none;
       margin-left: @padding-small-horizontal * 0.8;
-      box-shadow: 0 0.5px 0 @count-color, 0 -0.5px 0 @count-color, 0.5px 0 0 @count-color,
-        -0.5px 0 0 @count-color;
     }
     .item-count-box.alt-count {
       color: @source-list-active-bg;
