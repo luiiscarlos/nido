@@ -23,7 +23,7 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-19 · Fase 6: lector · commit 3786229 (barra de acciones con Responder a la izquierda: pendiente de revisar en la fase 12)
 - [x] 2026-11-19 · Fase 7: estados · commit 76f1413 (bandeja vacía «Todo al día» de la maqueta: pendiente de discutir, es contenido nuevo)
 - [x] 2026-11-19 · Fase 8: Ajustes · commit d0cf8c4
-- [ ] 2026-11-19 · Fase 9: Añadir cuenta
+- [x] 2026-11-19 · Fase 9: Añadir cuenta · commits 7debe83 bbf5fa6 (sin verificar visualmente la última tesela)
 - [ ] 2026-11-19 · Fase 10: Calendario, Actividad y Contactos
 - [ ] 2026-11-19 · Fase 11: Redactar
 - [ ] 2026-11-19 · Fase 12: revisión final
