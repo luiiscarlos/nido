@@ -775,15 +775,6 @@ body {
   display: grid;
   place-items: center;
   cursor: default;
-  svg {
-    width: 18px;
-    height: 18px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.6;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
   &:hover {
     background: @background-hover;
     color: @text-color;
@@ -791,9 +782,6 @@ body {
   &[aria-current='page'] {
     background: @background-selected;
     color: @text-color;
-    svg {
-      stroke-width: 1.9;
-    }
   }
 }
 
@@ -819,4 +807,19 @@ body {
   &:hover {
     filter: brightness(1.08);
   }
+}
+
+// Nido: Lucide icons (src/components/nido-icons.tsx) draw with currentColor.
+.content-icon {
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.sheet-toolbar .btn-toolbar {
+  color: @text-color-subtle;
+  &:hover {
+    color: @text-color;
+  }
+}
+.sheet-toolbar .toolbar-RootSidebar .btn.btn-toolbar.item-compose {
+  color: @text-color-inverse;
 }

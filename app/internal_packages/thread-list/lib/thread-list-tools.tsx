@@ -1,4 +1,5 @@
 import React from 'react';
+import { ChevronDown, ListFilter } from 'lucide-react';
 import { Actions, Thread, TaskFactory, localized } from 'mailspring-exports';
 import ThreadListStore from './thread-list-store';
 
@@ -95,9 +96,7 @@ export default function ThreadListTools() {
           ])
         }
       >
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M4.5 6.5L8 10l3.5-3.5" />
-        </svg>
+        <ChevronDown size={14} strokeWidth={1.6} aria-hidden="true" />
       </button>
       <button
         type="button"
@@ -114,9 +113,7 @@ export default function ThreadListTools() {
           )
         }
       >
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M2 3.5h12M4.5 8h7M7 12.5h2" />
-        </svg>
+        <ListFilter size={14} strokeWidth={1.6} aria-hidden="true" />
         {localized('Filter')}
         {active > 0 && <span className="thread-list-tools-count">{active}</span>}
       </button>
