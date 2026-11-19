@@ -77,20 +77,32 @@ h1, h2, h3 { font-family: var(--disp); margin: 0; text-wrap: balance; font-weigh
 .tb .wc span { width: 46px; display: grid; place-items: center; color: var(--mut); }
 .tb .wc span:hover { background: var(--g2); }
 .tb .wc span:last-child:hover { background: #c42b1c; color: #fff; }
-.app { display: grid; grid-template-columns: 236px 380px 1fr; gap: 1px; background: var(--seam); min-height: 0; }
+.app { display: grid; grid-template-columns: 56px 236px 380px 1fr; gap: 1px; background: var(--seam); min-height: 0; }
 .app > .reader { box-shadow: inset 1px 0 0 var(--line); }
 .app > * { background: var(--g1); min-height: 0; min-width: 0; }
-.app.full { grid-template-columns: 236px 1fr; }
-.app.nosb { grid-template-columns: 1fr; }
+.app.full { grid-template-columns: 56px 236px 1fr; }
+.app.nosb { grid-template-columns: 56px 1fr; }
+/* app rail: Outlook-style switch between mail, calendar, contacts, activity and settings; replaces the app menu */
+.rail { background: var(--g0); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0; }
+.rail .gap { flex: 1; }
+.rb { position: relative; width: 40px; height: 40px; border-radius: 12px; border: 0; background: none; color: var(--mut); display: grid; place-items: center; cursor: pointer; }
+.rb svg.i { width: 18px; height: 18px; }
+.rb:hover { background: var(--g2); color: var(--ink); }
+.rb[aria-current="page"] { background: var(--g3); color: var(--ink); }
+.rb[aria-current="page"] svg.i { stroke-width: 1.9; }
+.rb .rn { position: absolute; top: 2px; right: 1px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--sig); color: var(--sig-ink); font: 650 10px/16px var(--ui); font-variant-numeric: tabular-nums; text-align: center; box-shadow: 0 0 0 2px var(--g0); }
+.rb[data-tip]:hover::after { content: attr(data-tip); position: absolute; left: 48px; top: 50%; transform: translateY(-50%); white-space: nowrap; padding: 4px 9px; border-radius: 8px; background: var(--ink); color: var(--g0); font-size: 12px; font-weight: 500; z-index: 6; pointer-events: none; box-shadow: 0 6px 16px -6px rgba(0,0,0,.5); }
 .app.nosb > .side { display: none; }
 
 /* sidebar */
-.side { display: grid; grid-template-rows: auto auto 1fr auto; }
-.sbar { display: flex; justify-content: flex-end; gap: 2px; padding: 8px 10px 0; }
-.pfoot .sbar { justify-content: flex-start; padding: 0 0 4px; }
-.sbar .ib { width: 30px; height: 30px; }
-.sbar .ib[aria-pressed="true"] { background: var(--g3); color: var(--ink); }
-.compose { margin: 6px 14px 10px; height: 38px; border: 0; border-radius: 999px; background: var(--sig); color: var(--sig-ink); font-weight: 650; display: flex; align-items: center; gap: 8px; padding: 0 16px; cursor: pointer; }
+.side { display: grid; grid-template-rows: auto 1fr auto; }
+.sync { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 2px 0 12px; font-size: 12px; color: var(--dim); }
+.sync .st { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.sync .st b { font-weight: 600; color: var(--bad); }
+.sync .ib { width: 28px; height: 28px; }
+.sync.busy .ib svg { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.compose { margin: 14px 14px 10px; height: 38px; border: 0; border-radius: 999px; background: var(--sig); color: var(--sig-ink); font-weight: 650; display: flex; align-items: center; gap: 8px; padding: 0 16px; cursor: pointer; }
 .compose:hover { filter: brightness(1.08); }
 .tree { min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 0 8px 10px; display: grid; align-content: start; gap: 1px; scrollbar-width: thin; scrollbar-color: var(--g3) transparent; }
 .node { display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 10px 0 6px; border-radius: 999px; color: var(--mut); cursor: pointer; border: 0; background: none; width: 100%; text-align: left; }
@@ -163,7 +175,7 @@ h1, h2, h3 { font-family: var(--disp); margin: 0; text-wrap: balance; font-weigh
 .warnmark { font-size: 11px; font-weight: 650; color: var(--bad); margin-left: 4px; }
 .toast.err { background: var(--bad); color: #fff; }
 /* compose: its own window, as in Mailspring */
-.cwin { position: absolute; z-index: 4; top: 72px; right: 64px; width: 640px; height: 610px; display: grid; grid-template-rows: 32px 1fr; background: var(--g1); border: 1px solid var(--g3); border-radius: 10px; overflow: hidden; box-shadow: 0 32px 70px -18px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.15); }
+.cwin { position: absolute; z-index: 4; top: 60px; right: 40px; width: 720px; height: 630px; display: grid; grid-template-rows: 32px 1fr; grid-template-columns: minmax(0, 1fr); background: var(--g1); border: 1px solid var(--g3); border-radius: 10px; overflow: hidden; box-shadow: 0 32px 70px -18px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.15); }
 .cwin .comp { min-height: 0; padding-top: 10px; }
 .cwin .wc [role="button"] { cursor: pointer; }
 /* signatures */
@@ -427,6 +439,115 @@ kbd { font: 12px var(--ui); background: var(--g2); border: 1px solid var(--g3); 
 .ctx-menu kbd { margin-left: auto; font-size: 11px; padding: 0 5px; }
 .ctx-menu hr { border: 0; border-top: 1px solid var(--g3); margin: 4px 2px; }
 
+/* reader: find in thread, notices, invitation, unsubscribe */
+svg.up { transform: rotate(-90deg); }
+.findbar { display: flex; align-items: center; gap: 4px; padding: 3px 4px 3px 12px; border-radius: 999px; background: var(--g2); color: var(--dim); }
+.findbar input { flex: 1; border: 0; background: none; outline: none; min-width: 0; height: 28px; color: var(--ink); }
+.findbar .ct2 { font-size: 12px; color: var(--mut); font-variant-numeric: tabular-nums; padding: 0 6px; white-space: nowrap; }
+.findbar .ib { width: 28px; height: 28px; }
+.mb mark { background: var(--sig-soft); color: inherit; border-radius: 3px; padding: 0 1px; }
+.mb mark.cur { background: var(--sig); color: var(--sig-ink); }
+.rnote { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 8px 8px 12px; border-radius: 12px; background: var(--g2); font-size: 12.5px; color: var(--mut); margin-top: 16px; }
+.rnote > span:first-of-type { flex: 1; min-width: 200px; }
+.rnote.bad { background: color-mix(in srgb, var(--bad) 13%, transparent); color: var(--ink); }
+.rnote.bad svg { color: var(--bad); }
+.rnote .pill { height: 28px; }
+.imgph { height: 112px; border-radius: 10px; border: 1px dashed var(--g3); display: grid; place-items: center; color: var(--dim); font-size: 12px; max-width: 520px; }
+.imgph.shown { border: 0; background: linear-gradient(135deg, color-mix(in srgb, var(--est) 35%, var(--g2)), color-mix(in srgb, var(--per) 30%, var(--g2))); color: var(--ink); }
+.invite { display: grid; grid-template-columns: 52px 1fr; gap: 2px 14px; align-items: center; padding: 14px; border: 1px solid var(--g3); border-radius: 14px; max-width: 520px; }
+.invite .dt { grid-row: span 2; display: grid; place-items: center; align-content: center; height: 52px; border-radius: 12px; background: var(--g2); font: 600 20px/1 var(--disp); }
+.invite .dt small { display: block; font: 650 10px/1.4 var(--ui); color: var(--bad); letter-spacing: .04em; text-transform: uppercase; }
+.invite b { font-weight: 600; } .invite > span { color: var(--mut); font-size: 12.5px; }
+.invite .acts { grid-column: 1 / -1; margin-top: 10px; }
+.invite .pill[aria-pressed="true"] { background: var(--ink); color: var(--g0); border-color: var(--ink); }
+.unsub { margin-left: 8px; font-size: 11.5px; padding: 1px 10px; border-radius: 999px; border: 1px solid var(--g3); background: none; color: var(--mut); cursor: pointer; vertical-align: 1px; }
+.unsub:hover { color: var(--ink); border-color: var(--mut); }
+/* thread pop-out window */
+.cwin.pop { top: 44px; right: 36px; width: 720px; height: 690px; }
+.cwin.pop .reader { min-height: 0; background: var(--g1); }
+/* compose extras */
+.fld > div { display: flex; align-items: center; min-width: 0; }
+.fld .cc { margin-left: auto; display: flex; gap: 2px; }
+.fld .cc button { border: 0; background: none; color: var(--dim); font-size: 12px; padding: 4px 9px; border-radius: 999px; cursor: pointer; }
+.fld .cc button:hover, .fld .cc button[aria-pressed="true"] { background: var(--g2); color: var(--ink); }
+.split { display: inline-flex; gap: 1px; }
+.split .pill.pri:first-child { border-radius: 999px 0 0 999px; padding-right: 12px; }
+.split .pill.pri + .pill.pri { border-radius: 0 999px 999px 0; padding: 0 9px; }
+.cbar .vsep { width: 1px; height: 18px; background: var(--seam); margin: 0 4px; }
+.cbar .sigsel { height: 30px; border: 0; background: none; color: var(--mut); font-size: 12.5px; border-radius: 999px; padding: 0 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.cbar .sigsel:hover { background: var(--g2); color: var(--ink); }
+.cbar .sigsel svg.down { width: 11px; height: 11px; }
+.selmenu { width: 24px !important; height: 24px !important; margin-left: -4px; }
+.selmenu svg { width: 11px; height: 11px; }
+.form .two { display: grid; grid-template-columns: 1fr 96px; gap: 12px; }
+/* settings extras */
+.pnav .sec { padding: 14px 10px 4px; font-size: 11.5px; text-transform: none; letter-spacing: 0; }
+.blk { font: 500 17px var(--disp); margin: 28px 0 2px; }
+.rule { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--seam); max-width: 760px; }
+.rule p { margin: 0; color: var(--mut); font-size: 13px; line-height: 1.9; }
+.tok { display: inline-block; padding: 0 8px; border-radius: 6px; background: var(--g2); color: var(--ink); font-size: 12px; line-height: 1.7; }
+.about { display: flex; align-items: center; gap: 18px; padding: 6px 0 18px; }
+.about .logo { width: 56px; height: 56px; border-radius: 14px; background: var(--ink); display: grid; place-items: center; flex: none; }
+.about .logo::after { content: ""; width: 26px; height: 18px; border: 3px solid var(--g0); border-radius: 3px; }
+.about h4 { margin: 0; font: 400 30px/1 var(--disp); letter-spacing: -.02em; }
+.about p { margin: 6px 0 0; color: var(--mut); }
+.mono { font: 12px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--mut); }
+/* calendar */
+.cal { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 0; }
+.cal-side { border-right: 1px solid var(--seam); padding: 14px; display: grid; grid-template-rows: auto auto 1fr; gap: 20px; min-height: 0; overflow: auto; }
+.cal-side .compose { margin: 0; }
+.mini { display: grid; gap: 6px; }
+.mini .mt { display: flex; align-items: center; justify-content: space-between; font: 500 15px var(--disp); padding: 0 2px; }
+.mini .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; text-align: center; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.mini .grid span { height: 26px; display: grid; place-items: center; color: var(--mut); }
+.mini .grid .dow { color: var(--dim); font-size: 10.5px; height: 20px; }
+.mini .grid .out { color: var(--dim); opacity: .5; }
+.mini .grid .wk { background: var(--g2); color: var(--ink); }
+.mini .grid .wk.first { border-radius: 999px 0 0 999px; } .mini .grid .wk.last { border-radius: 0 999px 999px 0; }
+.mini .grid .today { background: var(--sig); color: var(--sig-ink); font-weight: 650; border-radius: 999px; }
+.calsrc { display: grid; gap: 1px; align-content: start; }
+.calsrc .sec { padding: 10px 6px 4px; text-transform: none; letter-spacing: 0; font-size: 12px; }
+.calsrc label { display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 8px; border-radius: 999px; cursor: pointer; color: var(--mut); }
+.calsrc label:hover { background: var(--g2); color: var(--ink); }
+.cal-main { display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-height: 0; min-width: 0; }
+.cal-h { display: flex; align-items: center; gap: 10px; padding: 18px 22px 14px; border-bottom: 1px solid var(--seam); }
+.cal-h h2 { font-size: 34px; font-weight: 400; letter-spacing: -.02em; line-height: 1; }
+.cal-h h2 span { color: var(--dim); font-weight: 250; }
+.cal-h .nav { display: flex; align-items: center; gap: 2px; margin-left: 10px; }
+.cal-h .seg { margin-left: auto; }
+.days { display: grid; grid-template-columns: 52px repeat(var(--n), 1fr); border-bottom: 1px solid var(--seam); }
+.days div { padding: 8px 8px 8px; font-size: 12px; color: var(--mut); display: flex; align-items: baseline; gap: 6px; border-left: 1px solid transparent; }
+.days b { font: 400 20px/1 var(--disp); color: var(--ink); font-variant-numeric: tabular-nums; }
+.days .today { color: var(--ink); font-weight: 600; }
+.days .today b { background: var(--sig); color: var(--sig-ink); border-radius: 999px; padding: 4px 7px; font-weight: 600; font-size: 17px; }
+.wk-grid { overflow: auto; display: grid; grid-template-columns: 52px repeat(var(--n), 1fr); align-items: start; scrollbar-width: thin; scrollbar-color: var(--g3) transparent; }
+.hrs { display: grid; grid-auto-rows: 48px; }
+.hrs span { font-size: 11px; color: var(--dim); text-align: right; padding-right: 8px; transform: translateY(-7px); font-variant-numeric: tabular-nums; }
+.dcol { position: relative; border-left: 1px solid var(--seam); background-image: linear-gradient(var(--seam) 1px, transparent 1px); background-size: 100% 48px; height: 576px; }
+.dcol.we { background-color: color-mix(in srgb, var(--g2) 55%, transparent); }
+.ev { position: absolute; left: 3px; right: 5px; border-radius: 8px; padding: 4px 8px; font-size: 12px; line-height: 1.3; overflow: hidden; cursor: pointer; border: 0; text-align: left; color: var(--ink); background: color-mix(in srgb, var(--c) 24%, var(--g1)); }
+.ev:hover { background: color-mix(in srgb, var(--c) 34%, var(--g1)); }
+.ev b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ev small { color: var(--mut); font-variant-numeric: tabular-nums; }
+.ev.tent { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 22%, var(--g1)) 0 6px, var(--g1) 6px 11px); outline: 1px dashed color-mix(in srgb, var(--c) 60%, transparent); outline-offset: -1px; }
+.now { position: absolute; left: -1px; right: 0; height: 2px; background: var(--bad); z-index: 1; pointer-events: none; }
+.now::before { content: ""; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--bad); }
+.mdow { display: grid; grid-template-columns: repeat(7, 1fr); border-bottom: 1px solid var(--seam); }
+.mdow span { padding: 8px 10px; font-size: 12px; color: var(--mut); }
+.month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); min-height: 0; }
+.mcell { border-right: 1px solid var(--seam); border-bottom: 1px solid var(--seam); padding: 6px 6px 4px; display: grid; align-content: start; gap: 3px; min-width: 0; overflow: hidden; }
+.mcell .dn { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--mut); padding: 1px 5px; justify-self: start; border-radius: 999px; }
+.mcell.out { background: color-mix(in srgb, var(--g2) 45%, transparent); }
+.mcell.out .dn { color: var(--dim); }
+.mcell.today .dn { background: var(--sig); color: var(--sig-ink); font-weight: 650; padding: 1px 7px; }
+.mev { font-size: 11.5px; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--c) 24%, var(--g1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.evpop { position: absolute; z-index: 5; width: 300px; padding: 16px; border-radius: 14px; background: var(--g1); border: 1px solid var(--g3); box-shadow: 0 18px 40px -12px rgba(0,0,0,.55); display: grid; gap: 12px; }
+.evpop h4 { margin: 0; font: 500 19px/1.2 var(--disp); letter-spacing: -.01em; }
+.evpop .kv { grid-template-columns: 74px 1fr; gap: 6px 12px; font-size: 12.5px; }
+.evpop .kv dd { display: flex; align-items: center; gap: 6px; }
+.evpop .pend { font-size: 12px; color: var(--warn); font-weight: 600; }
+.ctx-menu.static { position: static; box-shadow: none; margin: 16px; }
+
 /* design system section */
 .ds { display: grid; gap: 36px; }
 .ds > section { display: grid; gap: 14px; }
@@ -495,6 +616,10 @@ kbd { font: 12px var(--ui); background: var(--g2); border: 1px solid var(--g3); 
   <symbol id="i-block" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M3.8 3.8l8.4 8.4"/></symbol>
   <symbol id="i-code" viewBox="0 0 16 16"><path d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5"/></symbol>
   <symbol id="i-down" viewBox="0 0 16 16"><path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 16 16"><path d="M2.5 3.5h11v10h-11zM2.5 6.5h11M5.5 2v3M10.5 2v3"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 16 16"><path d="M13 6a5.2 5.2 0 00-9.6-1M3 10a5.2 5.2 0 009.6 1M13 2.5V6H9.5M3 13.5V10h3.5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 16 16"><path d="M7 9a3 3 0 004.2 0l2-2a3 3 0 00-4.2-4.2l-.8.8M9 7a3 3 0 00-4.2 0l-2 2a3 3 0 004.2 4.2l.8-.8"/></symbol>
+  <symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
 </svg>
 
 <div class="wrap">
@@ -511,8 +636,8 @@ kbd { font: 12px var(--ui); background: var(--g2); border: 1px solid var(--g3); 
     <div class="win" id="win">
       <div class="tb"><span class="appic" role="img" aria-label="Icono de Mailspring"></span><span class="nm">Mailspring</span><div class="wc" aria-hidden="true"><span>&#8211;</span><span>&#9633;</span><span>&#10005;</span></div></div>
       <div class="app" id="app">
+        <nav class="rail" id="rail" aria-label="Aplicaciones"></nav>
         <aside class="side">
-          <div class="sbar" id="sbar"></div>
           <button class="compose" type="button" data-go="redactar"><svg class="i"><use href="#i-pen"/></svg>Redactar</button>
           <nav class="tree" id="tree" aria-label="Carpetas"></nav>
           <div class="foot" id="foot"></div>
@@ -535,7 +660,7 @@ kbd { font: 12px var(--ui); background: var(--g2); border: 1px solid var(--g3); 
 
     <section>
       <h2>Paleta</h2>
-      <p class="sub">Nido es un plugin, no un tema: tiene un juego de colores para el modo claro y otro para el oscuro, y sigue a Windows salvo que elijas uno. Los valores de abajo cambian con el modo de la ventana.</p>
+      <p class="sub">Nido tiene un juego de colores para el modo claro y otro para el oscuro, y sigue a Windows salvo que elijas uno. Los valores de abajo cambian con el modo de la ventana.</p>
       <div class="swatches" id="swatches"></div>
     </section>
 
@@ -580,23 +705,44 @@ kbd { font: 12px var(--ui); background: var(--g2); border: 1px solid var(--g3); 
             <div class="node child has-unread"><span class="dot" style="background:var(--per)"></span><span class="lbl">personal@example.com</span><span class="ct">1</span></div>
           </div>
         </div>
+        <div class="comp-card"><p>Barra de apps: sustituye al menú de la app</p>
+          <div class="body"><div class="rail" style="flex-direction:row;padding:6px;border-radius:14px;width:100%">
+            <span class="rb" aria-current="page"><svg class="i"><use href="#i-unread"/></svg><span class="rn">5</span></span><span class="rb"><svg class="i"><use href="#i-cal"/></svg></span><span class="rb"><svg class="i"><use href="#i-people"/></svg></span><span class="rb"><svg class="i"><use href="#i-pulse"/></svg></span><span class="gap"></span><span class="rb"><svg class="i"><use href="#i-gear"/></svg></span></div></div>
+        </div>
+        <div class="comp-card"><p>Icono de la bandeja del sistema (clic derecho): el único sitio de «Salir»</p>
+          <div class="ctx-menu static" role="presentation"><button type="button" tabindex="-1"><svg class="i"><use href="#i-inbox"/></svg>Abrir la bandeja de entrada</button><button type="button" tabindex="-1"><svg class="i"><use href="#i-pen"/></svg>Nuevo mensaje</button><button type="button" tabindex="-1"><svg class="i"><use href="#i-gear"/></svg>Ajustes</button><hr><button type="button" tabindex="-1"><svg class="i"><use href="#i-x"/></svg>Salir de Mailspring</button></div>
+        </div>
       </div>
     </section>
 
     <section>
-      <h2>Dónde va cada cosa de la toolbar</h2>
-      <p class="sub">La toolbar desaparece. Cada acción pasa a un sitio concreto y además conserva su atajo de teclado.</p>
+      <h2>Dónde va cada cosa del menú y de la toolbar</h2>
+      <p class="sub">En Nido no hay menú de la app ni toolbar. Cada opción tiene un sitio concreto y conserva su atajo.</p>
       <div class="map-wrap"><table class="map">
-        <thead><tr><th>Antes en la toolbar</th><th>Ahora</th><th>Atajo</th></tr></thead>
+        <thead><tr><th>Antes en el menú o la toolbar</th><th>Ahora</th><th>Atajo</th></tr></thead>
         <tbody>
-          <tr><td>Redactar</td><td>Botón de color de acento arriba de la barra lateral</td><td><kbd>Ctrl</kbd> <kbd>N</kbd></td></tr>
-          <tr><td>Buscar</td><td>Campo encima de la lista</td><td><kbd>Ctrl</kbd> <kbd>K</kbd></td></tr>
-          <tr><td>Archivar · Eliminar · Posponer</td><td>Al pasar el ratón por una fila y en la cabecera del lector</td><td><kbd>E</kbd> · <kbd>Supr</kbd> · <kbd>H</kbd></td></tr>
-          <tr><td>Spam · Destacar · No leído · Mover · Etiquetar</td><td>Barra de iconos encima del correo abierto y clic derecho en la lista</td><td><kbd>!</kbd> <kbd>S</kbd> <kbd>U</kbd> <kbd>V</kbd> <kbd>L</kbd> <kbd>Ctrl</kbd> <kbd>P</kbd></td></tr>
-          <tr><td>Imprimir · Abrir en ventana · Expandir hilo</td><td>Iconos a la derecha de la cabecera del correo; por mensaje: Responder y menú (responder a todos, reenviar, ver original, bloquear…)</td><td><kbd>Ctrl</kbd> <kbd>P</kbd></td></tr>
-          <tr><td>Actividad (icono de pulso)</td><td>Pie de la barra lateral, siempre visible</td><td>—</td></tr>
-          <tr><td>Contactos (icono de persona)</td><td>Pie de la barra lateral, siempre visible</td><td>—</td></tr>
-          <tr><td>Menú hamburguesa</td><td>Su contenido pasa a Ajustes</td><td><kbd>Ctrl</kbd> <kbd>,</kbd></td></tr>
+          <tr><td>Redactar</td><td>Botón de acento arriba de la barra lateral</td><td><kbd>Ctrl</kbd> <kbd>N</kbd></td></tr>
+          <tr><td>Buscar en el correo</td><td>Campo encima de la lista</td><td><kbd>Ctrl</kbd> <kbd>K</kbd></td></tr>
+          <tr><td>Buscar en el hilo · siguiente · anterior</td><td>Barra de búsqueda del lector; también en el menú de cada mensaje</td><td><kbd>Ctrl</kbd> <kbd>F</kbd> · <kbd>Intro</kbd></td></tr>
+          <tr><td>Archivar · Eliminar · Posponer</td><td>Hover de la fila, cabecera del lector y clic derecho; posponer abre sus opciones</td><td><kbd>E</kbd> · <kbd>Supr</kbd> · <kbd>H</kbd></td></tr>
+          <tr><td>Spam · No spam · Destacar · Leído/No leído · Importante · Mover · Etiquetar</td><td>Cabecera del lector y clic derecho</td><td><kbd>!</kbd> · <kbd>S</kbd> · <kbd>U</kbd> · <kbd>+</kbd> · <kbd>V</kbd> · <kbd>L</kbd></td></tr>
+          <tr><td>Responder · Responder a todos · Reenviar · Reenviar como adjunto</td><td>Botón Responder, menú de cada mensaje y clic derecho</td><td><kbd>R</kbd> · <kbd>A</kbd> · <kbd>F</kbd></td></tr>
+          <tr><td>Compartir hilo · Copiar enlace · Guardar como .eml</td><td>Clic derecho y menú de cada mensaje</td><td>—</td></tr>
+          <tr><td>Quitar de la vista · mostrar siguiente / anterior</td><td>Comportamiento tras archivar: Ajustes › General</td><td>—</td></tr>
+          <tr><td>Imprimir · Abrir en ventana · Expandir hilo</td><td>Iconos a la derecha de la cabecera del correo</td><td><kbd>Ctrl</kbd> <kbd>P</kbd></td></tr>
+          <tr><td>Seleccionar todo / leídos / no leídos / destacados · Marcar todo como leído</td><td>Menú «Seleccionar» encima de la lista</td><td><kbd>Ctrl</kbd> <kbd>A</kbd></td></tr>
+          <tr><td>Deshacer · Rehacer · Cortar · Copiar · Pegar</td><td>Atajos de siempre y clic derecho en los campos de texto</td><td><kbd>Ctrl</kbd> <kbd>Z</kbd> · <kbd>Ctrl</kbd> <kbd>Y</kbd></td></tr>
+          <tr><td>Panel de lectura (derecha, abajo, oculto)</td><td>Ajustes › Apariencia</td><td>—</td></tr>
+          <tr><td>Ir a Entrada · Destacados · Enviados · Borradores · Todos</td><td>Barra lateral y atajos</td><td><kbd>G</kbd> <kbd>I</kbd> · <kbd>G</kbd> <kbd>S</kbd> · <kbd>G</kbd> <kbd>T</kbd> · <kbd>G</kbd> <kbd>D</kbd> · <kbd>G</kbd> <kbd>A</kbd></td></tr>
+          <tr><td>Pantalla completa · Minimizar · Maximizar</td><td>Atajo y barra de título</td><td><kbd>F11</kbd></td></tr>
+          <tr><td>Correo · Calendario · Contactos · Actividad</td><td>Barra de apps, a la izquierda</td><td>—</td></tr>
+          <tr><td>Ajustes · Cambiar tema · Instalar tema</td><td>Engranaje de la barra de apps; temas en Ajustes › Apariencia</td><td><kbd>Ctrl</kbd> <kbd>,</kbd></td></tr>
+          <tr><td>Añadir cuenta</td><td>Pie de la barra lateral y Ajustes › Cuentas</td><td>—</td></tr>
+          <tr><td>Sincronizar ahora</td><td>Línea de estado en el pie de la barra lateral</td><td><kbd>F5</kbd></td></tr>
+          <tr><td>Developer: DevTools, recargar, plugins, logs, modo captura, regiones</td><td>Ajustes › Avanzado › Desarrollador</td><td><kbd>Ctrl</kbd> <kbd>Mayús</kbd> <kbd>I</kbd> · <kbd>Ctrl</kbd> <kbd>R</kbd></td></tr>
+          <tr><td>Ayuda · Guía de inicio · Comunidad · Licencia · Versión</td><td>Ajustes › Acerca de</td><td>—</td></tr>
+          <tr><td>Buscar e instalar actualizaciones</td><td>Desactivado: Nido es una versión congelada</td><td>—</td></tr>
+          <tr><td>Salir</td><td>Clic derecho en el icono de la bandeja del sistema</td><td>—</td></tr>
         </tbody>
       </table></div>
       <p class="foot-note">Datos, cuentas y correos de ejemplo. Nada de esta maqueta usa tus direcciones reales.</p>
@@ -631,23 +777,25 @@ const MAILS = [
   { id: 11, acc: "per", from: "Boletín Dev", subj: "Novedades de Electron este mes", ex: "Cambios en el empaquetado para Windows y…", t: "Sáb" }
 ];
 const SCREENS = [
-  ["bandeja", "Bandeja"], ["hilo", "Hilo abierto"], ["agrupado", "Avisos agrupados"], ["redactar", "Redactar"], ["buscar", "Búsqueda"],
-  ["vacia", "Bandeja vacía"], ["cuenta", "Añadir cuenta"], ["ajustes", "Ajustes"], ["actividad", "Actividad"], ["contactos", "Contactos"], ["estados", "Estados"]
+  ["bandeja", "Bandeja"], ["hilo", "Hilo abierto"], ["ventana", "Hilo en ventana"], ["agrupado", "Avisos agrupados"], ["redactar", "Redactar"], ["buscar", "Búsqueda"],
+  ["vacia", "Bandeja vacía"], ["cuenta", "Añadir cuenta"], ["calendario", "Calendario"], ["contactos", "Contactos"], ["actividad", "Actividad"], ["ajustes", "Ajustes"], ["estados", "Estados"]
 ];
 const NOTES = {
-  bandeja: "<b>Vista principal.</b> La bandeja de entrada une todas las cuentas; si la despliegas puedes ver solo una. Pasa el ratón por un correo para archivar, eliminar o posponer, y haz clic derecho para ver el resto de acciones.",
-  hilo: "<b>Hilo abierto.</b> Arriba, las acciones; debajo, el asunto en grande y, bajo él, la cuenta y las etiquetas. Los mensajes anteriores aparecen plegados en una línea y el último se muestra entero.",
+  bandeja: "<b>Vista principal.</b> A la izquierda, la barra de apps (Correo, Calendario, Contactos, Actividad y Ajustes) sustituye al menú de la app. La bandeja une todas las cuentas; despliégala para ver solo una. Pasa el ratón por un correo para archivar, eliminar o posponer, y haz clic derecho para el resto. Abajo, el estado de sincronización con su botón (F5).",
+  hilo: "<b>Hilo abierto.</b> Arriba, las acciones; debajo, el asunto en grande y, bajo él, remitente, destinatario y etiquetas. Los mensajes anteriores aparecen plegados en una línea. <b>Ctrl F</b> busca dentro del hilo. Abre también Banco Ejemplo (aviso de suplantación), Boletín Dev (imágenes bloqueadas y darse de baja) y Hacienda del Olivar (invitación de calendario).",
+  ventana: "<b>Hilo en ventana.</b> «Abrir en ventana nueva» saca el hilo a su propia ventana, con la misma barra mínima. Ciérrala con su botón de cerrar.",
   agrupado: "<b>Avisos agrupados.</b> Los remitentes automáticos (App Store Connect, GitHub) ocupan una sola fila. Al abrirla ves la lista compacta y puedes archivarlos todos de una vez.",
-  redactar: "<b>Redactar.</b> Se abre en su propia ventana, igual que hoy en Mailspring; Nido solo cambia su aspecto. La ventana tiene la misma barra de título mínima, y las opciones de seguimiento y envío programado están en la barra inferior.",
-  buscar: "<b>Búsqueda.</b> Escribe en el campo de la lista. Debajo del buscador están siempre «Seleccionar» (a la izquierda) y «Filtrar» (a la derecha); los mismos filtros sirven para la bandeja y para la búsqueda.",
+  redactar: "<b>Redactar.</b> Ventana aparte, como hoy en Mailspring, con la misma barra mínima. Enviar tiene un desplegable (más tarde, enviar y archivar). La barra inferior reúne adjuntos, plantillas, firma, seguimiento de aperturas y de enlaces y el recordatorio si no responden. Cc y Cco aparecen al pulsarlos.",
+  buscar: "<b>Búsqueda.</b> Escribe en el campo de la lista (Ctrl K). Debajo del buscador están siempre «Seleccionar» (con su menú: leídos, no leídos, destacados, marcar todo como leído) y «Filtrar»; los mismos filtros sirven para la bandeja y para la búsqueda.",
   vacia: "<b>Bandeja vacía.</b> Un único estado que ocupa la lista y el lector. «Entrada» en su peso más fino es el protagonista: sin no leídos, la letra se queda en lo mínimo. Los contadores de la barra lateral también se ponen a cero.",
-  cuenta: "<b>Añadir cuenta.</b> Siempre está en el pie de la barra lateral. Tiene tres pasos: proveedor, acceso y sincronización.",
-  ajustes: "<b>Ajustes.</b> Ocupa toda la ventana: sin la barra de carpetas, solo la navegación de ajustes y «Volver al correo». La lista lateral y las pestañas comparten el mismo estado activo. Aquí va todo lo que sale de la vista principal: acciones de correo, atajos, firmas, cuentas, apariencia y las herramientas.",
-  actividad: "<b>Actividad.</b> Antes era un icono de la toolbar; ahora se abre desde el pie de la barra lateral: aperturas y clics de los correos enviados con seguimiento.",
-  contactos: "<b>Contactos.</b> Desde el pie de la barra lateral. Lista alfabética con buscador que filtra al escribir; la ficha muestra datos y conversaciones con esa persona (se abren en la bandeja). «Nuevo» y «Editar» usan el mismo formulario con validación."
+  cuenta: "<b>Añadir cuenta.</b> En el pie de la barra lateral y en Ajustes › Cuentas. Tres pasos: proveedor, acceso y sincronización. IMAP / SMTP pide además los servidores.",
+  calendario: "<b>Calendario.</b> El «Calendar Preview» de Mailspring, ahora en la barra de apps. Día, semana o mes; los calendarios de cada cuenta se activan a la izquierda. Pulsa un evento para ver sus datos. La reunión rayada del viernes es una invitación pendiente de respuesta.",
+  ajustes: "<b>Ajustes.</b> Engranaje de la barra de apps (Ctrl ,). Ocupa la ventana salvo la barra de apps. Aquí acaba todo lo que estaba en el menú: temas, atajos, reglas, plantillas, carpetas, herramientas de desarrollador (Avanzado) y versión, ayuda y licencia (Acerca de).",
+  actividad: "<b>Actividad.</b> Desde la barra de apps: aperturas y clics de los correos que enviaste con seguimiento.",
+  contactos: "<b>Contactos.</b> Desde la barra de apps. Lista alfabética con buscador que filtra al escribir; la ficha muestra datos y conversaciones con esa persona (se abren en la bandeja). «Nuevo» y «Editar» usan el mismo formulario con validación."
 };
 
-const S = { route: "bandeja", folder: "inbox", acc: "all", sel: 1, open: { inbox: true, unread: false, more: false }, gone: new Set(), snoozed: new Set(), q: "", flt: { unread: false, att: false, people: false }, set: "general", step: 1, prov: "Gmail", contact: 0, threadAll: false, state: "ok", mailMode: null, icons: true, sigAcc: "est", sigSel: 0, picked: new Set(), listIds: [] };
+const S = { route: "bandeja", folder: "inbox", acc: "all", sel: 1, open: { inbox: true, unread: false, more: false }, gone: new Set(), snoozed: new Set(), q: "", flt: { unread: false, att: false, people: false }, set: "general", step: 1, prov: "Gmail", contact: 0, threadAll: false, state: "ok", mailMode: null, icons: true, sigAcc: "est", sigSel: 0, picked: new Set(), listIds: [], find: false, fq: "", fi: 0, syncing: false, synced: "hace 1 min", calView: "Semana", cals: new Set(["est", "per", "fest"]), tplSel: 0, rsvp: null, imgs: false, cc: false, csig: "Por defecto" };
 const STATES = [["loading", "Cargando"], ["offline", "Sin conexión"], ["autherr", "Error de cuenta"], ["senderr", "Error al enviar"]];
 const statesNote = () => `<b>Estados.</b> Cómo se ven la carga, la falta de conexión, una cuenta que ha dejado de sincronizar y un envío fallido. Los estados vacíos están en «Bandeja vacía», en la búsqueda sin resultados y en carpetas vacías como Facturas.<br><span class="seg" style="margin-top:8px">${STATES.map(([k, l]) => `<button type="button" data-state="${k}" aria-pressed="${S.state === k}">${l}</button>`).join("")}</span>`;
 
@@ -669,11 +817,26 @@ function node({ key, label, icon, count, child, acc, toggle, on, unread }) {
   const lead = acc ? `<span class="dot" style="background:${ACC[acc].color}"></span>` : icon ? ico(icon) : "";
   return `<button type="button" class="node${child ? " child" : ""}${on ? " on" : ""}${toggle && S.open[toggle] ? " open" : ""}${unread ? " has-unread" : ""}" data-f="${key}" data-a="${acc || "all"}">${child ? "" : tw}${lead}<span class="lbl">${label}</span>${count ? `<span class="ct">${count}</span>` : ""}</button>`;
 }
-const FOOT = [["cuenta", "plus", "Añadir cuenta"], ["ajustes", "gear", "Ajustes"]];
-const sbarHTML = () => [["contactos", "people", "Contactos"], ["actividad", "pulse", "Actividad"]].map(([r, i, l]) => `<button class="ib" type="button" data-go="${r}" aria-label="${l}" title="${l}" aria-pressed="${S.route === r}">${ico(i)}</button>`).join("");
-const footHTML = () => FOOT.map(([r, i, l]) => `<button class="node${S.route === r ? " on" : ""}" type="button" data-go="${r}"><span class="tw"></span>${ico(i)}<span class="lbl">${l}</span></button>`).join("");
+const RAIL = [["mail", "unread", "Correo"], ["calendario", "cal", "Calendario"], ["contactos", "people", "Contactos"], ["actividad", "pulse", "Actividad"]];
+const appOf = r => ["calendario", "contactos", "actividad", "ajustes"].includes(r) ? r : "mail";
+function railBtn([k, i, l]) {
+  const n = k === "mail" ? unreadIn("inbox") : 0;
+  return `<button class="rb" type="button" data-go="${k === "mail" ? "bandeja" : k}" data-tip="${l}${k === "ajustes" ? " · Ctrl ," : ""}" aria-label="${l}${n ? `, ${n} sin leer` : ""}"${appOf(S.route) === k ? ' aria-current="page"' : ""}>${ico(i)}${n ? `<span class="rn" aria-hidden="true">${n}</span>` : ""}</button>`;
+}
+const railHTML = () => RAIL.map(railBtn).join("") + `<span class="gap"></span>` + railBtn(["ajustes", "gear", "Ajustes"]);
+function syncHTML() {
+  const busy = S.syncing || S.state === "loading";
+  const st = S.syncing ? "Sincronizando…" : S.state === "loading" ? "Sincronizando 1.240 de 3.812" : S.state === "offline" ? "Sin conexión · reintentando" : S.state === "autherr" ? "<b>1 cuenta</b> sin sincronizar" : `Sincronizado ${S.synced}`;
+  return `<div class="sync${busy ? " busy" : ""}" role="status"><span class="st">${st}</span><button class="ib" type="button" data-sync aria-label="Sincronizar ahora (F5)" title="Sincronizar ahora (F5)">${ico("sync")}</button></div>`;
+}
+const footHTML = () => syncHTML() + `<button class="node${S.route === "cuenta" ? " on" : ""}" type="button" data-go="cuenta"><span class="tw"></span>${ico("plus")}<span class="lbl">Añadir cuenta</span></button>`;
+function syncNow() {
+  if (S.syncing) return;
+  S.syncing = true; renderTree();
+  setTimeout(() => { S.syncing = false; S.synced = "ahora mismo"; if (S.state === "offline") S.state = "ok"; renderTree(); }, 1400);
+}
 function renderTree() {
-  const mailRoute = ["bandeja", "hilo", "agrupado", "buscar", "vacia", "redactar", "estados"].includes(S.route);
+  const mailRoute = ["bandeja", "hilo", "ventana", "agrupado", "buscar", "vacia", "redactar", "estados"].includes(S.route);
   const isOn = (f, a = "all") => mailRoute && S.folder === f && S.acc === a;
   const t = [];
   const u = unreadIn("inbox");
@@ -695,10 +858,10 @@ function renderTree() {
   t.push(node({ key: "notas", label: "Notas", icon: "tag", on: isOn("notas") }));
   $("#tree").innerHTML = t.join("");
   $("#foot").innerHTML = footHTML();
-  $("#sbar").innerHTML = sbarHTML();
+  $("#rail").innerHTML = railHTML();
 }
 
-const avatar = (name, size = "") => { const i = name.split(" ").map(w => w[0]).slice(0, 2).join(""); const c = AV[name.length % AV.length]; return `<span class="av ${size}" style="background:${c}">${esc(i)}</span>`; };
+const avatar = (name, size = "") => { const i = name.split(" ").filter(w => /\p{L}/u.test(w[0])).map(w => w[0]).slice(0, 2).join(""); const c = AV[name.length % AV.length]; return `<span class="av ${size}" style="background:${c}">${esc(i)}</span>`; };
 const hl = s => S.q ? esc(s).replace(new RegExp("(" + S.q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "ig"), "<mark>$1</mark>") : esc(s);
 
 const fullDate = m => { const off = { "Ayer": 1, "Lun": 3, "Dom": 4, "Sáb": 5 }[m.t] || 0; const [h, mi] = m.t.includes(":") ? m.t.split(":").map(Number) : [10, 15];
@@ -752,7 +915,7 @@ function listHTML() {
   scope = S.acc === "all" ? "Todas las cuentas" : `<span class="dot" style="background:${ACC[S.acc].color}"></span>${ACC[S.acc].mail}`;
   const w = 300 + Math.min(unread, 10) * 45;
   const nf = Object.values(S.flt).filter(Boolean).length, np = S.picked.size, all = np && np === items.length;
-  const tools = `<div class="ltools"><label class="chk"><input type="checkbox" id="selall" data-selall${all ? " checked" : ""}${!items.length ? " disabled" : ""}><span>${np ? `${np} seleccionado${np > 1 ? "s" : ""}` : "Seleccionar"}</span></label>
+  const tools = `<div class="ltools"><label class="chk"><input type="checkbox" id="selall" data-selall${all ? " checked" : ""}${!items.length ? " disabled" : ""}><span>${np ? `${np} seleccionado${np > 1 ? "s" : ""}` : "Seleccionar"}</span></label><button class="ib selmenu" type="button" data-selmenu aria-haspopup="menu" aria-label="Opciones de selección" title="Seleccionar leídos, no leídos…"${!items.length ? " disabled" : ""}>${ico("chev", "i down")}</button>
     ${np ? `<span class="bulk"><button class="ib" type="button" data-bulk="archive" aria-label="Archivar seleccionados" title="Archivar">${ico("archive")}</button><button class="ib" type="button" data-bulk="trash" aria-label="Eliminar seleccionados" title="Eliminar">${ico("trash")}</button><button class="ib" type="button" data-bulk="read" aria-label="Marcar seleccionados como leídos" title="Marcar como leído">${ico("unread")}</button></span>` : ""}
     <button class="pill filt" type="button" data-filtmenu aria-haspopup="menu">${ico("filter")}Filtrar${nf ? ` <span class="cnt">${nf}</span>` : ""}</button></div>`;
   let body;
@@ -771,7 +934,8 @@ const THREAD = [
   { who: "Laura Méndez", t: "Lun 16:40", ex: "Claro, ¿sería en el salón principal o preferís el jardín?" },
   { who: "Ana (tú)", t: "Mar 9:03", ex: "El jardín, con la carpa por si llueve. Fecha: 14 de marzo." }
 ];
-function readerHTML() {
+const findbarHTML = () => `<div class="findbar" role="search">${ico("search")}<input id="fq" type="search" placeholder="Buscar en este hilo" aria-label="Buscar en este hilo" value="${esc(S.fq)}"><span class="ct2" id="fct" aria-live="polite"></span><button class="ib" type="button" data-fnav="-1" aria-label="Anterior coincidencia">${ico("chev", "i up")}</button><button class="ib" type="button" data-fnav="1" aria-label="Siguiente coincidencia (Intro)">${ico("chev", "i down")}</button><button class="ib" type="button" data-fclose aria-label="Cerrar la búsqueda (Esc)">${ico("x")}</button></div>`;
+function readerHTML(inWin = false) {
   const m = MAILS.find(x => x.id === S.sel && !S.gone.has(x.id));
   if (S.state === "loading") return `<section class="reader" aria-hidden="true"><div class="rh"><span class="sk" style="width:140px"></span><span class="sk" style="height:28px;width:72%"></span><span class="sk" style="height:32px;width:260px;border-radius:999px"></span></div><div class="thread" style="display:grid;gap:12px;padding-top:24px"><span class="sk" style="width:60%"></span><span class="sk" style="width:85%"></span><span class="sk" style="width:78%"></span><span class="sk" style="width:40%"></span></div><div></div></section>`;
   if (!S.listIds.length || S.route === "vacia") return `<section class="reader" aria-hidden="true"></section>`;
@@ -783,11 +947,11 @@ function readerHTML() {
       ${ib("star", "star", m.starred ? "Quitar destacado (S)" : "Destacar (S)", `aria-pressed="${!!m.starred}"`)}${ib("unread", "unread", "Marcar como no leído (U)")}<span class="sep"></span>
       ${ib("move", "folder", "Mover a carpeta (V)")}${ib("label", "tag", "Etiquetar (L)")}<span class="sep"></span>
       <button class="ib" type="button" data-act="snooze" data-id="${m.id}" aria-label="Posponer (H)" title="Posponer (H)">${ico("clock")}</button></div>
-</div>
+</div>${S.find && !inWin ? findbarHTML() : ""}
     <h3>${esc(m.subj)}</h3>
-    <div class="minfo"><span class="who-to"><span><b>${esc(m.from)}</b> <span class="addr">&lt;${senderMail(m.from)}&gt;</span></span><span class="to">Para: Ana (${ACC[m.acc].mail})</span></span><time class="fdate">${fullDate(m)}</time></div>
+    <div class="minfo"><span class="who-to"><span><b>${esc(m.from)}</b> <span class="addr">&lt;${senderMail(m.from)}&gt;</span>${m.aviso || m.id === 11 ? `<button class="unsub" type="button" data-toast="Baja solicitada a ${esc(m.from)}. Dejarás de recibir estos correos.">Darse de baja</button>` : ""}</span><span class="to">Para: Ana (${ACC[m.acc].mail})</span></span><time class="fdate">${fullDate(m)}</time></div>
     <div class="chips">${chips}
-      <span class="ibar side">${!appDark() ? "" : ib("mailmode", mailDark() ? "sun" : "moon", mailDark() ? "Ver este correo en claro" : "Ver este correo en oscuro", `aria-pressed="${!!S.mailMode}"`)}${ib("print", "print", "Imprimir hilo")}${m.thread ? ib("expand", "expand", S.threadAll ? "Contraer todos" : "Expandir todos", `aria-pressed="${S.threadAll}"`) : ""}${ib("popout", "popout", "Abrir en ventana nueva")}</span></div></div>`;
+      <span class="ibar side">${!appDark() ? "" : ib("mailmode", mailDark() ? "sun" : "moon", mailDark() ? "Ver este correo en claro" : "Ver este correo en oscuro", `aria-pressed="${!!S.mailMode}"`)}${ib("print", "print", "Imprimir hilo (Ctrl P)")}${m.thread ? ib("expand", "expand", S.threadAll ? "Contraer todos" : "Expandir todos", `aria-pressed="${S.threadAll}"`) : ""}${inWin ? "" : ib("popout", "popout", "Abrir en ventana nueva")}</span></div></div>`;
   let body;
   if (m.group) {
     const names = m.from === "GitHub" ? ["[nido-plugin] Nueva rama develop", "[nido-plugin] Issue #3 abierta", "[nido-plugin] Acción completada"] : ["La compilación de Eventos Norte tiene incidencias", "La compilación de Viñedos del Sur tiene incidencias", "La compilación de Salón La Cava tiene incidencias", "La compilación de Restaurante Olmo tiene incidencias"];
@@ -799,13 +963,39 @@ function readerHTML() {
   const last = `<div class="msg open"><div class="mh">${avatar(m.from)}<span><b>${esc(m.from)}</b></span><time>Hoy ${m.t}</time>
     <span class="mtools"><button class="ib" type="button" data-go="redactar" aria-label="Responder" title="Responder">${ico("reply")}</button><button class="ib" type="button" data-msgmenu="${m.id}" aria-label="Más opciones del mensaje" title="Más opciones">${ico("chev", "i down")}</button></span></div><div class="mb">
     <p>Hola Ana,</p><p>${esc(m.ex || "")} Hemos incluido el montaje del jardín y la carpa por si llueve.</p><p>¿Lo vemos el jueves a las 11:00 por videollamada?</p><p>Un saludo,<br>${esc(m.from.split(" ")[0])}</p>
+    ${m.id === 11 ? `<div class="imgph${S.imgs ? " shown" : ""}">${S.imgs ? "Cabecera del boletín" : "Imagen remota bloqueada"}</div>` : ""}
+    ${m.id === 2 ? inviteHTML() : ""}
     ${m.att ? `<span class="att"><i>PDF</i><span>Presupuesto_marzo.pdf<small>2,4 MB</small></span></span>` : ""}</div></div>`;
-  return `<section class="reader">${head}<div class="thread"${S.mailMode && appDark() ? ` data-mail="${S.mailMode}"` : ""}>${prev}${last}</div><div class="reply" data-go="redactar">${ico("reply")}Responder a ${esc(m.from.split(" ")[0])}…</div></section>`;
+  return `<section class="reader">${head}<div class="thread"${S.mailMode && appDark() ? ` data-mail="${S.mailMode}"` : ""}>${noteHTML(m)}${prev}${last}</div><div class="reply" data-go="redactar">${ico("reply")}Responder a ${esc(m.from.split(" ")[0])}…</div></section>`;
 }
+function noteHTML(m) {
+  if (m.id === 8) return `<div class="rnote bad" role="alert">${ico("spam")}<span>Cuidado: este correo dice venir de Banco Ejemplo, pero la dirección de respuesta es de otro dominio. No abras enlaces ni descargues adjuntos.</span><button class="pill" type="button" data-rb="spam" data-id="${m.id}">Marcar como spam</button></div>`;
+  if (m.id === 11 && !S.imgs) return `<div class="rnote">${ico("eye")}<span>Imágenes remotas bloqueadas para que el remitente no sepa si lo has abierto.</span><button class="pill" type="button" data-imgs>Mostrar</button><button class="pill" type="button" data-imgs data-toast="Imágenes de boletin-ejemplo.dev siempre visibles">Siempre de este remitente</button></div>`;
+  return "";
+}
+function inviteHTML() {
+  const r = (k, l) => `<button class="pill" type="button" data-rsvp="${k}" aria-pressed="${S.rsvp === k}">${l}</button>`;
+  return `<div class="invite"><span class="dt" aria-hidden="true"><span><small>nov</small>20</span></span><b>Seguimiento de la entrega</b><span>Viernes 20 de noviembre · 11:00–12:00 · Videollamada</span><div class="acts">${r("yes", "Asistiré")}${r("maybe", "Quizá")}${r("no", "No asistiré")}<button class="pill" type="button" data-go="calendario">${ico("cal")}Ver en el calendario</button></div></div>`;
+}
+const winBar = (back) => `<div class="tb"><span class="appic" role="img" aria-label="Icono de Mailspring"></span><span class="nm">Mailspring</span><div class="wc"><span aria-hidden="true">&#8211;</span><span aria-hidden="true">&#9633;</span><span role="button" tabindex="0" aria-label="Cerrar ventana" data-go="${back}">&#10005;</span></div></div>`;
+const popHTML = () => `<div class="cwin pop" role="dialog" aria-label="Hilo en ventana nueva">${winBar("hilo")}${readerHTML(true)}</div>`;
+function findMarks() {
+  const box = document.querySelector("#main > .reader .thread"), ct = $("#fct");
+  if (!box || !S.find) return;
+  const q = S.fq.trim(); let n = 0;
+  if (q) {
+    const rx = new RegExp("(" + q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")(?![^<]*>)", "ig");
+    box.querySelectorAll(".msg.open .mb p").forEach(p => { p.innerHTML = p.innerHTML.replace(rx, s => `<mark data-n="${n++}">${s}</mark>`); });
+  }
+  if (n) { S.fi = ((S.fi % n) + n) % n; const cur = box.querySelector(`mark[data-n="${S.fi}"]`); cur.classList.add("cur"); cur.scrollIntoView({ block: "nearest" }); }
+  if (ct) ct.textContent = !q ? "" : n ? `${S.fi + 1} de ${n}` : "Sin coincidencias";
+}
+function openFind() { S.find = true; render(); const f = $("#fq"); if (f) { f.focus(); f.select(); } }
 function composeHTML() {
-  return `<div class="cwin" role="dialog" aria-label="Ventana Nuevo mensaje"><div class="tb"><span class="appic" role="img" aria-label="Icono de Mailspring"></span><span class="nm">Nuevo mensaje</span><div class="wc"><span aria-hidden="true">&#8211;</span><span aria-hidden="true">&#9633;</span><span role="button" tabindex="0" aria-label="Cerrar ventana" data-go="${S.route === "estados" ? "estados" : "bandeja"}">&#10005;</span></div></div><section class="comp">
+  return `<div class="cwin" role="dialog" aria-label="Ventana Nuevo mensaje">${winBar(S.route === "estados" ? "estados" : "bandeja")}<section class="comp">
   <div class="fld"><label for="c-from">De</label><select id="c-from"><option>Estudio · estudio@example.com</option><option>Personal · personal@example.com</option></select></div>
-  <div class="fld"><label>Para</label><div><span class="chip">${avatar("Laura Méndez")}Laura Méndez</span><input id="c-to" aria-label="Añadir destinatario" placeholder="Añadir…" style="width:120px"></div></div>
+  <div class="fld"><label>Para</label><div><span class="chip">${avatar("Laura Méndez")}Laura Méndez</span><input id="c-to" aria-label="Añadir destinatario" placeholder="Añadir…" style="width:120px"><span class="cc"><button type="button" data-cc aria-pressed="${S.cc}">Cc</button><button type="button" data-cc aria-pressed="${S.cc}">Cco</button></span></div></div>
+  ${S.cc ? `<div class="fld"><label for="c-cc">Cc</label><input id="c-cc" placeholder="Añadir…"></div><div class="fld"><label for="c-bcc">Cco</label><input id="c-bcc" placeholder="Añadir…"></div>` : ""}
   <div class="fld"><label for="c-subj">Asunto</label><input id="c-subj" value="Re: Presupuesto del salón para el 14 de marzo"></div>
   <textarea id="c-body" aria-label="Mensaje">Hola Laura,
 
@@ -813,7 +1003,11 @@ Perfecto, el jueves a las 11:00 me va bien. Te envío el enlace de la videollama
 
 Un saludo,
 Ana</textarea>
-  <div class="cbar"><button class="pill pri" type="button" data-sent>${ico("send")}Enviar</button><button class="ghost" type="button" aria-label="Adjuntar archivo">${ico("clip")}</button><button class="ghost" type="button" aria-pressed="false" data-press aria-label="Seguimiento de apertura">${ico("eye")}</button><button class="ghost" type="button" aria-pressed="false" data-press aria-label="Enviar más tarde">${ico("clock")}</button><button class="ghost" type="button" aria-label="Descartar borrador" data-go="bandeja">${ico("trash")}</button><small>Borrador guardado · 9:44</small></div></section></div>`;
+  <div class="cbar"><span class="split"><button class="pill pri" type="button" data-sent>${ico("send")}Enviar</button><button class="pill pri" type="button" data-sendmenu aria-haspopup="menu" aria-label="Más opciones de envío">${ico("chev", "i down")}</button></span>
+    <button class="ghost" type="button" aria-label="Adjuntar archivo" title="Adjuntar archivo">${ico("clip")}</button><button class="ghost" type="button" data-tplmenu aria-haspopup="menu" aria-label="Insertar plantilla" title="Insertar plantilla">${ico("draft")}</button><span class="vsep"></span>
+    <button class="ghost" type="button" aria-pressed="false" data-press aria-label="Seguimiento de aperturas" title="Seguimiento de aperturas">${ico("eye")}</button><button class="ghost" type="button" aria-pressed="false" data-press aria-label="Seguimiento de enlaces" title="Seguimiento de enlaces">${ico("link")}</button><button class="ghost" type="button" aria-pressed="false" data-press aria-label="Recordarme si no responden en 3 días" title="Recordarme si no responden">${ico("bell")}</button><span class="vsep"></span>
+    <button class="sigsel" type="button" data-sigmenu aria-haspopup="menu" aria-label="Firma: ${esc(S.csig)}" title="Firma">${ico("pen")}${esc(S.csig)}${ico("chev", "i down")}</button>
+    <small style="white-space:nowrap">Guardado · 9:44</small><button class="ghost" type="button" aria-label="Descartar borrador" title="Descartar borrador" data-go="bandeja">${ico("trash")}</button></div></section></div>`;
 }
 
 /* signatures: several per account, each = top text + middle image + bottom text */
@@ -828,6 +1022,25 @@ const SIGS = {
 const sigPreview = g => `${g.top ? `<p>${esc(g.top)}</p>` : ""}${g.img ? `<img src="${g.img}" alt="">` : ""}${g.bottom ? `<p class="small">${esc(g.bottom)}</p>` : ""}` || `<p class="hint">La firma está vacía.</p>`;
 
 /* settings */
+const kb = k => k.split(" ").map(x => `<kbd>${x}</kbd>`).join(" ");
+const KEYS = [
+  ["Correo", [["Redactar", "Ctrl N"], ["Responder", "R"], ["Responder a todos", "A"], ["Reenviar", "F"], ["Archivar", "E"], ["Eliminar", "Supr"], ["Posponer", "H"], ["Destacar", "S"], ["Marcar como no leído", "U"], ["Marcar como importante", "+"], ["Marcar como spam", "!"], ["Mover a carpeta", "V"], ["Etiquetar", "L"], ["Imprimir el hilo", "Ctrl P"]]],
+  ["Ir a", [["Bandeja de entrada", "G I"], ["Destacados", "G S"], ["Enviados", "G T"], ["Borradores", "G D"], ["Todos los correos", "G A"], ["Correo anterior / siguiente", "K J"]]],
+  ["Buscar y seleccionar", [["Buscar en el correo", "Ctrl K"], ["Buscar en el hilo", "Ctrl F"], ["Seleccionar todo", "Ctrl A"], ["Deshacer", "Ctrl Z"], ["Rehacer", "Ctrl Y"]]],
+  ["Ventana y app", [["Sincronizar ahora", "F5"], ["Ajustes", "Ctrl ,"], ["Pantalla completa", "F11"], ["Recargar la interfaz", "Ctrl R"], ["Herramientas de desarrollador", "Ctrl Mayús I"]]]
+];
+const TPLS = [
+  { name: "Presupuesto enviado", subj: "Presupuesto para tu evento", body: "Hola,\n\nTe adjunto el presupuesto con todo lo que hablamos. Tiene validez de 30 días.\n\nCualquier duda, me dices." },
+  { name: "Confirmar reunión", subj: "", body: "Perfecto, nos vemos entonces. Te envío el enlace de la videollamada un rato antes." },
+  { name: "Fuera de la oficina", subj: "Fuera de la oficina", body: "Estoy fuera hasta el lunes. Respondo en cuanto vuelva; si es urgente, llama al +34 600 000 000." }
+];
+const RULES = [
+  [true, `el remitente contiene <span class="tok">@apple.com</span>`, `<span class="tok">Etiquetar: Avisos</span> y <span class="tok">Marcar como leído</span>`],
+  [true, `el asunto contiene <span class="tok">Factura</span>`, `<span class="tok">Etiquetar: Facturas</span>`],
+  [false, `el remitente es <span class="tok">notifications@github.com</span>`, `<span class="tok">Archivar</span>`]
+];
+const accSeg = () => `<div>${seg(Object.values(ACC).map(a => a.mail), ACC.est.mail)}</div>`;
+const btn = (label, msg) => `<button class="pill" type="button" data-toast="${msg}">${label}</button>`;
 const sw =(on, label) => `<button class="sw" type="button" role="switch" aria-checked="${on}" aria-label="${label}"></button>`;
 const opt = (t, d, ctrl) => `<div class="opt"><div>${t}${d ? `<small>${d}</small>` : ""}</div>${ctrl}</div>`;
 const selIn = (id, opts, cur) => `<select class="sel-in" id="${id}">${opts.map(o => `<option${o === cur ? " selected" : ""}>${o}</option>`).join("")}</select>`;
@@ -835,7 +1048,8 @@ const seg = (opts, cur) => `<span class="seg">${opts.map(o => `<button type="but
 const SET = {
   general: () => `<h3>General</h3><p class="lead">Cómo arranca y se comporta Mailspring.</p>
     ${opt("Abrir Mailspring al iniciar Windows", "", sw(true, "Abrir al iniciar"))}
-    ${opt("Mantener en la bandeja del sistema al cerrar", "La ventana se oculta y sigue sincronizando", sw(true, "Bandeja del sistema"))}
+    ${opt("Mantener en la bandeja del sistema al cerrar", "La ventana se oculta y sigue sincronizando. Para salir del todo: clic derecho en el icono de la bandeja › Salir", sw(true, "Bandeja del sistema"))}
+    ${opt("Después de archivar o eliminar", "Qué correo se abre a continuación", selIn("s-next", ["El siguiente", "El anterior", "Volver a la lista"], "El siguiente"))}
     ${opt("Marcar como leído al abrir", "", selIn("s-read", ["Al instante", "Tras 2 segundos", "Nunca"], "Tras 2 segundos"))}
     ${opt("Confirmar antes de eliminar", "", sw(false, "Confirmar eliminar"))}
     ${opt("Idioma", "", selIn("s-lang", ["Español", "English", "Català"], "Español"))}`,
@@ -850,15 +1064,20 @@ const SET = {
     ${opt("Panel de lectura", "", seg(["Derecha", "Abajo", "Oculto"], "Derecha"))}
     ${opt("Agrupar avisos automáticos", "Un remitente automático ocupa una sola fila", sw(true, "Agrupar avisos"))}
     ${opt("Mostrar icono del remitente", "Logo del dominio (apple.com, github.com…) o las iniciales de la persona", `<button class="sw" type="button" role="switch" aria-checked="${S.icons}" aria-label="Mostrar icono del remitente" data-icons></button>`)}
-    ${opt("Punto de color de cuenta en vistas unificadas", "", sw(true, "Punto de cuenta"))}`,
+    ${opt("Punto de color de cuenta en vistas unificadas", "", sw(true, "Punto de cuenta"))}
+    <h4 class="blk">Temas y texto</h4>
+    ${opt("Tema", "Nido usa sus colores en claro y oscuro. Otro tema instalado sustituye la paleta.", selIn("s-theme", ["Nido", "Darkside", "Less Is More", "Taiga", "Ubuntu"], "Nido"))}
+    ${opt("Instalar un tema", "Carpeta de un tema de Mailspring", `<button class="pill" type="button" data-toast="Elige la carpeta del tema…">Instalar tema…</button>`)}
+    ${opt("Fuente de los mensajes", "", selIn("s-font", ["Como la envía el remitente", "Inter", "Serif", "Monoespaciada"], "Como la envía el remitente"))}
+    ${opt("Tamaño del texto", "", seg(["Pequeño", "Normal", "Grande"], "Normal"))}`,
   notificaciones: () => `<h3>Notificaciones</h3><p class="lead">Menos ruido: por defecto solo avisan las personas.</p>
     ${opt("Notificar correo nuevo", "", sw(true, "Notificar"))}
     ${opt("Solo de personas", "Silencia App Store Connect, GitHub y otros remitentes automáticos", sw(true, "Solo personas"))}
-    ${opt("Sonido", "", sw(false, "Sonido"))}
+    ${opt("Sonidos", "Correo nuevo, enviado y errores", selIn("s-snd", ["Sin sonido", "Mailspring", "Suave"], "Sin sonido"))}
     ${opt("Contador en el icono de la barra de tareas", "", selIn("s-badge", ["No leídos de la bandeja", "Solo de personas", "Nunca"], "Solo de personas"))}`,
-  atajos: () => `<h3>Atajos</h3><p class="lead">Todo lo que tenía la toolbar sigue a una tecla.</p>
-    <table class="t"><thead><tr><th>Acción</th><th>Atajo</th></tr></thead><tbody>
-    ${[["Redactar", "Ctrl N"], ["Buscar", "Ctrl K"], ["Responder", "R"], ["Responder a todos", "A"], ["Reenviar", "F"], ["Archivar", "E"], ["Eliminar", "Supr"], ["Posponer", "H"], ["Destacar", "S"], ["Marcar como no leído", "U"], ["Mover a carpeta", "V"], ["Etiquetar", "L"], ["Ajustes", "Ctrl ,"]].map(([a, k]) => `<tr><td>${a}</td><td>${k.split(" ").map(x => `<kbd>${x}</kbd>`).join(" ")}</td></tr>`).join("")}</tbody></table>`,
+  atajos: () => `<h3>Atajos</h3><p class="lead">Sin menú ni toolbar, todo sigue a una tecla. Puedes partir de los atajos de Gmail, Outlook o Apple Mail.</p>
+    ${opt("Esquema de atajos", "", selIn("s-keys", ["Gmail", "Outlook", "Apple Mail", "Mailspring"], "Gmail"))}
+    ${KEYS.map(([g, rows]) => `<h4 class="blk">${g}</h4><table class="t"><tbody>${rows.map(([a, k]) => `<tr><td>${a}</td><td style="width:220px">${kb(k)}</td></tr>`).join("")}</tbody></table>`).join("")}`,
   firmas: () => {
     const list = SIGS[S.sigAcc], g = list[S.sigSel];
     const cards = list.map((x, i) => `<button class="sigcard" type="button" data-sig="${i}" aria-pressed="${i === S.sigSel}"><span>${esc(x.name || "Sin nombre")}</span><span class="badge">${x.def ? "Por defecto" : "Se elige al redactar"}</span></button>`).join("");
@@ -877,21 +1096,56 @@ const SET = {
     <div>${`<span class="seg">${Object.keys(ACC).map(a => `<button type="button" data-sigacc="${a}" aria-pressed="${S.sigAcc === a}">${ACC[a].mail}</button>`).join("")}</span>`}</div>
     <div class="sigs"><div class="siglist">${cards}<button class="pill" type="button" data-signew>${ico("plus")}Nueva firma</button></div>${editor}</div>`;
   },
+  plantillas: () => { const g = TPLS[S.tplSel];
+    return `<h3>Plantillas</h3><p class="lead">Respuestas que repites a menudo. Se insertan desde el botón de plantillas de la ventana de redactar.</p>
+    <div class="sigs"><div class="siglist">${TPLS.map((x, i) => `<button class="sigcard" type="button" data-tpl="${i}" aria-pressed="${i === S.tplSel}"><span>${esc(x.name)}</span><span class="badge">${x.subj ? "Con asunto" : "Solo texto"}</span></button>`).join("")}<button class="pill" type="button" data-toast="Plantilla nueva creada">${ico("plus")}Nueva plantilla</button></div>
+    <div class="sigedit"><label>Nombre<input value="${esc(g.name)}"></label><label>Asunto (opcional)<input value="${esc(g.subj)}" placeholder="Sin asunto: se mantiene el del correo"></label><label>Texto<textarea rows="7">${esc(g.body)}</textarea></label><div class="acts"><button class="pill" type="button" data-toast="Plantilla eliminada">${ico("trash")}Eliminar plantilla</button></div></div></div>`; },
+  reglas: () => `<h3>Reglas</h3><p class="lead">Se aplican al correo nuevo de cada cuenta, en este orden.</p>${accSeg()}
+    ${RULES.map(([on, c, a]) => `<div class="rule"><p>Si ${c}<br>entonces ${a}</p>${sw(on, "Regla activa")}</div>`).join("")}
+    <div class="acts" style="padding-top:16px"><button class="pill pri" type="button" data-toast="Regla nueva: elige condición y acción">${ico("plus")}Nueva regla</button>${btn("Aplicar a la bandeja actual", "Aplicando las reglas a la bandeja…")}</div>`,
+  carpetas: () => `<h3>Carpetas</h3><p class="lead">Qué carpeta del servidor usa Mailspring para cada función. Se detecta sola; cámbiala si tu servidor usa otros nombres.</p>${accSeg()}
+    <table class="t" style="margin-top:12px"><thead><tr><th>Función</th><th>Carpeta en el servidor</th></tr></thead><tbody>
+    ${[["Enviados", "[Gmail]/Enviados"], ["Borradores", "[Gmail]/Borradores"], ["Papelera", "[Gmail]/Papelera"], ["Spam", "[Gmail]/Spam"], ["Archivo", "[Gmail]/Todos"]].map(([r, f], i) => `<tr><td>${r}</td><td>${selIn("map" + i, [f, "INBOX", "Otra carpeta…"], f)}</td></tr>`).join("")}</tbody></table>`,
   acciones: () => `<h3>Acciones de correo</h3><p class="lead">Lo que antes estaba en la toolbar. Elige dónde aparece cada acción.</p>
     <table class="t"><thead><tr><th>Acción</th><th>Dónde aparece</th><th>Atajo</th></tr></thead><tbody>
     ${[["Archivar", "Al pasar el ratón", "E"], ["Eliminar", "Al pasar el ratón", "Supr"], ["Posponer", "Al pasar el ratón", "H"], ["Marcar como spam", "Clic derecho", "!"], ["Destacar", "Clic derecho", "S"], ["Marcar como no leído", "Clic derecho", "U"], ["Mover a carpeta", "Clic derecho", "V"], ["Etiquetar", "Clic derecho", "L"], ["Imprimir", "Clic derecho", "Ctrl P"]]
       .map(([a, w, k], i) => `<tr><td>${a}</td><td>${selIn("act" + i, ["Al pasar el ratón", "Clic derecho", "Solo atajo"], w)}</td><td>${k.split(" ").map(x => `<kbd>${x}</kbd>`).join(" ")}</td></tr>`).join("")}</tbody></table>`,
-  avanzado: () => `<h3>Avanzado</h3><p class="lead">Para depurar el plugin y la app.</p>
-    ${opt("Registro de depuración", "Guarda en disco el registro de sincronización", sw(false, "Registro"))}
-    ${opt("Recargar la interfaz", "Equivale a Developer › Reload", `<button class="pill" type="button">Recargar</button>`)}
-    ${opt("Carpeta de datos", "%APPDATA%\\Mailspring", `<button class="pill" type="button">Abrir carpeta</button>`)}
-    ${opt("Volver a sincronizar todo", "Descarga de nuevo el correo de todas las cuentas", `<button class="pill" type="button">Restablecer caché</button>`)}`
+  suscripcion: () => `<h3>Suscripción</h3><p class="lead">El seguimiento de aperturas y enlaces, los recordatorios y Actividad dependen de Mailspring Pro.</p>
+    ${opt("Plan actual", "Mailspring Basic · gratis", btn("Ver planes", "Se abre la web de Mailspring"))}
+    ${opt("ID de Mailspring", "La cuenta que activa Pro en este equipo", btn("Gestionar cuenta", "Se abre tu cuenta de Mailspring"))}`,
+  mcp: () => `<h3>MCP</h3><p class="lead">Servidor local para que un asistente de IA lea o gestione tu correo con tu permiso.</p>
+    ${opt("Activar el servidor MCP", "Solo escucha en este equipo", sw(false, "Servidor MCP"))}
+    ${opt("Nivel de acceso", "", seg(["Solo lectura", "Lectura y escritura"], "Solo lectura"))}
+    ${opt("Puerto", "", `<span class="mono">3417</span>`)}
+    ${opt("Endpoint", "", `<span class="mono">http://127.0.0.1:3417/mcp</span>`)}
+    ${opt("Token de acceso", "Cópialo en la configuración del asistente", `<span class="acts">${btn("Copiar", "Token copiado")}${btn("Regenerar", "Token nuevo generado. El anterior deja de funcionar.")}</span>`)}`,
+  avanzado: () => `<h3>Avanzado</h3><p class="lead">Datos y las herramientas que antes estaban en el menú Developer.</p>
+    <h4 class="blk">Datos</h4>
+    ${opt("Carpeta de datos", "%APPDATA%\\Mailspring", btn("Abrir carpeta", "Abriendo la carpeta de datos…"))}
+    ${opt("Volver a sincronizar todo", "Descarga de nuevo el correo de todas las cuentas", btn("Restablecer caché", "Caché restablecida. Sincronizando de nuevo…"))}
+    <h4 class="blk">Desarrollador</h4>
+    ${opt("Herramientas de desarrollador", "Ctrl Mayús I", btn("Abrir", "Herramientas de desarrollador abiertas"))}
+    ${opt("Recargar la interfaz", "Ctrl R", btn("Recargar", "Interfaz recargada"))}
+    ${opt("Modo depuración", "Reinicia Mailspring con registros detallados", sw(false, "Modo depuración"))}
+    ${opt("Registros de sincronización", "Logs de mailsync de cada cuenta", btn("Abrir registros", "Abriendo los registros…"))}
+    ${opt("Plugins", "Instala uno desde una carpeta o crea uno nuevo", `<span class="acts">${btn("Instalar plugin…", "Elige la carpeta del plugin…")}${btn("Crear plugin…", "Plugin nuevo creado en la carpeta de datos")}</span>`)}
+    ${opt("Modo captura", "Cambia nombres y correos por texto de ejemplo para hacer capturas", sw(false, "Modo captura"))}
+    ${opt("Regiones de componentes", "Marca los huecos donde los plugins insertan componentes", sw(false, "Regiones de componentes"))}`,
+  acerca: () => `<h3>Acerca de</h3><div class="about"><span class="logo" aria-hidden="true"></span><div><h4>Mailspring</h4><p>Nido 0.1 · basado en Mailspring 1.26.2</p></div></div>
+    ${opt("Actualizaciones", "Desactivadas: Nido parte de una versión congelada y no se actualiza solo", `<span class="hint">1.26.2</span>`)}
+    ${opt("Ayuda", "Documentación de Mailspring", btn("Abrir", "Se abre la ayuda en el navegador"))}
+    ${opt("Guía de inicio", "", btn("Abrir", "Se abre la guía en el navegador"))}
+    ${opt("Comunidad", "Foro de Mailspring", btn("Abrir", "Se abre el foro en el navegador"))}
+    ${opt("Licencia", "GPL v3", btn("Ver licencia", "Se abre la licencia"))}`
 };
-const SETNAV = [["general", "General"], ["cuentas", "Cuentas"], ["apariencia", "Apariencia"], ["notificaciones", "Notificaciones"], ["atajos", "Atajos"], ["firmas", "Firmas"], ["acciones", "Acciones de correo"], ["avanzado", "Avanzado"]];
+const SETNAV = [
+  ["Correo", [["general", "General"], ["cuentas", "Cuentas"], ["firmas", "Firmas"], ["plantillas", "Plantillas"], ["reglas", "Reglas"], ["carpetas", "Carpetas"], ["acciones", "Acciones de correo"]]],
+  ["Interfaz", [["apariencia", "Apariencia"], ["notificaciones", "Notificaciones"], ["atajos", "Atajos"]]],
+  ["Sistema", [["suscripcion", "Suscripción"], ["mcp", "MCP"], ["avanzado", "Avanzado"], ["acerca", "Acerca de"]]]
+];
 function settingsHTML() {
   return `<section class="page"><nav class="pnav" aria-label="Secciones de ajustes"><button type="button" class="back" data-go="bandeja">${ico("chev", "i left")}Volver al correo</button><h2>Ajustes</h2>
-    ${SETNAV.map(([k, l]) => `<button type="button" class="node${S.set === k ? " on" : ""}" data-set="${k}"><span class="lbl">${l}</span></button>`).join("")}
-    <div class="foot pfoot"><div class="sbar">${sbarHTML()}</div>${footHTML()}</div>
+    ${SETNAV.map(([g, items]) => `<div class="sec">${g}</div>` + items.map(([k, l]) => `<button type="button" class="node${S.set === k ? " on" : ""}" data-set="${k}"${S.set === k ? ' aria-current="page"' : ""}><span class="lbl">${l}</span></button>`).join("")).join("")}
   </nav><div class="pbody">${SET[S.set]()}</div></section>`;
 }
 function addHTML() {
@@ -901,7 +1155,7 @@ function addHTML() {
     .map(([n, l, c, d]) => `<button class="prov" type="button" data-prov="${n}"><span class="lg" style="background:${c}">${l}</span><span>${n}${d ? `<small>${d}</small>` : ""}</span></button>`).join("")}</div>`;
   else if (S.step === 2) body = `<form class="form" id="addform" novalidate>
     ${S.prov === "Gmail" ? `<button class="pill pri" type="submit" style="height:40px;justify-self:start">Continuar con Google</button><p style="color:var(--dim);margin:0">Se abrirá el navegador para iniciar sesión. Mailspring no guarda tu contraseña de Google.</p>` :
-      `<label>Nombre<input id="a-name" value="Ana"></label><label>Correo<input id="a-mail" type="email" placeholder="tu@dominio.com"></label><label>Contraseña<input id="a-pass" type="password"></label><p id="a-err" style="color:var(--bad);margin:0" hidden>Escribe un correo válido para continuar.</p><button class="pill pri" type="submit" style="justify-self:start">Conectar</button>`}
+      `<label>Nombre<input id="a-name" value="Ana"></label><label>Correo<input id="a-mail" type="email" placeholder="tu@dominio.com"></label><label>Contraseña<input id="a-pass" type="password"></label>${S.prov === "IMAP / SMTP" ? `<div class="two"><label>Servidor IMAP<input value="imap.ejemplo.es"></label><label>Puerto<input value="993" inputmode="numeric"></label></div><div class="two"><label>Servidor SMTP<input value="smtp.ejemplo.es"></label><label>Puerto<input value="465" inputmode="numeric"></label></div>` : ""}<p id="a-err" style="color:var(--bad);margin:0" hidden>Escribe un correo válido para continuar.</p><button class="pill pri" type="submit" style="justify-self:start">Conectar</button>`}
     <button class="pill" type="button" data-step="1" style="justify-self:start">Elegir otro proveedor</button></form>`;
   else body = `<div class="prog"><i id="prog"></i></div><p style="margin:0;color:var(--mut)" id="prog-t">Sincronizando carpetas…</p>
     <div class="synclist"><div><span>Bandeja de entrada</span><span class="ok">Lista</span></div><div><span>Enviados</span><span class="ok">Lista</span></div><div><span>Todos los correos</span><span>3.812 mensajes</span></div></div>
@@ -948,6 +1202,59 @@ function contactsHTML() {
     <div class="rows">${rows}</div></div>
     <div class="cdet">${detail}</div></section>`;
 }
+const CC = { est: "var(--est)", per: "var(--per)", fest: "var(--warn)" };
+const CALS = [["est", "Estudio", ACC.est.mail], ["fest", "Festivos de España", ACC.est.mail], ["per", "Personal", ACC.per.mail]];
+const DAYN = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"], DAYL = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"], TODAY = 3;
+const EVENTS = [
+  { d: 0, s: 9.5, e: 10.5, t: "Revisión semanal", c: "est", where: "Videollamada" },
+  { d: 1, s: 12, e: 13.5, t: "Visita a Finca Las Encinas", c: "est", where: "Finca Las Encinas" },
+  { d: 2, s: 16, e: 17, t: "Dentista", c: "per", where: "Clínica Centro" },
+  { d: 3, s: 11, e: 12, t: "Presupuesto con Laura Méndez", c: "est", where: "Videollamada", who: "Laura Méndez" },
+  { d: 3, s: 18, e: 19, t: "Pádel", c: "per", where: "Club del barrio" },
+  { d: 4, s: 11, e: 12, t: "Seguimiento de la entrega", c: "est", where: "Videollamada", who: "Hacienda del Olivar", invite: true },
+  { d: 4, s: 14, e: 15.5, t: "Comida con Pedro", c: "per", where: "Centro" },
+  { d: 5, s: 10, e: 13, t: "Montaje boda Robles", c: "est", where: "Catering Robles" }
+];
+const MEV = { 3: [["Reunión de equipo", "est"]], 8: [["Día de la Almudena", "fest"]], 10: [["Entrega beta de la app", "est"]], 27: [["Cierre de mes", "est"]], 29: [["Cumpleaños de Marta", "per"]] };
+const fmtH = h => `${Math.floor(h)}:${String(Math.round(h % 1 * 60)).padStart(2, "0")}`;
+const evTent = e => e.invite && S.rsvp !== "yes";
+// November 2026 starts on Sunday: a 6-week Monday grid begins on 26 October
+const monthCells = () => Array.from({ length: 42 }, (_, i) => { const d = i - 5; return d < 1 ? { n: 31 + d, out: true } : d > 30 ? { n: d - 30, out: true } : { n: d }; });
+function miniHTML() {
+  const cells = monthCells().map((c, i) => { const wk = !c.out && c.n >= 16 && c.n <= 22; return `<span class="${c.out ? "out" : ""}${wk ? " wk" : ""}${c.n === 16 && wk ? " first" : ""}${c.n === 22 && wk ? " last" : ""}${!c.out && c.n === 19 ? " today" : ""}">${c.n}</span>`; }).join("");
+  return `<div class="mini"><div class="mt">Noviembre 2026<span class="acts" style="gap:0"><button class="ib" type="button" aria-label="Mes anterior" data-toast="Octubre 2026">${ico("chev", "i left")}</button><button class="ib" type="button" aria-label="Mes siguiente" data-toast="Diciembre 2026">${ico("chev")}</button></span></div><div class="grid">${["L", "M", "X", "J", "V", "S", "D"].map(d => `<span class="dow">${d}</span>`).join("")}${cells}</div></div>`;
+}
+function calendarHTML() {
+  const side = `<aside class="cal-side"><button class="compose" type="button" data-toast="Evento nuevo: arrastra en la semana para elegir la hora">${ico("plus")}Nuevo evento</button>${miniHTML()}
+    <div class="calsrc">${Object.values(ACC).map(a => `<div class="sec"><span class="dot" style="background:${a.color}"></span>${a.mail}</div>` + CALS.filter(c => c[2] === a.mail).map(([k, l]) => `<label><input type="checkbox" data-cal="${k}"${S.cals.has(k) ? " checked" : ""} style="accent-color:${CC[k]}">${l}</label>`).join("")).join("")}</div></aside>`;
+  const view = `<span class="seg" role="group" aria-label="Vista">${["Día", "Semana", "Mes"].map(v => `<button type="button" data-calview="${v}" aria-pressed="${S.calView === v}">${v}</button>`).join("")}</span>`;
+  const head = `<div class="cal-h"><h2>${S.calView === "Día" ? "Jueves 19" : "Noviembre"} <span>${S.calView === "Día" ? "nov" : "2026"}</span></h2><span class="nav"><button class="ib" type="button" aria-label="Anterior" data-toast="Semana anterior">${ico("chev", "i left")}</button><button class="pill" type="button" data-toast="Ya estás en hoy">Hoy</button><button class="ib" type="button" aria-label="Siguiente" data-toast="Semana siguiente">${ico("chev")}</button></span>${view}</div>`;
+  let body;
+  if (S.calView === "Mes") {
+    const cells = monthCells().map(c => { const evs = c.out ? [] : [...(MEV[c.n] || []), ...EVENTS.filter(e => 16 + e.d === c.n).map(e => [e.t, e.c])].filter(([, k]) => S.cals.has(k));
+      return `<div class="mcell${c.out ? " out" : ""}${!c.out && c.n === 19 ? " today" : ""}"><span class="dn">${c.n}</span>${evs.slice(0, 3).map(([t, k]) => `<span class="mev" style="--c:${CC[k]}">${esc(t)}</span>`).join("")}${evs.length > 3 ? `<span class="hint">y ${evs.length - 3} más</span>` : ""}</div>`; }).join("");
+    body = `<div class="mdow">${DAYN.map(d => `<span>${d}</span>`).join("")}</div><div class="month">${cells}</div>`;
+  } else {
+    const idx = S.calView === "Día" ? [TODAY] : [0, 1, 2, 3, 4, 5, 6];
+    const hrs = Array.from({ length: 12 }, (_, i) => `<span>${i ? 8 + i + ":00" : ""}</span>`).join("");
+    const cols = idx.map(i => `<div class="dcol${i > 4 ? " we" : ""}">${i === TODAY ? `<span class="now" style="top:${(10.25 - 8) * 48}px" title="Ahora · 10:15"></span>` : ""}${EVENTS.map((e, k) => [e, k]).filter(([e]) => e.d === i && S.cals.has(e.c)).map(([e, k]) => `<button type="button" class="ev${evTent(e) ? " tent" : ""}" data-ev="${k}" style="--c:${CC[e.c]};top:${(e.s - 8) * 48 + 1}px;height:${(e.e - e.s) * 48 - 3}px"><b>${esc(e.t)}</b><small>${fmtH(e.s)}–${fmtH(e.e)}</small></button>`).join("")}</div>`).join("");
+    body = `<div class="days" style="--n:${idx.length}"><div></div>${idx.map(i => `<div${i === TODAY ? ' class="today"' : ""}>${DAYN[i]} <b>${16 + i}</b></div>`).join("")}</div><div class="wk-grid" style="--n:${idx.length}"><div class="hrs">${hrs}</div>${cols}</div>`;
+  }
+  return `<section class="cal">${side}<div class="cal-main">${head}${body}</div></section>`;
+}
+function openEvent(k, btn) {
+  closeCtx();
+  const e = EVENTS[k], win = $("#win").getBoundingClientRect(), r = btn.getBoundingClientRect();
+  const pop = document.createElement("div"); pop.className = "evpop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", e.t);
+  const cal = CALS.find(c => c[0] === e.c);
+  pop.innerHTML = `<h4>${esc(e.t)}</h4>${evTent(e) ? `<span class="pend">Invitación pendiente de respuesta</span>` : ""}
+    <dl class="kv"><dt>Cuándo</dt><dd>${DAYL[e.d]} ${16 + e.d} nov · ${fmtH(e.s)}–${fmtH(e.e)}</dd><dt>Dónde</dt><dd>${esc(e.where || "Sin lugar")}</dd><dt>Calendario</dt><dd><span class="dot" style="background:${CC[e.c]}"></span>${cal[1]}</dd>${e.who ? `<dt>Con</dt><dd>${esc(e.who)}</dd>` : ""}</dl>
+    <div class="acts">${e.invite ? [["yes", "Asistiré"], ["maybe", "Quizá"], ["no", "No"]].map(([v, l]) => `<button class="pill" type="button" data-rsvp="${v}" aria-pressed="${S.rsvp === v}">${l}</button>`).join("") : `<button class="pill" type="button" data-toast="Editando «${esc(e.t)}»">Editar</button><button class="pill" type="button" data-toast="Evento eliminado">${ico("trash")}Eliminar</button>`}</div>`;
+  $("#win").appendChild(pop);
+  const left = r.right - win.left + 8 + 300 < win.width ? r.right - win.left + 8 : r.left - win.left - 308;
+  pop.style.left = Math.max(8, left) + "px"; pop.style.top = Math.min(r.top - win.top, win.height - pop.offsetHeight - 12) + "px";
+  pop.querySelector("button").focus();
+}
 function zeroHTML() {
   return `<section class="zero" aria-labelledby="zero-t"><div class="big" aria-hidden="true">Entrada</div>
     <h3 id="zero-t">Todo al día</h3>
@@ -958,24 +1265,28 @@ function zeroHTML() {
 
 function render() {
   const app = $("#app"), main = $("#main");
-  const full = ["cuenta", "ajustes", "actividad", "contactos", "vacia"].includes(S.route);
-  app.classList.toggle("full", full);
-  app.classList.toggle("nosb", S.route === "ajustes");
+  const nosb = ["ajustes", "actividad", "contactos", "calendario"].includes(S.route);
+  app.classList.toggle("full", nosb || ["cuenta", "vacia"].includes(S.route));
+  app.classList.toggle("nosb", nosb);
+  closeCtx();
   if (S.route === "ajustes") main.innerHTML = settingsHTML();
+  else if (S.route === "calendario") main.innerHTML = calendarHTML();
   else if (S.route === "cuenta") main.innerHTML = addHTML();
   else if (S.route === "actividad") main.innerHTML = activityHTML();
   else if (S.route === "contactos") main.innerHTML = contactsHTML();
   else if (S.route === "vacia") main.innerHTML = zeroHTML();
-  else main.innerHTML = listHTML() + readerHTML() + (S.route === "redactar" || (S.route === "estados" && S.state === "senderr") ? composeHTML() : "");
+  else main.innerHTML = listHTML() + readerHTML() + (S.route === "redactar" || (S.route === "estados" && S.state === "senderr") ? composeHTML() : "") + (S.route === "ventana" ? popHTML() : "");
   $("#win").classList.toggle("noicons", !S.icons);
   renderTree();
   const sa = $("#selall"); if (sa) sa.indeterminate = S.picked.size > 0 && S.picked.size < S.listIds.length;
   $("#screens").innerHTML = SCREENS.map(([k, l]) => `<button type="button" data-screen="${k}" aria-current="${S.route === k}">${l}</button>`).join("");
   $("#note").innerHTML = S.route === "estados" ? statesNote() : NOTES[S.route];
   if (S.route === "cuenta" && S.step === 3) startSync();
+  findMarks();
 }
 function go(route, keepHash) {
-  S.route = route; S.threadAll = route === "hilo";
+  S.route = route; S.threadAll = route === "hilo" || route === "ventana"; S.find = false; S.fq = "";
+  if (route === "ventana") { S.folder = "inbox"; S.acc = "all"; if (!MAILS.find(m => m.id === S.sel && !S.gone.has(m.id))) S.sel = 1; }
   if (route === "bandeja" || route === "hilo") { if (S.route !== "buscar") S.q = ""; if (!MAILS.find(m => m.id === S.sel && !S.gone.has(m.id))) S.sel = visible()[0]?.id; if (route === "hilo") { S.folder = "inbox"; S.acc = "all"; S.sel = 1; } }
   if (route === "agrupado") { S.folder = "inbox"; S.acc = "all"; S.sel = 3; }
   if (route === "buscar" && !S.q) S.q = "presupuesto";
@@ -1001,15 +1312,17 @@ function toast(msg, undoFn, btn = "Deshacer", isErr = false) {
 }
 $("#toast-undo").addEventListener("click", () => { const fn = undo; $("#toast").classList.remove("show"); if (fn) fn(); render(); });
 
-function act(kind, id) {
+function act(kind, id, when = "mañana a las 8:00") {
   const m = MAILS.find(x => x.id === id); if (!m) return;
-  if (kind === "snooze") { S.snoozed.add(id); toast("Pospuesto hasta mañana a las 8:00", () => S.snoozed.delete(id)); }
+  if (kind === "snooze") { S.snoozed.add(id); toast(`Pospuesto hasta ${when}`, () => S.snoozed.delete(id)); }
   else { S.gone.add(id); toast(kind === "trash" ? "Movido a la papelera" : m.group ? `${m.group} avisos archivados` : "Archivado", () => S.gone.delete(id)); }
   if (S.sel === id) S.sel = visible().find(x => inFolder(x))?.id;
   render();
 }
 
-function closeCtx() { document.querySelectorAll(".ctx-menu").forEach(e => e.remove()); }
+function closeCtx() { document.querySelectorAll("#win .ctx-menu, .evpop").forEach(e => e.remove()); }
+const SNOOZE = [["Esta tarde · 18:00", "esta tarde a las 18:00"], ["Mañana · 8:00", "mañana a las 8:00"], ["Este fin de semana · sáb 9:00", "el sábado a las 9:00"], ["La próxima semana · lun 8:00", "el lunes 23 a las 8:00"], ["Elegir fecha y hora…", "el jueves 26 a las 9:00"]];
+const snoozeMenu = (id, x, y) => openMenu(x, y, SNOOZE.map(([l], i) => [i === 4 ? "cal" : "clock", l]), l => act("snooze", id, SNOOZE.find(s => s[0] === l)[1]));
 function openMenu(x, y, items, onPick) {
   closeCtx();
   const win = $("#win").getBoundingClientRect();
@@ -1025,18 +1338,46 @@ function openCtx(id, x, y) {
   closeCtx();
   const win = $("#win").getBoundingClientRect();
   const menu = document.createElement("div"); menu.className = "ctx-menu"; menu.setAttribute("role", "menu");
-  const items = [["reply", "Responder", "R"], ["fwd", "Reenviar", "F"], null, ["archive", "Archivar", "E", "archive"], ["trash", "Eliminar", "Supr", "trash"], ["clock", "Posponer", "H", "snooze"], null, ["spam", "Marcar como spam", "!"], ["star", "Destacar", "S"], ["unread", "Marcar como no leído", "U"], ["folder", "Mover a carpeta…", "V"], ["tag", "Etiquetar…", "L"], ["print", "Imprimir", "Ctrl P"]];
-  menu.innerHTML = items.map(it => it ? `<button type="button" role="menuitem" data-m="${it[3] || it[1]}">${ico(it[0])}${it[1]}<kbd>${it[2]}</kbd></button>` : "<hr>").join("");
+  const items = [["reply", "Responder", "R"], ["reply", "Responder a todos", "A"], ["fwd", "Reenviar", "F"], ["fwd", "Reenviar como adjunto", ""], null, ["archive", "Archivar", "E", "archive"], ["trash", "Eliminar", "Supr", "trash"], ["clock", "Posponer…", "H", "snooze"], null, ["spam", "Marcar como spam", "!"], ["star", "Destacar", "S"], ["unread", "Marcar como no leído", "U"], ["check", "Marcar como importante", "+"], ["folder", "Mover a carpeta…", "V"], ["tag", "Etiquetar…", "L"], null, ["popout", "Abrir en ventana nueva", "", "popout"], ["link", "Copiar enlace al correo", ""], ["people", "Compartir hilo…", ""], ["down", "Guardar como .eml…", ""], ["print", "Imprimir", "Ctrl P"]];
+  menu.innerHTML = items.map(it => it ? `<button type="button" role="menuitem" data-m="${it[3] || it[1]}">${ico(it[0])}${it[1]}${it[2] ? `<kbd>${it[2]}</kbd>` : ""}</button>` : "<hr>").join("");
   $("#win").appendChild(menu);
   const left = Math.min(x - win.left, win.width - 240), top = Math.min(y - win.top, win.height - menu.offsetHeight - 8);
   menu.style.left = left + "px"; menu.style.top = top + "px";
-  menu.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const k = b.dataset.m; closeCtx(); if (["archive", "trash", "snooze"].includes(k)) act(k, id); else toast(k === "Responder" || k === "Reenviar" ? (go("redactar"), "Borrador creado") : `${k.replace("…", "")}: hecho`); });
+  menu.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const k = b.dataset.m; closeCtx();
+    if (["archive", "trash"].includes(k)) act(k, id);
+    else if (k === "snooze") snoozeMenu(id, x, y);
+    else if (k === "popout") { S.sel = id; go("ventana"); }
+    else if (/^Responder|^Reenviar/.test(k)) { go("redactar"); toast("Borrador creado"); }
+    else toast(`${k.replace("…", "")}: hecho`); });
   menu.querySelector("button").focus();
 }
 
 document.addEventListener("click", e => {
   const t = e.target;
-  if (!t.closest(".ctx-menu")) closeCtx();
+  if (!t.closest(".ctx-menu, .evpop")) closeCtx();
+  if (t.closest("[data-sync]")) return syncNow();
+  const cb = t.closest("[data-cal]"); if (cb) { S.cals.has(cb.dataset.cal) ? S.cals.delete(cb.dataset.cal) : S.cals.add(cb.dataset.cal); render(); return; }
+  const cv = t.closest("[data-calview]"); if (cv) { S.calView = cv.dataset.calview; render(); return; }
+  const ev = t.closest("[data-ev]"); if (ev) return openEvent(+ev.dataset.ev, ev);
+  const rv = t.closest("[data-rsvp]"); if (rv) { S.rsvp = rv.dataset.rsvp; closeCtx(); render(); toast(`Respuesta enviada a Hacienda del Olivar: ${rv.textContent.trim()}`); return; }
+  if (t.closest("[data-imgs]")) { S.imgs = true; render(); }
+  const tt = t.closest("[data-toast]"); if (tt) { toast(tt.dataset.toast); return; }
+  if (t.closest("[data-imgs]")) return;
+  const fn = t.closest("[data-fnav]"); if (fn) { S.fi += +fn.dataset.fnav; render(); return; }
+  if (t.closest("[data-fclose]")) { S.find = false; S.fq = ""; render(); return; }
+  const tp = t.closest("[data-tpl]"); if (tp) { S.tplSel = +tp.dataset.tpl; render(); return; }
+  if (t.closest("[data-cc]")) { S.cc = !S.cc; render(); return; }
+  const smn = t.closest("[data-selmenu]"); if (smn) { const r = smn.getBoundingClientRect(), items = MAILS.filter(m => S.listIds.includes(m.id));
+    const SEL = [["Todos", () => true], ["Leídos", m => !m.unread], ["No leídos", m => m.unread], ["Destacados", m => m.starred], ["Sin destacar", m => !m.starred]];
+    openMenu(r.left - 60, r.bottom + 6, [...SEL.map(([l]) => ["check", l]), ["unread", "Marcar todo como leído"], ["x", "Quitar selección"]], l => {
+      const f = SEL.find(s => s[0] === l);
+      if (f) S.picked = new Set(items.filter(f[1]).map(m => m.id));
+      else if (l === "Quitar selección") S.picked.clear();
+      else { const was = items.filter(m => m.unread); was.forEach(m => m.unread = false); toast(`${was.length} marcados como leídos`, () => was.forEach(m => m.unread = true)); }
+      render(); }); return; }
+  const snd = t.closest("[data-sendmenu]"); if (snd) { const r = snd.getBoundingClientRect(); openMenu(r.left, r.top - 90, [["clock", "Enviar más tarde…"], ["archive", "Enviar y archivar"]], l => { go("bandeja"); toast(l === "Enviar y archivar" ? "Enviado a Laura Méndez y archivado" : "Se enviará mañana a las 8:00", () => toast("Envío cancelado. Sigue en Borradores")); }); return; }
+  const tpm = t.closest("[data-tplmenu]"); if (tpm) { const r = tpm.getBoundingClientRect(); openMenu(r.left, r.top - 130, [...TPLS.map(x => ["draft", x.name]), ["gear", "Gestionar plantillas…"]], l => { const g = TPLS.find(x => x.name === l); if (!g) { S.set = "plantillas"; return go("ajustes"); } const b = $("#c-body"); b.value = b.value.replace(/\n*Un saludo,[\s\S]*$/, "") + "\n\n" + g.body + "\n\nUn saludo,\nAna"; toast(`Plantilla «${l}» insertada`); }); return; }
+  const sgm = t.closest("[data-sigmenu]"); if (sgm) { const r = sgm.getBoundingClientRect(); openMenu(r.left, r.top - 130, [...SIGS.est.map(x => ["pen", x.name]), ["x", "Sin firma"], ["gear", "Editar firmas…"]], l => { if (l === "Editar firmas…") { S.set = "firmas"; return go("ajustes"); } S.csig = l; render(); }); return; }
   const mr = t.closest("[data-markread]"); if (mr) { const m = MAILS.find(x => x.id === +mr.dataset.markread); m.unread = false; render(); toast(m.group ? `${m.group} avisos marcados como leídos` : "Marcado como leído", () => { m.unread = true; }); return; }
   const ck = t.closest("[data-chk]"); if (ck) { e.stopPropagation(); const id = +ck.dataset.chk; S.picked.has(id) ? S.picked.delete(id) : S.picked.add(id); render(); return; }
   const tog = t.closest("[data-tog]"); if (tog) { S.open[tog.dataset.tog] = !S.open[tog.dataset.tog]; renderTree(); return; }
@@ -1044,7 +1385,7 @@ document.addEventListener("click", e => {
   const scr = t.closest("[data-screen]"); if (scr) return go(scr.dataset.screen);
   const g = t.closest("[data-go]"); if (g) return go(g.dataset.go);
   const f = t.closest("[data-f]"); if (f) { S.folder = f.dataset.f; S.acc = f.dataset.a; S.q = ""; S.route = "bandeja"; S.state = "ok"; S.sel = visible().find(m => inFolder(m))?.id; try { history.replaceState(null, "", "#bandeja"); } catch (er) {} render(); return; }
-  const a = t.closest("[data-act]"); if (a) { e.stopPropagation(); const id = +(a.dataset.id || a.closest("[data-id]").dataset.id); return act(a.dataset.act, id); }
+  const a = t.closest("[data-act]"); if (a) { e.stopPropagation(); const id = +(a.dataset.id || a.closest("[data-id]").dataset.id); if (a.dataset.act === "snooze") { const r = a.getBoundingClientRect(); return snoozeMenu(id, r.right - 250, r.bottom + 6); } return act(a.dataset.act, id); }
   const cx = t.closest("[data-ctx]"); if (cx) { const r = cx.getBoundingClientRect(); return openCtx(+cx.dataset.ctx, r.left - 180, r.bottom + 6); }
   const row = t.closest(".rows .row"); if (row) { S.sel = +row.dataset.id; const m = MAILS.find(x => x.id === S.sel); if (S.route === "vacia") S.route = "bandeja"; if (m.unread) { setTimeout(() => { m.unread = false; render(); }, 2000); } render(); return; }
   const mh = t.closest(".msg .mh"); if (mh) { mh.parentElement.classList.toggle("open"); return; }
@@ -1070,11 +1411,11 @@ document.addEventListener("click", e => {
     else if (k === "mailmode") { S.mailMode = S.mailMode ? null : (appDark() ? "light" : "dark"); render(); }
     else if (k === "print") toast("Preparando la impresión del hilo…");
     else if (k === "expand") { S.threadAll = !S.threadAll; render(); }
-    else if (k === "popout") toast("Hilo abierto en una ventana nueva");
+    else if (k === "popout") go("ventana");
     return;
   }
   const mm = t.closest("[data-msgmenu]"); if (mm) { const r = mm.getBoundingClientRect();
-    openMenu(r.right - 230, r.bottom + 6, [["reply", "Responder a todos"], ["fwd", "Reenviar"], ["unread", "Marcar desde aquí como no leído"], ["print", "Imprimir este mensaje"], ["down", "Descargar adjuntos"], ["code", "Ver mensaje original"], ["block", "Bloquear remitente"]], x => /Responder|Reenviar/.test(x) ? go("redactar") : toast(`${x}: hecho`)); return; }
+    openMenu(r.right - 240, r.bottom + 6, [["reply", "Responder a todos"], ["fwd", "Reenviar"], ["fwd", "Reenviar como adjunto"], ["search", "Buscar en el hilo"], ["unread", "Marcar desde aquí como no leído"], ["print", "Imprimir este mensaje"], ["down", "Descargar adjuntos"], ["down", "Guardar como .eml…"], ["link", "Copiar enlace"], ["code", "Ver mensaje original"], ["block", "Bloquear remitente"]], x => /Responder|Reenviar/.test(x) ? go("redactar") : x === "Buscar en el hilo" ? openFind() : toast(`${x}: hecho`)); return; }
   if (t.closest("[data-showsnoozed]")) { S.snoozed.add(8); S.snoozed.add(11); S.folder = "snoozed"; S.acc = "all"; S.route = "bandeja"; S.sel = 8; try { history.replaceState(null, "", "#bandeja"); } catch (er) {} render(); return; }
   if (t.closest("[data-icons]")) { S.icons = !S.icons; render(); return; }
   if (t.closest("[data-sigdef]")) { const list = SIGS[S.sigAcc]; const on = !list[S.sigSel].def; list.forEach((x, i) => x.def = on && i === S.sigSel); render(); return; }
@@ -1106,7 +1447,16 @@ document.addEventListener("click", e => {
   }
 });
 document.addEventListener("contextmenu", e => { const row = e.target.closest(".rows .row"); if (!row || !$("#win").contains(row)) return; e.preventDefault(); openCtx(+row.dataset.id, e.clientX, e.clientY); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeCtx(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { closeCtx(); if (S.find) { S.find = false; S.fq = ""; render(); } return; }
+  const inWin = $("#win").matches(":hover") || $("#win").contains(document.activeElement);
+  if (!inWin) return;
+  const k = e.key.toLowerCase();
+  if (e.ctrlKey && k === "f" && document.querySelector("#main > .reader .thread")) { e.preventDefault(); openFind(); }
+  else if (e.ctrlKey && k === "k" && $("#q")) { e.preventDefault(); $("#q").focus(); }
+  else if (e.key === "F5") { e.preventDefault(); syncNow(); }
+  else if (e.key === "Enter" && e.target.id === "fq") { e.preventDefault(); S.fi += e.shiftKey ? -1 : 1; render(); const f = $("#fq"); f.focus(); }
+});
 document.addEventListener("submit", e => {
   if (e.target.id === "cform") {
     e.preventDefault();
@@ -1139,6 +1489,7 @@ document.addEventListener("change", e => {
 document.addEventListener("input", e => {
   const f = e.target.dataset && e.target.dataset.sigf;
   if (f) { const g = SIGS[S.sigAcc][S.sigSel]; g[f] = e.target.value; $("#sig-prev").innerHTML = sigPreview(g); if (f === "name") document.querySelector(`[data-sig="${S.sigSel}"] span`).textContent = g.name || "Sin nombre"; return; }
+  if (e.target.id === "fq") { const v = e.target.value; S.fq = v; S.fi = 0; render(); const f = $("#fq"); f.focus(); f.setSelectionRange(v.length, v.length); return; }
   if (e.target.id === "cq") { const v = e.target.value; S.cq = v; render(); const i = $("#cq"); i.focus(); i.setSelectionRange(v.length, v.length); return; }
   if (e.target.id !== "q") return;
   clearTimeout(qTimer); const v = e.target.value;
