@@ -1,12 +1,12 @@
 # CLAUDE.md
 
-> **Nido:** este repo es un fork personal de Mailspring 1.26.2. Sigue las reglas de `NIDO.md` (ramas, Conventional Commits, solo layout y estilos). Trabajar siempre en `develop`. Decisiones de diseño en `.docs/anotaciones.md` y plan en `.docs/plan.md`.
+> **Nido:** este repo es un fork personal de Mailspring 1.26.2. Sigue las reglas de `NIDO.md` (ramas, Conventional Commits, solo layout y estilos). Trabajar siempre en `develop`. Decisiones de diseño en `docs/nido/anotaciones.md` y plan en `docs/nido/plan.md`.
 
 ## Forma de trabajar (Nido)
 
 ### Cola de tareas
 
-- La cola vive en `.docs/cola.md`. Es la única fuente de qué hacer.
+- La cola vive en `docs/nido/cola.md`. Es la única fuente de qué hacer.
 - Cada petición o prompt del usuario se **añade al final** de la cola, aunque parezca urgente o pequeña. No se salta el orden salvo que el usuario lo pida.
 - Se trabaja siempre en la **primera tarea pendiente**. Al terminarla se marca como hecha (con fecha y commit si lo hay) y se pasa a la siguiente.
 - Si una tarea genera trabajo nuevo (un fallo encontrado, una duda), se añade al final como tarea nueva; no se resuelve de paso.

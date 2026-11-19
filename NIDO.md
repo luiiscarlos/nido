@@ -43,7 +43,7 @@ fix(titlebar): corregir arrastre de ventana en Windows
 
 ## Código
 
-- Cambiar layout y estilos, nunca funcionalidades. Lo nuevo va a «Pendiente de discutir» en `.docs/plan.md`.
+- Cambiar layout y estilos, nunca funcionalidades. Lo nuevo va a «Pendiente de discutir» en `docs/nido/plan.md`.
 - Cambiar el aspecto con estilos (LESS) antes que con componentes React.
 - Nada que empiece por punto se sube al repo (salvo `.gitignore`).
 - Probar con `npm start` (modo desarrollo, datos en la carpeta `Mailspring-dev`) antes de hacer commit.
