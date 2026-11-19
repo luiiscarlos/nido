@@ -6,17 +6,18 @@
   z-index: 2;
 }
 
+// Nido: sidebar notices use the mockup's banner: soft tint, ink text, 12px radius.
 .notification {
-  background: @background-color-info;
+  background: @background-hover;
   display: none;
-  color: @text-color-inverse;
+  color: @text-color;
   margin: 10px;
   margin-top: 0;
-  border-radius: @border-radius-large;
+  border-radius: 12px;
 }
 
 .notification.error {
-  background: @background-color-error;
+  background: color-mix(in srgb, @color-error 13%, transparent);
 }
 
 .offline-indicator {
@@ -102,15 +103,15 @@
   justify-content: center;
   text-align: center;
   flex: 1;
-  border-top: solid rgba(255, 255, 255, 0.5) 1px;
-  border-left: solid rgba(255, 255, 255, 0.5) 1px;
+  border-top: solid @border-color-primary 1px;
+  border-left: solid @border-color-primary 1px;
   padding: 10px;
   cursor: pointer;
 
   /* The semi-transparent backgrounds that can be layered on top
      of this class shouldn't have sharp corners on the bottom */
-  border-bottom-left-radius: @border-radius-large;
-  border-bottom-right-radius: @border-radius-large;
+  border-bottom-left-radius: 12px;
+  border-bottom-right-radius: 12px;
 }
 
 .notification .action:first-child {
@@ -118,8 +119,7 @@
 }
 
 .notification .action:hover {
-  background-color: rgba(255, 255, 255, 0.2);
-  box-shadow: @standard-shadow inset;
+  background-color: @background-selected;
 }
 
 .notification .action.loading {
