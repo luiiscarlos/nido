@@ -573,3 +573,7 @@ async function getThunderbirdAutoconfig(url: string) {
     return false;
   }
 }
+
+// Nido brands only the onboarding; the translated strings keep saying Mailspring,
+// so the name is swapped after localization to keep every language working.
+export const nido = (text: string) => text.replace(/Mailspring/g, 'Nido');

@@ -3,7 +3,7 @@ import { localized, Account, RegExpUtils } from 'mailspring-exports';
 
 import * as OnboardingActions from './onboarding-actions';
 import CreatePageForForm from './decorators/create-page-for-form';
-import { expandAccountWithCommonSettings } from './onboarding-helpers';
+import { expandAccountWithCommonSettings, nido } from './onboarding-helpers';
 import FormField from './form-field';
 
 interface AccountBasicSettingsFormProps {
@@ -38,8 +38,10 @@ class AccountBasicSettingsForm extends React.Component<AccountBasicSettingsFormP
   static subtitleLabel = (providerConfig: { note?: React.ReactNode }) => {
     return (
       providerConfig.note ||
-      localized(
-        `Enter your email account credentials to get started. Mailspring\nstores your email password securely and it is never sent to our servers.`
+      nido(
+        localized(
+          `Enter your email account credentials to get started. Mailspring\nstores your email password securely and it is never sent to our servers.`
+        )
       )
     );
   };

@@ -3,6 +3,7 @@ import path from 'path';
 import fs from 'fs';
 import { RetinaImg, Flexbox, ConfigPropContainer } from 'mailspring-component-kit';
 import { localized, AccountStore, Account } from 'mailspring-exports';
+import { nido } from './onboarding-helpers';
 import NewsletterSignup from './newsletter-signup';
 
 // NOTE: Temporarily copied from preferences module
@@ -183,7 +184,7 @@ class InitialPreferencesPage extends React.Component<
     }
     return (
       <div className="page opaque" style={{ width: 900, height: 620 }}>
-        <h1 style={{ paddingTop: 100 }}>{localized(`Welcome to Mailspring`)}</h1>
+        <h1 style={{ paddingTop: 100 }}>{nido(localized(`Welcome to Mailspring`))}</h1>
         <h4 style={{ marginBottom: 60 }}>{localized(`Let's set things up to your liking.`)}</h4>
         <ConfigPropContainer>
           <InitialPreferencesOptions account={this.state.account} />
