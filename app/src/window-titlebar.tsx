@@ -7,8 +7,8 @@ function syncOverlayColors() {
   const style = getComputedStyle(document.body);
   try {
     require('@electron/remote').getCurrentWindow().setTitleBarOverlay({
-      color: style.getPropertyValue('--nido-titlebar-bg').trim() || style.backgroundColor,
-      symbolColor: style.color,
+      color: style.getPropertyValue('--nido-titlebar-bg').trim(),
+      symbolColor: style.getPropertyValue('--nido-titlebar-fg').trim(),
     });
   } catch (err) {
     // Windows created with a native frame have no overlay to recolor.
