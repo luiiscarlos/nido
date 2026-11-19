@@ -2,6 +2,40 @@
 
 > **Nido:** este repo es un fork personal de Mailspring 1.26.2. Sigue las reglas de `NIDO.md` (ramas, Conventional Commits, solo layout y estilos). Trabajar siempre en `develop`. Decisiones de diseño en `.docs/anotaciones.md` y plan en `.docs/plan.md`.
 
+## Forma de trabajar (Nido)
+
+### Cola de tareas
+
+- La cola vive en `.docs/cola.md`. Es la única fuente de qué hacer.
+- Cada petición o prompt del usuario se **añade al final** de la cola, aunque parezca urgente o pequeña. No se salta el orden salvo que el usuario lo pida.
+- Se trabaja siempre en la **primera tarea pendiente**. Al terminarla se marca como hecha (con fecha y commit si lo hay) y se pasa a la siguiente.
+- Si una tarea genera trabajo nuevo (un fallo encontrado, una duda), se añade al final como tarea nueva; no se resuelve de paso.
+- Formato de cada tarea: `- [ ] AAAA-MM-DD · descripción breve` (hecha: `- [x] … · commit abc1234`).
+
+### Actitud
+
+- **Crítico, no complaciente.** Discutir cada decisión: si algo no tiene sentido, choca con el plan o hay una opción más simple, decirlo antes de hacerlo.
+- **Lo mínimo posible.** Antes de añadir algo, preguntarse si hace falta. Sin sobreingeniería: nada de abstracciones, opciones o código «por si acaso».
+- **Funcionalidad nueva**: no se implementa sin preguntar; va a «Pendiente de discutir» del plan.
+- **Ante cualquier duda, preguntar** (con preguntas de opciones, la recomendada primero). No suponer.
+
+### Mensajes de commit
+
+Conventional Commits, en español (detalle y tipos en `NIDO.md`):
+
+```
+<tipo>(<ámbito>): <qué hace, imperativo, minúsculas, sin punto, ≤ 72 caracteres>
+
+<cuerpo opcional: por qué, no qué; líneas de ≤ 72 caracteres>
+
+<pie opcional: BREAKING CHANGE: …, tarea de la cola>
+```
+
+- Tipos: `feat`, `fix`, `style`, `refactor`, `docs`, `chore`, `test`.
+- Ámbito = zona tocada: `titlebar`, `sidebar`, `rail`, `thread-list`, `reader`, `composer`, `preferences`, `calendar`, `contacts`, `design`, `docs`…
+- Un commit = un cambio lógico = normalmente una tarea de la cola.
+- Ejemplo: `fix(design): reparar la página de contactos de la maqueta`
+
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Build and Development Commands
