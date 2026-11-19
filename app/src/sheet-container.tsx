@@ -4,6 +4,7 @@ import { localized, WorkspaceStore } from 'mailspring-exports';
 
 import Sheet from './sheet';
 import Toolbar from './sheet-toolbar';
+import WindowTitlebar from './window-titlebar';
 import { Flexbox } from './components/flexbox';
 import { InjectedComponentSet } from './components/injected-component-set';
 import { SheetDeclaration } from './flux/stores/workspace-store';
@@ -167,6 +168,9 @@ export default class SheetContainer extends React.Component<
         className={`layout-mode-${this.state.mode}`}
         style={{ overflow: 'hidden' }}
       >
+        {process.platform === 'win32' && AppEnv.getLoadSettings().frame !== false && (
+          <WindowTitlebar />
+        )}
         {this._toolbarContainerElement()}
 
         <div style={{ order: 1, zIndex: 2 }}>
