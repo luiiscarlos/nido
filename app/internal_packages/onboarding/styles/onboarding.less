@@ -273,9 +273,9 @@
     color: @text-color-very-subtle;
   }
   .provider-name {
-    font-size: 18px;
-    font-weight: 300;
-    color: rgba(0, 0, 0, 0.7);
+    font-size: 16px;
+    font-weight: 400;
+    color: @text-color;
   }
 
   .provider {
@@ -284,12 +284,13 @@
     line-height: 63px;
     width: 280px;
     display: inline-block;
-    border: 1px solid rgba(35, 31, 32, 0.1);
-    border-radius: 4px;
+    // Nido: the mockup's rounded provider tiles.
+    border: 1px solid @border-color-primary;
+    border-radius: 14px;
     margin-left: 2.5px;
     margin-right: 2.5px;
-    margin-bottom: 5px;
-    background: rgba(255, 255, 255, 0.4);
+    margin-bottom: 8px;
+    background: @background-primary;
 
     .icon-container {
       width: 50px;
@@ -302,7 +303,8 @@
     }
   }
   .provider:hover {
-    background: rgba(255, 255, 255, 0.7);
+    background: @background-hover;
+    border-color: @text-color-very-subtle;
   }
 }
 
