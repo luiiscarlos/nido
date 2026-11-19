@@ -12,4 +12,17 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-19 · Ignorar en git los .pdb que deja la descarga de mailsync (app/*.pdb) · resuelto con app/mailspring/ en dc10b38
 - [x] 2026-11-19 · Decidir qué hacer con app/package-lock.json (npm 12 subió parches de semver y undici) · aceptados, commit 7a4e27d
 - [x] 2026-11-19 · Documentar que npm 12 necesita `npm install --allow-git=all` (dependencias slate de GitHub) · commit b397a45
-- [ ] 2026-11-19 · Fase 1: sistema de diseño (tokens, fuentes, escala tipográfica) en ui-variables
+- [x] 2026-11-19 · Fase 1: sistema de diseño (tokens, fuentes, escala tipográfica) en ui-variables · commit 56bdca7 (escala y «el peso es el estado» se aplican en cada componente, fases 4–6)
+- [ ] 2026-11-19 · Onboarding: mantenerlo pero con la marca de Nido (decidir qué significa «marca»: nombre, logo, estilo)
+- [ ] 2026-11-19 · Onboarding: quitar la página de venta de Mailspring Pro (la suscripción sigue en Ajustes › Suscripción)
+- [ ] 2026-11-19 · Fase 2: ventana sin marco y barra de título mínima
+- [ ] 2026-11-19 · Fase 3: quitar toolbar y menú de la app; reubicar acciones
+- [ ] 2026-11-19 · Fase 4: barra de apps (rail) y barra lateral
+- [ ] 2026-11-19 · Fase 5: lista de correos (2 líneas, Seleccionar y Filtrar)
+- [ ] 2026-11-19 · Fase 6: lector
+- [ ] 2026-11-19 · Fase 7: estados
+- [ ] 2026-11-19 · Fase 8: Ajustes
+- [ ] 2026-11-19 · Fase 9: Añadir cuenta
+- [ ] 2026-11-19 · Fase 10: Calendario, Actividad y Contactos
+- [ ] 2026-11-19 · Fase 11: Redactar
+- [ ] 2026-11-19 · Fase 12: revisión final
