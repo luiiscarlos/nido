@@ -40,7 +40,7 @@
   "application:open-help": "?",
 
   "core:mute-conversation": "m",
-  "core:focus-search": "/",
+  "core:focus-search": ["/", "mod+k"],
   "core:change-labels": "l",
   "core:change-folders": "v",
   "core:focus-toolbar": ",",

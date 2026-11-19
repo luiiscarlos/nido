@@ -1,6 +1,6 @@
 {
   "core:change-category": "mod+shift+v",
-  "core:focus-search": ["f3", "mod+e"],
+  "core:focus-search": ["f3", "mod+e", "mod+k"],
   "core:forward": "mod+f",
   "core:delete-item": "mod+d",
   "core:undo": ["mod+z", "alt+backspace"],
@@ -22,7 +22,7 @@
   "navigation:go-to-inbox": "mod+shift+l",
   "navigation:go-to-sent": "mod+shift+o",
 
-  "contenteditable:insert-link": "mod+k",
+  "contenteditable:insert-link": "mod+shift+k",
   "contenteditable:bulleted-list": ["mod+shift+8", "mod+shift+l"],
   "contenteditable:outdent": ["mod+[", "mod+shift+t"],
   "contenteditable:indent": ["mod+]", "mod+t"],
