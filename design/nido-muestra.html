@@ -253,7 +253,7 @@ input[type="checkbox"] { accent-color: var(--sig); width: 15px; height: 15px; ma
 .cform .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .clist .lh .top .pill { margin-left: auto; height: 30px; }
 /* inbox zero: one state across list + reader */
-.zero { display: grid; place-content: center; justify-items: center; text-align: center; gap: 14px; padding: 40px; }
+section.zero { display: grid; place-content: center; justify-items: center; text-align: center; gap: 14px; padding: 40px; }
 .zero .big { font: 200 132px/.9 var(--disp); letter-spacing: -.045em; font-variation-settings: "opsz" 96; color: var(--ink); }
 .zero h3 { font: 500 20px/1.2 var(--disp); margin-top: 6px; }
 .zero p { margin: 0; color: var(--mut); max-width: 44ch; }
@@ -1198,7 +1198,7 @@ function contactsHTML() {
     <div class="acts"><button class="pill pri" type="button" data-go="redactar">${ico("pen")}Escribir</button><button class="pill" type="button" data-cedit>Editar</button><button class="pill" type="button" data-copy="${esc(c[1])}">Copiar correo</button></div>
     <section class="csec"><h4>Datos</h4><dl class="kv"><dt>Correo</dt><dd>${esc(c[1])}</dd><dt>Teléfono</dt><dd>${c[4] ? esc(c[4]) : '<span class="nil">Sin teléfono</span>'}</dd><dt>Empresa</dt><dd>${c[2] ? esc(c[2]) : '<span class="nil">Sin empresa</span>'}</dd>${c[5] ? `<dt>Notas</dt><dd>${esc(c[5])}</dd>` : ""}</dl></section>
     <section class="csec"><h4>Conversaciones</h4>${threads.length ? `<div class="cthreads">${threads.map(m => `<button type="button" data-openmail="${m.id}"><span>${esc(m.subj)}</span><time>${m.t}</time></button>`).join("")}</div>` : `<p class="nil">Aún no hay correos con ${esc(c[0].split(" ")[0])}. ${c[3] ? "Último hilo: " + esc(c[3]) + "." : ""}</p>`}</section>`;
-  return `<section class="contacts"><div class="clist"><div class="lh"><div class="top"><h2>Contactos</h2><span class="num zero">${CONTACTS.length}</span><button class="pill" type="button" data-cnew>${ico("plus")}Nuevo</button></div><label class="search">${ico("search")}<input id="cq" type="search" placeholder="Buscar por nombre, correo o empresa" aria-label="Buscar contacto" value="${esc(S.cq || "")}"></label></div>
+  return `<section class="contacts"><div class="clist"><div class="lh"><div class="top"><h2>Contactos</h2><span class="num zero">${CONTACTS.length}</span><button class="pill" type="button" data-cnew>${ico("plus")}Nuevo</button></div><label class="search">${ico("search")}<input id="cq" type="search" placeholder="Buscar contacto" aria-label="Buscar contacto" value="${esc(S.cq || "")}"></label></div>
     <div class="rows">${rows}</div></div>
     <div class="cdet">${detail}</div></section>`;
 }
