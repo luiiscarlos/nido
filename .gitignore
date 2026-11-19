@@ -73,8 +73,7 @@ client_secret.json
 **.bin
 **.tar.gz
 **.dll
-/app/mailsync.exe
-/app/mailsync.dSYM
+/app/mailspring/
 .idea
 .claude/worktrees/
 /test-results
