@@ -17,7 +17,7 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-19 · Onboarding: quitar la página de venta de Mailspring Pro (la suscripción sigue en Ajustes › Suscripción) · commit fa1b139
 - [x] 2026-11-19 · Fase 2: ventana sin marco y barra de título mínima · overlay nativo, commits aae0c5d 19992e0
 - [x] 2026-11-19 · Fase 3: quitar toolbar y menú de la app; reubicar acciones · commits 079df7b 20f6f67 (acciones del lector y Actividad se reubican en fases 4 y 6)
-- [ ] 2026-11-19 · Fase 4: barra de apps (rail) y barra lateral
+- [x] 2026-11-19 · Fase 4: barra de apps (rail) y barra lateral · commits 7052446 fec6e10 972e501 (contador de no leídos en el rail: pendiente)
 - [ ] 2026-11-19 · Fase 5: lista de correos (2 líneas, Seleccionar y Filtrar)
 - [ ] 2026-11-19 · Fase 6: lector
 - [ ] 2026-11-19 · Fase 7: estados
@@ -26,3 +26,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [ ] 2026-11-19 · Fase 10: Calendario, Actividad y Contactos
 - [ ] 2026-11-19 · Fase 11: Redactar
 - [ ] 2026-11-19 · Fase 12: revisión final
+- [ ] 2026-11-19 · Quitar el estilo «cuadrado» de Windows que queda en popovers, modales, contadores, adjuntos, etc. (unos 20 archivos)
