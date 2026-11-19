@@ -21,7 +21,7 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-19 · Fase 5: lista de correos (2 líneas, Seleccionar y Filtrar) · commits 54329d8 a8164d2 77a7f22 (filtro «solo personas» pendiente)
 - [x] 2026-11-19 · Iconos: sustituir los iconos de la app por Lucide (lucide-react); adelantado antes de la fase 6 a petición del usuario · commit 6a034ea (iconos sin equivalente siguen en mapa de bits)
 - [x] 2026-11-19 · Fase 6: lector · commit 3786229 (barra de acciones con Responder a la izquierda: pendiente de revisar en la fase 12)
-- [ ] 2026-11-19 · Fase 7: estados
+- [x] 2026-11-19 · Fase 7: estados · commit 76f1413 (bandeja vacía «Todo al día» de la maqueta: pendiente de discutir, es contenido nuevo)
 - [ ] 2026-11-19 · Fase 8: Ajustes
 - [ ] 2026-11-19 · Fase 9: Añadir cuenta
 - [ ] 2026-11-19 · Fase 10: Calendario, Actividad y Contactos
