@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   Actions,
-  localized,
   Utils,
   FolderSyncProgressStore,
   TaskQueue,
@@ -10,7 +9,6 @@ import {
   Task,
 } from 'mailspring-exports';
 
-import { SyncActivity } from './sync-activity';
 import { SyncbackActivity } from './syncback-activity';
 import { ExportActivity } from './export-activity';
 
@@ -85,18 +83,15 @@ export default class ActivitySidebar extends React.Component<
   }
 
   render() {
-    const { tasks, syncSummary, syncState, expanded } = this.state;
+    const { tasks } = this.state;
 
     const sendTasks: SendDraftTask[] = [];
     const exportTasks: GetManyRFC2822Task[] = [];
-    const nonSendTasks: Task[] = [];
     tasks.forEach((task) => {
       if (SEND_TASK_CLASSES.some((klass) => task instanceof klass)) {
         sendTasks.push(task);
       } else if (task instanceof GetManyRFC2822Task) {
         exportTasks.push(task);
-      } else {
-        nonSendTasks.push(task);
       }
     });
 
@@ -105,36 +100,8 @@ export default class ActivitySidebar extends React.Component<
         <div className="sidebar-activity">
           {sendTasks.length ? <SyncbackActivity tasks={sendTasks} /> : null}
           {exportTasks.length ? <ExportActivity tasks={exportTasks} /> : null}
-          {nonSendTasks.length || syncSummary.phrase ? (
-            <div
-              className="item"
-              onClick={() => (expanded ? this._onCollapse() : this._onExpand())}
-            >
-              <div
-                className="inner clickable"
-                style={{ whiteSpace: 'nowrap', display: 'flex', flexDirection: 'row' }}
-              >
-                <div style={{ textOverflow: 'ellipsis', overflow: 'hidden', flex: 1 }}>
-                  {syncSummary.phrase || localized('Syncing your mailbox')}
-                  <span className={`ellipsis1`}>.</span>
-                  <span className={`ellipsis2`}>.</span>
-                  <span className={`ellipsis3`}>.</span>
-                </div>
-                {this.state.expanded && (
-                  <a onClick={this._onCollapse} style={{ paddingLeft: 5 }}>
-                    {localized('Hide')}
-                  </a>
-                )}
-              </div>
-
-              {this.state.expanded && (
-                <div>
-                  <SyncbackActivity tasks={nonSendTasks} />
-                  <SyncActivity syncState={syncState} />
-                </div>
-              )}
-            </div>
-          ) : null}
+          {/* Nido: sync progress and background tasks show in the sidebar's fixed sync line
+              (SyncStatusLine), so the footer never jumps while mail syncs. */}
         </div>
       </div>
     );

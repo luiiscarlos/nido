@@ -1,7 +1,13 @@
 import React from 'react';
 import moment from 'moment';
 import { RefreshCw } from 'lucide-react';
-import { DatabaseStore, Folder, Rx, localized } from 'mailspring-exports';
+import {
+  DatabaseStore,
+  Folder,
+  FolderSyncProgressStore,
+  Rx,
+  localized,
+} from 'mailspring-exports';
 
 // Nido: sidebar footer status (anotaciones: «Sincronizado hace 1 min» + ↻). The sync engine
 // stamps each folder's localStatus.lastShallow (seconds) on every pass; the newest one is
@@ -12,6 +18,9 @@ const newestSync = (folders: Folder[]) =>
 
 export default function SyncStatusLine() {
   const [lastSync, setLastSync] = React.useState(0);
+  // While the engine syncs, the line says so here instead of a row popping in below it.
+  const syncingNow = () => !!FolderSyncProgressStore.getSummary().phrase;
+  const [syncing, setSyncing] = React.useState(syncingNow);
   const [, setTick] = React.useState(0);
 
   React.useEffect(() => {
@@ -19,22 +28,26 @@ export default function SyncStatusLine() {
       (folders: Folder[]) => setLastSync(newestSync(folders))
     );
     const timer = setInterval(() => setTick((t) => t + 1), 60 * 1000);
+    const unlisten = FolderSyncProgressStore.listen(() => setSyncing(syncingNow()));
     return () => {
       sub.dispose();
       clearInterval(timer);
+      unlisten();
     };
   }, []);
 
   return (
     <div className="account-sidebar-sync" style={{ order: 3 }}>
       <span>
-        {lastSync
+        {syncing
+          ? localized('Syncing…')
+          : lastSync
           ? localized('Synced %@', moment.unix(lastSync).fromNow())
           : localized('Not synced yet')}
       </span>
       <button
         type="button"
-        className="account-sidebar-sync-now"
+        className={`account-sidebar-sync-now${syncing ? ' syncing' : ''}`}
         title={localized('Sync now')}
         aria-label={localized('Sync now')}
         onClick={() => AppEnv.mailsyncBridge.sendSyncMailNow()}

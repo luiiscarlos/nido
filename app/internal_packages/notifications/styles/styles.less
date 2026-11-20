@@ -1,8 +1,9 @@
 @import 'ui-variables';
 
 .notifications {
-  background-color: @panel-background-color;
-  box-shadow: 0 -6px 4px @panel-background-color;
+  // Nido: the sidebar is a panel (@source-list-bg), so its notices sit on the same surface.
+  background-color: @source-list-bg;
+  box-shadow: none;
   z-index: 2;
 }
 

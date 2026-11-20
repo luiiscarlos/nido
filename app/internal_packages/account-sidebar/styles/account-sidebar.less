@@ -81,3 +81,18 @@
     color: @text-color;
   }
 }
+
+// Nido: the ↻ turns while the engine syncs (still with reduced motion it just stays put).
+@keyframes nido-sync-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.account-sidebar-sync-now.syncing svg {
+  animation: nido-sync-spin 1.2s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-sidebar-sync-now.syncing svg {
+    animation: none;
+  }
+}
