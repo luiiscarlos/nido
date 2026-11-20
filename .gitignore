@@ -79,9 +79,13 @@ client_secret.json
 /test-results
 /playwright-report
 /playwright/test-results/
-# Nido: nada que empiece por punto se sube (salvo este archivo)
+# Nido: nada que empiece por punto se sube, salvo este archivo y lo que necesita la CI
+# (GitHub Actions y la configuración de lint que ejecuta).
 .*
 !.gitignore
+!.github/
+!.eslintrc
+!.prettierrc
 
 ##### Nido: contexto local para retomar el trabajo
 /HANDOFF.md
