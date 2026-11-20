@@ -56,7 +56,8 @@ Lucide (`lucide-react` 1.67.0), trazo 1,6. `RetinaImg` traduce los mapas de bits
 - **Barra de título** (Windows): `titleBarOverlay` con los botones nativos; icono a la izquierda y «Nido» centrado (`app/src/window-titlebar.tsx`).
 - **Barra de apps** (56 px): Correo, Calendario, Contactos, Actividad y Ajustes (`app/src/app-rail.tsx`). Sustituye al menú de la app; Salir queda en la bandeja del sistema.
 - **Lista (controles):** Seleccionar y Filtrar bajo el buscador; acciones al pasar el ratón en una píldora flotante.
-- **Paneles:** barra lateral, lista y lector usan `@background-primary`, separados por una costura de 1 px; solo el rail y la barra de título van en `@background-secondary`. La franja superior es la parte alta de cada panel.
+- **Sin barra de herramientas:** no hay franja superior. Cada columna pinta arriba su propia fila de controles (`ColumnToolbar`, `app/src/sheet-toolbar.tsx`): Redactar en la barra lateral, buscador en la lista, Responder y acciones en el lector. Una columna sin controles no pinta fila (Actividad, Ajustes). Sin botón de volver en Ajustes: el rail da acceso a todo.
+- **Paneles:** barra lateral, lista y lector usan `@background-primary`, separados por una costura de 1 px que llega hasta la barra de título; solo el rail y la barra de título van en `@background-secondary`.
 - **Anchos por defecto:** barra lateral 236, lista 380, lista de contactos 320 (`app/src/sheet.tsx`); si el usuario redimensiona, manda lo suyo.
 - **Barra lateral:** Redactar en píldora de acento arriba; Inbox, Unread, Starred, Snoozed, Sent y Drafts a la vista; el resto, plegado en «More». Las carpetas estándar usan el nombre de su rol en el idioma de la app. Pie: «Synced hace X» + ↻ y Añadir cuenta.
 - **Lista:** cabecera con el título de la carpeta en Bricolage 40 (el peso crece con los no leídos), contador y ámbito; en búsqueda, «Search N» y las coincidencias marcadas. Filas de dos líneas («asunto — extracto»), 64 px.

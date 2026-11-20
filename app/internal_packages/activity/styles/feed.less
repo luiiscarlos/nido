@@ -301,9 +301,10 @@
 .sheet:has(.column-ActivityContent) .column-RootSidebar {
   display: none;
 }
-// The toolbar sizes each slice with inline styles, so the sidebar's slice is only hidden.
-body:has(.column-ActivityContent) .sheet-toolbar .toolbar-RootSidebar {
-  visibility: hidden;
+// Activity has its own search and filters; the mail search and selection bar that land in
+// its column's controls would only add an empty-looking row above the title.
+.column-ActivityContent > * > .column-toolbar {
+  display: none;
 }
 .activity-dashboard {
   .activity-tabs,

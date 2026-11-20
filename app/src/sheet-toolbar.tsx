@@ -1,14 +1,12 @@
 /* eslint react/prefer-stateless-function: 0 */
 /* eslint global-require: 0 */
 import React from 'react';
-import ReactDOM from 'react-dom';
 
 import { localized, isRTL, Actions, ComponentRegistry, WorkspaceStore } from 'mailspring-exports';
 import { SheetDeclaration } from './flux/stores/workspace-store';
 import { Flexbox } from './components/flexbox';
 import { RetinaImg } from './components/retina-img';
 import { RovingTabIndexToolbar } from './components/roving-tab-index-toolbar';
-import * as Utils from './flux/models/utils';
 import { Disposable } from 'rx-core';
 import { isWaylandSession } from './browser/is-wayland';
 import { SheetDepthContext } from './sheet-context';
@@ -235,12 +233,6 @@ interface ToolbarProps {
   depth: number;
 }
 
-interface ToolbarState {
-  mode: string;
-  columns: Array<Array<typeof React.Component>>;
-  columnNames: string[];
-}
-
 const COLUMN_ARIA_LABELS: Record<string, string> = {
   RootSidebar: localized('Sidebar toolbar'),
   ThreadList: localized('Thread list toolbar'),
@@ -248,189 +240,82 @@ const COLUMN_ARIA_LABELS: Record<string, string> = {
   MessageListSidebar: localized('Contact panel toolbar'),
 };
 
-let lastReportedToolbarHeight = 0;
 
-export default class Toolbar extends React.Component<ToolbarProps, ToolbarState> {
-  static displayName = 'Toolbar';
+interface ColumnToolbarProps {
+  data: SheetDeclaration;
+  depth: number;
+  location: { id: string; Toolbar: { id: string } };
+  first: boolean;
+  last: boolean;
+}
 
-  mounted = false;
+// Nido: there is no toolbar band across the window. Each column draws its own row of
+// controls at its top (search in the list, Reply and actions in the reader, Compose in the
+// sidebar); a column without controls draws none. Sheet-level Left items go to the first
+// column, Right items to the last, and Back only to pushed sheets other than Preferences
+// (the app rail reaches every view).
+export class ColumnToolbar extends React.Component<ColumnToolbarProps, { entries: any[] }> {
+  static displayName = 'ColumnToolbar';
+
   unlisteners: Array<() => void> = [];
 
-  constructor(props) {
+  constructor(props: ColumnToolbarProps) {
     super(props);
-    this.state = this._getStateFromStores();
+    this.state = { entries: this._entries() };
   }
 
   componentDidMount() {
-    this.mounted = true;
-    this.unlisteners = [];
-    this.unlisteners.push(WorkspaceStore.listen(() => this.setState(this._getStateFromStores())));
-    this.unlisteners.push(
-      ComponentRegistry.listen(() => this.setState(this._getStateFromStores()))
-    );
-    window.addEventListener('resize', this._onWindowResize);
-    window.requestAnimationFrame(() => this.recomputeLayout());
-  }
-
-  shouldComponentUpdate(nextProps: ToolbarProps, nextState: ToolbarState) {
-    // This is very important. Because toolbar uses TransitionGroup,
-    // repetitive unnecessary updates can break animations and cause performance issues.
-    return !Utils.isEqualReact(nextProps, this.props) || !Utils.isEqualReact(nextState, this.state);
-  }
-
-  componentDidUpdate(prevProps: ToolbarProps) {
-    if (prevProps.data !== this.props.data || prevProps.depth !== this.props.depth) {
-      this.setState(this._getStateFromStores());
-    }
-    // Wait for other components that are dirty (the actual columns in the sheet)
-    window.requestAnimationFrame(() => this.recomputeLayout());
+    const update = () => this.setState({ entries: this._entries() });
+    this.unlisteners = [WorkspaceStore.listen(update), ComponentRegistry.listen(update)];
   }
 
   componentWillUnmount() {
-    this.mounted = false;
-    window.removeEventListener('resize', this._onWindowResize);
-    for (const u of this.unlisteners) {
-      u();
-    }
+    this.unlisteners.forEach((u) => u());
   }
 
-  recomputeLayout() {
-    // Yes this really happens - do not remove!
-    if (!this.mounted) {
-      return;
+  _entries() {
+    const { data, depth, location, first, last } = this.props;
+    const mode = WorkspaceStore.layoutMode();
+    const entries = [...ComponentRegistry.findComponentsMatching({ location: location.Toolbar, mode })];
+    for (const loc of [WorkspaceStore.Sheet.Global, data]) {
+      if (first) entries.push(...ComponentRegistry.findComponentsMatching({ location: loc.Toolbar.Left, mode }));
+      if (last) entries.push(...ComponentRegistry.findComponentsMatching({ location: loc.Toolbar.Right, mode }));
     }
-
-    // Find our item containers that are tied to specific columns
-    const el = ReactDOM.findDOMNode(this) as HTMLElement;
-    const columnToolbarEls = el.querySelectorAll('[data-column]');
-
-    // Find the top sheet in the stack
-    const sheet = document.querySelectorAll("[data-role='Sheet']")[this.props.depth];
-    if (!sheet) {
-      return;
+    if (first && depth > 0 && data.id !== 'Preferences') {
+      entries.push(ToolbarBack);
     }
-
-    // Position item containers so they have the position and width
-    // as their respective columns in the top sheet
-    for (const columnToolbarEl of Array.from(columnToolbarEls) as HTMLElement[]) {
-      const column = columnToolbarEl.dataset.column;
-      const columnEl = sheet.querySelector(`[data-column='${column}']`) as HTMLElement;
-      if (!columnEl) {
-        continue;
-      }
-
-      columnToolbarEl.style.display = 'inherit';
-      columnToolbarEl.style.left = `${columnEl.offsetLeft}px`;
-      columnToolbarEl.style.width = `${columnEl.offsetWidth}px`;
+    if (first && WorkspaceStore.layoutMode() === 'popout') {
+      entries.push(WindowTitle);
     }
-
-    // Record our overall height for sheets
-    if (el.clientHeight !== lastReportedToolbarHeight) {
-      lastReportedToolbarHeight = el.clientHeight;
-      require('@electron/remote').getCurrentWindow().setSheetOffset(el.clientHeight);
-    }
-  }
-
-  _onWindowResize = () => {
-    this.recomputeLayout();
-  };
-
-  _getStateFromStores(props: ToolbarProps = this.props) {
-    const state: ToolbarState = {
-      mode: WorkspaceStore.layoutMode(),
-      columns: [],
-      columnNames: [],
-    };
-
-    // Add items registered to Regions in the current sheet
-    if (props.data && props.data.columns[state.mode]) {
-      for (const loc of props.data.columns[state.mode]) {
-        if (WorkspaceStore.isLocationHidden(loc)) {
-          continue;
-        }
-        const entries = ComponentRegistry.findComponentsMatching({
-          location: loc.Toolbar,
-          mode: state.mode,
-        });
-        state.columns.push(entries);
-        if (entries) {
-          state.columnNames.push(loc.Toolbar.id.split(':')[0]);
-        }
-      }
-    }
-
-    // Add left items registered to the Sheet instead of to a Region
-    if (state.columns.length > 0) {
-      for (const loc of [WorkspaceStore.Sheet.Global, props.data]) {
-        const entries = ComponentRegistry.findComponentsMatching({
-          location: loc.Toolbar.Left,
-          mode: state.mode,
-        });
-        state.columns[0].push(...entries);
-      }
-      if (props.depth > 0) {
-        state.columns[0].push(ToolbarBack);
-      }
-
-      // Add right items registered to the Sheet instead of to a Region
-      for (const loc of [WorkspaceStore.Sheet.Global, props.data]) {
-        const entries = ComponentRegistry.findComponentsMatching({
-          location: loc.Toolbar.Right,
-          mode: state.mode,
-        });
-        state.columns[state.columns.length - 1].push(...entries);
-      }
-
-      if (state.mode === 'popout') {
-        state.columns[0].push(WindowTitle);
-      }
-    }
-
-    return state;
-  }
-
-  _flexboxForComponents(components: Array<typeof React.Component & { displayName?: string }>) {
-    const elements = components.map((Component) => (
-      <Component key={Component.displayName} {...this.props} />
-    ));
-    return (
-      <Flexbox className="item-container" direction="row">
-        {elements}
-        <ToolbarSpacer key="spacer-50" order={-50} />
-        <ToolbarSpacer key="spacer+50" order={50} />
-      </Flexbox>
-    );
+    return entries;
   }
 
   render() {
-    const toolbars = this.state.columns.map((components, idx) => (
-      <div
-        role="toolbar"
-        aria-label={COLUMN_ARIA_LABELS[this.state.columnNames[idx]] || localized('Toolbar')}
-        style={{ position: 'absolute', top: 0, display: 'none' }}
-        className={`toolbar-${this.state.columnNames[idx]}`}
-        data-column={idx}
-        key={idx}
-      >
-        {this._flexboxForComponents(components)}
-      </div>
-    ));
-
+    // Windows opened without a toolbar (the composer, for one) get no control rows.
+    if (!AppEnv.getLoadSettings().toolbar) return null;
+    // Window and menu controls draw nothing on a framed window, so on their own they must
+    // not reserve a row (Activity and Settings would show an empty band).
+    const hasControls = this.state.entries.some(
+      (c) => !['ToolbarWindowControls', 'ToolbarMenuControl'].includes(c.displayName)
+    );
+    if (!hasControls) return null;
+    const name = this.props.location.Toolbar.id.split(':')[0];
     return (
-      <SheetDepthContext.Provider value={this.props.depth}>
+      <div className="sheet-toolbar column-toolbar">
         <div
-          style={{
-            position: 'absolute',
-            width: '100%',
-            height: '100%',
-            zIndex: 1,
-          }}
-          className={`sheet-toolbar-container mode-${this.state.mode}`}
-          data-id={this.props.data.id}
+          role="toolbar"
+          aria-label={COLUMN_ARIA_LABELS[name] || localized('Toolbar')}
+          className={`toolbar-${name}`}
         >
-          {toolbars}
+          <Flexbox className="item-container" direction="row">
+            {this.state.entries.map((Component) => (
+              <Component key={Component.displayName} {...this.props} />
+            ))}
+            <ToolbarSpacer key="spacer-50" order={-50} />
+            <ToolbarSpacer key="spacer+50" order={50} />
+          </Flexbox>
         </div>
-      </SheetDepthContext.Provider>
+      </div>
     );
   }
 }

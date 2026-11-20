@@ -51,3 +51,7 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-20 · Capturas del estado actual de la app
 - [x] 2026-11-20 · Actualizar DESIGN.md con lo implementado (cabecera de lista, «More», sync, filtro de Contactos, icono opcional, interruptores, botones)
 - [x] 2026-11-20 · Marca: «Mailspring» → «Nido» en la barra de título, el aviso de modo desarrollo y el botón de cliente de correo por defecto
+- [x] 2026-11-20 · Quitar la barra superior (franja de toolbar) en todas las vistas: cada control dentro de su columna (buscador, Reply y acciones, Compose…)
+- [x] 2026-11-20 · Actividad: quitar el espacio superior innecesario
+- [x] 2026-11-20 · Ajustes: quitar el espacio superior y el botón de volver (el rail ya da acceso)
+- [ ] 2026-11-20 · Auditoría /impeccable audit tras los cambios

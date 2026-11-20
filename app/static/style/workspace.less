@@ -87,7 +87,7 @@ mailspring-workspace {
 }
 
 body.is-blurred {
-  .sheet-toolbar-container {
+  .column-toolbar {
     .item-container {
       .window-title {
         opacity: 0.5;
@@ -96,13 +96,22 @@ body.is-blurred {
   }
 }
 
-// Nido: no toolbar as a bar. Each column's slice takes its panel's background, so the
-// actions read as the header of the sidebar, the list and the reader.
-.sheet-toolbar-container {
-  background: @background-primary;
+// Nido: no toolbar band. Each column draws its own row of controls (ColumnToolbar in
+// sheet.tsx) as part of the panel: no separator line, the panel's background, and the
+// column seams run uninterrupted to the title bar.
+.sheet-toolbar.column-toolbar {
+  -webkit-app-region: no-drag;
+  border-bottom: 0;
+  z-index: auto;
+  flex-shrink: 0;
+  background: transparent;
   color: @text-color-heading;
-  .toolbar-RootSidebar {
-    background: @source-list-bg;
+  > [role='toolbar'],
+  .item-container {
+    height: 100%;
+  }
+  .item-spacer {
+    -webkit-app-region: no-drag;
   }
 }
 
@@ -357,7 +366,7 @@ body.is-blurred {
 :where(body.platform-darwin) {
   // macOS 26+ toolbars are a flat surface continuous with the sidebar, with a
   // hairline separating them from content, rather than a gradient bar.
-  .sheet-toolbar-container {
+  .column-toolbar {
     background-image: none;
     background: @panel-background-color;
   }
@@ -420,7 +429,7 @@ body.is-blurred {
   }
 
   &.is-blurred {
-    .sheet-toolbar-container {
+    .column-toolbar {
       background-image: none;
       background: @panel-background-color;
     }
@@ -447,7 +456,7 @@ body.is-blurred {
     // centered with flexbox instead of a line-height tied to the bar height.
     // Scoped to the columns: nested toolbars such as the traffic lights would
     // otherwise overhang the bar and block window dragging below it.
-    .sheet-toolbar-container > [role='toolbar'] {
+    .column-toolbar > [role='toolbar'] {
       height: 100%;
     }
     .item-back,
@@ -516,7 +525,7 @@ body.is-blurred {
 
 // Kept at the specificity of the generic `body.is-blurred` rule above (which it
 // must outrank), so it deliberately does not use the zero-specificity :where().
-body:where(.platform-darwin).is-blurred .sheet-toolbar-container {
+body:where(.platform-darwin).is-blurred .column-toolbar {
   .btn.btn-toolbar {
     background: @toolbar-btn-fill-blurred-darwin;
     box-shadow: @toolbar-btn-edge-blurred-darwin;
@@ -565,7 +574,7 @@ body.platform-linux {
   // Flat headerbar in the libadwaita / Yaru style: the toolbar shares the
   // window background, buttons are tinted rather than gradient-filled, and a
   // hairline separates the bar from content.
-  .sheet-toolbar-container {
+  .column-toolbar {
     background-image: none;
     background: @background-primary;
   }
@@ -626,7 +635,7 @@ body.platform-linux {
       }
     }
 
-    .sheet-toolbar-container {
+    .column-toolbar {
       background-image: none;
       background: @background-primary;
       .btn-toolbar {
@@ -655,7 +664,7 @@ body.platform-win32 {
     cursor: ew-resize;
   }
 
-  .sheet-toolbar-container {
+  .column-toolbar {
     background-image: none;
     background: @background-primary;
     .btn-toolbar {
@@ -674,7 +683,7 @@ body.platform-win32 {
   }
 
   &.is-blurred {
-    .sheet-toolbar-container {
+    .column-toolbar {
       background-image: none;
       background: @background-primary;
       .btn-toolbar {
