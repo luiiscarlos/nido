@@ -79,7 +79,8 @@ describe('SendActionButton', function describeBlock() {
     const container = renderButton(this.draft);
     expect(container.querySelector('.button-dropdown') !== null).toBe(true);
     expect(container.querySelectorAll('button').length).toBe(0);
-    expect(container.querySelectorAll('img').length).toBe(2);
+    // Nido draws mapped icons as Lucide SVGs, so count both kinds of image.
+    expect(container.querySelectorAll('img, svg').length).toBe(2);
   });
 
   it('sends a draft by default if no extra actions present', () => {

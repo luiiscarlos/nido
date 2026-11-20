@@ -1,6 +1,6 @@
 {
   "core:change-category": "mod+shift+v",
-  "core:focus-search": ["f3", "mod+e", "mod+k"],
+  "core:focus-search": ["mod+k", "f3", "mod+e"],
   "core:forward": "mod+f",
   "core:delete-item": "mod+d",
   "core:undo": ["mod+z", "alt+backspace"],

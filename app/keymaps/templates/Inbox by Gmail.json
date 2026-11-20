@@ -19,7 +19,7 @@
   "core:find-in-thread-previous": "mod+shift+g",
 
   "core:mute-conversation": "m",
-  "core:focus-search": ["/", "mod+k"],
+  "core:focus-search": ["mod+k", "/"],
   "core:change-category": ".",
   "core:select-item": "x",
   "core:gmail-remove-from-view": "y",
