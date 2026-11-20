@@ -26,14 +26,25 @@ const ActivityPerspectiveClass = () =>
 const activityPerspective = () =>
   new (ActivityPerspectiveClass())(FocusedPerspectiveStore.sidebarAccountIds());
 
+// Settings is a sheet pushed on top; focusing the perspective that is already current
+// changes nothing, so leave Settings explicitly first.
+const leaveSettings = () => {
+  if (WorkspaceStore.topSheet()?.id === 'Preferences') Actions.popSheet();
+};
+
 const OPEN: Record<AppId, () => void> = {
-  mail: () =>
+  mail: () => {
+    leaveSettings();
     Actions.focusMailboxPerspective(
       MailboxPerspective.forInbox(FocusedPerspectiveStore.sidebarAccountIds())
-    ),
+    );
+  },
   calendar: () => ipcRenderer.send('command', 'application:show-calendar'),
   contacts: () => ipcRenderer.send('command', 'application:show-contacts'),
-  activity: () => Actions.focusMailboxPerspective(activityPerspective()),
+  activity: () => {
+    leaveSettings();
+    Actions.focusMailboxPerspective(activityPerspective());
+  },
   settings: () => Actions.openPreferences(),
 };
 
