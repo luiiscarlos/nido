@@ -21,7 +21,7 @@ input[type='url'] {
   background: @input-bg;
   color: @text-color;
 
-  border-radius: @border-radius-base;
+  border-radius: 10px;
   border: 1px solid @input-border-color;
 
   &:disabled {
@@ -77,4 +77,10 @@ body.platform-win32 {
 input[type='range'] {
   width: 100%;
   outline: 0;
+}
+// Nido: the mockup's controls. Native checkboxes/radios take the accent; selects are pills
+// (Selects live in dropdowns.less.)
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: @accent-primary;
 }
