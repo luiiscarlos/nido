@@ -4,6 +4,11 @@ import { shell } from 'electron';
 import { localized } from './intl';
 import Package, { isValidPackageName } from './package';
 
+// Nido: the sender icon is the third-party mailspring-avatars plugin, switched on and off
+// from Settings › Appearance instead of being always active once installed.
+export const SENDER_ICONS_PLUGIN = 'mailspring-avatars';
+export const SENDER_ICONS_KEY = 'core.appearance.senderIcons';
+
 export default class PackageManager {
   packageDirectories: string[] = [];
   waiting: Package[] = [];
@@ -96,6 +101,7 @@ export default class PackageManager {
   }
 
   activatePackages(windowType: string) {
+    this.observeSenderIcons();
     for (const name of Object.keys(this.available)) {
       const pkg = this.available[name];
 
@@ -116,6 +122,25 @@ export default class PackageManager {
     }, 2500);
   }
 
+  // Nido: Settings › Appearance › sender icons takes effect at once, without a restart.
+  observeSenderIcons() {
+    AppEnv.config.onDidChange(SENDER_ICONS_KEY, ({ newValue }) => {
+      const pkg = this.available[SENDER_ICONS_PLUGIN];
+      if (!pkg) return;
+      if (newValue) {
+        this.activatePackage(pkg);
+        return;
+      }
+      this.deactivatePackage(SENDER_ICONS_PLUGIN);
+      // The plugin's deactivate() leaves its large avatar registered (it is commented out
+      // upstream), so it is removed here.
+      const ComponentRegistry = require('./registries/component-registry').default;
+      ComponentRegistry.findComponentsMatching({ role: 'Thread:MailLabel' })
+        .filter((c) => c.displayName === 'LargeAvatar')
+        .forEach((c) => ComponentRegistry.unregister(c));
+    });
+  }
+
   activatePackage(pkg: Package) {
     if (this.active[pkg.name]) {
       return;
@@ -127,6 +152,9 @@ export default class PackageManager {
 
     const disabled = AppEnv.config.get('core.disabledPackages');
     if (pkg.isOptional() && Array.isArray(disabled) && disabled.includes(pkg.name)) {
+      return;
+    }
+    if (pkg.name === SENDER_ICONS_PLUGIN && !AppEnv.config.get(SENDER_ICONS_KEY)) {
       return;
     }
 
@@ -173,6 +201,13 @@ export default class PackageManager {
   }
 
   deactivatePackages() {}
+
+  deactivatePackage(packageName: string) {
+    const pkg = this.active[packageName];
+    if (!pkg) return;
+    pkg.deactivate();
+    delete this.active[packageName];
+  }
 
   getAvailablePackages() {
     return Object.values(this.available);

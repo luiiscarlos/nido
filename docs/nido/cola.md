@@ -40,7 +40,7 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-20 · Fidelidad 4 · vistas: Calendario, Contactos, Actividad, Ajustes (interruptores, título, secciones), onboarding con el tema
 - [x] 2026-11-20 · Fidelidad 5 · contraste: enlace de Contactos, texto secundario de la lista, placeholder
 - [x] 2026-11-20 · Fidelidad 6 · menores: barra lateral (Más, línea de sync), Redactar (orden, barra de formato, firma), búsqueda (chips, resaltado), texto plano
-- [ ] 2026-11-20 · Icono del remitente opcional: ajuste en Ajustes › Apariencia, desactivado por defecto
+- [x] 2026-11-20 · Icono del remitente opcional: ajuste en Ajustes › Apariencia, desactivado por defecto
 - [ ] 2026-11-20 · Auditoría técnica con /impeccable audit (accesibilidad, rendimiento, estados)
 - [ ] 2026-11-20 · Lector: «⋯» solapa la hora y Responder; desplegable de Responder con fondo/texto fijos (botones oscuros en modo oscuro)
 - [ ] 2026-11-20 · Filas: el icono de destacar del hover se solapa con el icono del remitente del plugin

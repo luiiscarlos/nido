@@ -33,6 +33,12 @@ export default {
             default: false,
             title: localized('Use system accent color'),
           },
+          senderIcons: {
+            type: 'boolean',
+            // Nido: the sender icon (mailspring-avatars plugin) is opt-in.
+            default: false,
+            title: localized('Show sender icons in the message list'),
+          },
         },
       },
       workspace: {
