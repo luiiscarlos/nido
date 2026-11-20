@@ -177,7 +177,7 @@ export default {
           },
           emailRenderMode: {
             type: 'string',
-            default: 'light',
+            default: 'dark', // Nido: over a dark app the email follows it (mockup)
             enum: ['light', 'dark'],
             enumLabels: [localized('Light email mode'), localized('Dark email mode')],
             title: localized('Email body appearance'),

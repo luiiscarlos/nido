@@ -43,13 +43,17 @@ class EmailFrameStylesStore extends MailspringStore {
   };
 
   _emailRenderModeOverrideStyles() {
-    const mode = AppEnv.config.get(EMAIL_RENDER_MODE_KEY) === 'dark' ? 'dark' : 'light';
+    // Nido: the email mode only exists over a dark app (the toggle is hidden in light).
+    const theme = AppEnv.themes.getActiveTheme()?.name;
+    const appDark = theme !== AppEnv.themes.getConfiguredLightThemeName() && theme !== 'ui-light';
+    const mode = appDark && AppEnv.config.get(EMAIL_RENDER_MODE_KEY) === 'dark' ? 'dark' : 'light';
     if (mode === 'light') {
       return '\nbody { filter: none !important; }' + '\nimg { filter: none !important; }';
     }
     if (mode === 'dark') {
       return (
-        '\n#inbox-html-wrapper { color: black; background: white; }' +
+        // Nido: inverse of the reader's #1f1f1d / #eeeae0, so the inverted email blends in.
+        '\n#inbox-html-wrapper, #inbox-html-wrapper.has-background { color: #11151f; background: #e0e0e2; }' +
         '\nbody { filter: invert(100%) hue-rotate(180deg) !important; }' +
         '\nimg { filter: invert(100%) hue-rotate(180deg) !important; }'
       );

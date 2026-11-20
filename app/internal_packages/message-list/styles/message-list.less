@@ -858,3 +858,35 @@ body.platform-win32 {
   padding-left: 6px;
   margin-left: 6px;
 }
+
+// Nido: the reader is one surface (mockup .reader/.thread): no darker band behind the
+// subject, 40px side margins, a seam under the subject and messages split by a line.
+#message-list {
+  background: @background-primary;
+  .message-subject-wrap {
+    margin: 0;
+    padding: 26px 40px 18px;
+    border-bottom: 1px solid @border-color-secondary;
+  }
+  .message-list-headers {
+    padding: 0 40px;
+  }
+  .message-item-wrap {
+    padding-bottom: 0;
+  }
+  .message-item-area {
+    padding: 0 40px @spacing-standard;
+  }
+}
+
+// Nido: empty reader (mockup .blank).
+.nido-reader-empty {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  background: @background-primary;
+  font-family: @font-family-heading;
+  font-size: 22px;
+  font-weight: 300;
+  color: @text-color-subtle;
+}

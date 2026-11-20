@@ -577,7 +577,7 @@ class MessageList extends React.Component<Record<string, unknown>, MessageListSt
 
   render() {
     if (!this.state.currentThread) {
-      return <span />;
+      return <div className="nido-reader-empty">{localized('No conversation open')}</div>;
     }
 
     const wrapClass = classNames({

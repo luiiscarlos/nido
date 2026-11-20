@@ -35,7 +35,7 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-20 · Calendario y Contactos como vistas dentro de la ventana principal (no ventanas aparte), navegables desde la barra de apps · commit 175dd66
 - [x] 2026-11-20 · Examinar la fidelidad de la app frente a la maqueta · crítica 23/40 en .impeccable/critique/ (franja de toolbar se mantiene por decisión del usuario)
 - [x] 2026-11-20 · Fidelidad 1 · estructura del correo: cabecera de lista (título que engorda, contador, ámbito), buscador en píldora con Ctrl K, tramos de la franja por columna (Responder a la izquierda + separadores), filas de 2 líneas, anchos 236/380
-- [ ] 2026-11-20 · Fidelidad 2 · lector: sin efecto tarjeta, márgenes 40, estado vacío, botón de modo del correo como la maqueta
+- [x] 2026-11-20 · Fidelidad 2 · lector: sin efecto tarjeta, márgenes 40, estado vacío, botón de modo del correo como la maqueta
 - [ ] 2026-11-20 · Fidelidad 3 · transversal: separadores, fondos de huecos, casillas propias, fondos de botones, márgenes/paddings
 - [ ] 2026-11-20 · Fidelidad 4 · vistas: Calendario, Contactos, Actividad, Ajustes (interruptores, título, secciones), onboarding con el tema
 - [ ] 2026-11-20 · Fidelidad 5 · contraste: enlace de Contactos, texto secundario de la lista, placeholder
