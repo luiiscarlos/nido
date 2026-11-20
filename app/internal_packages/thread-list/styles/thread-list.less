@@ -601,7 +601,7 @@ body.is-blurred {
 }
 .thread-list .list-item .icons-column .thread-icon-unread {
   position: absolute;
-  left: -3px;
+  left: 12px; // centred in the gutter before the text (mockup: ~16px from the edge)
   top: 50%;
   transform: translateY(-50%);
   place-items: center start;
@@ -721,4 +721,9 @@ body.is-blurred {
   .mail-important-icon.active {
     top: 20px;
   }
+}
+
+// With a sender icon the dot moves into the gutter left of the avatar.
+.thread-list .list-item:has(.thread-avatar) .icons-column .thread-icon-unread {
+  left: -3px;
 }
