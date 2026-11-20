@@ -72,7 +72,7 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-20 · Sexta ronda de iconos: origami que forme una N y un pájaro (si no convence, N1 origami)
 - [x] 2026-11-20 · Icono de macOS (.icns) con el origami
 - [x] 2026-11-20 · Renombrar a Nido (Nido.exe, nombre del producto) con datos propios en %APPDATA%\Nido; dev sigue en Mailspring-dev
-- [ ] 2026-11-20 · Instalador de Windows sin firmar
+- [x] 2026-11-20 · Instalador de Windows sin firmar · app/dist/NidoSetup.exe (sin ejecutar: lo instala el usuario)
 - [ ] 2026-11-20 · Probar la versión compilada con la cuenta real del usuario
 - [ ] 2026-11-20 · Proceso de versión: pasos y pruebas, y GitHub Action que publique la release tras pasar las pruebas
 - [ ] 2026-11-20 · Merge develop → main con tag v0.1.0 (sin push) · el tag dispara la primera release
