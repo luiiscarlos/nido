@@ -694,3 +694,31 @@ body.is-blurred {
   border-radius: 3px;
   padding: 0 1px;
 }
+
+// Nido + mailspring-avatars: the avatar takes the corner where Mailspring draws the hover
+// star and the important marker. With an avatar in the row, the empty hover star and the
+// inactive marker are hidden (star stays on S and the reader toolbar), and a set star or
+// important marker becomes a small badge on the avatar's corners.
+.thread-list .list-item:has(.thread-avatar) {
+  .thread-icon-none,
+  .mail-important-icon:not(.active) {
+    visibility: hidden !important;
+  }
+  .thread-icon-star,
+  .mail-important-icon.active {
+    position: absolute;
+    left: 34px;
+    width: 14px;
+    height: 14px;
+    z-index: 11;
+    background-size: 12px;
+    border-radius: 50%;
+    background-color: @background-primary;
+  }
+  .thread-icon-star {
+    top: 40px;
+  }
+  .mail-important-icon.active {
+    top: 20px;
+  }
+}

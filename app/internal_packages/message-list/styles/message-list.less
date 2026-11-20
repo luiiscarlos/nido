@@ -881,3 +881,40 @@ body.platform-win32 {
   font-weight: 300;
   color: @text-color-subtle;
 }
+
+// Nido: message header actions as the mockup's round icon buttons (.ib): time, ⋯ and the
+// reply dropdown spaced apart, no fill of their own, a soft hover.
+#message-list .message-header {
+  .message-header-right {
+    align-items: center;
+    gap: 6px;
+  }
+  .message-actions-wrap {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .message-actions-ellipsis {
+    float: none;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    color: @text-color-subtle;
+    &:hover {
+      background: @background-hover;
+      color: @text-color;
+    }
+  }
+  .button-dropdown {
+    .primary-item,
+    .secondary-picker {
+      border: 0;
+      background: transparent;
+      &:hover {
+        background: @background-hover;
+      }
+    }
+  }
+}
