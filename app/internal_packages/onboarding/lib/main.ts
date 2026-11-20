@@ -4,7 +4,7 @@ import OnboardingRoot from './onboarding-root';
 export function activate() {
   WorkspaceStore.defineSheet('Main', { root: true }, { list: ['Center'] });
 
-  AppEnv.themes.forceBaseTheme();
+  // Nido: the onboarding follows the active theme (mockup #cuenta); no forceBaseTheme().
 
   ComponentRegistry.register(OnboardingRoot, {
     location: WorkspaceStore.Location.Center,
