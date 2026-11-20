@@ -1,0 +1,1550 @@
+<title>Nido Muestra</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=Inter:wght@400..700&display=swap">
+<style>
+/* Layout: page header, screen tabs + mode/accent controls, one live Mailspring window, then the design system.
+   Plugin, not theme: light and dark token sets; the window can follow the system or force a mode (data-mode), and the accent is swappable (data-accent). */
+:root, .win[data-mode="light"], .thread[data-mail="light"] {
+  color-scheme: light;
+  --g0: #f4f3ef; --g1: #fbfaf7; --g2: #efede8; --g3: #e3e1da; --seam: #e1dfd8;
+  --ink: #1d1c19; --mut: #57534b; --dim: #6e695f; --body: #2b2a26;
+  --est: #3f6f9f; --per: #4d7a37; --warn: #9a6a12; --bad: #c2362c;
+  --page: #e8e6e0; --on-sig: #ffffff; --line: #d2cfc6;
+  --a-cobalto: #2f5bd8; --a-pino: #13795f; --a-ciruela: #7a42c4; --a-grafito: #1d1c19; --a-naranja: #c4501a;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  color-scheme: dark;
+  --g0: #191917; --g1: #1f1f1d; --g2: #282825; --g3: #33332f; --seam: #2e2e2a;
+  --ink: #eeeae0; --mut: #a8a397; --dim: #958f84; --body: #dcd8ce;
+  --est: #82a7cc; --per: #97b682; --warn: #e0b04a; --bad: #e5544b;
+  --page: #121211; --on-sig: #121211; --line: #3e3e39;
+  --a-cobalto: #7d9dff; --a-pino: #45c49e; --a-ciruela: #b593ff; --a-grafito: #eeeae0; --a-naranja: #ec6a2c;
+} }
+:root[data-theme="dark"], .win[data-mode="dark"], .thread[data-mail="dark"] {
+  color-scheme: dark;
+  --g0: #191917; --g1: #1f1f1d; --g2: #282825; --g3: #33332f; --seam: #2e2e2a;
+  --ink: #eeeae0; --mut: #a8a397; --dim: #958f84; --body: #dcd8ce;
+  --est: #82a7cc; --per: #97b682; --warn: #e0b04a; --bad: #e5544b;
+  --page: #121211; --on-sig: #121211; --line: #3e3e39;
+  --a-cobalto: #7d9dff; --a-pino: #45c49e; --a-ciruela: #b593ff; --a-grafito: #eeeae0; --a-naranja: #ec6a2c;
+}
+/* accent resolves on the element that carries data-accent, so it picks the mode's value */
+:root, .win { --sig: var(--a-grafito); }
+.win[data-accent="cobalto"] { --sig: var(--a-cobalto); }
+.win[data-accent="pino"] { --sig: var(--a-pino); }
+.win[data-accent="ciruela"] { --sig: var(--a-ciruela); }
+.win[data-accent="grafito"] { --sig: var(--a-grafito); }
+.win[data-accent="naranja"] { --sig: var(--a-naranja); }
+:root, .win { --sig-ink: var(--on-sig); --sig-soft: color-mix(in srgb, var(--sig) 16%, transparent);
+  --disp: "Bricolage Grotesque", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --ui: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+.win { color: var(--ink); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.5 var(--ui);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; }
+::selection { background: var(--sig); color: var(--sig-ink); }
+:focus-visible { outline: 2px solid var(--sig); outline-offset: 2px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+svg.i { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.wrap { max-width: 1320px; margin: 0 auto; display: grid; gap: 28px; }
+h1, h2, h3 { font-family: var(--disp); margin: 0; text-wrap: balance; font-weight: 600; }
+.intro h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); letter-spacing: -.03em; font-variation-settings: "opsz" 96; line-height: 1; }
+.intro h1 span { font-weight: 250; color: var(--mut); }
+.intro p { color: var(--mut); max-width: 68ch; margin: 12px 0 0; }
+
+/* screen tabs */
+.screens { display: flex; flex-wrap: wrap; gap: 6px; }
+.screens button { border: 1px solid var(--seam); background: var(--g1); border-radius: 999px; padding: 6px 14px; cursor: pointer; color: var(--mut); }
+.screens button:hover { color: var(--ink); border-color: var(--g3); }
+.screens button[aria-current="true"] { background: var(--ink); color: var(--g0); border-color: var(--ink); font-weight: 600; }
+.ctrls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; font-size: 13px; }
+.ctrls .lab { color: var(--mut); }
+.ctrls .lab + .seg, .ctrls .lab + .accs { margin-right: 14px; }
+.accs { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+.acc { width: 24px; height: 24px; border-radius: 50%; border: 3px solid var(--g1); box-shadow: 0 0 0 1px var(--g3); cursor: pointer; padding: 0; }
+.acc[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ink); }
+.note { color: var(--mut); max-width: 80ch; margin: 0; font-size: 13.5px; }
+.note b { color: var(--ink); font-weight: 600; }
+
+/* window */
+.scroller { overflow-x: auto; border-radius: 10px; }
+.win { position: relative; width: 1280px; height: 780px; display: grid; grid-template-rows: 32px 1fr; background: var(--g0); border: 1px solid var(--seam); border-radius: 10px; overflow: hidden; font-size: 13px; box-shadow: 0 30px 60px -20px rgba(0,0,0,.6); }
+.tb { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; background: var(--g0); border-bottom: 1px solid var(--seam); user-select: none; }
+.tb .appic { margin-left: 12px; width: 16px; height: 16px; border-radius: 4px; background: var(--ink); display: grid; place-items: center; }
+.tb .appic::after { content: ""; width: 9px; height: 6px; border: 1.6px solid var(--g0); border-radius: 1px; }
+.tb .nm { font-size: 12px; color: var(--mut); letter-spacing: .01em; }
+.tb .wc { justify-self: end; display: flex; height: 100%; }
+.tb .wc span { width: 46px; display: grid; place-items: center; color: var(--mut); }
+.tb .wc span:hover { background: var(--g2); }
+.tb .wc span:last-child:hover { background: #c42b1c; color: #fff; }
+.app { display: grid; grid-template-columns: 56px 236px 380px 1fr; gap: 1px; background: var(--seam); min-height: 0; }
+.app > .reader { box-shadow: inset 1px 0 0 var(--line); }
+.app > * { background: var(--g1); min-height: 0; min-width: 0; }
+.app.full { grid-template-columns: 56px 236px 1fr; }
+.app.nosb { grid-template-columns: 56px 1fr; }
+/* app rail: Outlook-style switch between mail, calendar, contacts, activity and settings; replaces the app menu */
+.rail { background: var(--g0); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0; }
+.rail .gap { flex: 1; }
+.rb { position: relative; width: 40px; height: 40px; border-radius: 12px; border: 0; background: none; color: var(--mut); display: grid; place-items: center; cursor: pointer; }
+.rb svg.i { width: 18px; height: 18px; }
+.rb:hover { background: var(--g2); color: var(--ink); }
+.rb[aria-current="page"] { background: var(--g3); color: var(--ink); }
+.rb[aria-current="page"] svg.i { stroke-width: 1.9; }
+.rb .rn { position: absolute; top: 2px; right: 1px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--sig); color: var(--sig-ink); font: 650 10px/16px var(--ui); font-variant-numeric: tabular-nums; text-align: center; box-shadow: 0 0 0 2px var(--g0); }
+.rb[data-tip]:hover::after { content: attr(data-tip); position: absolute; left: 48px; top: 50%; transform: translateY(-50%); white-space: nowrap; padding: 4px 9px; border-radius: 8px; background: var(--ink); color: var(--g0); font-size: 12px; font-weight: 500; z-index: 6; pointer-events: none; box-shadow: 0 6px 16px -6px rgba(0,0,0,.5); }
+.app.nosb > .side { display: none; }
+
+/* sidebar */
+.side { display: grid; grid-template-rows: auto 1fr auto; }
+.sync { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 2px 0 12px; font-size: 12px; color: var(--dim); }
+.sync .st { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.sync .st b { font-weight: 600; color: var(--bad); }
+.sync .ib { width: 28px; height: 28px; }
+.sync.busy .ib svg { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.compose { margin: 14px 14px 10px; height: 38px; border: 0; border-radius: 999px; background: var(--sig); color: var(--sig-ink); font-weight: 650; display: flex; align-items: center; gap: 8px; padding: 0 16px; cursor: pointer; }
+.compose:hover { filter: brightness(1.08); }
+.tree { min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 0 8px 10px; display: grid; align-content: start; gap: 1px; scrollbar-width: thin; scrollbar-color: var(--g3) transparent; }
+.node { display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 10px 0 6px; border-radius: 999px; color: var(--mut); cursor: pointer; border: 0; background: none; width: 100%; text-align: left; }
+.node:hover { background: var(--g2); color: var(--ink); }
+.node.on { background: var(--g3); color: var(--ink); }
+.node .tw { width: 16px; height: 16px; display: grid; place-items: center; color: var(--dim); border-radius: 4px; }
+.node .tw svg { width: 12px; height: 12px; transition: transform .18s cubic-bezier(.2,.8,.2,1); }
+.node.open .tw svg { transform: rotate(90deg); }
+.node .lbl { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.node .ct { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--mut); }
+.node.has-unread .lbl { font-weight: 620; color: var(--ink); }
+.node.has-unread .ct { color: var(--ink); font-weight: 600; }
+.node.child { padding-left: 32px; height: 28px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.sec { padding: 16px 12px 4px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); display: flex; align-items: center; gap: 8px; }
+.foot { border-top: 1px solid var(--seam); padding: 8px; display: grid; gap: 1px; }
+.foot .node { color: var(--ink); }
+
+/* list */
+.list { display: grid; grid-template-rows: auto 1fr; }
+.lh { padding: 18px 18px 12px; display: grid; gap: 12px; border-bottom: 1px solid var(--seam); }
+.lh .top { display: flex; align-items: baseline; gap: 12px; }
+.lh h2 { font-size: 40px; line-height: 1; letter-spacing: -.025em; font-variation-settings: "opsz" 72; transition: font-weight .4s cubic-bezier(.2,.8,.2,1); }
+.lh .num { font-family: var(--disp); font-size: 22px; color: var(--sig); font-variant-numeric: tabular-nums; font-weight: 500; }
+.lh .num.zero { color: var(--dim); }
+.lh .scope { margin-left: auto; font-size: 12px; color: var(--mut); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.search { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 999px; background: var(--g2); color: var(--dim); border: 1px solid transparent; }
+.search:focus-within { border-color: var(--g3); color: var(--mut); }
+.search input { flex: 1; border: 0; background: none; outline: none; color: var(--ink); min-width: 0; }
+.search input::placeholder { color: var(--dim); }
+.search kbd { font: 11px var(--ui); color: var(--dim); border: 1px solid var(--g3); border-radius: 4px; padding: 0 5px; }
+.rows { overflow: auto; scrollbar-width: thin; scrollbar-color: var(--g3) transparent; }
+.row { position: relative; display: grid; grid-template-columns: 8px 1fr auto; gap: 1px 12px; padding: 12px 18px 12px 14px; border-bottom: 1px solid var(--seam); cursor: pointer; }
+.row:hover { background: var(--g2); }
+.row.sel { background: var(--g3); }
+.row .u { width: 7px; height: 7px; border-radius: 50%; margin-top: 7px; }
+.row.unread .u { background: var(--sig); }
+.row .who { font-weight: 400; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 8px; }
+.row.unread .who { font-weight: 660; color: var(--ink); }
+.row .who .n { font-weight: 500; font-size: 11px; color: var(--mut); border: 1px solid var(--g3); border-radius: 999px; padding: 0 6px; }
+.row .t { font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.row.unread .t { color: var(--mut); }
+.row .s { grid-column: 2 / 4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--mut); display: flex; align-items: center; gap: 8px; }
+.row.unread .s { color: var(--ink); }
+.row .s .ex { color: var(--dim); overflow: hidden; text-overflow: ellipsis; }
+.row .s svg { width: 13px; height: 13px; color: var(--dim); }
+.row.group { padding-block: 9px; }
+.tree .sec { text-transform: none; letter-spacing: 0; font-size: 12px; }
+/* sender icon column */
+.rows .row { grid-template-columns: 8px 32px 1fr auto; }
+.rows .row .u { grid-row: span 2; align-self: center; margin: 0; }
+.rows .row .sic { grid-row: span 2; align-self: center; width: 32px; height: 32px; }
+.rows .row .s { grid-column: 3 / 5; }
+.rows .row.group .u, .rows .row.group .sic { grid-row: auto; }
+.win.noicons .rows .row { grid-template-columns: 8px 1fr auto; }
+.win.noicons .rows .row .sic { display: none; }
+.win.noicons .rows .row .s { grid-column: 2 / 4; }
+.sic.brand { border-radius: 8px; display: grid; place-items: center; font: 700 14px/1 var(--disp); color: #1d1c19; }
+/* loading, offline, auth error */
+.sk { display: block; height: 10px; border-radius: 5px; background: var(--g3); animation: pulse 1.4s ease-in-out infinite; }
+.sk.round { border-radius: 50%; }
+.row.skel { cursor: default; } .row.skel:hover { background: none; }
+@keyframes pulse { 50% { opacity: .45; } }
+.loadline { margin: 0; padding: 10px 18px; font-size: 12px; color: var(--mut); border-bottom: 1px solid var(--seam); }
+.banner { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--warn) 15%, transparent); font-size: 12.5px; }
+.banner svg { color: var(--warn); }
+.banner.bad { background: color-mix(in srgb, var(--bad) 13%, transparent); }
+.banner.bad svg { color: var(--bad); }
+.banner .pill { margin-left: auto; height: 28px; flex: none; }
+.warnmark { font-size: 11px; font-weight: 650; color: var(--bad); margin-left: 4px; }
+.toast.err { background: var(--bad); color: #fff; }
+/* compose: its own window, as in Mailspring */
+.cwin { position: absolute; z-index: 4; top: 60px; right: 40px; width: 720px; height: 630px; display: grid; grid-template-rows: 32px 1fr; grid-template-columns: minmax(0, 1fr); background: var(--g1); border: 1px solid var(--g3); border-radius: 10px; overflow: hidden; box-shadow: 0 32px 70px -18px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.15); }
+.cwin .comp { min-height: 0; padding-top: 10px; }
+.cwin .wc [role="button"] { cursor: pointer; }
+/* signatures */
+.sigs { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; max-width: 900px; margin-top: 16px; }
+.siglist { display: grid; gap: 6px; align-content: start; }
+.siglist .pill { justify-self: start; margin-top: 4px; }
+.sigcard { border: 1px solid var(--g3); border-radius: 12px; padding: 10px 12px; background: none; text-align: left; cursor: pointer; display: grid; gap: 2px; }
+.sigcard:hover { background: var(--g2); }
+.sigcard[aria-pressed="true"] { border-color: var(--ink); }
+.badge, .hint { font-size: 12px; color: var(--dim); }
+.sigedit { display: grid; gap: 14px; }
+.sigedit > label, .imgfield { display: grid; gap: 6px; font-size: 12.5px; color: var(--mut); }
+.sigedit input:not([type=file]), .sigedit textarea { background: var(--g0); border: 1px solid var(--g3); border-radius: 10px; padding: 9px 12px; color: var(--ink); outline: none; resize: vertical; line-height: 1.5; }
+.sigedit input:focus, .sigedit textarea:focus { border-color: var(--ink); }
+.imgslot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px; border: 1px dashed var(--g3); border-radius: 10px; }
+.imgslot img { max-height: 48px; max-width: 200px; margin-right: auto; }
+.imgslot .hint { margin-right: auto; }
+.imgslot label.pill { cursor: pointer; }
+.err { margin: 0; color: var(--bad); font-size: 12.5px; }
+.sigedit .opt { padding: 6px 0; }
+.sigprev { margin-top: 6px; border: 1px solid var(--seam); border-radius: 12px; padding: 16px 18px; background: var(--g0); display: grid; gap: 10px; justify-items: start; white-space: pre-line; font-size: 13.5px; color: var(--body); }
+.sigprev p { margin: 0; } .sigprev .small { font-size: 12px; color: var(--mut); }
+.sigprev img { max-height: 64px; max-width: 220px; }
+/* reader action bar (former toolbar actions live with the message) */
+.rh .top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.rh > .ctx { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--mut); min-width: 0; }
+.chips .ibar.side { margin-left: auto; }
+.thread[data-mail] { background: var(--g1); color: var(--ink); }
+.rh .top { padding-bottom: 12px; border-bottom: 1px solid var(--seam); margin: -8px 0 4px; }
+.rh .ibar.main .pill { margin-right: 4px; }
+.ibar { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+.ibar.main { gap: 2px; flex: 1; }
+.ibar.main .pill.pri { margin-right: auto; }
+.ibar .sep { width: 1px; height: 18px; background: var(--seam); margin: 0 6px; }
+.ib { width: 32px; height: 32px; border-radius: 999px; border: 0; background: none; color: var(--mut); display: grid; place-items: center; cursor: pointer; flex: none; }
+.ib:hover { background: var(--g2); color: var(--ink); }
+.ib[aria-pressed="true"] { color: var(--ink); }
+.ib[data-rb="star"][aria-pressed="true"] svg { fill: currentColor; }
+.chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: -4px; }
+.minfo { display: flex; align-items: flex-start; gap: 16px; }
+.minfo .fdate { margin-left: auto; font-size: 12px; color: var(--mut); white-space: nowrap; font-variant-numeric: tabular-nums; padding-top: 2px; }
+.who-to { display: grid; gap: 1px; margin-right: 10px; min-width: 0; }
+.who-to b { font-weight: 600; }
+.who-to .addr, .who-to .to { color: var(--mut); font-size: 12.5px; }
+.who-to .to { font-size: 12px; }
+.lchip { font-size: 11.5px; padding: 2px 10px; border-radius: 999px; background: var(--g2); color: var(--mut); }
+.msg .mh { grid-template-columns: 32px 1fr auto auto; }
+.mtools { display: none; gap: 0; margin-left: 6px; }
+.msg.open .mtools { display: flex; }
+.mtools .ib { width: 28px; height: 28px; }
+svg.down { transform: rotate(90deg); }
+/* list tools: select (left) + filter (right) under search */
+.ltools { display: flex; align-items: center; gap: 8px; min-height: 30px; margin-bottom: -2px; }
+.chk { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--mut); cursor: pointer; }
+input[type="checkbox"] { accent-color: var(--sig); width: 15px; height: 15px; margin: 0; cursor: pointer; }
+.bulk { display: flex; gap: 0; }
+.bulk .ib { width: 28px; height: 28px; }
+.ltools .filt { margin-left: auto; height: 28px; }
+.cnt { font-size: 11px; font-weight: 650; background: var(--sig); color: var(--sig-ink); border-radius: 999px; padding: 0 6px; line-height: 16px; }
+.rchk { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); display: none; z-index: 1; }
+.rows .row:hover .rchk, .rows.selecting .rchk { display: block; }
+.rows .row:hover .u, .rows.selecting .row .u { visibility: hidden; }
+.rows .row.picked { background: var(--sig-soft); }
+.mr { position: absolute; right: 12px; bottom: 9px; width: 24px; height: 24px; border-radius: 999px; border: 1px solid var(--g3); background: var(--g1); color: var(--mut); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.mr svg { width: 13px; height: 13px; }
+.mr:hover { color: var(--ink); border-color: var(--mut); }
+.row.group .mr { bottom: auto; top: 50%; transform: translateY(-50%); right: 48px; }
+.cform { display: grid; gap: 12px; max-width: 460px; }
+.cform h3 { font-size: 30px; font-weight: 300; }
+.cform label { display: grid; gap: 6px; font-size: 12.5px; color: var(--mut); }
+.cform input, .cform textarea { height: 40px; border-radius: 10px; border: 1px solid var(--g3); background: var(--g0); padding: 0 12px; outline: none; color: var(--ink); }
+.cform textarea { height: auto; min-height: 72px; padding: 10px 12px; resize: vertical; }
+.cform input:focus, .cform textarea:focus { border-color: var(--ink); }
+.cform input[aria-invalid="true"] { border-color: var(--bad); }
+.cform .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.clist .lh .top .pill { margin-left: auto; height: 30px; }
+/* inbox zero: one state across list + reader */
+section.zero { display: grid; place-content: center; justify-items: center; text-align: center; gap: 14px; padding: 40px; }
+.zero .big { font: 200 132px/.9 var(--disp); letter-spacing: -.045em; font-variation-settings: "opsz" 96; color: var(--ink); }
+.zero h3 { font: 500 20px/1.2 var(--disp); margin-top: 6px; }
+.zero p { margin: 0; color: var(--mut); max-width: 44ch; }
+.zero .acts { justify-content: center; margin-top: 4px; }
+.zero .meta { font-size: 12px; color: var(--dim); margin-top: 18px; }
+.row.group .s { display: none; }
+.row mark { background: var(--sig-soft); color: var(--ink); border-radius: 3px; padding: 0 2px; }
+.hov { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: none; gap: 2px; padding: 3px; border-radius: 999px; background: var(--g1); border: 1px solid var(--g3); }
+.row:hover .hov { display: flex; }
+.hov button { width: 28px; height: 26px; border: 0; border-radius: 999px; background: none; color: var(--mut); display: grid; place-items: center; cursor: pointer; }
+.hov button:hover { background: var(--g3); color: var(--ink); }
+.es { display: grid; justify-items: center; align-content: start; text-align: center; gap: 10px; padding: 64px 28px; }
+.es.left { justify-items: start; text-align: left; padding: 8px 0; }
+.es .ic { width: 52px; height: 52px; border-radius: 50%; background: var(--g2); display: grid; place-items: center; color: var(--mut); margin-bottom: 4px; }
+.es .ic svg { width: 22px; height: 22px; stroke-width: 1.4; }
+.es h3 { font: 300 26px/1.1 var(--disp); letter-spacing: -.02em; color: var(--ink); font-variation-settings: "opsz" 48; }
+.es p { margin: 0; color: var(--mut); max-width: 34ch; }
+.es .pill { margin-top: 6px; }
+.empty { padding: 56px 28px; display: grid; gap: 10px; justify-items: start; color: var(--mut); }
+.empty h3 { font-size: 30px; color: var(--ink); letter-spacing: -.02em; font-weight: 300; }
+.empty p { margin: 0; max-width: 34ch; }
+
+/* reader */
+.reader { display: grid; grid-template-rows: auto 1fr auto; }
+.rh { padding: 26px 40px 18px; display: grid; gap: 14px; border-bottom: 1px solid var(--seam); }
+.rh .ctx { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--mut); }
+.rh h3 { font-size: 30px; line-height: 1.12; letter-spacing: -.02em; max-width: 24em; font-weight: 560; font-variation-settings: "opsz" 48; }
+.acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.pill { height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--g3); background: var(--g1); color: var(--ink); display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-weight: 500; font-size: 12.5px; }
+.pill:hover { background: var(--g2); }
+.pill.pri { background: var(--sig); border-color: var(--sig); color: var(--sig-ink); font-weight: 650; }
+.pill.pri:hover { filter: brightness(1.08); }
+.thread { overflow: auto; padding: 8px 40px 20px; scrollbar-width: thin; scrollbar-color: var(--g3) transparent; }
+.thread { padding-top: 4px; }
+.msg { border-bottom: 1px solid var(--line); }
+.msg:not(.open) .mh b { font-weight: 500; color: var(--mut); }
+.msg:not(.open) .mh:hover { background: var(--g2); }
+.msg.open .mh { padding-top: 18px; }
+.msg .mh { display: grid; grid-template-columns: 32px 1fr auto; gap: 0 12px; align-items: center; padding: 12px 8px; margin: 0 -8px; border-radius: 8px; cursor: pointer; }
+.av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 650; font-size: 12px; color: #1d1c19; }
+.msg .mh b { font-weight: 600; }
+.msg .mh > span { min-width: 0; overflow: hidden; }
+.thread, .reader { overflow-x: hidden; }
+.node { min-width: 0; }
+.msg .mh .ex { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; font-size: 12.5px; }
+.msg .mh time { color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
+.msg .mb { display: none; padding: 2px 0 24px 44px; max-width: 68ch; color: var(--body); font-size: 14px; line-height: 1.65; }
+.msg.open .mb { display: grid; gap: 12px; }
+.msg.open .mh .ex { display: none; }
+.msg .mb p { margin: 0; }
+.att { display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px 8px 10px; border: 1px solid var(--g3); border-radius: 10px; font-size: 12.5px; width: max-content; }
+.att i { font-style: normal; width: 28px; height: 32px; border-radius: 4px; background: var(--bad); color: #fff; display: grid; place-items: center; font-size: 9px; font-weight: 700; }
+.att small { color: var(--dim); display: block; }
+.reply { margin: 0 40px 20px; height: 44px; border-radius: 999px; border: 1px solid var(--g3); display: flex; align-items: center; gap: 10px; padding: 0 18px; color: var(--dim); cursor: text; }
+.reply:hover { border-color: var(--mut); }
+.blank { display: grid; place-items: center; color: var(--dim); text-align: center; }
+.blank b { display: block; font-family: var(--disp); font-size: 22px; font-weight: 300; color: var(--mut); }
+.grp-list { display: grid; }
+.grp-list div { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--seam); }
+.grp-list span { color: var(--mut); }
+.grp-list time { color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* compose */
+.comp { display: grid; grid-template-rows: auto auto auto 1fr auto; }
+.comp .ch { padding: 22px 32px 12px; display: flex; align-items: baseline; gap: 12px; }
+.comp .ch h3 { font-size: 30px; font-weight: 300; letter-spacing: -.02em; }
+.comp .ch span { margin-left: auto; font-size: 12px; color: var(--dim); }
+.fld { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 12px; margin: 0 32px; border-bottom: 1px solid var(--seam); min-height: 44px; }
+.fld label { color: var(--dim); font-size: 12.5px; }
+.fld input, .fld select { border: 0; background: none; outline: none; height: 42px; min-width: 0; }
+.fld select { appearance: none; cursor: pointer; }
+.fld select option { background: var(--g1); }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 6px 0 4px; border-radius: 999px; background: var(--g3); margin-right: 6px; font-size: 12.5px; }
+.chip .av { width: 20px; height: 20px; font-size: 9px; }
+.comp textarea { margin: 0 32px; padding: 18px 0; border: 0; background: none; outline: none; resize: none; line-height: 1.65; font-size: 14px; color: var(--body); }
+.cbar { margin: 0 32px 20px; display: flex; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--seam); }
+.cbar .ghost { width: 34px; height: 34px; border-radius: 999px; border: 0; background: none; color: var(--mut); display: grid; place-items: center; cursor: pointer; }
+.cbar .ghost:hover, .cbar .ghost[aria-pressed="true"] { background: var(--g2); color: var(--ink); }
+.cbar small { margin-left: auto; color: var(--dim); }
+
+/* full pages */
+.page { display: grid; grid-template-columns: 220px 1fr; min-height: 0; }
+.page.single { grid-template-columns: 1fr; }
+.pnav { border-right: 1px solid var(--seam); padding: 22px 10px 8px; display: flex; flex-direction: column; gap: 1px; overflow: auto; }
+.pnav .pfoot { margin: auto -10px 0; padding: 8px 8px 0; }
+.pnav h2 { font-size: 30px; font-weight: 300; letter-spacing: -.02em; padding: 0 10px 14px; }
+.pnav .sec { padding-left: 10px; }
+.pbody { overflow: auto; padding: 28px 40px 40px; display: grid; gap: 4px; align-content: start; scrollbar-width: thin; scrollbar-color: var(--g3) transparent; }
+.pbody > h3 { font-size: 28px; font-weight: 500; letter-spacing: -.02em; margin-bottom: 4px; }
+.pbody > .lead { color: var(--mut); margin: 0 0 14px; max-width: 64ch; }
+.opt { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--seam); max-width: 760px; }
+.opt small { display: block; color: var(--dim); font-size: 12.5px; }
+.sw { width: 36px; height: 20px; border-radius: 999px; border: 0; background: var(--g3); position: relative; cursor: pointer; flex: none; transition: background .18s; }
+.sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--mut); transition: transform .2s cubic-bezier(.2,.8,.2,1), background .2s; }
+.sw[aria-checked="true"] { background: var(--sig); }
+.sw[aria-checked="true"]::after { transform: translateX(16px); background: var(--sig-ink); }
+.sel-in { height: 32px; border-radius: 999px; border: 1px solid var(--g3); background: var(--g1); padding: 0 30px 0 12px; appearance: none; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--mut) 50%), linear-gradient(135deg, var(--mut) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 14px, calc(100% - 11px) 14px; background-size: 4px 4px; background-repeat: no-repeat; }
+.sel-in option { background: var(--g1); }
+.seg { display: inline-flex; padding: 3px; border-radius: 999px; border: 1px solid var(--seam); gap: 2px; }
+.seg button { border: 0; background: none; border-radius: 999px; padding: 5px 14px; cursor: pointer; color: var(--mut); font-size: 13px; }
+.seg button:hover { background: var(--g2); color: var(--ink); }
+.seg button[aria-pressed="true"], .pnav .node.on { background: var(--g3); color: var(--ink); font-weight: 600; }
+.pnav .node { font-size: 13px; height: 32px; padding: 0 14px; }
+.pnav .node .tw { display: none; }
+.pnav .back { display: flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--mut); cursor: pointer; padding: 4px 10px 16px; font-size: 12.5px; }
+.pnav .back:hover { color: var(--ink); }
+svg.left { transform: rotate(180deg); width: 12px; height: 12px; }
+.acct { display: grid; grid-template-columns: 36px 1fr auto; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--seam); max-width: 760px; }
+.acct .av { width: 36px; height: 36px; }
+.acct small { color: var(--dim); display: block; }
+.ok { color: var(--per); }
+table.t { border-collapse: collapse; width: 100%; max-width: 860px; font-size: 13px; }
+.t th { text-align: left; font-weight: 500; color: var(--dim); font-size: 12px; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--seam); }
+.t td { padding: 11px 12px 11px 0; border-bottom: 1px solid var(--seam); vertical-align: middle; }
+.t td.n { font-variant-numeric: tabular-nums; }
+kbd { font: 12px var(--ui); background: var(--g2); border: 1px solid var(--g3); border-bottom-width: 2px; border-radius: 5px; padding: 1px 7px; }
+.bar { height: 6px; border-radius: 3px; background: var(--g3); overflow: hidden; width: 120px; }
+.bar i { display: block; height: 100%; background: var(--sig); }
+.themes { display: flex; gap: 12px; padding: 14px 0; flex-wrap: wrap; }
+.theme { width: 168px; border: 1px solid var(--g3); border-radius: 12px; padding: 8px; background: none; cursor: pointer; text-align: left; display: grid; gap: 8px; color: var(--mut); }
+.theme[aria-pressed="true"] { border-color: var(--sig); color: var(--ink); }
+.theme .pv { height: 84px; border-radius: 6px; display: grid; grid-template-columns: 30% 35% 1fr; gap: 1px; overflow: hidden; }
+.sig-box { border: 1px solid var(--g3); border-radius: 12px; padding: 16px 18px; max-width: 760px; margin-top: 10px; display: grid; gap: 6px; }
+.sig-box textarea { background: var(--g0); border: 1px solid var(--g3); border-radius: 8px; padding: 10px 12px; resize: vertical; min-height: 84px; color: var(--ink); line-height: 1.5; }
+
+/* add account */
+.add { padding: 40px 56px; overflow: auto; display: grid; gap: 24px; align-content: start; }
+.add h3 { font-size: 44px; font-weight: 250; letter-spacing: -.03em; line-height: 1; }
+.add h3 b { font-weight: 650; }
+.steps { display: flex; gap: 22px; font-size: 12.5px; color: var(--dim); }
+.steps span.on { color: var(--ink); font-weight: 600; }
+.steps span.done { color: var(--per); }
+.provs { display: grid; grid-template-columns: repeat(3, 220px); gap: 10px; }
+.prov { height: 92px; border: 1px solid var(--g3); border-radius: 14px; background: var(--g1); display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: 12px; padding: 0 18px; cursor: pointer; text-align: left; }
+.prov:hover { border-color: var(--mut); background: var(--g2); }
+.prov .lg { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-family: var(--disp); font-weight: 700; font-size: 17px; color: #1d1c19; }
+.prov small { display: block; color: var(--dim); }
+.form { display: grid; gap: 12px; max-width: 420px; }
+.form label { display: grid; gap: 6px; font-size: 12.5px; color: var(--mut); }
+.form input { height: 40px; border-radius: 10px; border: 1px solid var(--g3); background: var(--g0); padding: 0 12px; outline: none; }
+.form input:focus { border-color: var(--sig); }
+.prog { height: 8px; border-radius: 4px; background: var(--g3); overflow: hidden; max-width: 520px; }
+.prog i { display: block; height: 100%; width: 0; background: var(--sig); transition: width .6s cubic-bezier(.2,.8,.2,1); }
+.synclist { display: grid; gap: 6px; max-width: 520px; font-size: 13px; }
+.synclist div { display: flex; justify-content: space-between; color: var(--mut); }
+.synclist .ok::before { content: ""; }
+
+/* contacts */
+.contacts { display: grid; grid-template-columns: 320px 1fr; min-height: 0; }
+.clist { border-right: 1px solid var(--line); display: grid; grid-template-rows: auto 1fr; min-height: 0; }
+.clist .rows { padding-bottom: 12px; }
+.clist .lh h2 { font-size: 34px; }
+.crow { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; align-items: center; padding: 9px 12px; margin: 0 6px; border: 0; border-radius: 10px; background: none; width: calc(100% - 12px); text-align: left; cursor: pointer; color: var(--ink); }
+.crow b { font-weight: 550; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cgroup { padding: 14px 18px 4px; font: 600 12px var(--disp); color: var(--dim); }
+.chead { display: flex; align-items: center; gap: 18px; }
+.csub { margin: 4px 0 0; color: var(--mut); }
+.csec { display: grid; gap: 10px; max-width: 620px; padding-top: 20px; border-top: 1px solid var(--seam); }
+.csec h4 { margin: 0; font: 500 16px var(--disp); }
+.nil { color: var(--dim); margin: 0; }
+.cthreads { display: grid; }
+.cthreads button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 10px 8px; margin: 0 -8px; border: 0; border-radius: 8px; background: none; text-align: left; cursor: pointer; color: var(--ink); }
+.cthreads button:hover { background: var(--g2); }
+.cthreads span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cthreads time { color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
+.crow:hover { background: var(--g2); } .crow.sel { background: var(--g3); }
+.crow small { display: block; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cdet { padding: 36px 44px; overflow: auto; display: grid; gap: 20px; align-content: start; }
+.cdet .big { width: 64px; height: 64px; font-size: 22px; }
+.cdet h3 { font-size: 34px; font-weight: 400; letter-spacing: -.02em; line-height: 1.05; }
+.kv { display: grid; grid-template-columns: 120px 1fr; gap: 8px 16px; max-width: 560px; }
+.kv dt { color: var(--dim); } .kv dd { margin: 0; }
+
+/* toast + context menu */
+.toast { position: absolute; left: 252px; bottom: 18px; display: flex; align-items: center; gap: 14px; padding: 10px 12px 10px 16px; border-radius: 999px; background: var(--ink); color: var(--g0); font-weight: 500; box-shadow: 0 10px 30px -8px rgba(0,0,0,.6); transform: translateY(14px); opacity: 0; pointer-events: none; transition: transform .25s cubic-bezier(.2,.8,.2,1), opacity .25s; }
+.toast.show { transform: none; opacity: 1; pointer-events: auto; }
+.toast button { border: 0; background: var(--g0); color: var(--ink); border-radius: 999px; padding: 4px 12px; cursor: pointer; font-weight: 600; }
+.ctx-menu { position: absolute; z-index: 5; min-width: 220px; padding: 6px; border-radius: 12px; background: var(--g2); border: 1px solid var(--g3); box-shadow: 0 18px 40px -10px rgba(0,0,0,.7); display: grid; }
+.ctx-menu button { border: 0; background: none; text-align: left; padding: 7px 10px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+.ctx-menu button:hover { background: var(--g3); }
+.ctx-menu kbd { margin-left: auto; font-size: 11px; padding: 0 5px; }
+.ctx-menu hr { border: 0; border-top: 1px solid var(--g3); margin: 4px 2px; }
+
+/* reader: find in thread, notices, invitation, unsubscribe */
+svg.up { transform: rotate(-90deg); }
+.findbar { display: flex; align-items: center; gap: 4px; padding: 3px 4px 3px 12px; border-radius: 999px; background: var(--g2); color: var(--dim); }
+.findbar input { flex: 1; border: 0; background: none; outline: none; min-width: 0; height: 28px; color: var(--ink); }
+.findbar .ct2 { font-size: 12px; color: var(--mut); font-variant-numeric: tabular-nums; padding: 0 6px; white-space: nowrap; }
+.findbar .ib { width: 28px; height: 28px; }
+.mb mark { background: var(--sig-soft); color: inherit; border-radius: 3px; padding: 0 1px; }
+.mb mark.cur { background: var(--sig); color: var(--sig-ink); }
+.rnote { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 8px 8px 12px; border-radius: 12px; background: var(--g2); font-size: 12.5px; color: var(--mut); margin-top: 16px; }
+.rnote > span:first-of-type { flex: 1; min-width: 200px; }
+.rnote.bad { background: color-mix(in srgb, var(--bad) 13%, transparent); color: var(--ink); }
+.rnote.bad svg { color: var(--bad); }
+.rnote .pill { height: 28px; }
+.imgph { height: 112px; border-radius: 10px; border: 1px dashed var(--g3); display: grid; place-items: center; color: var(--dim); font-size: 12px; max-width: 520px; }
+.imgph.shown { border: 0; background: linear-gradient(135deg, color-mix(in srgb, var(--est) 35%, var(--g2)), color-mix(in srgb, var(--per) 30%, var(--g2))); color: var(--ink); }
+.invite { display: grid; grid-template-columns: 52px 1fr; gap: 2px 14px; align-items: center; padding: 14px; border: 1px solid var(--g3); border-radius: 14px; max-width: 520px; }
+.invite .dt { grid-row: span 2; display: grid; place-items: center; align-content: center; height: 52px; border-radius: 12px; background: var(--g2); font: 600 20px/1 var(--disp); }
+.invite .dt small { display: block; font: 650 10px/1.4 var(--ui); color: var(--bad); letter-spacing: .04em; text-transform: uppercase; }
+.invite b { font-weight: 600; } .invite > span { color: var(--mut); font-size: 12.5px; }
+.invite .acts { grid-column: 1 / -1; margin-top: 10px; }
+.invite .pill[aria-pressed="true"] { background: var(--ink); color: var(--g0); border-color: var(--ink); }
+.unsub { margin-left: 8px; font-size: 11.5px; padding: 1px 10px; border-radius: 999px; border: 1px solid var(--g3); background: none; color: var(--mut); cursor: pointer; vertical-align: 1px; }
+.unsub:hover { color: var(--ink); border-color: var(--mut); }
+/* thread pop-out window */
+.cwin.pop { top: 44px; right: 36px; width: 720px; height: 690px; }
+.cwin.pop .reader { min-height: 0; background: var(--g1); }
+/* compose extras */
+.fld > div { display: flex; align-items: center; min-width: 0; }
+.fld .cc { margin-left: auto; display: flex; gap: 2px; }
+.fld .cc button { border: 0; background: none; color: var(--dim); font-size: 12px; padding: 4px 9px; border-radius: 999px; cursor: pointer; }
+.fld .cc button:hover, .fld .cc button[aria-pressed="true"] { background: var(--g2); color: var(--ink); }
+.split { display: inline-flex; gap: 1px; }
+.split .pill.pri:first-child { border-radius: 999px 0 0 999px; padding-right: 12px; }
+.split .pill.pri + .pill.pri { border-radius: 0 999px 999px 0; padding: 0 9px; }
+.cbar .vsep { width: 1px; height: 18px; background: var(--seam); margin: 0 4px; }
+.cbar .sigsel { height: 30px; border: 0; background: none; color: var(--mut); font-size: 12.5px; border-radius: 999px; padding: 0 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.cbar .sigsel:hover { background: var(--g2); color: var(--ink); }
+.cbar .sigsel svg.down { width: 11px; height: 11px; }
+.selmenu { width: 24px !important; height: 24px !important; margin-left: -4px; }
+.selmenu svg { width: 11px; height: 11px; }
+.form .two { display: grid; grid-template-columns: 1fr 96px; gap: 12px; }
+/* settings extras */
+.pnav .sec { padding: 14px 10px 4px; font-size: 11.5px; text-transform: none; letter-spacing: 0; }
+.blk { font: 500 17px var(--disp); margin: 28px 0 2px; }
+.rule { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--seam); max-width: 760px; }
+.rule p { margin: 0; color: var(--mut); font-size: 13px; line-height: 1.9; }
+.tok { display: inline-block; padding: 0 8px; border-radius: 6px; background: var(--g2); color: var(--ink); font-size: 12px; line-height: 1.7; }
+.about { display: flex; align-items: center; gap: 18px; padding: 6px 0 18px; }
+.about .logo { width: 56px; height: 56px; border-radius: 14px; background: var(--ink); display: grid; place-items: center; flex: none; }
+.about .logo::after { content: ""; width: 26px; height: 18px; border: 3px solid var(--g0); border-radius: 3px; }
+.about h4 { margin: 0; font: 400 30px/1 var(--disp); letter-spacing: -.02em; }
+.about p { margin: 6px 0 0; color: var(--mut); }
+.mono { font: 12px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--mut); }
+/* calendar */
+.cal { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 0; }
+.cal-side { border-right: 1px solid var(--seam); padding: 14px; display: grid; grid-template-rows: auto auto 1fr; gap: 20px; min-height: 0; overflow: auto; }
+.cal-side .compose { margin: 0; }
+.mini { display: grid; gap: 6px; }
+.mini .mt { display: flex; align-items: center; justify-content: space-between; font: 500 15px var(--disp); padding: 0 2px; }
+.mini .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; text-align: center; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.mini .grid span { height: 26px; display: grid; place-items: center; color: var(--mut); }
+.mini .grid .dow { color: var(--dim); font-size: 10.5px; height: 20px; }
+.mini .grid .out { color: var(--dim); opacity: .5; }
+.mini .grid .wk { background: var(--g2); color: var(--ink); }
+.mini .grid .wk.first { border-radius: 999px 0 0 999px; } .mini .grid .wk.last { border-radius: 0 999px 999px 0; }
+.mini .grid .today { background: var(--sig); color: var(--sig-ink); font-weight: 650; border-radius: 999px; }
+.calsrc { display: grid; gap: 1px; align-content: start; }
+.calsrc .sec { padding: 10px 6px 4px; text-transform: none; letter-spacing: 0; font-size: 12px; }
+.calsrc label { display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 8px; border-radius: 999px; cursor: pointer; color: var(--mut); }
+.calsrc label:hover { background: var(--g2); color: var(--ink); }
+.cal-main { display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-height: 0; min-width: 0; }
+.cal-h { display: flex; align-items: center; gap: 10px; padding: 18px 22px 14px; border-bottom: 1px solid var(--seam); }
+.cal-h h2 { font-size: 34px; font-weight: 400; letter-spacing: -.02em; line-height: 1; }
+.cal-h h2 span { color: var(--dim); font-weight: 250; }
+.cal-h .nav { display: flex; align-items: center; gap: 2px; margin-left: 10px; }
+.cal-h .seg { margin-left: auto; }
+.days { display: grid; grid-template-columns: 52px repeat(var(--n), 1fr); border-bottom: 1px solid var(--seam); }
+.days div { padding: 8px 8px 8px; font-size: 12px; color: var(--mut); display: flex; align-items: baseline; gap: 6px; border-left: 1px solid transparent; }
+.days b { font: 400 20px/1 var(--disp); color: var(--ink); font-variant-numeric: tabular-nums; }
+.days .today { color: var(--ink); font-weight: 600; }
+.days .today b { background: var(--sig); color: var(--sig-ink); border-radius: 999px; padding: 4px 7px; font-weight: 600; font-size: 17px; }
+.wk-grid { overflow: auto; display: grid; grid-template-columns: 52px repeat(var(--n), 1fr); align-items: start; scrollbar-width: thin; scrollbar-color: var(--g3) transparent; }
+.hrs { display: grid; grid-auto-rows: 48px; }
+.hrs span { font-size: 11px; color: var(--dim); text-align: right; padding-right: 8px; transform: translateY(-7px); font-variant-numeric: tabular-nums; }
+.dcol { position: relative; border-left: 1px solid var(--seam); background-image: linear-gradient(var(--seam) 1px, transparent 1px); background-size: 100% 48px; height: 576px; }
+.dcol.we { background-color: color-mix(in srgb, var(--g2) 55%, transparent); }
+.ev { position: absolute; left: 3px; right: 5px; border-radius: 8px; padding: 4px 8px; font-size: 12px; line-height: 1.3; overflow: hidden; cursor: pointer; border: 0; text-align: left; color: var(--ink); background: color-mix(in srgb, var(--c) 24%, var(--g1)); }
+.ev:hover { background: color-mix(in srgb, var(--c) 34%, var(--g1)); }
+.ev b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ev small { color: var(--mut); font-variant-numeric: tabular-nums; }
+.ev.tent { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 22%, var(--g1)) 0 6px, var(--g1) 6px 11px); outline: 1px dashed color-mix(in srgb, var(--c) 60%, transparent); outline-offset: -1px; }
+.now { position: absolute; left: -1px; right: 0; height: 2px; background: var(--bad); z-index: 1; pointer-events: none; }
+.now::before { content: ""; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--bad); }
+.mdow { display: grid; grid-template-columns: repeat(7, 1fr); border-bottom: 1px solid var(--seam); }
+.mdow span { padding: 8px 10px; font-size: 12px; color: var(--mut); }
+.month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); min-height: 0; }
+.mcell { border-right: 1px solid var(--seam); border-bottom: 1px solid var(--seam); padding: 6px 6px 4px; display: grid; align-content: start; gap: 3px; min-width: 0; overflow: hidden; }
+.mcell .dn { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--mut); padding: 1px 5px; justify-self: start; border-radius: 999px; }
+.mcell.out { background: color-mix(in srgb, var(--g2) 45%, transparent); }
+.mcell.out .dn { color: var(--dim); }
+.mcell.today .dn { background: var(--sig); color: var(--sig-ink); font-weight: 650; padding: 1px 7px; }
+.mev { font-size: 11.5px; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--c) 24%, var(--g1)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.evpop { position: absolute; z-index: 5; width: 300px; padding: 16px; border-radius: 14px; background: var(--g1); border: 1px solid var(--g3); box-shadow: 0 18px 40px -12px rgba(0,0,0,.55); display: grid; gap: 12px; }
+.evpop h4 { margin: 0; font: 500 19px/1.2 var(--disp); letter-spacing: -.01em; }
+.evpop .kv { grid-template-columns: 74px 1fr; gap: 6px 12px; font-size: 12.5px; }
+.evpop .kv dd { display: flex; align-items: center; gap: 6px; }
+.evpop .pend { font-size: 12px; color: var(--warn); font-weight: 600; }
+.ctx-menu.static { position: static; box-shadow: none; margin: 16px; }
+
+
+/* app icon proposals: fixed brand colors (the icon is the same in both themes) */
+:root { --icon-ink: #1d1c19; --icon-ivory: #eeeae0; --icon-sand: #c9c4b8; --icon-stone: #8f8a7f; --icon-deep: #3a3833; --tile-light: #f4f3ef; --tile-dark: #191917; --tile-edge: #d2cfc6; }
+.icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 12px; }
+.icard { border: 1px solid var(--seam); border-radius: 16px; background: var(--g1); padding: 18px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.icard header { display: flex; align-items: baseline; gap: 10px; }
+.icard h3 { font-size: 20px; font-weight: 500; letter-spacing: -.01em; }
+.icard .key { font: 650 12px/1 var(--ui); color: var(--g0); background: var(--ink); border-radius: 999px; padding: 4px 8px; }
+.icard p { margin: 0; color: var(--mut); font-size: 13px; }
+.icard .big { width: 112px; height: 112px; display: block; filter: drop-shadow(0 10px 18px rgba(0,0,0,.28)); }
+.isizes { display: grid; gap: 6px; }
+.isizes div { display: flex; align-items: center; justify-content: center; gap: 12px; height: 64px; border-radius: 10px; border: 1px solid var(--tile-edge); }
+.isizes .l { background: var(--tile-light); } .isizes .d { background: var(--tile-dark); border-color: var(--tile-dark); }
+.isizes svg { flex: none; }
+.taskbar { display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 12px; border-radius: 10px; background: #202020; }
+.taskbar span { width: 36px; height: 36px; border-radius: 6px; display: grid; place-items: center; }
+.taskbar span.on { background: rgba(255,255,255,.08); box-shadow: inset 0 -2px 0 #9c9a95; }
+.taskbar i { width: 20px; height: 20px; border-radius: 5px; background: #3a3a38; }
+/* design system section */
+.ds { display: grid; gap: 36px; }
+.ds > section { display: grid; gap: 14px; }
+.ds h2 { font-size: 26px; font-weight: 500; letter-spacing: -.02em; }
+.ds .sub { color: var(--mut); margin: 0; max-width: 70ch; }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.swatch { border: 1px solid var(--seam); border-radius: 12px; overflow: hidden; background: var(--g1); }
+.swatch div { height: 56px; }
+.swatch p { margin: 0; padding: 8px 12px 10px; font-size: 12.5px; }
+.swatch small { display: block; color: var(--dim); font-variant-numeric: tabular-nums; }
+.spec { border: 1px solid var(--seam); border-radius: 16px; padding: 28px; display: grid; gap: 18px; background: var(--g1); }
+.spec .word { font-family: var(--disp); font-size: clamp(64px, 12vw, 148px); line-height: .95; letter-spacing: -.035em; font-variation-settings: "opsz" 96; transition: font-weight .25s; overflow-wrap: anywhere; }
+.spec .ctrl { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; color: var(--mut); font-size: 13px; }
+.spec input[type=range] { width: min(320px, 100%); accent-color: var(--sig); }
+.spec output { font-variant-numeric: tabular-nums; color: var(--ink); }
+.scale { display: grid; gap: 0; }
+.scale div { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--seam); }
+.scale small { color: var(--dim); font-size: 12px; }
+.comps { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.comp-card { border: 1px solid var(--seam); border-radius: 14px; background: var(--g1); overflow: hidden; display: grid; align-content: start; }
+.comp-card > p { margin: 0; padding: 12px 16px; font-size: 12.5px; color: var(--mut); border-bottom: 1px solid var(--seam); }
+.comp-card .body { padding: 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.comp-card .row { cursor: default; }
+.map-wrap { overflow-x: auto; }
+.map { border-collapse: collapse; width: 100%; min-width: 640px; }
+.map th, .map td { text-align: left; padding: 10px 14px 10px 0; border-bottom: 1px solid var(--seam); vertical-align: top; }
+.map th { color: var(--dim); font-weight: 500; font-size: 12.5px; }
+.map td:first-child { font-weight: 600; white-space: nowrap; }
+.map td:last-child { color: var(--mut); }
+.foot-note { color: var(--dim); font-size: 12.5px; margin: 0; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs><radialGradient id="r-bg" cx=".5" cy=".38" r=".75"><stop offset="0" style="stop-color:var(--icon-deep)"/><stop offset="1" style="stop-color:var(--icon-ink)"/></radialGradient><radialGradient id="r-egg" cx=".36" cy=".28" r=".9"><stop offset="0" style="stop-color:#fffefb"/><stop offset="0.5" style="stop-color:var(--icon-ivory)"/><stop offset="0.85" style="stop-color:var(--icon-sand)"/><stop offset="1" style="stop-color:var(--icon-stone)"/></radialGradient><linearGradient id="l-ivory" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:#fffefb"/><stop offset="1" style="stop-color:var(--icon-sand)"/></linearGradient><linearGradient id="l-stone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--icon-stone)"/><stop offset="1" style="stop-color:var(--icon-deep)"/></linearGradient><linearGradient id="l-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--icon-ivory)"/><stop offset="1" style="stop-color:var(--icon-sand)"/></linearGradient></defs><defs><linearGradient id="g-sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--icon-sand)"/><stop offset="1" style="stop-color:var(--icon-stone)"/></linearGradient></defs><symbol id="nido-o1" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" style="fill:var(--icon-ink)"/><path d="M14 15l11 5v32H14z" style="fill:var(--icon-ivory)"/><path d="M14 15l11 5 19.5 32H39z" style="fill:var(--icon-sand)"/><path d="M25 20l25 32h-5.5z" style="fill:var(--icon-stone)"/><path d="M39 52V24l11-6v34z" style="fill:var(--icon-ivory)"/><path d="M39 24l6-12 5 6z" style="fill:var(--icon-ivory)"/><path d="M45 12l9.5 2-4.5 4z" style="fill:var(--icon-stone)"/><circle cx="45.5" cy="17" r="1.5" style="fill:var(--icon-ink)"/></symbol><symbol id="nido-o2" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" style="fill:url(#r-bg)"/><path d="M14 15l11 5v32H14z" style="fill:url(#l-ivory)"/><path d="M14 15l11 5 19.5 32H39z" style="fill:url(#g-sand)"/><path d="M25 20l25 32h-5.5z" style="fill:url(#l-stone)"/><path d="M39 52V24l11-6v34z" style="fill:url(#l-ivory)"/><path d="M39 24l6-12 5 6z" style="fill:url(#l-ivory)"/><path d="M45 12l9.5 2-4.5 4z" style="fill:var(--icon-stone)"/><circle cx="45.5" cy="17" r="1.5" style="fill:var(--icon-ink)"/></symbol><symbol id="nido-o3" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" style="fill:var(--icon-ivory)"/><rect x="14" y="13" width="11" height="38" rx="1.5" style="fill:var(--icon-ink)"/><path d="M39 51V24l11-6v33z" style="fill:var(--icon-ink)"/><path d="M14 13h11l25 38H39z" style="fill:var(--icon-stone)"/><path d="M39 24l6-11 5 5z" style="fill:var(--icon-ink)"/><path d="M45 13l9 2-4.5 3.5z" style="fill:var(--icon-sand)"/><circle cx="45.5" cy="17.5" r="1.4" style="fill:var(--icon-ivory)"/></symbol><symbol id="nido-p1" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" style="fill:var(--icon-ink)"/><path d="M8 46l26-27 6 27z" style="fill:var(--icon-ivory)"/><path d="M34 19l22 12-16 15z" style="fill:var(--icon-sand)"/><path d="M8 46h32l-13 7z" style="fill:var(--icon-stone)"/><path d="M34 19l5-8 3 9z" style="fill:var(--icon-ivory)"/><path d="M39 11l8 2-5 3.5z" style="fill:var(--icon-stone)"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 16 16"><path d="M2 9h3l1 2h4l1-2h3M2 9l2-6h8l2 6v4H2z"/></symbol>
+  <symbol id="i-unread" viewBox="0 0 16 16"><path d="M2 4h12v9H2zM2 4l6 5 6-5"/></symbol>
+  <symbol id="i-star" viewBox="0 0 16 16"><path d="M8 2l1.8 3.8 4.2.5-3.1 2.9.8 4.1L8 11.3l-3.7 2 .8-4.1L2 6.3l4.2-.5z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 1.5"/></symbol>
+  <symbol id="i-send" viewBox="0 0 16 16"><path d="M2 8l12-5-4 11-2-4z M8 10l6-7"/></symbol>
+  <symbol id="i-draft" viewBox="0 0 16 16"><path d="M3 2h7l3 3v9H3zM10 2v3h3"/></symbol>
+  <symbol id="i-more" viewBox="0 0 16 16"><circle cx="3.5" cy="8" r=".6"/><circle cx="8" cy="8" r=".6"/><circle cx="12.5" cy="8" r=".6"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 16 16"><path d="M2 2h6l6 6-6 6-6-6zM5 5h.01"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 5v6M5 8h6"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 16 16"><path d="M11 2l3 3-8 8H3v-3z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 16 16"><path d="M2 3h12v3H2zM3 6v7h10V6M6.5 9h3"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 16 16"><path d="M3 4h10M6 4V2.5h4V4M4.5 4l.8 9.5h5.4l.8-9.5"/></symbol>
+  <symbol id="i-reply" viewBox="0 0 16 16"><path d="M6 4L2 8l4 4M2 8h7a5 5 0 015 5"/></symbol>
+  <symbol id="i-fwd" viewBox="0 0 16 16"><path d="M10 4l4 4-4 4M14 8H7a5 5 0 00-5 5"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 16 16"><path d="M13 7.5l-5.2 5.2a3 3 0 01-4.3-4.3L9 3a2 2 0 012.8 2.8L6.4 11.2a1 1 0 01-1.4-1.4L10 4.8"/></symbol>
+  <symbol id="i-spam" viewBox="0 0 16 16"><path d="M5.5 2h5L14 5.5v5L10.5 14h-5L2 10.5v-5zM8 5v3.5M8 11h.01"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 16 16"><path d="M2 4h4l1.5 1.5H14V13H2z"/></symbol>
+  <symbol id="i-print" viewBox="0 0 16 16"><path d="M4 6V2h8v4M4 11H2V6h12v5h-2M4 9h8v5H4z"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 16 16"><path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></symbol>
+  <symbol id="i-people" viewBox="0 0 16 16"><circle cx="6" cy="5.5" r="2.5"/><path d="M1.5 13.5c.5-2.5 2.3-4 4.5-4s4 1.5 4.5 4M10.5 3a2.5 2.5 0 010 5M12 9.6c1.4.5 2.3 1.9 2.5 3.9"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 16 16"><path d="M1.5 8h3l2-4.5 3 9 2-4.5h3"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 16 16"><path d="M4 11V7a4 4 0 018 0v4l1.5 1.5h-11zM6.5 14h3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 16 16"><path d="M2 3.5h12M4.5 8h7M7 12.5h2"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 16 16"><path d="M13.5 9.5A5.5 5.5 0 016.5 2.5a5.5 5.5 0 107 7z"/></symbol>
+  <symbol id="i-popout" viewBox="0 0 16 16"><path d="M9 2.5h4.5V7M13.5 2.5L8 8M12 9.5v4H2.5V4h4"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 16 16"><path d="M5 6l3-3 3 3M5 10l3 3 3-3"/></symbol>
+  <symbol id="i-block" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M3.8 3.8l8.4 8.4"/></symbol>
+  <symbol id="i-code" viewBox="0 0 16 16"><path d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 16 16"><path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 16 16"><path d="M2.5 3.5h11v10h-11zM2.5 6.5h11M5.5 2v3M10.5 2v3"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 16 16"><path d="M13 6a5.2 5.2 0 00-9.6-1M3 10a5.2 5.2 0 009.6 1M13 2.5V6H9.5M3 13.5V10h3.5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 16 16"><path d="M7 9a3 3 0 004.2 0l2-2a3 3 0 00-4.2-4.2l-.8.8M9 7a3 3 0 00-4.2 0l-2 2a3 3 0 004.2 4.2l.8-.8"/></symbol>
+  <symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header class="intro">
+    <h1>Nido <span>Muestra</span></h1>
+    <p>Rediseño completo de Mailspring que mezcla la estructura estándar de tres paneles, la disciplina de la dirección Funcional (gris cálido y un único color de acento) y la personalidad del espécimen tipográfico: <b>el peso de la letra indica el estado</b>. Navega por las pantallas; la ventana es interactiva y usa datos de ejemplo.</p>
+  </header>
+
+  <nav class="screens" id="screens" aria-label="Pantallas de la app"></nav>
+  <div class="ctrls" id="ctrls"></div>
+  <p class="note" id="note"></p>
+
+  <div class="scroller">
+    <div class="win" id="win">
+      <div class="tb"><span class="appic" role="img" aria-label="Icono de Mailspring"></span><span class="nm">Mailspring</span><div class="wc" aria-hidden="true"><span>&#8211;</span><span>&#9633;</span><span>&#10005;</span></div></div>
+      <div class="app" id="app">
+        <nav class="rail" id="rail" aria-label="Aplicaciones"></nav>
+        <aside class="side">
+          <button class="compose" type="button" data-go="redactar"><svg class="i"><use href="#i-pen"/></svg>Redactar</button>
+          <nav class="tree" id="tree" aria-label="Carpetas"></nav>
+          <div class="foot" id="foot"></div>
+        </aside>
+        <div id="main" style="display:contents"></div>
+      </div>
+      <div class="toast" id="toast" role="status"><span id="toast-t"></span><button type="button" id="toast-undo">Deshacer</button></div>
+    </div>
+  </div>
+
+  <div class="ds">
+    <section>
+      <h2>Icono de la app</h2>
+      <p class="sub">Sexta ronda: origami que es a la vez una N y un pájaro, en tres intentos, junto a la N1′ como alternativa. Cada una en grande, en los tamaños reales del sistema (48, 32 y 16 px) sobre fondo claro y oscuro, y en la barra de tareas de Windows. Elige una letra.</p>
+      <div class="icons"><article class="icard" aria-label="Propuesta O1: N que vuela"><header><span class="key">O1</span><h3>N que vuela</h3></header><svg class="big" viewBox="0 0 64 64" role="img" aria-label="Icono N que vuela"><use href="#nido-o1"/></svg><p>La N de papel: el palo derecho se pliega en la cabeza y el pico de un pájaro y la diagonal es su cuerpo, en dos facetas.</p><div class="isizes"><div class="l"><svg width="48" height="48" aria-hidden="true"><use href="#nido-o1"/></svg><svg width="32" height="32" aria-hidden="true"><use href="#nido-o1"/></svg><svg width="16" height="16" aria-hidden="true"><use href="#nido-o1"/></svg></div><div class="d"><svg width="48" height="48" aria-hidden="true"><use href="#nido-o1"/></svg><svg width="32" height="32" aria-hidden="true"><use href="#nido-o1"/></svg><svg width="16" height="16" aria-hidden="true"><use href="#nido-o1"/></svg></div></div><div class="taskbar" aria-hidden="true"><span><i></i></span><span class="on"><svg width="24" height="24" aria-hidden="true"><use href="#nido-o1"/></svg></span><span><i></i></span><span><i></i></span></div></article><article class="icard" aria-label="Propuesta O2: N que vuela con luz"><header><span class="key">O2</span><h3>N que vuela con luz</h3></header><svg class="big" viewBox="0 0 64 64" role="img" aria-label="Icono N que vuela con luz"><use href="#nido-o2"/></svg><p>La O1 con degradados en cada cara de papel y el fondo con profundidad del huevo de luz.</p><div class="isizes"><div class="l"><svg width="48" height="48" aria-hidden="true"><use href="#nido-o2"/></svg><svg width="32" height="32" aria-hidden="true"><use href="#nido-o2"/></svg><svg width="16" height="16" aria-hidden="true"><use href="#nido-o2"/></svg></div><div class="d"><svg width="48" height="48" aria-hidden="true"><use href="#nido-o2"/></svg><svg width="32" height="32" aria-hidden="true"><use href="#nido-o2"/></svg><svg width="16" height="16" aria-hidden="true"><use href="#nido-o2"/></svg></div></div><div class="taskbar" aria-hidden="true"><span><i></i></span><span class="on"><svg width="24" height="24" aria-hidden="true"><use href="#nido-o2"/></svg></span><span><i></i></span><span><i></i></span></div></article><article class="icard" aria-label="Propuesta O3: Pliegue que vuela"><header><span class="key">O3</span><h3>Pliegue que vuela</h3></header><svg class="big" viewBox="0 0 64 64" role="img" aria-label="Icono Pliegue que vuela"><use href="#nido-o3"/></svg><p>La N suiza sobre marfil: el pliegue de arriba a la derecha se convierte en la cabeza del pájaro.</p><div class="isizes"><div class="l"><svg width="48" height="48" aria-hidden="true"><use href="#nido-o3"/></svg><svg width="32" height="32" aria-hidden="true"><use href="#nido-o3"/></svg><svg width="16" height="16" aria-hidden="true"><use href="#nido-o3"/></svg></div><div class="d"><svg width="48" height="48" aria-hidden="true"><use href="#nido-o3"/></svg><svg width="32" height="32" aria-hidden="true"><use href="#nido-o3"/></svg><svg width="16" height="16" aria-hidden="true"><use href="#nido-o3"/></svg></div></div><div class="taskbar" aria-hidden="true"><span><i></i></span><span class="on"><svg width="24" height="24" aria-hidden="true"><use href="#nido-o3"/></svg></span><span><i></i></span><span><i></i></span></div></article><article class="icard" aria-label="Propuesta N1′: Origami"><header><span class="key">N1′</span><h3>Origami</h3></header><svg class="big" viewBox="0 0 64 64" role="img" aria-label="Icono Origami"><use href="#nido-p1"/></svg><p>La de la ronda anterior, como referencia: si ninguna de las tres convence, vamos con esta.</p><div class="isizes"><div class="l"><svg width="48" height="48" aria-hidden="true"><use href="#nido-p1"/></svg><svg width="32" height="32" aria-hidden="true"><use href="#nido-p1"/></svg><svg width="16" height="16" aria-hidden="true"><use href="#nido-p1"/></svg></div><div class="d"><svg width="48" height="48" aria-hidden="true"><use href="#nido-p1"/></svg><svg width="32" height="32" aria-hidden="true"><use href="#nido-p1"/></svg><svg width="16" height="16" aria-hidden="true"><use href="#nido-p1"/></svg></div></div><div class="taskbar" aria-hidden="true"><span><i></i></span><span class="on"><svg width="24" height="24" aria-hidden="true"><use href="#nido-p1"/></svg></span><span><i></i></span><span><i></i></span></div></article></div>
+    </section>
+    <section>
+      <h2>El peso es el estado</h2>
+      <p class="sub">El título de la carpeta engorda con los no leídos: vacío se dibuja fino y cargado se vuelve negrita. En las filas pasa igual: un correo no leído va en peso 660 y uno leído en 400. El color de acento se reserva para eso y para Redactar.</p>
+      <div class="spec">
+        <div class="word" id="spec-word">Entrada</div>
+        <div class="ctrl"><label for="spec-r">No leídos</label><input type="range" id="spec-r" min="0" max="12" value="5"><output id="spec-o" for="spec-r"></output></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Paleta</h2>
+      <p class="sub">Nido tiene un juego de colores para el modo claro y otro para el oscuro, y sigue a Windows salvo que elijas uno. Los valores de abajo cambian con el modo de la ventana.</p>
+      <div class="swatches" id="swatches"></div>
+    </section>
+
+    <section>
+      <h2>Colores de acento</h2>
+      <p class="sub">Cinco opciones para sustituir al naranja. Cada una tiene una versión para claro (más oscura, con texto blanco encima) y otra para oscuro (más luminosa, con texto oscuro), así mantiene el contraste en los dos modos. Elige una con los círculos de encima de la ventana.</p>
+      <div class="swatches" id="accents"></div>
+    </section>
+
+    <section>
+      <h2>Escala tipográfica</h2>
+      <div class="scale">
+        <div><small>Título de carpeta<br>Bricolage 40 · peso variable</small><span style="font:500 40px/1 var(--disp);letter-spacing:-.025em">Entrada</span></div>
+        <div><small>Asunto en lector<br>Bricolage 30 · 560</small><span style="font:560 30px/1.1 var(--disp);letter-spacing:-.02em">Presupuesto del salón</span></div>
+        <div><small>Página<br>Bricolage 28 · 300–500</small><span style="font:300 28px/1.1 var(--disp)">Ajustes</span></div>
+        <div><small>Interfaz<br>Inter 13 · 400 / 660</small><span><b style="font-weight:660">Laura Méndez</b> · Inter 400 para lo leído</span></div>
+        <div><small>Metadatos<br>Inter 12 · cifras tabulares</small><span style="font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums">9:42 · hilo de 4 · 2,4 MB</span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Componentes</h2>
+      <div class="comps">
+        <div class="comp-card"><p>Fila: no leída, leída, seleccionada</p>
+          <div class="row unread"><span class="u"></span><span class="who">Laura Méndez</span><span class="t">9:42</span><span class="s">Presupuesto del salón</span></div>
+          <div class="row"><span class="u"></span><span class="who">Pedro Ruiz</span><span class="t">8:05</span><span class="s">Fotos del sábado</span></div>
+          <div class="row sel"><span class="u"></span><span class="who">Marta Gil</span><span class="t">Ayer</span><span class="s">Propuesta de logotipo</span></div>
+        </div>
+        <div class="comp-card"><p>Aviso agrupado: una línea para todo un remitente automático</p>
+          <div class="row unread group"><span class="u"></span><span class="who">App Store Connect <span class="n">14</span></span><span class="t">8:31</span></div>
+          <div class="row group"><span class="u"></span><span class="who">GitHub <span class="n">9</span></span><span class="t">Ayer</span></div>
+        </div>
+        <div class="comp-card"><p>Botones e interruptores</p>
+          <div class="body"><button class="pill pri" type="button">Enviar</button><button class="pill" type="button"><svg class="i"><use href="#i-archive"/></svg>Archivar</button>
+            <button class="sw" type="button" role="switch" aria-checked="true" aria-label="Ejemplo activado"></button><button class="sw" type="button" role="switch" aria-checked="false" aria-label="Ejemplo desactivado"></button>
+            <span class="seg"><button type="button" aria-pressed="true">Cómoda</button><button type="button" aria-pressed="false">Compacta</button></span></div>
+        </div>
+        <div class="comp-card"><p>Árbol de cuentas: unificado arriba, por cuenta al desplegar</p>
+          <div class="body" style="display:grid;gap:1px;padding:10px">
+            <div class="node open has-unread on"><span class="tw"><svg class="i"><use href="#i-chev"/></svg></span><svg class="i"><use href="#i-inbox"/></svg><span class="lbl">Bandeja de entrada</span><span class="ct">5</span></div>
+            <div class="node child has-unread"><span class="dot" style="background:var(--est)"></span><span class="lbl">estudio@example.com</span><span class="ct">4</span></div>
+            <div class="node child has-unread"><span class="dot" style="background:var(--per)"></span><span class="lbl">personal@example.com</span><span class="ct">1</span></div>
+          </div>
+        </div>
+        <div class="comp-card"><p>Barra de apps: sustituye al menú de la app</p>
+          <div class="body"><div class="rail" style="flex-direction:row;padding:6px;border-radius:14px;width:100%">
+            <span class="rb" aria-current="page"><svg class="i"><use href="#i-unread"/></svg><span class="rn">5</span></span><span class="rb"><svg class="i"><use href="#i-cal"/></svg></span><span class="rb"><svg class="i"><use href="#i-people"/></svg></span><span class="rb"><svg class="i"><use href="#i-pulse"/></svg></span><span class="gap"></span><span class="rb"><svg class="i"><use href="#i-gear"/></svg></span></div></div>
+        </div>
+        <div class="comp-card"><p>Icono de la bandeja del sistema (clic derecho): el único sitio de «Salir»</p>
+          <div class="ctx-menu static" role="presentation"><button type="button" tabindex="-1"><svg class="i"><use href="#i-inbox"/></svg>Abrir la bandeja de entrada</button><button type="button" tabindex="-1"><svg class="i"><use href="#i-pen"/></svg>Nuevo mensaje</button><button type="button" tabindex="-1"><svg class="i"><use href="#i-gear"/></svg>Ajustes</button><hr><button type="button" tabindex="-1"><svg class="i"><use href="#i-x"/></svg>Salir de Mailspring</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Dónde va cada cosa del menú y de la toolbar</h2>
+      <p class="sub">En Nido no hay menú de la app ni toolbar. Cada opción tiene un sitio concreto y conserva su atajo.</p>
+      <div class="map-wrap"><table class="map">
+        <thead><tr><th>Antes en el menú o la toolbar</th><th>Ahora</th><th>Atajo</th></tr></thead>
+        <tbody>
+          <tr><td>Redactar</td><td>Botón de acento arriba de la barra lateral</td><td><kbd>Ctrl</kbd> <kbd>N</kbd></td></tr>
+          <tr><td>Buscar en el correo</td><td>Campo encima de la lista</td><td><kbd>Ctrl</kbd> <kbd>K</kbd></td></tr>
+          <tr><td>Buscar en el hilo · siguiente · anterior</td><td>Barra de búsqueda del lector; también en el menú de cada mensaje</td><td><kbd>Ctrl</kbd> <kbd>F</kbd> · <kbd>Intro</kbd></td></tr>
+          <tr><td>Archivar · Eliminar · Posponer</td><td>Hover de la fila, cabecera del lector y clic derecho; posponer abre sus opciones</td><td><kbd>E</kbd> · <kbd>Supr</kbd> · <kbd>H</kbd></td></tr>
+          <tr><td>Spam · No spam · Destacar · Leído/No leído · Importante · Mover · Etiquetar</td><td>Cabecera del lector y clic derecho</td><td><kbd>!</kbd> · <kbd>S</kbd> · <kbd>U</kbd> · <kbd>+</kbd> · <kbd>V</kbd> · <kbd>L</kbd></td></tr>
+          <tr><td>Responder · Responder a todos · Reenviar · Reenviar como adjunto</td><td>Botón Responder, menú de cada mensaje y clic derecho</td><td><kbd>R</kbd> · <kbd>A</kbd> · <kbd>F</kbd></td></tr>
+          <tr><td>Compartir hilo · Copiar enlace · Guardar como .eml</td><td>Clic derecho y menú de cada mensaje</td><td>—</td></tr>
+          <tr><td>Quitar de la vista · mostrar siguiente / anterior</td><td>Comportamiento tras archivar: Ajustes › General</td><td>—</td></tr>
+          <tr><td>Imprimir · Abrir en ventana · Expandir hilo</td><td>Iconos a la derecha de la cabecera del correo</td><td><kbd>Ctrl</kbd> <kbd>P</kbd></td></tr>
+          <tr><td>Seleccionar todo / leídos / no leídos / destacados · Marcar todo como leído</td><td>Menú «Seleccionar» encima de la lista</td><td><kbd>Ctrl</kbd> <kbd>A</kbd></td></tr>
+          <tr><td>Deshacer · Rehacer · Cortar · Copiar · Pegar</td><td>Atajos de siempre y clic derecho en los campos de texto</td><td><kbd>Ctrl</kbd> <kbd>Z</kbd> · <kbd>Ctrl</kbd> <kbd>Y</kbd></td></tr>
+          <tr><td>Panel de lectura (derecha, abajo, oculto)</td><td>Ajustes › Apariencia</td><td>—</td></tr>
+          <tr><td>Ir a Entrada · Destacados · Enviados · Borradores · Todos</td><td>Barra lateral y atajos</td><td><kbd>G</kbd> <kbd>I</kbd> · <kbd>G</kbd> <kbd>S</kbd> · <kbd>G</kbd> <kbd>T</kbd> · <kbd>G</kbd> <kbd>D</kbd> · <kbd>G</kbd> <kbd>A</kbd></td></tr>
+          <tr><td>Pantalla completa · Minimizar · Maximizar</td><td>Atajo y barra de título</td><td><kbd>F11</kbd></td></tr>
+          <tr><td>Correo · Calendario · Contactos · Actividad</td><td>Barra de apps, a la izquierda</td><td>—</td></tr>
+          <tr><td>Ajustes · Cambiar tema · Instalar tema</td><td>Engranaje de la barra de apps; temas en Ajustes › Apariencia</td><td><kbd>Ctrl</kbd> <kbd>,</kbd></td></tr>
+          <tr><td>Añadir cuenta</td><td>Pie de la barra lateral y Ajustes › Cuentas</td><td>—</td></tr>
+          <tr><td>Sincronizar ahora</td><td>Línea de estado en el pie de la barra lateral</td><td><kbd>F5</kbd></td></tr>
+          <tr><td>Developer: DevTools, recargar, plugins, logs, modo captura, regiones</td><td>Ajustes › Avanzado › Desarrollador</td><td><kbd>Ctrl</kbd> <kbd>Mayús</kbd> <kbd>I</kbd> · <kbd>Ctrl</kbd> <kbd>R</kbd></td></tr>
+          <tr><td>Ayuda · Guía de inicio · Comunidad · Licencia · Versión</td><td>Ajustes › Acerca de</td><td>—</td></tr>
+          <tr><td>Buscar e instalar actualizaciones</td><td>Desactivado: Nido es una versión congelada</td><td>—</td></tr>
+          <tr><td>Salir</td><td>Clic derecho en el icono de la bandeja del sistema</td><td>—</td></tr>
+        </tbody>
+      </table></div>
+      <p class="foot-note">Datos, cuentas y correos de ejemplo. Nada de esta maqueta usa tus direcciones reales.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const ico = (n, cls = "i") => `<svg class="${cls}"><use href="#i-${n}"/></svg>`;
+
+const ACC = {
+  est: { name: "Estudio", mail: "estudio@example.com", color: "var(--est)" },
+  per: { name: "Personal", mail: "personal@example.com", color: "var(--per)" }
+};
+const M = { mode: "system", accent: "grafito" };
+const ACCENTS = [["cobalto", "Cobalto"], ["pino", "Pino"], ["ciruela", "Ciruela"], ["grafito", "Blanco / negro"], ["naranja", "Naranja (actual)"]];
+const accentPicker = (cs = getComputedStyle($("#win"))) => `<span class="accs">${ACCENTS.map(([k, n]) => `<button class="acc" type="button" data-accent-set="${k}" aria-pressed="${M.accent === k}" aria-label="${n}" title="${n}" style="background:${cs.getPropertyValue("--a-" + k).trim()}"></button>`).join("")}</span>`;
+const AV = ["#82a7cc", "#97b682", "#d4a373", "#c7a4d6", "#e0b04a", "#8fc0b5"];
+const MAILS = [
+  { id: 1, acc: "est", from: "Laura Méndez", subj: "Presupuesto del salón para el 14 de marzo", ex: "Te adjunto el presupuesto revisado para 120 invitados…", t: "9:42", unread: true, thread: 4, att: true, labels: ["clientes"] },
+  { id: 2, acc: "est", from: "Hacienda del Olivar", subj: "¿Podemos mover la entrega de la app al viernes?", ex: "Nos han cambiado la fecha de la presentación y…", t: "9:15", unread: true, labels: ["clientes"] },
+  { id: 3, acc: "est", from: "App Store Connect", group: 14, subj: "14 avisos de compilación", t: "8:31", unread: true, aviso: true },
+  { id: 4, acc: "per", from: "Pedro Ruiz", subj: "Fotos del sábado", ex: "Te paso el enlace con todas, hay algunas muy buenas", t: "8:05" },
+  { id: 5, acc: "est", from: "GitHub", group: 9, subj: "9 notificaciones de nido-plugin", t: "Ayer", aviso: true },
+  { id: 6, acc: "est", from: "Marta Gil", subj: "Re: Propuesta de logotipo, versión 3", ex: "Me encaja mucho más esta, solo ajustaría el verde", t: "Ayer", starred: true, labels: ["clientes"] },
+  { id: 7, acc: "est", from: "Catering Robles", subj: "Menú degustación y número de invitados", ex: "Para cerrar el menú necesitamos el número final", t: "Lun", unread: true, labels: ["clientes"] },
+  { id: 8, acc: "per", from: "Banco Ejemplo", subj: "Tu extracto de noviembre está disponible", ex: "Ya puedes consultar tu extracto en la app", t: "Lun" },
+  { id: 9, acc: "est", from: "Finca Las Encinas", subj: "Contrato firmado y calendario de pagos", ex: "Adjuntamos el contrato firmado por ambas partes", t: "Dom", att: true, starred: true, labels: ["clientes"] },
+  { id: 10, acc: "per", from: "Viajes Sur", subj: "Confirmación de reserva: Sevilla, 6–8 dic", ex: "Tu localizador es KX42P. Te esperamos el día 6", t: "Dom", unread: true, labels: ["viajes"] },
+  { id: 11, acc: "per", from: "Boletín Dev", subj: "Novedades de Electron este mes", ex: "Cambios en el empaquetado para Windows y…", t: "Sáb" }
+];
+const SCREENS = [
+  ["bandeja", "Bandeja"], ["hilo", "Hilo abierto"], ["ventana", "Hilo en ventana"], ["agrupado", "Avisos agrupados"], ["redactar", "Redactar"], ["buscar", "Búsqueda"],
+  ["vacia", "Bandeja vacía"], ["cuenta", "Añadir cuenta"], ["calendario", "Calendario"], ["contactos", "Contactos"], ["actividad", "Actividad"], ["ajustes", "Ajustes"], ["estados", "Estados"]
+];
+const NOTES = {
+  bandeja: "<b>Vista principal.</b> A la izquierda, la barra de apps (Correo, Calendario, Contactos, Actividad y Ajustes) sustituye al menú de la app. La bandeja une todas las cuentas; despliégala para ver solo una. Pasa el ratón por un correo para archivar, eliminar o posponer, y haz clic derecho para el resto. Abajo, el estado de sincronización con su botón (F5).",
+  hilo: "<b>Hilo abierto.</b> Arriba, las acciones; debajo, el asunto en grande y, bajo él, remitente, destinatario y etiquetas. Los mensajes anteriores aparecen plegados en una línea. <b>Ctrl F</b> busca dentro del hilo. Abre también Banco Ejemplo (aviso de suplantación), Boletín Dev (imágenes bloqueadas y darse de baja) y Hacienda del Olivar (invitación de calendario).",
+  ventana: "<b>Hilo en ventana.</b> «Abrir en ventana nueva» saca el hilo a su propia ventana, con la misma barra mínima. Ciérrala con su botón de cerrar.",
+  agrupado: "<b>Avisos agrupados.</b> Los remitentes automáticos (App Store Connect, GitHub) ocupan una sola fila. Al abrirla ves la lista compacta y puedes archivarlos todos de una vez.",
+  redactar: "<b>Redactar.</b> Ventana aparte, como hoy en Mailspring, con la misma barra mínima. Enviar tiene un desplegable (más tarde, enviar y archivar). La barra inferior reúne adjuntos, plantillas, firma, seguimiento de aperturas y de enlaces y el recordatorio si no responden. Cc y Cco aparecen al pulsarlos.",
+  buscar: "<b>Búsqueda.</b> Escribe en el campo de la lista (Ctrl K). Debajo del buscador están siempre «Seleccionar» (con su menú: leídos, no leídos, destacados, marcar todo como leído) y «Filtrar»; los mismos filtros sirven para la bandeja y para la búsqueda.",
+  vacia: "<b>Bandeja vacía.</b> Un único estado que ocupa la lista y el lector. «Entrada» en su peso más fino es el protagonista: sin no leídos, la letra se queda en lo mínimo. Los contadores de la barra lateral también se ponen a cero.",
+  cuenta: "<b>Añadir cuenta.</b> En el pie de la barra lateral y en Ajustes › Cuentas. Tres pasos: proveedor, acceso y sincronización. IMAP / SMTP pide además los servidores.",
+  calendario: "<b>Calendario.</b> El «Calendar Preview» de Mailspring, ahora en la barra de apps. Día, semana o mes; los calendarios de cada cuenta se activan a la izquierda. Pulsa un evento para ver sus datos. La reunión rayada del viernes es una invitación pendiente de respuesta.",
+  ajustes: "<b>Ajustes.</b> Engranaje de la barra de apps (Ctrl ,). Ocupa la ventana salvo la barra de apps. Aquí acaba todo lo que estaba en el menú: temas, atajos, reglas, plantillas, carpetas, herramientas de desarrollador (Avanzado) y versión, ayuda y licencia (Acerca de).",
+  actividad: "<b>Actividad.</b> Desde la barra de apps: aperturas y clics de los correos que enviaste con seguimiento.",
+  contactos: "<b>Contactos.</b> Desde la barra de apps. Lista alfabética con buscador que filtra al escribir; la ficha muestra datos y conversaciones con esa persona (se abren en la bandeja). «Nuevo» y «Editar» usan el mismo formulario con validación."
+};
+
+const S = { route: "bandeja", folder: "inbox", acc: "all", sel: 1, open: { inbox: true, unread: false, more: false }, gone: new Set(), snoozed: new Set(), q: "", flt: { unread: false, att: false, people: false }, set: "general", step: 1, prov: "Gmail", contact: 0, threadAll: false, state: "ok", mailMode: null, icons: true, sigAcc: "est", sigSel: 0, picked: new Set(), listIds: [], find: false, fq: "", fi: 0, syncing: false, synced: "hace 1 min", calView: "Semana", cals: new Set(["est", "per", "fest"]), tplSel: 0, rsvp: null, imgs: false, cc: false, csig: "Por defecto" };
+const STATES = [["loading", "Cargando"], ["offline", "Sin conexión"], ["autherr", "Error de cuenta"], ["senderr", "Error al enviar"]];
+const statesNote = () => `<b>Estados.</b> Cómo se ven la carga, la falta de conexión, una cuenta que ha dejado de sincronizar y un envío fallido. Los estados vacíos están en «Bandeja vacía», en la búsqueda sin resultados y en carpetas vacías como Facturas.<br><span class="seg" style="margin-top:8px">${STATES.map(([k, l]) => `<button type="button" data-state="${k}" aria-pressed="${S.state === k}">${l}</button>`).join("")}</span>`;
+
+const visible = () => MAILS.filter(m => !S.gone.has(m.id));
+function inFolder(m, f = S.folder, a = S.acc) {
+  if (a !== "all" && m.acc !== a) return false;
+  if (f === "inbox") return !S.snoozed.has(m.id);
+  if (f === "unread") return m.unread && !S.snoozed.has(m.id);
+  if (f === "starred") return m.starred;
+  if (f === "snoozed") return S.snoozed.has(m.id);
+  if (f === "clientes" || f === "viajes" || f === "facturas" || f === "notas") return (m.labels || []).includes(f);
+  return false;
+}
+const unreadIn = (f, a = "all") => S.route === "vacia" ? 0 : visible().filter(m => inFolder(m, f, a) && m.unread).length;
+const FNAME = { inbox: "Entrada", unread: "No leídos", starred: "Destacados", snoozed: "Pospuestos", sent: "Enviados", drafts: "Borradores", clientes: "Clientes", facturas: "Facturas", viajes: "Viajes", notas: "Notas", important: "Importantes", all: "Todos", spam: "Spam", trash: "Papelera" };
+
+function node({ key, label, icon, count, child, acc, toggle, on, unread }) {
+  const tw = toggle ? `<span class="tw" data-tog="${toggle}">${ico("chev")}</span>` : `<span class="tw"></span>`;
+  const lead = acc ? `<span class="dot" style="background:${ACC[acc].color}"></span>` : icon ? ico(icon) : "";
+  return `<button type="button" class="node${child ? " child" : ""}${on ? " on" : ""}${toggle && S.open[toggle] ? " open" : ""}${unread ? " has-unread" : ""}" data-f="${key}" data-a="${acc || "all"}">${child ? "" : tw}${lead}<span class="lbl">${label}</span>${count ? `<span class="ct">${count}</span>` : ""}</button>`;
+}
+const RAIL = [["mail", "unread", "Correo"], ["calendario", "cal", "Calendario"], ["contactos", "people", "Contactos"], ["actividad", "pulse", "Actividad"]];
+const appOf = r => ["calendario", "contactos", "actividad", "ajustes"].includes(r) ? r : "mail";
+function railBtn([k, i, l]) {
+  const n = k === "mail" ? unreadIn("inbox") : 0;
+  return `<button class="rb" type="button" data-go="${k === "mail" ? "bandeja" : k}" data-tip="${l}${k === "ajustes" ? " · Ctrl ," : ""}" aria-label="${l}${n ? `, ${n} sin leer` : ""}"${appOf(S.route) === k ? ' aria-current="page"' : ""}>${ico(i)}${n ? `<span class="rn" aria-hidden="true">${n}</span>` : ""}</button>`;
+}
+const railHTML = () => RAIL.map(railBtn).join("") + `<span class="gap"></span>` + railBtn(["ajustes", "gear", "Ajustes"]);
+function syncHTML() {
+  const busy = S.syncing || S.state === "loading";
+  const st = S.syncing ? "Sincronizando…" : S.state === "loading" ? "Sincronizando 1.240 de 3.812" : S.state === "offline" ? "Sin conexión · reintentando" : S.state === "autherr" ? "<b>1 cuenta</b> sin sincronizar" : `Sincronizado ${S.synced}`;
+  return `<div class="sync${busy ? " busy" : ""}" role="status"><span class="st">${st}</span><button class="ib" type="button" data-sync aria-label="Sincronizar ahora (F5)" title="Sincronizar ahora (F5)">${ico("sync")}</button></div>`;
+}
+const footHTML = () => syncHTML() + `<button class="node${S.route === "cuenta" ? " on" : ""}" type="button" data-go="cuenta"><span class="tw"></span>${ico("plus")}<span class="lbl">Añadir cuenta</span></button>`;
+function syncNow() {
+  if (S.syncing) return;
+  S.syncing = true; renderTree();
+  setTimeout(() => { S.syncing = false; S.synced = "ahora mismo"; if (S.state === "offline") S.state = "ok"; renderTree(); }, 1400);
+}
+function renderTree() {
+  const mailRoute = ["bandeja", "hilo", "ventana", "agrupado", "buscar", "vacia", "redactar", "estados"].includes(S.route);
+  const isOn = (f, a = "all") => mailRoute && S.folder === f && S.acc === a;
+  const t = [];
+  const u = unreadIn("inbox");
+  t.push(node({ key: "inbox", label: "Bandeja de entrada", icon: "inbox", count: u || "", toggle: "inbox", on: isOn("inbox"), unread: u }));
+  if (S.open.inbox) for (const a in ACC) { const n = unreadIn("inbox", a); t.push(node({ key: "inbox", label: ACC[a].mail + (S.state === "autherr" && a === "est" ? '<span class="warnmark">· sin sincronizar</span>' : ""), acc: a, child: true, count: n || "", on: isOn("inbox", a), unread: n })); }
+  const uu = unreadIn("unread");
+  t.push(node({ key: "unread", label: "No leídos", icon: "unread", count: uu || "", on: isOn("unread"), unread: uu }));
+  t.push(node({ key: "starred", label: "Destacados", icon: "star", on: isOn("starred") }));
+  t.push(node({ key: "snoozed", label: "Pospuestos", icon: "clock", count: S.snoozed.size || "", on: isOn("snoozed") }));
+  t.push(node({ key: "sent", label: "Enviados", icon: "send", on: isOn("sent") }));
+  t.push(node({ key: "drafts", label: "Borradores", icon: "draft", count: 1, on: isOn("drafts") }));
+  t.push(node({ key: "more", label: "Más", icon: "more", toggle: "more" }).replace('data-f="more"', 'data-f="more" data-tog-row="more"'));
+  if (S.open.more) ["important", "all", "spam", "trash"].forEach(k => t.push(node({ key: k, label: FNAME[k], child: true, on: isOn(k) })));
+  t.push(`<div class="sec"><span class="dot" style="background:var(--est)"></span>${ACC.est.mail}</div>`);
+  t.push(node({ key: "clientes", label: "Clientes", icon: "tag", count: unreadIn("clientes") || "", on: isOn("clientes"), unread: unreadIn("clientes") }));
+  t.push(node({ key: "facturas", label: "Facturas", icon: "tag", on: isOn("facturas") }));
+  t.push(`<div class="sec"><span class="dot" style="background:var(--per)"></span>${ACC.per.mail}</div>`);
+  t.push(node({ key: "viajes", label: "Viajes", icon: "tag", count: unreadIn("viajes") || "", on: isOn("viajes"), unread: unreadIn("viajes") }));
+  t.push(node({ key: "notas", label: "Notas", icon: "tag", on: isOn("notas") }));
+  $("#tree").innerHTML = t.join("");
+  $("#foot").innerHTML = footHTML();
+  $("#rail").innerHTML = railHTML();
+}
+
+const avatar = (name, size = "") => { const i = name.split(" ").filter(w => /\p{L}/u.test(w[0])).map(w => w[0]).slice(0, 2).join(""); const c = AV[name.length % AV.length]; return `<span class="av ${size}" style="background:${c}">${esc(i)}</span>`; };
+const hl = s => S.q ? esc(s).replace(new RegExp("(" + S.q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "ig"), "<mark>$1</mark>") : esc(s);
+
+const fullDate = m => { const off = { "Ayer": 1, "Lun": 3, "Dom": 4, "Sáb": 5 }[m.t] || 0; const [h, mi] = m.t.includes(":") ? m.t.split(":").map(Number) : [10, 15];
+  const d = new Date(2026, 10, 19 - off, h, mi); const t = new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" }).format(d); return t.charAt(0).toUpperCase() + t.slice(1); };
+const appDark = () => { const md = $("#win").dataset.mode; return md ? md === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
+const mailDark = () => S.mailMode ? S.mailMode === "dark" : appDark();
+const PEOPLE = { "Laura Méndez": "laura@hacienda-ejemplo.es", "Pedro Ruiz": "pedro.ruiz@ejemplo.es", "Marta Gil": "marta@estudiogil.es" };
+const senderMail = n => PEOPLE[n] || `no-reply@${DOM[n]}`;
+const DOM = { "Laura Méndez": "", "Pedro Ruiz": "", "Marta Gil": "", "Hacienda del Olivar": "olivar-ejemplo.es", "App Store Connect": "apple.com", "GitHub": "github.com", "Catering Robles": "robles-ejemplo.es", "Banco Ejemplo": "banco-ejemplo.es", "Finca Las Encinas": "encinas-ejemplo.es", "Viajes Sur": "viajessur-ejemplo.es", "Boletín Dev": "boletin-ejemplo.dev" };
+// shortcut: lettered tile stands in for the domain's real favicon, which the plugin would load at runtime
+const senderIcon = name => { const d = DOM[name]; return d ? `<span class="sic brand" style="background:${AV[d.length % AV.length]}" title="Icono de ${d}">${d[0].toUpperCase()}</span>` : avatar(name, "sic"); };
+const SKEL = [62, 48, 70, 40, 55, 66, 44, 58].map((w, i) => `<div class="row skel" aria-hidden="true"><span class="u"></span><span class="sic sk round"></span><span class="sk" style="width:${w}%"></span><span class="sk" style="width:34px"></span><span class="s"><span class="sk" style="width:${92 - (i % 3) * 14}%"></span></span></div>`).join("");
+function bannerHTML() {
+  if (S.state === "offline") return `<div class="banner" role="status">${ico("spam")}<span>Sin conexión. Lo que hagas se guarda y se enviará al reconectar.</span><button class="pill" type="button" data-retry>Reintentar</button></div>`;
+  if (S.state === "autherr") return `<div class="banner bad" role="alert">${ico("spam")}<span>${ACC.est.mail} ha dejado de sincronizar: Google pide iniciar sesión de nuevo.</span><button class="pill" type="button" data-reconnect>Reconectar</button></div>`;
+  return "";
+}
+function rowHTML(m) {
+  const dot = S.acc === "all" ? `<span class="dot" style="background:${ACC[m.acc].color}"></span>` : "";
+  const sic = senderIcon(m.from);
+  const hov = `<span class="hov">${m.unread ? `<button type="button" data-markread="${m.id}" title="Marcar como leído" aria-label="Marcar como leído">${ico("check")}</button>` : ""}<button type="button" data-act="archive" title="Archivar (E)" aria-label="Archivar">${ico("archive")}</button><button type="button" data-act="trash" title="Eliminar (Supr)" aria-label="Eliminar">${ico("trash")}</button><button type="button" data-act="snooze" title="Posponer (H)" aria-label="Posponer">${ico("clock")}</button></span>`;
+  const chk = `<input type="checkbox" class="rchk" data-chk="${m.id}" aria-label="Seleccionar correo de ${esc(m.from)}"${S.picked.has(m.id) ? " checked" : ""}>`;
+  const cls = `${m.unread ? " unread" : ""}${S.sel === m.id ? " sel" : ""}${S.picked.has(m.id) ? " picked" : ""}`;
+  if (m.group) return `<div class="row group${cls}" data-id="${m.id}">${chk}<span class="u"></span>${sic}<span class="who">${dot}${hl(m.from)} <span class="n">${m.group}</span></span><span class="t">${m.t}</span>${hov}</div>`;
+  return `<div class="row${cls}" data-id="${m.id}">${chk}<span class="u"></span>${sic}<span class="who">${dot}${hl(m.from)}${m.thread ? ` <span class="n">${m.thread}</span>` : ""}</span><span class="t">${m.t}</span><span class="s">${m.att ? ico("clip") : ""}<span>${hl(m.subj)}</span><span class="ex">— ${hl(m.ex || "")}</span></span>${hov}</div>`;
+}
+const es = (icon, title, text, action = "", left = false) => `<div class="es${left ? " left" : ""}"><span class="ic">${ico(icon)}</span><h3>${title}</h3><p>${text}</p>${action}</div>`;
+function folderEmpty(title) {
+  const f = S.folder, compose = `<button class="pill" type="button" data-go="redactar">${ico("pen")}Redactar</button>`;
+  if (f === "unread") return ["check", "Nada sin leer", "Has leído todo lo de tus dos cuentas."];
+  if (f === "starred") return ["star", "Nada destacado", "Pulsa S o la estrella encima de un correo para tenerlo a mano aquí."];
+  if (f === "snoozed") return ["clock", "Nada pospuesto", "Pospón un correo con H y volverá a la bandeja a la hora que elijas."];
+  if (f === "sent") return ["send", "Nada enviado todavía", "Los correos que envíes desde esta vista aparecerán aquí.", compose];
+  if (f === "drafts") return ["draft", "Sin borradores", "Lo que empieces a escribir y no envíes se guarda aquí.", compose];
+  if (["clientes", "facturas", "viajes", "notas"].includes(f)) return ["tag", `Nada en ${title}`, `Los correos con la etiqueta ${title} aparecerán aquí. Etiqueta uno con L.`];
+  if (["spam", "trash"].includes(f)) return [f === "spam" ? "spam" : "trash", `${title} vacía`, "No hay nada aquí. Se vacía sola a los 30 días."];
+  return ["inbox", "Todo al día", `No queda nada en ${title}.`, compose];
+}
+function listHTML() {
+  let items, title, scope;
+  if (S.route === "buscar") {
+    const q = S.q.toLowerCase();
+    items = visible().filter(m => (!q || (m.from + m.subj + (m.ex || "")).toLowerCase().includes(q)) && (S.acc === "all" || m.acc === S.acc));
+    title = "Búsqueda";
+  } else if (S.route === "vacia") { items = []; title = FNAME[S.folder]; }
+  else { items = visible().filter(m => inFolder(m)); title = FNAME[S.folder] || "Entrada"; }
+  items = items.filter(m => (!S.flt.unread || m.unread) && (!S.flt.att || m.att) && (!S.flt.people || !m.aviso));
+  S.listIds = items.map(m => m.id);
+  for (const id of [...S.picked]) if (!S.listIds.includes(id)) S.picked.delete(id);
+  const unread = items.filter(m => m.unread).length;
+  scope = S.acc === "all" ? "Todas las cuentas" : `<span class="dot" style="background:${ACC[S.acc].color}"></span>${ACC[S.acc].mail}`;
+  const w = 300 + Math.min(unread, 10) * 45;
+  const nf = Object.values(S.flt).filter(Boolean).length, np = S.picked.size, all = np && np === items.length;
+  const tools = `<div class="ltools"><label class="chk"><input type="checkbox" id="selall" data-selall${all ? " checked" : ""}${!items.length ? " disabled" : ""}><span>${np ? `${np} seleccionado${np > 1 ? "s" : ""}` : "Seleccionar"}</span></label><button class="ib selmenu" type="button" data-selmenu aria-haspopup="menu" aria-label="Opciones de selección" title="Seleccionar leídos, no leídos…"${!items.length ? " disabled" : ""}>${ico("chev", "i down")}</button>
+    ${np ? `<span class="bulk"><button class="ib" type="button" data-bulk="archive" aria-label="Archivar seleccionados" title="Archivar">${ico("archive")}</button><button class="ib" type="button" data-bulk="trash" aria-label="Eliminar seleccionados" title="Eliminar">${ico("trash")}</button><button class="ib" type="button" data-bulk="read" aria-label="Marcar seleccionados como leídos" title="Marcar como leído">${ico("unread")}</button></span>` : ""}
+    <button class="pill filt" type="button" data-filtmenu aria-haspopup="menu">${ico("filter")}Filtrar${nf ? ` <span class="cnt">${nf}</span>` : ""}</button></div>`;
+  let body;
+  if (S.state === "loading") body = `<p class="loadline" role="status">Cargando ${esc(title.toLowerCase())}… 1.240 de 3.812 mensajes</p>${SKEL}`;
+  else if (items.length) body = items.map(rowHTML).join("");
+  else if (nf) body = es("filter", "Sin coincidencias", `Ningún correo${S.route === "buscar" ? ` con «${esc(S.q)}»` : ""} cumple los filtros activos.`, `<button class="pill" type="button" data-clearflt>Quitar filtros</button>`);
+  else if (S.route === "buscar") body = es("search", "Sin resultados", `Nada coincide con «${esc(S.q)}» en tus dos cuentas. Prueba con el remitente o una palabra del asunto.`, `<button class="pill" type="button" data-clearq>Limpiar búsqueda</button>`);
+  else { const [ic, h, txt, act] = folderEmpty(title); body = es(ic, h, txt, act); }
+  return `<section class="list"><div class="lh"><div class="top"><h2 style="font-weight:${w}">${esc(title)}</h2><span class="num${unread ? "" : " zero"}">${unread}</span><span class="scope">${scope}</span></div>
+    <label class="search">${ico("search")}<input id="q" type="search" placeholder="Buscar en todas las cuentas" value="${esc(S.q)}" aria-label="Buscar"><kbd>Ctrl K</kbd></label>${tools}${bannerHTML()}</div>
+    <div class="rows${np ? " selecting" : ""}" id="rows">${body}</div></section>`;
+}
+
+const THREAD = [
+  { who: "Ana (tú)", t: "Lun 10:12", ex: "Hola Laura, ¿podríais pasarnos un presupuesto para unos 120 invitados?" },
+  { who: "Laura Méndez", t: "Lun 16:40", ex: "Claro, ¿sería en el salón principal o preferís el jardín?" },
+  { who: "Ana (tú)", t: "Mar 9:03", ex: "El jardín, con la carpa por si llueve. Fecha: 14 de marzo." }
+];
+const findbarHTML = () => `<div class="findbar" role="search">${ico("search")}<input id="fq" type="search" placeholder="Buscar en este hilo" aria-label="Buscar en este hilo" value="${esc(S.fq)}"><span class="ct2" id="fct" aria-live="polite"></span><button class="ib" type="button" data-fnav="-1" aria-label="Anterior coincidencia">${ico("chev", "i up")}</button><button class="ib" type="button" data-fnav="1" aria-label="Siguiente coincidencia (Intro)">${ico("chev", "i down")}</button><button class="ib" type="button" data-fclose aria-label="Cerrar la búsqueda (Esc)">${ico("x")}</button></div>`;
+function readerHTML(inWin = false) {
+  const m = MAILS.find(x => x.id === S.sel && !S.gone.has(x.id));
+  if (S.state === "loading") return `<section class="reader" aria-hidden="true"><div class="rh"><span class="sk" style="width:140px"></span><span class="sk" style="height:28px;width:72%"></span><span class="sk" style="height:32px;width:260px;border-radius:999px"></span></div><div class="thread" style="display:grid;gap:12px;padding-top:24px"><span class="sk" style="width:60%"></span><span class="sk" style="width:85%"></span><span class="sk" style="width:78%"></span><span class="sk" style="width:40%"></span></div><div></div></section>`;
+  if (!S.listIds.length || S.route === "vacia") return `<section class="reader" aria-hidden="true"></section>`;
+  if (!m) return `<section class="reader blank">${es("unread", "Ningún correo abierto", `Elige uno de los ${S.listIds.length} de la lista para leerlo aquí.`)}</section>`;
+  const ib = (k, icon, label, extra = "") => `<button class="ib" type="button" data-rb="${k}" data-id="${m.id}" aria-label="${label}" title="${label}" ${extra}>${ico(icon)}</button>`;
+  const chips = ["Bandeja de entrada", ...(m.labels || []).map(l => FNAME[l])].map(c => `<span class="lchip">${c}</span>`).join("");
+  const head = `<div class="rh"><div class="top"><div class="ibar main" role="toolbar" aria-label="Acciones del correo"><button class="pill pri" type="button" data-go="redactar">${ico("reply")}Responder</button>
+      <button class="ib" type="button" data-act="archive" data-id="${m.id}" aria-label="Archivar (E)" title="Archivar (E)">${ico("archive")}</button>${ib("spam", "spam", "Marcar como spam (!)")}<button class="ib" type="button" data-act="trash" data-id="${m.id}" aria-label="Eliminar (Supr)" title="Eliminar (Supr)">${ico("trash")}</button><span class="sep"></span>
+      ${ib("star", "star", m.starred ? "Quitar destacado (S)" : "Destacar (S)", `aria-pressed="${!!m.starred}"`)}${ib("unread", "unread", "Marcar como no leído (U)")}<span class="sep"></span>
+      ${ib("move", "folder", "Mover a carpeta (V)")}${ib("label", "tag", "Etiquetar (L)")}<span class="sep"></span>
+      <button class="ib" type="button" data-act="snooze" data-id="${m.id}" aria-label="Posponer (H)" title="Posponer (H)">${ico("clock")}</button></div>
+</div>${S.find && !inWin ? findbarHTML() : ""}
+    <h3>${esc(m.subj)}</h3>
+    <div class="minfo"><span class="who-to"><span><b>${esc(m.from)}</b> <span class="addr">&lt;${senderMail(m.from)}&gt;</span>${m.aviso || m.id === 11 ? `<button class="unsub" type="button" data-toast="Baja solicitada a ${esc(m.from)}. Dejarás de recibir estos correos.">Darse de baja</button>` : ""}</span><span class="to">Para: Ana (${ACC[m.acc].mail})</span></span><time class="fdate">${fullDate(m)}</time></div>
+    <div class="chips">${chips}
+      <span class="ibar side">${!appDark() ? "" : ib("mailmode", mailDark() ? "sun" : "moon", mailDark() ? "Ver este correo en claro" : "Ver este correo en oscuro", `aria-pressed="${!!S.mailMode}"`)}${ib("print", "print", "Imprimir hilo (Ctrl P)")}${m.thread ? ib("expand", "expand", S.threadAll ? "Contraer todos" : "Expandir todos", `aria-pressed="${S.threadAll}"`) : ""}${inWin ? "" : ib("popout", "popout", "Abrir en ventana nueva")}</span></div></div>`;
+  let body;
+  if (m.group) {
+    const names = m.from === "GitHub" ? ["[nido-plugin] Nueva rama develop", "[nido-plugin] Issue #3 abierta", "[nido-plugin] Acción completada"] : ["La compilación de Eventos Norte tiene incidencias", "La compilación de Viñedos del Sur tiene incidencias", "La compilación de Salón La Cava tiene incidencias", "La compilación de Restaurante Olmo tiene incidencias"];
+    const rows = Array.from({ length: Math.min(m.group, 8) }, (_, i) => `<div><span>${names[i % names.length]}</span><time>${m.from === "GitHub" ? "Ayer" : "8:" + String(31 - i * 2).padStart(2, "0")}</time></div>`).join("");
+    body = `<div class="thread"><div class="grp-list" style="padding-top:12px">${rows}</div><p style="color:var(--dim);margin:14px 0 0">y ${m.group - Math.min(m.group, 8)} más · <button class="pill" type="button" data-act="archive" data-id="${m.id}">${ico("archive")}Archivar los ${m.group}</button></p></div>`;
+    return `<section class="reader">${head}${body}<div></div></section>`;
+  }
+  const prev = m.thread ? THREAD.map((p, i) => `<div class="msg${S.threadAll ? " open" : ""}"><div class="mh">${avatar(p.who)}<span><b>${p.who}</b><span class="ex">${p.ex}</span></span><time>${p.t}</time></div><div class="mb"><p>${p.ex}</p></div></div>`).join("") : "";
+  const last = `<div class="msg open"><div class="mh">${avatar(m.from)}<span><b>${esc(m.from)}</b></span><time>Hoy ${m.t}</time>
+    <span class="mtools"><button class="ib" type="button" data-go="redactar" aria-label="Responder" title="Responder">${ico("reply")}</button><button class="ib" type="button" data-msgmenu="${m.id}" aria-label="Más opciones del mensaje" title="Más opciones">${ico("chev", "i down")}</button></span></div><div class="mb">
+    <p>Hola Ana,</p><p>${esc(m.ex || "")} Hemos incluido el montaje del jardín y la carpa por si llueve.</p><p>¿Lo vemos el jueves a las 11:00 por videollamada?</p><p>Un saludo,<br>${esc(m.from.split(" ")[0])}</p>
+    ${m.id === 11 ? `<div class="imgph${S.imgs ? " shown" : ""}">${S.imgs ? "Cabecera del boletín" : "Imagen remota bloqueada"}</div>` : ""}
+    ${m.id === 2 ? inviteHTML() : ""}
+    ${m.att ? `<span class="att"><i>PDF</i><span>Presupuesto_marzo.pdf<small>2,4 MB</small></span></span>` : ""}</div></div>`;
+  return `<section class="reader">${head}<div class="thread"${S.mailMode && appDark() ? ` data-mail="${S.mailMode}"` : ""}>${noteHTML(m)}${prev}${last}</div><div class="reply" data-go="redactar">${ico("reply")}Responder a ${esc(m.from.split(" ")[0])}…</div></section>`;
+}
+function noteHTML(m) {
+  if (m.id === 8) return `<div class="rnote bad" role="alert">${ico("spam")}<span>Cuidado: este correo dice venir de Banco Ejemplo, pero la dirección de respuesta es de otro dominio. No abras enlaces ni descargues adjuntos.</span><button class="pill" type="button" data-rb="spam" data-id="${m.id}">Marcar como spam</button></div>`;
+  if (m.id === 11 && !S.imgs) return `<div class="rnote">${ico("eye")}<span>Imágenes remotas bloqueadas para que el remitente no sepa si lo has abierto.</span><button class="pill" type="button" data-imgs>Mostrar</button><button class="pill" type="button" data-imgs data-toast="Imágenes de boletin-ejemplo.dev siempre visibles">Siempre de este remitente</button></div>`;
+  return "";
+}
+function inviteHTML() {
+  const r = (k, l) => `<button class="pill" type="button" data-rsvp="${k}" aria-pressed="${S.rsvp === k}">${l}</button>`;
+  return `<div class="invite"><span class="dt" aria-hidden="true"><span><small>nov</small>20</span></span><b>Seguimiento de la entrega</b><span>Viernes 20 de noviembre · 11:00–12:00 · Videollamada</span><div class="acts">${r("yes", "Asistiré")}${r("maybe", "Quizá")}${r("no", "No asistiré")}<button class="pill" type="button" data-go="calendario">${ico("cal")}Ver en el calendario</button></div></div>`;
+}
+const winBar = (back) => `<div class="tb"><span class="appic" role="img" aria-label="Icono de Mailspring"></span><span class="nm">Mailspring</span><div class="wc"><span aria-hidden="true">&#8211;</span><span aria-hidden="true">&#9633;</span><span role="button" tabindex="0" aria-label="Cerrar ventana" data-go="${back}">&#10005;</span></div></div>`;
+const popHTML = () => `<div class="cwin pop" role="dialog" aria-label="Hilo en ventana nueva">${winBar("hilo")}${readerHTML(true)}</div>`;
+function findMarks() {
+  const box = document.querySelector("#main > .reader .thread"), ct = $("#fct");
+  if (!box || !S.find) return;
+  const q = S.fq.trim(); let n = 0;
+  if (q) {
+    const rx = new RegExp("(" + q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")(?![^<]*>)", "ig");
+    box.querySelectorAll(".msg.open .mb p").forEach(p => { p.innerHTML = p.innerHTML.replace(rx, s => `<mark data-n="${n++}">${s}</mark>`); });
+  }
+  if (n) { S.fi = ((S.fi % n) + n) % n; const cur = box.querySelector(`mark[data-n="${S.fi}"]`); cur.classList.add("cur"); cur.scrollIntoView({ block: "nearest" }); }
+  if (ct) ct.textContent = !q ? "" : n ? `${S.fi + 1} de ${n}` : "Sin coincidencias";
+}
+function openFind() { S.find = true; render(); const f = $("#fq"); if (f) { f.focus(); f.select(); } }
+function composeHTML() {
+  return `<div class="cwin" role="dialog" aria-label="Ventana Nuevo mensaje">${winBar(S.route === "estados" ? "estados" : "bandeja")}<section class="comp">
+  <div class="fld"><label for="c-from">De</label><select id="c-from"><option>Estudio · estudio@example.com</option><option>Personal · personal@example.com</option></select></div>
+  <div class="fld"><label>Para</label><div><span class="chip">${avatar("Laura Méndez")}Laura Méndez</span><input id="c-to" aria-label="Añadir destinatario" placeholder="Añadir…" style="width:120px"><span class="cc"><button type="button" data-cc aria-pressed="${S.cc}">Cc</button><button type="button" data-cc aria-pressed="${S.cc}">Cco</button></span></div></div>
+  ${S.cc ? `<div class="fld"><label for="c-cc">Cc</label><input id="c-cc" placeholder="Añadir…"></div><div class="fld"><label for="c-bcc">Cco</label><input id="c-bcc" placeholder="Añadir…"></div>` : ""}
+  <div class="fld"><label for="c-subj">Asunto</label><input id="c-subj" value="Re: Presupuesto del salón para el 14 de marzo"></div>
+  <textarea id="c-body" aria-label="Mensaje">Hola Laura,
+
+Perfecto, el jueves a las 11:00 me va bien. Te envío el enlace de la videollamada.
+
+Un saludo,
+Ana</textarea>
+  <div class="cbar"><span class="split"><button class="pill pri" type="button" data-sent>${ico("send")}Enviar</button><button class="pill pri" type="button" data-sendmenu aria-haspopup="menu" aria-label="Más opciones de envío">${ico("chev", "i down")}</button></span>
+    <button class="ghost" type="button" aria-label="Adjuntar archivo" title="Adjuntar archivo">${ico("clip")}</button><button class="ghost" type="button" data-tplmenu aria-haspopup="menu" aria-label="Insertar plantilla" title="Insertar plantilla">${ico("draft")}</button><span class="vsep"></span>
+    <button class="ghost" type="button" aria-pressed="false" data-press aria-label="Seguimiento de aperturas" title="Seguimiento de aperturas">${ico("eye")}</button><button class="ghost" type="button" aria-pressed="false" data-press aria-label="Seguimiento de enlaces" title="Seguimiento de enlaces">${ico("link")}</button><button class="ghost" type="button" aria-pressed="false" data-press aria-label="Recordarme si no responden en 3 días" title="Recordarme si no responden">${ico("bell")}</button><span class="vsep"></span>
+    <button class="sigsel" type="button" data-sigmenu aria-haspopup="menu" aria-label="Firma: ${esc(S.csig)}" title="Firma">${ico("pen")}${esc(S.csig)}${ico("chev", "i down")}</button>
+    <small style="white-space:nowrap">Guardado · 9:44</small><button class="ghost" type="button" aria-label="Descartar borrador" title="Descartar borrador" data-go="bandeja">${ico("trash")}</button></div></section></div>`;
+}
+
+/* signatures: several per account, each = top text + middle image + bottom text */
+const LOGO = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="180" height="48"><rect x="1" y="1" width="46" height="46" rx="10" fill="#3f6f9f"/><path d="M14 30l10-14 10 14" stroke="#fff" stroke-width="3" fill="none"/><text x="58" y="31" font-family="Segoe UI,sans-serif" font-size="18" font-weight="700" fill="#3f6f9f">ESTUDIO</text></svg>');
+const SIGS = {
+  est: [
+    { name: "Por defecto", top: "Ana\nEstudio", img: null, bottom: "+34 600 000 000", def: true },
+    { name: "Profesional", top: "Ana García\nDirectora de proyecto · Estudio", img: LOGO, bottom: "estudio@example.com · +34 600 000 000\nCalle Ejemplo 12, Sevilla", def: false }
+  ],
+  per: [{ name: "Por defecto", top: "Ana", img: null, bottom: "", def: true }]
+};
+const sigPreview = g => `${g.top ? `<p>${esc(g.top)}</p>` : ""}${g.img ? `<img src="${g.img}" alt="">` : ""}${g.bottom ? `<p class="small">${esc(g.bottom)}</p>` : ""}` || `<p class="hint">La firma está vacía.</p>`;
+
+/* settings */
+const kb = k => k.split(" ").map(x => `<kbd>${x}</kbd>`).join(" ");
+const KEYS = [
+  ["Correo", [["Redactar", "Ctrl N"], ["Responder", "R"], ["Responder a todos", "A"], ["Reenviar", "F"], ["Archivar", "E"], ["Eliminar", "Supr"], ["Posponer", "H"], ["Destacar", "S"], ["Marcar como no leído", "U"], ["Marcar como importante", "+"], ["Marcar como spam", "!"], ["Mover a carpeta", "V"], ["Etiquetar", "L"], ["Imprimir el hilo", "Ctrl P"]]],
+  ["Ir a", [["Bandeja de entrada", "G I"], ["Destacados", "G S"], ["Enviados", "G T"], ["Borradores", "G D"], ["Todos los correos", "G A"], ["Correo anterior / siguiente", "K J"]]],
+  ["Buscar y seleccionar", [["Buscar en el correo", "Ctrl K"], ["Buscar en el hilo", "Ctrl F"], ["Seleccionar todo", "Ctrl A"], ["Deshacer", "Ctrl Z"], ["Rehacer", "Ctrl Y"]]],
+  ["Ventana y app", [["Sincronizar ahora", "F5"], ["Ajustes", "Ctrl ,"], ["Pantalla completa", "F11"], ["Recargar la interfaz", "Ctrl R"], ["Herramientas de desarrollador", "Ctrl Mayús I"]]]
+];
+const TPLS = [
+  { name: "Presupuesto enviado", subj: "Presupuesto para tu evento", body: "Hola,\n\nTe adjunto el presupuesto con todo lo que hablamos. Tiene validez de 30 días.\n\nCualquier duda, me dices." },
+  { name: "Confirmar reunión", subj: "", body: "Perfecto, nos vemos entonces. Te envío el enlace de la videollamada un rato antes." },
+  { name: "Fuera de la oficina", subj: "Fuera de la oficina", body: "Estoy fuera hasta el lunes. Respondo en cuanto vuelva; si es urgente, llama al +34 600 000 000." }
+];
+const RULES = [
+  [true, `el remitente contiene <span class="tok">@apple.com</span>`, `<span class="tok">Etiquetar: Avisos</span> y <span class="tok">Marcar como leído</span>`],
+  [true, `el asunto contiene <span class="tok">Factura</span>`, `<span class="tok">Etiquetar: Facturas</span>`],
+  [false, `el remitente es <span class="tok">notifications@github.com</span>`, `<span class="tok">Archivar</span>`]
+];
+const accSeg = () => `<div>${seg(Object.values(ACC).map(a => a.mail), ACC.est.mail)}</div>`;
+const btn = (label, msg) => `<button class="pill" type="button" data-toast="${msg}">${label}</button>`;
+const sw =(on, label) => `<button class="sw" type="button" role="switch" aria-checked="${on}" aria-label="${label}"></button>`;
+const opt = (t, d, ctrl) => `<div class="opt"><div>${t}${d ? `<small>${d}</small>` : ""}</div>${ctrl}</div>`;
+const selIn = (id, opts, cur) => `<select class="sel-in" id="${id}">${opts.map(o => `<option${o === cur ? " selected" : ""}>${o}</option>`).join("")}</select>`;
+const seg = (opts, cur) => `<span class="seg">${opts.map(o => `<button type="button" aria-pressed="${o === cur}" data-seg>${o}</button>`).join("")}</span>`;
+const SET = {
+  general: () => `<h3>General</h3><p class="lead">Cómo arranca y se comporta Mailspring.</p>
+    ${opt("Abrir Mailspring al iniciar Windows", "", sw(true, "Abrir al iniciar"))}
+    ${opt("Mantener en la bandeja del sistema al cerrar", "La ventana se oculta y sigue sincronizando. Para salir del todo: clic derecho en el icono de la bandeja › Salir", sw(true, "Bandeja del sistema"))}
+    ${opt("Después de archivar o eliminar", "Qué correo se abre a continuación", selIn("s-next", ["El siguiente", "El anterior", "Volver a la lista"], "El siguiente"))}
+    ${opt("Marcar como leído al abrir", "", selIn("s-read", ["Al instante", "Tras 2 segundos", "Nunca"], "Tras 2 segundos"))}
+    ${opt("Confirmar antes de eliminar", "", sw(false, "Confirmar eliminar"))}
+    ${opt("Idioma", "", selIn("s-lang", ["Español", "English", "Català"], "Español"))}`,
+  cuentas: () => `<h3>Cuentas</h3><p class="lead">El orden de esta lista es el orden del árbol de la barra lateral.</p>
+    ${Object.values(ACC).map(a => `<div class="acct"><span class="av" style="background:${a.color}">${a.name[0]}</span><div>${a.name}<small>${a.mail} · Gmail · <span class="ok">Sincronizado hace 2 min</span></small></div><span class="acts"><button class="pill" type="button">Editar</button><button class="pill" type="button">Quitar</button></span></div>`).join("")}
+    <div style="padding-top:16px"><button class="pill pri" type="button" data-go="cuenta">${ico("plus")}Añadir cuenta</button></div>`,
+  apariencia: () => `<h3>Apariencia</h3><p class="lead">Nido ajusta Mailspring. Los cambios se aplican al momento.</p>
+    <div class="themes">${[["system", "Como Windows", "linear-gradient(90deg,#e3e1da 50%,#2e2e2a 50%)"], ["light", "Claro", "#e1dfd8"], ["dark", "Oscuro", "#2e2e2a"]].map(([k, l, bg]) =>
+      `<button class="theme" type="button" aria-pressed="${M.mode === k}" data-mode-set="${k}"><span class="pv" style="background:${bg}"></span>${l}</button>`).join("")}</div>
+    ${opt("Color de acento", "No leídos, Redactar y selección. Se ajusta solo al modo claro y oscuro.", accentPicker())}
+    ${opt("Densidad de la lista", "", seg(["Cómoda", "Compacta"], "Cómoda"))}
+    ${opt("Panel de lectura", "", seg(["Derecha", "Abajo", "Oculto"], "Derecha"))}
+    ${opt("Agrupar avisos automáticos", "Un remitente automático ocupa una sola fila", sw(true, "Agrupar avisos"))}
+    ${opt("Mostrar icono del remitente", "Logo del dominio (apple.com, github.com…) o las iniciales de la persona", `<button class="sw" type="button" role="switch" aria-checked="${S.icons}" aria-label="Mostrar icono del remitente" data-icons></button>`)}
+    ${opt("Punto de color de cuenta en vistas unificadas", "", sw(true, "Punto de cuenta"))}
+    <h4 class="blk">Temas y texto</h4>
+    ${opt("Tema", "Nido usa sus colores en claro y oscuro. Otro tema instalado sustituye la paleta.", selIn("s-theme", ["Nido", "Darkside", "Less Is More", "Taiga", "Ubuntu"], "Nido"))}
+    ${opt("Instalar un tema", "Carpeta de un tema de Mailspring", `<button class="pill" type="button" data-toast="Elige la carpeta del tema…">Instalar tema…</button>`)}
+    ${opt("Fuente de los mensajes", "", selIn("s-font", ["Como la envía el remitente", "Inter", "Serif", "Monoespaciada"], "Como la envía el remitente"))}
+    ${opt("Tamaño del texto", "", seg(["Pequeño", "Normal", "Grande"], "Normal"))}`,
+  notificaciones: () => `<h3>Notificaciones</h3><p class="lead">Menos ruido: por defecto solo avisan las personas.</p>
+    ${opt("Notificar correo nuevo", "", sw(true, "Notificar"))}
+    ${opt("Solo de personas", "Silencia App Store Connect, GitHub y otros remitentes automáticos", sw(true, "Solo personas"))}
+    ${opt("Sonidos", "Correo nuevo, enviado y errores", selIn("s-snd", ["Sin sonido", "Mailspring", "Suave"], "Sin sonido"))}
+    ${opt("Contador en el icono de la barra de tareas", "", selIn("s-badge", ["No leídos de la bandeja", "Solo de personas", "Nunca"], "Solo de personas"))}`,
+  atajos: () => `<h3>Atajos</h3><p class="lead">Sin menú ni toolbar, todo sigue a una tecla. Puedes partir de los atajos de Gmail, Outlook o Apple Mail.</p>
+    ${opt("Esquema de atajos", "", selIn("s-keys", ["Gmail", "Outlook", "Apple Mail", "Mailspring"], "Gmail"))}
+    ${KEYS.map(([g, rows]) => `<h4 class="blk">${g}</h4><table class="t"><tbody>${rows.map(([a, k]) => `<tr><td>${a}</td><td style="width:220px">${kb(k)}</td></tr>`).join("")}</tbody></table>`).join("")}`,
+  firmas: () => {
+    const list = SIGS[S.sigAcc], g = list[S.sigSel];
+    const cards = list.map((x, i) => `<button class="sigcard" type="button" data-sig="${i}" aria-pressed="${i === S.sigSel}"><span>${esc(x.name || "Sin nombre")}</span><span class="badge">${x.def ? "Por defecto" : "Se elige al redactar"}</span></button>`).join("");
+    const editor = g ? `<div class="sigedit">
+      <label>Nombre de la firma<input id="sig-name" data-sigf="name" value="${esc(g.name)}"></label>
+      <label>Texto superior<textarea id="sig-top" data-sigf="top" rows="3">${esc(g.top)}</textarea></label>
+      <div class="imgfield"><span>Imagen central</span><div class="imgslot">${g.img ? `<img src="${g.img}" alt="Imagen de la firma">` : `<span class="hint">Sin imagen. PNG, JPG o SVG; se mostrará con un alto máximo de 64 px.</span>`}
+        <label class="pill" for="sig-img">${ico("plus")}${g.img ? "Cambiar" : "Subir imagen"}</label><input id="sig-img" type="file" accept="image/*" hidden>${g.img ? `<button class="pill" type="button" data-sigimgdel>Quitar</button>` : ""}</div>
+        <p class="err" id="sig-err" hidden>Ese archivo no es una imagen. Elige un PNG, JPG o SVG.</p></div>
+      <label>Texto inferior<textarea id="sig-bottom" data-sigf="bottom" rows="3">${esc(g.bottom)}</textarea></label>
+      ${opt("Firma por defecto de esta cuenta", "Se añade sola al redactar y responder desde " + ACC[S.sigAcc].mail, `<button class="sw" type="button" role="switch" aria-checked="${g.def}" aria-label="Firma por defecto" data-sigdef></button>`)}
+      <div class="acts"><button class="pill" type="button" data-sigdel>${ico("trash")}Eliminar firma</button></div>
+      <div><span class="hint">Vista previa</span><div class="sigprev" id="sig-prev">${sigPreview(g)}</div></div></div>`
+      : es("pen", "Sin firmas", `${ACC[S.sigAcc].mail} aún no tiene firma. Crea una: texto arriba, una imagen y texto abajo.`, `<button class="pill pri" type="button" data-signew>${ico("plus")}Nueva firma</button>`, true);
+    return `<h3>Firmas</h3><p class="lead">Cada cuenta puede tener varias firmas. La marcada por defecto se añade sola; las demás se eligen desde la ventana de redactar.</p>
+    <div>${`<span class="seg">${Object.keys(ACC).map(a => `<button type="button" data-sigacc="${a}" aria-pressed="${S.sigAcc === a}">${ACC[a].mail}</button>`).join("")}</span>`}</div>
+    <div class="sigs"><div class="siglist">${cards}<button class="pill" type="button" data-signew>${ico("plus")}Nueva firma</button></div>${editor}</div>`;
+  },
+  plantillas: () => { const g = TPLS[S.tplSel];
+    return `<h3>Plantillas</h3><p class="lead">Respuestas que repites a menudo. Se insertan desde el botón de plantillas de la ventana de redactar.</p>
+    <div class="sigs"><div class="siglist">${TPLS.map((x, i) => `<button class="sigcard" type="button" data-tpl="${i}" aria-pressed="${i === S.tplSel}"><span>${esc(x.name)}</span><span class="badge">${x.subj ? "Con asunto" : "Solo texto"}</span></button>`).join("")}<button class="pill" type="button" data-toast="Plantilla nueva creada">${ico("plus")}Nueva plantilla</button></div>
+    <div class="sigedit"><label>Nombre<input value="${esc(g.name)}"></label><label>Asunto (opcional)<input value="${esc(g.subj)}" placeholder="Sin asunto: se mantiene el del correo"></label><label>Texto<textarea rows="7">${esc(g.body)}</textarea></label><div class="acts"><button class="pill" type="button" data-toast="Plantilla eliminada">${ico("trash")}Eliminar plantilla</button></div></div></div>`; },
+  reglas: () => `<h3>Reglas</h3><p class="lead">Se aplican al correo nuevo de cada cuenta, en este orden.</p>${accSeg()}
+    ${RULES.map(([on, c, a]) => `<div class="rule"><p>Si ${c}<br>entonces ${a}</p>${sw(on, "Regla activa")}</div>`).join("")}
+    <div class="acts" style="padding-top:16px"><button class="pill pri" type="button" data-toast="Regla nueva: elige condición y acción">${ico("plus")}Nueva regla</button>${btn("Aplicar a la bandeja actual", "Aplicando las reglas a la bandeja…")}</div>`,
+  carpetas: () => `<h3>Carpetas</h3><p class="lead">Qué carpeta del servidor usa Mailspring para cada función. Se detecta sola; cámbiala si tu servidor usa otros nombres.</p>${accSeg()}
+    <table class="t" style="margin-top:12px"><thead><tr><th>Función</th><th>Carpeta en el servidor</th></tr></thead><tbody>
+    ${[["Enviados", "[Gmail]/Enviados"], ["Borradores", "[Gmail]/Borradores"], ["Papelera", "[Gmail]/Papelera"], ["Spam", "[Gmail]/Spam"], ["Archivo", "[Gmail]/Todos"]].map(([r, f], i) => `<tr><td>${r}</td><td>${selIn("map" + i, [f, "INBOX", "Otra carpeta…"], f)}</td></tr>`).join("")}</tbody></table>`,
+  acciones: () => `<h3>Acciones de correo</h3><p class="lead">Lo que antes estaba en la toolbar. Elige dónde aparece cada acción.</p>
+    <table class="t"><thead><tr><th>Acción</th><th>Dónde aparece</th><th>Atajo</th></tr></thead><tbody>
+    ${[["Archivar", "Al pasar el ratón", "E"], ["Eliminar", "Al pasar el ratón", "Supr"], ["Posponer", "Al pasar el ratón", "H"], ["Marcar como spam", "Clic derecho", "!"], ["Destacar", "Clic derecho", "S"], ["Marcar como no leído", "Clic derecho", "U"], ["Mover a carpeta", "Clic derecho", "V"], ["Etiquetar", "Clic derecho", "L"], ["Imprimir", "Clic derecho", "Ctrl P"]]
+      .map(([a, w, k], i) => `<tr><td>${a}</td><td>${selIn("act" + i, ["Al pasar el ratón", "Clic derecho", "Solo atajo"], w)}</td><td>${k.split(" ").map(x => `<kbd>${x}</kbd>`).join(" ")}</td></tr>`).join("")}</tbody></table>`,
+  suscripcion: () => `<h3>Suscripción</h3><p class="lead">El seguimiento de aperturas y enlaces, los recordatorios y Actividad dependen de Mailspring Pro.</p>
+    ${opt("Plan actual", "Mailspring Basic · gratis", btn("Ver planes", "Se abre la web de Mailspring"))}
+    ${opt("ID de Mailspring", "La cuenta que activa Pro en este equipo", btn("Gestionar cuenta", "Se abre tu cuenta de Mailspring"))}`,
+  mcp: () => `<h3>MCP</h3><p class="lead">Servidor local para que un asistente de IA lea o gestione tu correo con tu permiso.</p>
+    ${opt("Activar el servidor MCP", "Solo escucha en este equipo", sw(false, "Servidor MCP"))}
+    ${opt("Nivel de acceso", "", seg(["Solo lectura", "Lectura y escritura"], "Solo lectura"))}
+    ${opt("Puerto", "", `<span class="mono">3417</span>`)}
+    ${opt("Endpoint", "", `<span class="mono">http://127.0.0.1:3417/mcp</span>`)}
+    ${opt("Token de acceso", "Cópialo en la configuración del asistente", `<span class="acts">${btn("Copiar", "Token copiado")}${btn("Regenerar", "Token nuevo generado. El anterior deja de funcionar.")}</span>`)}`,
+  avanzado: () => `<h3>Avanzado</h3><p class="lead">Datos y las herramientas que antes estaban en el menú Developer.</p>
+    <h4 class="blk">Datos</h4>
+    ${opt("Carpeta de datos", "%APPDATA%\\Mailspring", btn("Abrir carpeta", "Abriendo la carpeta de datos…"))}
+    ${opt("Volver a sincronizar todo", "Descarga de nuevo el correo de todas las cuentas", btn("Restablecer caché", "Caché restablecida. Sincronizando de nuevo…"))}
+    <h4 class="blk">Desarrollador</h4>
+    ${opt("Herramientas de desarrollador", "Ctrl Mayús I", btn("Abrir", "Herramientas de desarrollador abiertas"))}
+    ${opt("Recargar la interfaz", "Ctrl R", btn("Recargar", "Interfaz recargada"))}
+    ${opt("Modo depuración", "Reinicia Mailspring con registros detallados", sw(false, "Modo depuración"))}
+    ${opt("Registros de sincronización", "Logs de mailsync de cada cuenta", btn("Abrir registros", "Abriendo los registros…"))}
+    ${opt("Plugins", "Instala uno desde una carpeta o crea uno nuevo", `<span class="acts">${btn("Instalar plugin…", "Elige la carpeta del plugin…")}${btn("Crear plugin…", "Plugin nuevo creado en la carpeta de datos")}</span>`)}
+    ${opt("Modo captura", "Cambia nombres y correos por texto de ejemplo para hacer capturas", sw(false, "Modo captura"))}
+    ${opt("Regiones de componentes", "Marca los huecos donde los plugins insertan componentes", sw(false, "Regiones de componentes"))}`,
+  acerca: () => `<h3>Acerca de</h3><div class="about"><span class="logo" aria-hidden="true"></span><div><h4>Mailspring</h4><p>Nido 0.1 · basado en Mailspring 1.26.2</p></div></div>
+    ${opt("Actualizaciones", "Desactivadas: Nido parte de una versión congelada y no se actualiza solo", `<span class="hint">1.26.2</span>`)}
+    ${opt("Ayuda", "Documentación de Mailspring", btn("Abrir", "Se abre la ayuda en el navegador"))}
+    ${opt("Guía de inicio", "", btn("Abrir", "Se abre la guía en el navegador"))}
+    ${opt("Comunidad", "Foro de Mailspring", btn("Abrir", "Se abre el foro en el navegador"))}
+    ${opt("Licencia", "GPL v3", btn("Ver licencia", "Se abre la licencia"))}`
+};
+const SETNAV = [
+  ["Correo", [["general", "General"], ["cuentas", "Cuentas"], ["firmas", "Firmas"], ["plantillas", "Plantillas"], ["reglas", "Reglas"], ["carpetas", "Carpetas"], ["acciones", "Acciones de correo"]]],
+  ["Interfaz", [["apariencia", "Apariencia"], ["notificaciones", "Notificaciones"], ["atajos", "Atajos"]]],
+  ["Sistema", [["suscripcion", "Suscripción"], ["mcp", "MCP"], ["avanzado", "Avanzado"], ["acerca", "Acerca de"]]]
+];
+function settingsHTML() {
+  return `<section class="page"><nav class="pnav" aria-label="Secciones de ajustes"><button type="button" class="back" data-go="bandeja">${ico("chev", "i left")}Volver al correo</button><h2>Ajustes</h2>
+    ${SETNAV.map(([g, items]) => `<div class="sec">${g}</div>` + items.map(([k, l]) => `<button type="button" class="node${S.set === k ? " on" : ""}" data-set="${k}"${S.set === k ? ' aria-current="page"' : ""}><span class="lbl">${l}</span></button>`).join("")).join("")}
+  </nav><div class="pbody">${SET[S.set]()}</div></section>`;
+}
+function addHTML() {
+  const st = ["Proveedor", "Acceso", "Sincronización"].map((s, i) => `<span class="${S.step === i + 1 ? "on" : S.step > i + 1 ? "done" : ""}">${i + 1}. ${s}</span>`).join("");
+  let body;
+  if (S.step === 1) body = `<div class="provs">${[["Gmail", "G", "#e5544b", "Google Workspace incluido"], ["Outlook", "O", "#82a7cc", "Hotmail, Live, Office 365"], ["iCloud", "i", "#c7c2b6", "Correo de Apple"], ["Yahoo", "Y", "#c7a4d6", ""], ["FastMail", "F", "#e0b04a", ""], ["IMAP / SMTP", "@", "#97b682", "Cualquier otro servidor"]]
+    .map(([n, l, c, d]) => `<button class="prov" type="button" data-prov="${n}"><span class="lg" style="background:${c}">${l}</span><span>${n}${d ? `<small>${d}</small>` : ""}</span></button>`).join("")}</div>`;
+  else if (S.step === 2) body = `<form class="form" id="addform" novalidate>
+    ${S.prov === "Gmail" ? `<button class="pill pri" type="submit" style="height:40px;justify-self:start">Continuar con Google</button><p style="color:var(--dim);margin:0">Se abrirá el navegador para iniciar sesión. Mailspring no guarda tu contraseña de Google.</p>` :
+      `<label>Nombre<input id="a-name" value="Ana"></label><label>Correo<input id="a-mail" type="email" placeholder="tu@dominio.com"></label><label>Contraseña<input id="a-pass" type="password"></label>${S.prov === "IMAP / SMTP" ? `<div class="two"><label>Servidor IMAP<input value="imap.ejemplo.es"></label><label>Puerto<input value="993" inputmode="numeric"></label></div><div class="two"><label>Servidor SMTP<input value="smtp.ejemplo.es"></label><label>Puerto<input value="465" inputmode="numeric"></label></div>` : ""}<p id="a-err" style="color:var(--bad);margin:0" hidden>Escribe un correo válido para continuar.</p><button class="pill pri" type="submit" style="justify-self:start">Conectar</button>`}
+    <button class="pill" type="button" data-step="1" style="justify-self:start">Elegir otro proveedor</button></form>`;
+  else body = `<div class="prog"><i id="prog"></i></div><p style="margin:0;color:var(--mut)" id="prog-t">Sincronizando carpetas…</p>
+    <div class="synclist"><div><span>Bandeja de entrada</span><span class="ok">Lista</span></div><div><span>Enviados</span><span class="ok">Lista</span></div><div><span>Todos los correos</span><span>3.812 mensajes</span></div></div>
+    <div><button class="pill pri" type="button" data-go="bandeja">Ir a la bandeja</button></div>`;
+  const h = S.step === 1 ? "Añade una <b>cuenta</b>" : S.step === 2 ? `Conecta <b>${esc(S.prov)}</b>` : "Casi <b>listo</b>";
+  return `<section class="add"><div class="steps">${st}</div><h3>${h}</h3>${body}</section>`;
+}
+function activityHTML() {
+  const rows = [["Propuesta de logotipo, versión 3", "Marta Gil", 6, 2, "Hace 1 h", 80], ["Calendario de montaje del 14 de marzo", "Hacienda del Olivar", 3, 0, "Ayer", 45], ["Factura 2026-118", "Catering Robles", 1, 1, "Lun", 20], ["Enlace a la beta de la app", "Finca Las Encinas", 0, 0, "Sin abrir", 0], ["Presupuesto revisado", "Laura Méndez", 4, 3, "Mar", 60]];
+  return `<section class="page single"><div class="pbody"><h3>Actividad</h3><p class="lead">Aperturas y clics de los correos que enviaste con seguimiento activado (icono del ojo en Redactar).</p>
+    <div style="padding-bottom:12px">${seg(["Todo", "Abiertos", "Sin abrir"], "Todo")}</div>
+    <table class="t"><thead><tr><th>Asunto</th><th>Para</th><th>Aperturas</th><th>Clics</th><th></th><th>Última actividad</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td><td><span class="bar"><i style="width:${r[5]}%"></i></span></td><td style="color:var(--mut)">${r[4]}</td></tr>`).join("")}</tbody></table></div></section>`;
+}
+const CONTACTS = [["Laura Méndez", "laura@hacienda-ejemplo.es", "Hacienda Ejemplo", "Presupuesto del salón · Hoy"], ["Marta Gil", "marta@estudiogil.es", "Estudio Gil", "Propuesta de logotipo · Ayer"], ["Pedro Ruiz", "pedro.ruiz@ejemplo.es", "", "Fotos del sábado · Hoy"], ["Catering Robles", "pedidos@robles-ejemplo.es", "Catering Robles", "Menú degustación · Lun"], ["Finca Las Encinas", "info@encinas-ejemplo.es", "Finca Las Encinas", "Contrato firmado · Dom"]];
+function contactFormHTML() {
+  const c = S.cform === "new" ? ["", "", "", "", "", ""] : CONTACTS[S.cform];
+  return `<form class="cform" id="cform" novalidate><h3>${S.cform === "new" ? "Nuevo contacto" : "Editar contacto"}</h3>
+    <label>Nombre<input id="cf-name" value="${esc(c[0])}" autocomplete="off"></label>
+    <div class="two"><label>Correo<input id="cf-mail" type="email" value="${esc(c[1])}" placeholder="nombre@dominio.com"></label><label>Teléfono<input id="cf-tel" type="tel" value="${esc(c[4] || "")}" placeholder="+34 600 000 000"></label></div>
+    <label>Empresa<input id="cf-co" value="${esc(c[2])}"></label>
+    <label>Notas<textarea id="cf-notes">${esc(c[5] || "")}</textarea></label>
+    <p class="err" id="cf-err" hidden></p>
+    <div class="acts"><button class="pill pri" type="submit">${ico("check")}Guardar</button><button class="pill" type="button" data-ccancel>Cancelar</button></div></form>`;
+}
+function contactsHTML() {
+  if (!CONTACTS.length && S.cform == null) S.cform = "new";
+  const q = (S.cq || "").toLowerCase();
+  const list = CONTACTS.map((c, i) => ({ c, i })).filter(({ c }) => !q || (c[0] + c[1] + c[2]).toLowerCase().includes(q)).sort((a, b) => a.c[0].localeCompare(b.c[0], "es"));
+  let letter = "", rows = "";
+  for (const { c, i } of list) {
+    const L = c[0][0].toUpperCase();
+    if (L !== letter) { letter = L; rows += `<div class="cgroup" aria-hidden="true">${L}</div>`; }
+    rows += `<button type="button" class="crow${i === S.contact && S.cform == null ? " sel" : ""}" data-contact="${i}">${avatar(c[0])}<span><b>${esc(c[0])}</b><small>${esc(c[2] || c[1])}</small></span></button>`;
+  }
+  if (!list.length) rows = CONTACTS.length ? es("search", "Sin resultados", `Ningún contacto coincide con «${esc(S.cq)}».`, `<button class="pill" type="button" data-cclear>Limpiar búsqueda</button>`) : es("people", "Sin contactos", "Crea el primero con «Nuevo».");
+  const c = CONTACTS[S.contact];
+  const threads = c ? MAILS.filter(m => m.from === c[0] && !S.gone.has(m.id)) : [];
+  const detail = S.cform != null ? contactFormHTML() : !c ? "" : `<header class="chead">${avatar(c[0], "big")}<div><h3>${esc(c[0])}</h3><p class="csub">${esc(c[2] || "Sin empresa")}</p></div></header>
+    <div class="acts"><button class="pill pri" type="button" data-go="redactar">${ico("pen")}Escribir</button><button class="pill" type="button" data-cedit>Editar</button><button class="pill" type="button" data-copy="${esc(c[1])}">Copiar correo</button></div>
+    <section class="csec"><h4>Datos</h4><dl class="kv"><dt>Correo</dt><dd>${esc(c[1])}</dd><dt>Teléfono</dt><dd>${c[4] ? esc(c[4]) : '<span class="nil">Sin teléfono</span>'}</dd><dt>Empresa</dt><dd>${c[2] ? esc(c[2]) : '<span class="nil">Sin empresa</span>'}</dd>${c[5] ? `<dt>Notas</dt><dd>${esc(c[5])}</dd>` : ""}</dl></section>
+    <section class="csec"><h4>Conversaciones</h4>${threads.length ? `<div class="cthreads">${threads.map(m => `<button type="button" data-openmail="${m.id}"><span>${esc(m.subj)}</span><time>${m.t}</time></button>`).join("")}</div>` : `<p class="nil">Aún no hay correos con ${esc(c[0].split(" ")[0])}. ${c[3] ? "Último hilo: " + esc(c[3]) + "." : ""}</p>`}</section>`;
+  return `<section class="contacts"><div class="clist"><div class="lh"><div class="top"><h2>Contactos</h2><span class="num zero">${CONTACTS.length}</span><button class="pill" type="button" data-cnew>${ico("plus")}Nuevo</button></div><label class="search">${ico("search")}<input id="cq" type="search" placeholder="Buscar contacto" aria-label="Buscar contacto" value="${esc(S.cq || "")}"></label></div>
+    <div class="rows">${rows}</div></div>
+    <div class="cdet">${detail}</div></section>`;
+}
+const CC = { est: "var(--est)", per: "var(--per)", fest: "var(--warn)" };
+const CALS = [["est", "Estudio", ACC.est.mail], ["fest", "Festivos de España", ACC.est.mail], ["per", "Personal", ACC.per.mail]];
+const DAYN = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"], DAYL = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"], TODAY = 3;
+const EVENTS = [
+  { d: 0, s: 9.5, e: 10.5, t: "Revisión semanal", c: "est", where: "Videollamada" },
+  { d: 1, s: 12, e: 13.5, t: "Visita a Finca Las Encinas", c: "est", where: "Finca Las Encinas" },
+  { d: 2, s: 16, e: 17, t: "Dentista", c: "per", where: "Clínica Centro" },
+  { d: 3, s: 11, e: 12, t: "Presupuesto con Laura Méndez", c: "est", where: "Videollamada", who: "Laura Méndez" },
+  { d: 3, s: 18, e: 19, t: "Pádel", c: "per", where: "Club del barrio" },
+  { d: 4, s: 11, e: 12, t: "Seguimiento de la entrega", c: "est", where: "Videollamada", who: "Hacienda del Olivar", invite: true },
+  { d: 4, s: 14, e: 15.5, t: "Comida con Pedro", c: "per", where: "Centro" },
+  { d: 5, s: 10, e: 13, t: "Montaje boda Robles", c: "est", where: "Catering Robles" }
+];
+const MEV = { 3: [["Reunión de equipo", "est"]], 8: [["Día de la Almudena", "fest"]], 10: [["Entrega beta de la app", "est"]], 27: [["Cierre de mes", "est"]], 29: [["Cumpleaños de Marta", "per"]] };
+const fmtH = h => `${Math.floor(h)}:${String(Math.round(h % 1 * 60)).padStart(2, "0")}`;
+const evTent = e => e.invite && S.rsvp !== "yes";
+// November 2026 starts on Sunday: a 6-week Monday grid begins on 26 October
+const monthCells = () => Array.from({ length: 42 }, (_, i) => { const d = i - 5; return d < 1 ? { n: 31 + d, out: true } : d > 30 ? { n: d - 30, out: true } : { n: d }; });
+function miniHTML() {
+  const cells = monthCells().map((c, i) => { const wk = !c.out && c.n >= 16 && c.n <= 22; return `<span class="${c.out ? "out" : ""}${wk ? " wk" : ""}${c.n === 16 && wk ? " first" : ""}${c.n === 22 && wk ? " last" : ""}${!c.out && c.n === 19 ? " today" : ""}">${c.n}</span>`; }).join("");
+  return `<div class="mini"><div class="mt">Noviembre 2026<span class="acts" style="gap:0"><button class="ib" type="button" aria-label="Mes anterior" data-toast="Octubre 2026">${ico("chev", "i left")}</button><button class="ib" type="button" aria-label="Mes siguiente" data-toast="Diciembre 2026">${ico("chev")}</button></span></div><div class="grid">${["L", "M", "X", "J", "V", "S", "D"].map(d => `<span class="dow">${d}</span>`).join("")}${cells}</div></div>`;
+}
+function calendarHTML() {
+  const side = `<aside class="cal-side"><button class="compose" type="button" data-toast="Evento nuevo: arrastra en la semana para elegir la hora">${ico("plus")}Nuevo evento</button>${miniHTML()}
+    <div class="calsrc">${Object.values(ACC).map(a => `<div class="sec"><span class="dot" style="background:${a.color}"></span>${a.mail}</div>` + CALS.filter(c => c[2] === a.mail).map(([k, l]) => `<label><input type="checkbox" data-cal="${k}"${S.cals.has(k) ? " checked" : ""} style="accent-color:${CC[k]}">${l}</label>`).join("")).join("")}</div></aside>`;
+  const view = `<span class="seg" role="group" aria-label="Vista">${["Día", "Semana", "Mes"].map(v => `<button type="button" data-calview="${v}" aria-pressed="${S.calView === v}">${v}</button>`).join("")}</span>`;
+  const head = `<div class="cal-h"><h2>${S.calView === "Día" ? "Jueves 19" : "Noviembre"} <span>${S.calView === "Día" ? "nov" : "2026"}</span></h2><span class="nav"><button class="ib" type="button" aria-label="Anterior" data-toast="Semana anterior">${ico("chev", "i left")}</button><button class="pill" type="button" data-toast="Ya estás en hoy">Hoy</button><button class="ib" type="button" aria-label="Siguiente" data-toast="Semana siguiente">${ico("chev")}</button></span>${view}</div>`;
+  let body;
+  if (S.calView === "Mes") {
+    const cells = monthCells().map(c => { const evs = c.out ? [] : [...(MEV[c.n] || []), ...EVENTS.filter(e => 16 + e.d === c.n).map(e => [e.t, e.c])].filter(([, k]) => S.cals.has(k));
+      return `<div class="mcell${c.out ? " out" : ""}${!c.out && c.n === 19 ? " today" : ""}"><span class="dn">${c.n}</span>${evs.slice(0, 3).map(([t, k]) => `<span class="mev" style="--c:${CC[k]}">${esc(t)}</span>`).join("")}${evs.length > 3 ? `<span class="hint">y ${evs.length - 3} más</span>` : ""}</div>`; }).join("");
+    body = `<div class="mdow">${DAYN.map(d => `<span>${d}</span>`).join("")}</div><div class="month">${cells}</div>`;
+  } else {
+    const idx = S.calView === "Día" ? [TODAY] : [0, 1, 2, 3, 4, 5, 6];
+    const hrs = Array.from({ length: 12 }, (_, i) => `<span>${i ? 8 + i + ":00" : ""}</span>`).join("");
+    const cols = idx.map(i => `<div class="dcol${i > 4 ? " we" : ""}">${i === TODAY ? `<span class="now" style="top:${(10.25 - 8) * 48}px" title="Ahora · 10:15"></span>` : ""}${EVENTS.map((e, k) => [e, k]).filter(([e]) => e.d === i && S.cals.has(e.c)).map(([e, k]) => `<button type="button" class="ev${evTent(e) ? " tent" : ""}" data-ev="${k}" style="--c:${CC[e.c]};top:${(e.s - 8) * 48 + 1}px;height:${(e.e - e.s) * 48 - 3}px"><b>${esc(e.t)}</b><small>${fmtH(e.s)}–${fmtH(e.e)}</small></button>`).join("")}</div>`).join("");
+    body = `<div class="days" style="--n:${idx.length}"><div></div>${idx.map(i => `<div${i === TODAY ? ' class="today"' : ""}>${DAYN[i]} <b>${16 + i}</b></div>`).join("")}</div><div class="wk-grid" style="--n:${idx.length}"><div class="hrs">${hrs}</div>${cols}</div>`;
+  }
+  return `<section class="cal">${side}<div class="cal-main">${head}${body}</div></section>`;
+}
+function openEvent(k, btn) {
+  closeCtx();
+  const e = EVENTS[k], win = $("#win").getBoundingClientRect(), r = btn.getBoundingClientRect();
+  const pop = document.createElement("div"); pop.className = "evpop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", e.t);
+  const cal = CALS.find(c => c[0] === e.c);
+  pop.innerHTML = `<h4>${esc(e.t)}</h4>${evTent(e) ? `<span class="pend">Invitación pendiente de respuesta</span>` : ""}
+    <dl class="kv"><dt>Cuándo</dt><dd>${DAYL[e.d]} ${16 + e.d} nov · ${fmtH(e.s)}–${fmtH(e.e)}</dd><dt>Dónde</dt><dd>${esc(e.where || "Sin lugar")}</dd><dt>Calendario</dt><dd><span class="dot" style="background:${CC[e.c]}"></span>${cal[1]}</dd>${e.who ? `<dt>Con</dt><dd>${esc(e.who)}</dd>` : ""}</dl>
+    <div class="acts">${e.invite ? [["yes", "Asistiré"], ["maybe", "Quizá"], ["no", "No"]].map(([v, l]) => `<button class="pill" type="button" data-rsvp="${v}" aria-pressed="${S.rsvp === v}">${l}</button>`).join("") : `<button class="pill" type="button" data-toast="Editando «${esc(e.t)}»">Editar</button><button class="pill" type="button" data-toast="Evento eliminado">${ico("trash")}Eliminar</button>`}</div>`;
+  $("#win").appendChild(pop);
+  const left = r.right - win.left + 8 + 300 < win.width ? r.right - win.left + 8 : r.left - win.left - 308;
+  pop.style.left = Math.max(8, left) + "px"; pop.style.top = Math.min(r.top - win.top, win.height - pop.offsetHeight - 12) + "px";
+  pop.querySelector("button").focus();
+}
+function zeroHTML() {
+  return `<section class="zero" aria-labelledby="zero-t"><div class="big" aria-hidden="true">Entrada</div>
+    <h3 id="zero-t">Todo al día</h3>
+    <p>No queda nada en la bandeja de entrada de tus dos cuentas. 2 correos pospuestos vuelven mañana a las 8:00.</p>
+    <div class="acts"><button class="pill" type="button" data-showsnoozed>${ico("clock")}Ver pospuestos</button><button class="pill" type="button" data-go="redactar">${ico("pen")}Redactar</button></div>
+    <p class="meta">Sincronizado hace 1 min · estudio@example.com · personal@example.com</p></section>`;
+}
+
+function render() {
+  const app = $("#app"), main = $("#main");
+  const nosb = ["ajustes", "actividad", "contactos", "calendario"].includes(S.route);
+  app.classList.toggle("full", nosb || ["cuenta", "vacia"].includes(S.route));
+  app.classList.toggle("nosb", nosb);
+  closeCtx();
+  if (S.route === "ajustes") main.innerHTML = settingsHTML();
+  else if (S.route === "calendario") main.innerHTML = calendarHTML();
+  else if (S.route === "cuenta") main.innerHTML = addHTML();
+  else if (S.route === "actividad") main.innerHTML = activityHTML();
+  else if (S.route === "contactos") main.innerHTML = contactsHTML();
+  else if (S.route === "vacia") main.innerHTML = zeroHTML();
+  else main.innerHTML = listHTML() + readerHTML() + (S.route === "redactar" || (S.route === "estados" && S.state === "senderr") ? composeHTML() : "") + (S.route === "ventana" ? popHTML() : "");
+  $("#win").classList.toggle("noicons", !S.icons);
+  renderTree();
+  const sa = $("#selall"); if (sa) sa.indeterminate = S.picked.size > 0 && S.picked.size < S.listIds.length;
+  $("#screens").innerHTML = SCREENS.map(([k, l]) => `<button type="button" data-screen="${k}" aria-current="${S.route === k}">${l}</button>`).join("");
+  $("#note").innerHTML = S.route === "estados" ? statesNote() : NOTES[S.route];
+  if (S.route === "cuenta" && S.step === 3) startSync();
+  findMarks();
+}
+function go(route, keepHash) {
+  S.route = route; S.threadAll = route === "hilo" || route === "ventana"; S.find = false; S.fq = "";
+  if (route === "ventana") { S.folder = "inbox"; S.acc = "all"; if (!MAILS.find(m => m.id === S.sel && !S.gone.has(m.id))) S.sel = 1; }
+  if (route === "bandeja" || route === "hilo") { if (S.route !== "buscar") S.q = ""; if (!MAILS.find(m => m.id === S.sel && !S.gone.has(m.id))) S.sel = visible()[0]?.id; if (route === "hilo") { S.folder = "inbox"; S.acc = "all"; S.sel = 1; } }
+  if (route === "agrupado") { S.folder = "inbox"; S.acc = "all"; S.sel = 3; }
+  if (route === "buscar" && !S.q) S.q = "presupuesto";
+  if (route !== "buscar") S.q = route === "redactar" ? S.q : "";
+  if (route === "cuenta") S.step = 1;
+  if (route !== "estados") S.state = "ok"; else if (S.state === "ok") S.state = "loading";
+  if (!keepHash) try { history.replaceState(null, "", "#" + route); } catch (e) {}
+  render();
+}
+
+let syncTimer;
+function startSync() {
+  clearInterval(syncTimer); let p = 0;
+  const bar = $("#prog"), t = $("#prog-t");
+  syncTimer = setInterval(() => { p = Math.min(100, p + 7); if (!bar) return clearInterval(syncTimer); bar.style.width = p + "%"; t.textContent = p < 100 ? `Sincronizando… ${Math.round(3812 * p / 100).toLocaleString("es-ES")} de 3.812 mensajes` : "Cuenta lista. Ya aparece en la bandeja de entrada unificada."; if (p >= 100) clearInterval(syncTimer); }, 160);
+}
+
+let toastTimer, undo;
+function toast(msg, undoFn, btn = "Deshacer", isErr = false) {
+  $("#toast-t").textContent = msg; undo = undoFn; $("#toast-undo").hidden = !undoFn; $("#toast-undo").textContent = btn;
+  $("#toast").classList.toggle("err", isErr); $("#toast").setAttribute("role", isErr ? "alert" : "status");
+  $("#toast").classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => $("#toast").classList.remove("show"), 3600);
+}
+$("#toast-undo").addEventListener("click", () => { const fn = undo; $("#toast").classList.remove("show"); if (fn) fn(); render(); });
+
+function act(kind, id, when = "mañana a las 8:00") {
+  const m = MAILS.find(x => x.id === id); if (!m) return;
+  if (kind === "snooze") { S.snoozed.add(id); toast(`Pospuesto hasta ${when}`, () => S.snoozed.delete(id)); }
+  else { S.gone.add(id); toast(kind === "trash" ? "Movido a la papelera" : m.group ? `${m.group} avisos archivados` : "Archivado", () => S.gone.delete(id)); }
+  if (S.sel === id) S.sel = visible().find(x => inFolder(x))?.id;
+  render();
+}
+
+function closeCtx() { document.querySelectorAll("#win .ctx-menu, .evpop").forEach(e => e.remove()); }
+const SNOOZE = [["Esta tarde · 18:00", "esta tarde a las 18:00"], ["Mañana · 8:00", "mañana a las 8:00"], ["Este fin de semana · sáb 9:00", "el sábado a las 9:00"], ["La próxima semana · lun 8:00", "el lunes 23 a las 8:00"], ["Elegir fecha y hora…", "el jueves 26 a las 9:00"]];
+const snoozeMenu = (id, x, y) => openMenu(x, y, SNOOZE.map(([l], i) => [i === 4 ? "cal" : "clock", l]), l => act("snooze", id, SNOOZE.find(s => s[0] === l)[1]));
+function openMenu(x, y, items, onPick) {
+  closeCtx();
+  const win = $("#win").getBoundingClientRect();
+  const menu = document.createElement("div"); menu.className = "ctx-menu"; menu.setAttribute("role", "menu");
+  menu.innerHTML = items.map(([icon, label]) => `<button type="button" role="menuitem" data-l="${esc(label)}">${ico(icon)}${esc(label)}</button>`).join("");
+  $("#win").appendChild(menu);
+  menu.style.left = Math.max(8, Math.min(x - win.left, win.width - menu.offsetWidth - 8)) + "px";
+  menu.style.top = Math.min(y - win.top, win.height - menu.offsetHeight - 8) + "px";
+  menu.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; closeCtx(); onPick(b.dataset.l); });
+  menu.querySelector("button").focus();
+}
+function openCtx(id, x, y) {
+  closeCtx();
+  const win = $("#win").getBoundingClientRect();
+  const menu = document.createElement("div"); menu.className = "ctx-menu"; menu.setAttribute("role", "menu");
+  const items = [["reply", "Responder", "R"], ["reply", "Responder a todos", "A"], ["fwd", "Reenviar", "F"], ["fwd", "Reenviar como adjunto", ""], null, ["archive", "Archivar", "E", "archive"], ["trash", "Eliminar", "Supr", "trash"], ["clock", "Posponer…", "H", "snooze"], null, ["spam", "Marcar como spam", "!"], ["star", "Destacar", "S"], ["unread", "Marcar como no leído", "U"], ["check", "Marcar como importante", "+"], ["folder", "Mover a carpeta…", "V"], ["tag", "Etiquetar…", "L"], null, ["popout", "Abrir en ventana nueva", "", "popout"], ["link", "Copiar enlace al correo", ""], ["people", "Compartir hilo…", ""], ["down", "Guardar como .eml…", ""], ["print", "Imprimir", "Ctrl P"]];
+  menu.innerHTML = items.map(it => it ? `<button type="button" role="menuitem" data-m="${it[3] || it[1]}">${ico(it[0])}${it[1]}${it[2] ? `<kbd>${it[2]}</kbd>` : ""}</button>` : "<hr>").join("");
+  $("#win").appendChild(menu);
+  const left = Math.min(x - win.left, win.width - 240), top = Math.min(y - win.top, win.height - menu.offsetHeight - 8);
+  menu.style.left = left + "px"; menu.style.top = top + "px";
+  menu.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const k = b.dataset.m; closeCtx();
+    if (["archive", "trash"].includes(k)) act(k, id);
+    else if (k === "snooze") snoozeMenu(id, x, y);
+    else if (k === "popout") { S.sel = id; go("ventana"); }
+    else if (/^Responder|^Reenviar/.test(k)) { go("redactar"); toast("Borrador creado"); }
+    else toast(`${k.replace("…", "")}: hecho`); });
+  menu.querySelector("button").focus();
+}
+
+document.addEventListener("click", e => {
+  const t = e.target;
+  if (!t.closest(".ctx-menu, .evpop")) closeCtx();
+  if (t.closest("[data-sync]")) return syncNow();
+  const cb = t.closest("[data-cal]"); if (cb) { S.cals.has(cb.dataset.cal) ? S.cals.delete(cb.dataset.cal) : S.cals.add(cb.dataset.cal); render(); return; }
+  const cv = t.closest("[data-calview]"); if (cv) { S.calView = cv.dataset.calview; render(); return; }
+  const ev = t.closest("[data-ev]"); if (ev) return openEvent(+ev.dataset.ev, ev);
+  const rv = t.closest("[data-rsvp]"); if (rv) { S.rsvp = rv.dataset.rsvp; closeCtx(); render(); toast(`Respuesta enviada a Hacienda del Olivar: ${rv.textContent.trim()}`); return; }
+  if (t.closest("[data-imgs]")) { S.imgs = true; render(); }
+  const tt = t.closest("[data-toast]"); if (tt) { toast(tt.dataset.toast); return; }
+  if (t.closest("[data-imgs]")) return;
+  const fn = t.closest("[data-fnav]"); if (fn) { S.fi += +fn.dataset.fnav; render(); return; }
+  if (t.closest("[data-fclose]")) { S.find = false; S.fq = ""; render(); return; }
+  const tp = t.closest("[data-tpl]"); if (tp) { S.tplSel = +tp.dataset.tpl; render(); return; }
+  if (t.closest("[data-cc]")) { S.cc = !S.cc; render(); return; }
+  const smn = t.closest("[data-selmenu]"); if (smn) { const r = smn.getBoundingClientRect(), items = MAILS.filter(m => S.listIds.includes(m.id));
+    const SEL = [["Todos", () => true], ["Leídos", m => !m.unread], ["No leídos", m => m.unread], ["Destacados", m => m.starred], ["Sin destacar", m => !m.starred]];
+    openMenu(r.left - 60, r.bottom + 6, [...SEL.map(([l]) => ["check", l]), ["unread", "Marcar todo como leído"], ["x", "Quitar selección"]], l => {
+      const f = SEL.find(s => s[0] === l);
+      if (f) S.picked = new Set(items.filter(f[1]).map(m => m.id));
+      else if (l === "Quitar selección") S.picked.clear();
+      else { const was = items.filter(m => m.unread); was.forEach(m => m.unread = false); toast(`${was.length} marcados como leídos`, () => was.forEach(m => m.unread = true)); }
+      render(); }); return; }
+  const snd = t.closest("[data-sendmenu]"); if (snd) { const r = snd.getBoundingClientRect(); openMenu(r.left, r.top - 90, [["clock", "Enviar más tarde…"], ["archive", "Enviar y archivar"]], l => { go("bandeja"); toast(l === "Enviar y archivar" ? "Enviado a Laura Méndez y archivado" : "Se enviará mañana a las 8:00", () => toast("Envío cancelado. Sigue en Borradores")); }); return; }
+  const tpm = t.closest("[data-tplmenu]"); if (tpm) { const r = tpm.getBoundingClientRect(); openMenu(r.left, r.top - 130, [...TPLS.map(x => ["draft", x.name]), ["gear", "Gestionar plantillas…"]], l => { const g = TPLS.find(x => x.name === l); if (!g) { S.set = "plantillas"; return go("ajustes"); } const b = $("#c-body"); b.value = b.value.replace(/\n*Un saludo,[\s\S]*$/, "") + "\n\n" + g.body + "\n\nUn saludo,\nAna"; toast(`Plantilla «${l}» insertada`); }); return; }
+  const sgm = t.closest("[data-sigmenu]"); if (sgm) { const r = sgm.getBoundingClientRect(); openMenu(r.left, r.top - 130, [...SIGS.est.map(x => ["pen", x.name]), ["x", "Sin firma"], ["gear", "Editar firmas…"]], l => { if (l === "Editar firmas…") { S.set = "firmas"; return go("ajustes"); } S.csig = l; render(); }); return; }
+  const mr = t.closest("[data-markread]"); if (mr) { const m = MAILS.find(x => x.id === +mr.dataset.markread); m.unread = false; render(); toast(m.group ? `${m.group} avisos marcados como leídos` : "Marcado como leído", () => { m.unread = true; }); return; }
+  const ck = t.closest("[data-chk]"); if (ck) { e.stopPropagation(); const id = +ck.dataset.chk; S.picked.has(id) ? S.picked.delete(id) : S.picked.add(id); render(); return; }
+  const tog = t.closest("[data-tog]"); if (tog) { S.open[tog.dataset.tog] = !S.open[tog.dataset.tog]; renderTree(); return; }
+  const togRow = t.closest("[data-tog-row]"); if (togRow) { S.open.more = !S.open.more; renderTree(); return; }
+  const scr = t.closest("[data-screen]"); if (scr) return go(scr.dataset.screen);
+  const g = t.closest("[data-go]"); if (g) return go(g.dataset.go);
+  const f = t.closest("[data-f]"); if (f) { S.folder = f.dataset.f; S.acc = f.dataset.a; S.q = ""; S.route = "bandeja"; S.state = "ok"; S.sel = visible().find(m => inFolder(m))?.id; try { history.replaceState(null, "", "#bandeja"); } catch (er) {} render(); return; }
+  const a = t.closest("[data-act]"); if (a) { e.stopPropagation(); const id = +(a.dataset.id || a.closest("[data-id]").dataset.id); if (a.dataset.act === "snooze") { const r = a.getBoundingClientRect(); return snoozeMenu(id, r.right - 250, r.bottom + 6); } return act(a.dataset.act, id); }
+  const cx = t.closest("[data-ctx]"); if (cx) { const r = cx.getBoundingClientRect(); return openCtx(+cx.dataset.ctx, r.left - 180, r.bottom + 6); }
+  const row = t.closest(".rows .row"); if (row) { S.sel = +row.dataset.id; const m = MAILS.find(x => x.id === S.sel); if (S.route === "vacia") S.route = "bandeja"; if (m.unread) { setTimeout(() => { m.unread = false; render(); }, 2000); } render(); return; }
+  const mh = t.closest(".msg .mh"); if (mh) { mh.parentElement.classList.toggle("open"); return; }
+  const flt = t.closest("[data-flt]"); if (flt) { S.flt[flt.dataset.flt] = !S.flt[flt.dataset.flt]; render(); return; }
+  const st = t.closest("[data-set]"); if (st) { S.set = st.dataset.set; render(); return; }
+  if (t.closest("[data-selall]")) { const all = S.picked.size && S.picked.size === S.listIds.length; S.picked = new Set(all ? [] : S.listIds); render(); return; }
+  const bk = t.closest("[data-bulk]"); if (bk) {
+    const ids = [...S.picked], k = bk.dataset.bulk; S.picked.clear();
+    if (k === "read") { const was = ids.filter(id => MAILS.find(m => m.id === id).unread); was.forEach(id => MAILS.find(m => m.id === id).unread = false); render(); toast(`${ids.length} marcados como leídos`, () => was.forEach(id => MAILS.find(m => m.id === id).unread = true)); }
+    else { ids.forEach(id => S.gone.add(id)); if (ids.includes(S.sel)) S.sel = visible().find(x => inFolder(x))?.id; render(); toast(`${ids.length} ${k === "trash" ? "movidos a la papelera" : "archivados"}`, () => ids.forEach(id => S.gone.delete(id))); }
+    return;
+  }
+  const fm = t.closest("[data-filtmenu]"); if (fm) { const r = fm.getBoundingClientRect(); const F = [["unread", "No leídos"], ["att", "Con adjuntos"], ["people", "Solo personas (sin avisos automáticos)"]];
+    openMenu(r.right - 280, r.bottom + 6, [...F.map(([k, l]) => [S.flt[k] ? "check" : "none", l]), ["trash", "Quitar filtros"]], l => { const f = F.find(x => x[1] === l); if (f) S.flt[f[0]] = !S.flt[f[0]]; else S.flt = { unread: false, att: false, people: false }; render(); }); return; }
+  if (t.closest("[data-clearq]")) { S.q = ""; go("bandeja"); return; }
+  if (t.closest("[data-clearflt]")) { S.flt = { unread: false, att: false, people: false }; render(); return; }
+  const rb = t.closest("[data-rb]"); if (rb) {
+    const m = MAILS.find(x => x.id === +rb.dataset.id), k = rb.dataset.rb, r = rb.getBoundingClientRect();
+    if (k === "star") { m.starred = !m.starred; render(); toast(m.starred ? "Destacado" : "Ya no está destacado"); }
+    else if (k === "unread") { m.unread = true; render(); toast("Marcado como no leído", () => { m.unread = false; }); }
+    else if (k === "spam") { S.gone.add(m.id); S.sel = visible().find(x => inFolder(x))?.id; render(); toast("Movido a Spam", () => S.gone.delete(m.id)); }
+    else if (k === "move" || k === "label") openMenu(r.left, r.bottom + 6, (k === "move" ? ["Bandeja de entrada", "Clientes", "Facturas", "Viajes", "Notas", "Papelera"] : ["Clientes", "Facturas", "Viajes", "Notas", "Nueva etiqueta…"]).map(x => [k === "move" ? "folder" : "tag", x]), x => toast(k === "move" ? `Movido a ${x}` : `Etiqueta «${x}» añadida`));
+    else if (k === "mailmode") { S.mailMode = S.mailMode ? null : (appDark() ? "light" : "dark"); render(); }
+    else if (k === "print") toast("Preparando la impresión del hilo…");
+    else if (k === "expand") { S.threadAll = !S.threadAll; render(); }
+    else if (k === "popout") go("ventana");
+    return;
+  }
+  const mm = t.closest("[data-msgmenu]"); if (mm) { const r = mm.getBoundingClientRect();
+    openMenu(r.right - 240, r.bottom + 6, [["reply", "Responder a todos"], ["fwd", "Reenviar"], ["fwd", "Reenviar como adjunto"], ["search", "Buscar en el hilo"], ["unread", "Marcar desde aquí como no leído"], ["print", "Imprimir este mensaje"], ["down", "Descargar adjuntos"], ["down", "Guardar como .eml…"], ["link", "Copiar enlace"], ["code", "Ver mensaje original"], ["block", "Bloquear remitente"]], x => /Responder|Reenviar/.test(x) ? go("redactar") : x === "Buscar en el hilo" ? openFind() : toast(`${x}: hecho`)); return; }
+  if (t.closest("[data-showsnoozed]")) { S.snoozed.add(8); S.snoozed.add(11); S.folder = "snoozed"; S.acc = "all"; S.route = "bandeja"; S.sel = 8; try { history.replaceState(null, "", "#bandeja"); } catch (er) {} render(); return; }
+  if (t.closest("[data-icons]")) { S.icons = !S.icons; render(); return; }
+  if (t.closest("[data-sigdef]")) { const list = SIGS[S.sigAcc]; const on = !list[S.sigSel].def; list.forEach((x, i) => x.def = on && i === S.sigSel); render(); return; }
+  const stt = t.closest("[data-state]"); if (stt) { S.state = stt.dataset.state; render(); return; }
+  if (t.closest("[data-retry]")) { S.state = "ok"; S.route = "bandeja"; render(); toast("Conectado de nuevo. Cambios enviados."); return; }
+  if (t.closest("[data-reconnect]")) { S.route = "cuenta"; S.state = "ok"; S.prov = "Gmail"; S.step = 2; render(); return; }
+  const sa = t.closest("[data-sigacc]"); if (sa) { S.sigAcc = sa.dataset.sigacc; S.sigSel = 0; render(); return; }
+  const sgi = t.closest("[data-sig]"); if (sgi) { S.sigSel = +sgi.dataset.sig; render(); return; }
+  if (t.closest("[data-signew]")) { const list = SIGS[S.sigAcc]; list.push({ name: "Nueva firma", top: "", img: null, bottom: "", def: !list.length }); S.sigSel = list.length - 1; render(); $("#sig-name").select(); return; }
+  if (t.closest("[data-sigdel]")) { const list = SIGS[S.sigAcc]; const [gone] = list.splice(S.sigSel, 1); const at = S.sigSel; if (gone.def && list[0]) list[0].def = true; S.sigSel = 0; render(); toast(`Firma «${gone.name}» eliminada`, () => { list.splice(at, 0, gone); if (gone.def) list.forEach(x => x.def = x === gone); S.sigSel = at; }); return; }
+  if (t.closest("[data-sigimgdel]")) { SIGS[S.sigAcc][S.sigSel].img = null; render(); return; }
+  const sw = t.closest(".sw"); if (sw) { sw.setAttribute("aria-checked", sw.getAttribute("aria-checked") !== "true"); return; }
+  const ms = t.closest("[data-mode-set]"); if (ms) { M.mode = ms.dataset.modeSet; look(); if (S.route === "ajustes") render(); return; }
+  const as = t.closest("[data-accent-set]"); if (as) { M.accent = as.dataset.accentSet; look(); if (S.route === "ajustes") render(); return; }
+  const sg = t.closest("[data-seg]"); if (sg) { sg.parentElement.querySelectorAll("[data-seg]").forEach(b => b.setAttribute("aria-pressed", b === sg)); return; }
+  const pr = t.closest("[data-press]"); if (pr) { pr.setAttribute("aria-pressed", pr.getAttribute("aria-pressed") !== "true"); return; }
+  const pv = t.closest("[data-prov]"); if (pv) { S.prov = pv.dataset.prov; S.step = 2; render(); return; }
+  const sp = t.closest("[data-step]"); if (sp) { S.step = +sp.dataset.step; render(); return; }
+  const ct = t.closest("[data-contact]"); if (ct) { S.contact = +ct.dataset.contact; S.cform = null; render(); return; }
+  const cp = t.closest("[data-copy]"); if (cp) { const v = cp.dataset.copy; try { navigator.clipboard.writeText(v).then(() => toast("Correo copiado"), () => toast("No se pudo copiar: selecciona el correo y cópialo a mano")); } catch (er) { toast("No se pudo copiar: selecciona el correo y cópialo a mano"); } return; }
+  const om = t.closest("[data-openmail]"); if (om) { S.sel = +om.dataset.openmail; S.folder = "inbox"; S.acc = "all"; go("bandeja"); return; }
+  if (t.closest("[data-cclear]")) { S.cq = ""; render(); return; }
+  if (t.closest("[data-cnew]")) { S.cform = "new"; render(); $("#cf-name").focus(); return; }
+  if (t.closest("[data-cedit]")) { S.cform = S.contact; render(); $("#cf-name").focus(); return; }
+  if (t.closest("[data-ccancel]")) { S.cform = null; render(); return; }
+  if (t.closest("[data-sent]")) {
+    if (S.state === "senderr") return toast("No se pudo enviar: el servidor SMTP no responde. El mensaje sigue en Borradores.", () => { S.state = "ok"; go("bandeja"); toast("Enviado a Laura Méndez"); }, "Reintentar", true);
+    go("bandeja"); toast("Enviado a Laura Méndez", () => toast("Envío cancelado"));
+  }
+});
+document.addEventListener("contextmenu", e => { const row = e.target.closest(".rows .row"); if (!row || !$("#win").contains(row)) return; e.preventDefault(); openCtx(+row.dataset.id, e.clientX, e.clientY); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { closeCtx(); if (S.find) { S.find = false; S.fq = ""; render(); } return; }
+  const inWin = $("#win").matches(":hover") || $("#win").contains(document.activeElement);
+  if (!inWin) return;
+  const k = e.key.toLowerCase();
+  if (e.ctrlKey && k === "f" && document.querySelector("#main > .reader .thread")) { e.preventDefault(); openFind(); }
+  else if (e.ctrlKey && k === "k" && $("#q")) { e.preventDefault(); $("#q").focus(); }
+  else if (e.key === "F5") { e.preventDefault(); syncNow(); }
+  else if (e.key === "Enter" && e.target.id === "fq") { e.preventDefault(); S.fi += e.shiftKey ? -1 : 1; render(); const f = $("#fq"); f.focus(); }
+});
+document.addEventListener("submit", e => {
+  if (e.target.id === "cform") {
+    e.preventDefault();
+    const okMail = v => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v);
+    const name = $("#cf-name").value.trim(), mail = $("#cf-mail").value.trim(), err = $("#cf-err");
+    $("#cf-name").setAttribute("aria-invalid", !name); $("#cf-mail").setAttribute("aria-invalid", !okMail(mail));
+    if (!name) { err.textContent = "Escribe un nombre para el contacto."; err.hidden = false; return $("#cf-name").focus(); }
+    if (!okMail(mail)) { err.textContent = "Ese correo no es válido. Revisa que tenga @ y dominio."; err.hidden = false; return $("#cf-mail").focus(); }
+    const rec = [name, mail, $("#cf-co").value.trim(), S.cform === "new" ? "" : CONTACTS[S.cform][3], $("#cf-tel").value.trim(), $("#cf-notes").value.trim()];
+    const wasNew = S.cform === "new";
+    if (wasNew) { CONTACTS.push(rec); S.contact = CONTACTS.length - 1; } else CONTACTS[S.cform] = rec;
+    S.cform = null; render(); toast(wasNew ? `${name} añadido a contactos` : "Contacto guardado");
+    return;
+  }
+  if (e.target.id !== "addform") return; e.preventDefault();
+  const mail = $("#a-mail");
+  if (mail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail.value)) { $("#a-err").hidden = false; mail.focus(); return; }
+  S.step = 3; render();
+});
+let qTimer;
+document.addEventListener("change", e => {
+  if (e.target.id !== "sig-img") return;
+  const file = e.target.files[0]; if (!file) return;
+  if (!file.type.startsWith("image/")) { $("#sig-err").hidden = false; return; }
+  const r = new FileReader();
+  r.onload = () => { SIGS[S.sigAcc][S.sigSel].img = r.result; render(); };
+  r.onerror = () => { $("#sig-err").hidden = false; };
+  r.readAsDataURL(file);
+});
+document.addEventListener("input", e => {
+  const f = e.target.dataset && e.target.dataset.sigf;
+  if (f) { const g = SIGS[S.sigAcc][S.sigSel]; g[f] = e.target.value; $("#sig-prev").innerHTML = sigPreview(g); if (f === "name") document.querySelector(`[data-sig="${S.sigSel}"] span`).textContent = g.name || "Sin nombre"; return; }
+  if (e.target.id === "fq") { const v = e.target.value; S.fq = v; S.fi = 0; render(); const f = $("#fq"); f.focus(); f.setSelectionRange(v.length, v.length); return; }
+  if (e.target.id === "cq") { const v = e.target.value; S.cq = v; render(); const i = $("#cq"); i.focus(); i.setSelectionRange(v.length, v.length); return; }
+  if (e.target.id !== "q") return;
+  clearTimeout(qTimer); const v = e.target.value;
+  qTimer = setTimeout(() => { S.q = v; S.route = v ? "buscar" : "bandeja"; render(); const q = $("#q"); q.focus(); q.setSelectionRange(v.length, v.length); }, 220);
+});
+
+/* design system bits */
+const SW = [["--g0", "Grafito 0", "Fondo de ventana"], ["--g1", "Grafito 1", "Paneles"], ["--g2", "Grafito 2", "Hover y campos"], ["--g3", "Grafito 3", "Selección y bordes"], ["--ink", "Tinta", "Texto principal"], ["--mut", "Piedra", "Texto secundario"], ["--sig", "Acento", "No leídos y Redactar"], ["--est", "Cuenta 1", "Estudio"], ["--per", "Cuenta 2", "Personal"], ["--bad", "Error", "Solo errores"]];
+function swatches() {
+  const cs = getComputedStyle($("#win"));
+  const val = v => cs.getPropertyValue(v).trim();
+  const modeName = $("#win").dataset.mode || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  $("#swatches").innerHTML = SW.map(([v, n, d]) => `<div class="swatch"><div style="background:${val(v)}"></div><p>${n}<small>${val(v)} · ${d}</small></p></div>`).join("");
+  $("#accents").innerHTML = ACCENTS.map(([k, n]) => `<div class="swatch"><div style="background:${val("--a-" + k)}"></div><p>${n}${k === M.accent ? " · elegido" : ""}<small>${val("--a-" + k)} · modo ${modeName === "dark" ? "oscuro" : "claro"}</small></p></div>`).join("");
+}
+function look() {
+  const w = $("#win");
+  if (M.mode === "system") delete w.dataset.mode; else w.dataset.mode = M.mode;
+  w.dataset.accent = M.accent;
+  const cs = getComputedStyle(w);
+  $("#ctrls").innerHTML = `<span class="lab">Modo</span><span class="seg">${[["system", "Como Windows"], ["light", "Claro"], ["dark", "Oscuro"]].map(([k, l]) => `<button type="button" data-mode-set="${k}" aria-pressed="${M.mode === k}">${l}</button>`).join("")}</span>
+    <span class="lab">Acento</span>${accentPicker(cs)}`;
+  swatches();
+}
+const specR = $("#spec-r");
+function spec() { const n = +specR.value, w = 300 + Math.min(n, 10) * 45; $("#spec-word").style.fontWeight = w; $("#spec-o").textContent = `${n} → peso ${w}`; }
+specR.addEventListener("input", spec); spec();
+
+look();
+try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { look(); if (S.route === "ajustes") render(); }); } catch (e) {}
+const start = (location.hash || "").slice(1);
+go(SCREENS.some(s => s[0] === start) ? start : "bandeja", true);
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (SCREENS.some(s => s[0] === h) && h !== S.route) go(h, true); });
+</script>

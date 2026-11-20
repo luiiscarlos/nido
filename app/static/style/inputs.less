@@ -21,7 +21,7 @@ input[type='url'] {
   background: @input-bg;
   color: @text-color;
 
-  border-radius: @border-radius-base;
+  border-radius: 10px;
   border: 1px solid @input-border-color;
 
   &:disabled {
@@ -50,33 +50,51 @@ input[type='url'] {
   }
 }
 
-body.platform-win32 {
-  input[type='text'],
-  input[type='email'],
-  input[type='date'],
-  input[type='datetime'],
-  input[type='datetime-local'],
-  input[type='month'],
-  input[type='number'],
-  input[type='password'],
-  input[type='search'],
-  input[type='tel'],
-  input[type='time'],
-  input[type='url'] {
-    border: 0;
-    border-radius: 0;
-    box-shadow: 0 0 0 2px @input-border-color;
-
-    &:focus {
-      border: 0;
-      border-radius: 0;
-      box-shadow: 0 0 0 2px darken(@input-border-color, 20%);
-    }
-  }
-}
 
 
 input[type='range'] {
   width: 100%;
   outline: 0;
+}
+// Nido: the mockup's controls. Native checkboxes/radios take the accent; selects are pills
+// (Selects live in dropdowns.less.)
+:root {
+  color-scheme: @color-scheme;
+}
+// Nido: placeholders use the metadata grey (Chromium's default #757575 fails on dark).
+::placeholder {
+  color: @text-color-very-subtle;
+  opacity: 1;
+}
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: @accent-primary;
+  width: 15px;
+  height: 15px;
+}
+
+// Nido: DropdownMenu's trigger is a <button> (keyboard reachable); it keeps the look of the
+// plain row it replaced.
+.dropdown-menu-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  border-radius: 999px;
+  &:focus-visible {
+    outline: 2px solid @accent-primary;
+    outline-offset: 4px;
+  }
+}
+
+// Nido: the browser's own surfaces take the palette too: selection and the text caret.
+::selection {
+  background: fade(@text-color, 22%);
+  color: inherit;
+}
+input,
+textarea,
+[contenteditable] {
+  caret-color: @text-color;
 }

@@ -131,7 +131,11 @@ export class MailsyncProcess extends EventEmitter {
     this.verbose = verbose;
     this.resourcePath = resourcePath;
     this.configDirPath = configDirPath;
-    this.binaryPath = path.join(resourcePath, 'mailsync').replace('app.asar', 'app.asar.unpacked');
+    // Release mailsync builds exit with code 2 unless their path contains "mailspring"
+    // (Mailspring-Sync main.cpp), so the engine lives in its own `mailspring` folder.
+    this.binaryPath = path
+      .join(resourcePath, 'mailspring', 'mailsync')
+      .replace('app.asar', 'app.asar.unpacked');
   }
 
   _showStatusWindow(mode) {

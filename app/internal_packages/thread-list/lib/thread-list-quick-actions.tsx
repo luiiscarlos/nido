@@ -82,3 +82,44 @@ export const ThreadTrashQuickAction: React.FC<{ thread: Thread }> = React.memo((
   );
 }, sameThreadId);
 ThreadTrashQuickAction.displayName = 'ThreadTrashQuickAction';
+
+// Nido: «Mark as read» leads the hover group for unread threads (mockup).
+export const ThreadMarkReadQuickAction: React.FC<{ thread: Thread }> = React.memo(
+  ({ thread }) => {
+    if (!thread.unread) {
+      return <span />;
+    }
+
+    const onMarkRead = (event: React.MouseEvent | React.KeyboardEvent) => {
+      Actions.queueTask(
+        TaskFactory.taskForSettingUnread({
+          threads: [thread],
+          unread: false,
+          source: 'Quick Actions: Thread List',
+        })
+      );
+      event.stopPropagation();
+    };
+
+    return (
+      <div
+        key="mark-read"
+        role="button"
+        tabIndex={0}
+        title={localized('Mark as %@', localized('Read'))}
+        aria-label={localized('Mark as %@', localized('Read'))}
+        style={{ order: -104 }}
+        className="btn action action-mark-read"
+        onClick={onMarkRead}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onMarkRead(e);
+          }
+        }}
+      />
+    );
+  },
+  (prev, next) => prev.thread.id === next.thread.id && prev.thread.unread === next.thread.unread
+);
+ThreadMarkReadQuickAction.displayName = 'ThreadMarkReadQuickAction';

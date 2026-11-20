@@ -3,7 +3,8 @@ import { CSSTransition, TransitionGroup } from 'react-transition-group';
 import { localized, WorkspaceStore } from 'mailspring-exports';
 
 import Sheet from './sheet';
-import Toolbar from './sheet-toolbar';
+import WindowTitlebar from './window-titlebar';
+import AppRail from './app-rail';
 import { Flexbox } from './components/flexbox';
 import { InjectedComponentSet } from './components/injected-component-set';
 import { SheetDeclaration } from './flux/stores/workspace-store';
@@ -36,7 +37,6 @@ export default class SheetContainer extends React.Component<
 > {
   static displayName = 'SheetContainer';
 
-  _toolbarComponents = {};
   unsubscribe?: () => void;
   windowPropsDisposable?: Disposable;
 
@@ -75,74 +75,13 @@ export default class SheetContainer extends React.Component<
     };
   }
 
-  _onColumnSizeChanged = (sheet: Sheet) => {
-    const toolbar = this._toolbarComponents[sheet.props.depth];
-    if (toolbar) {
-      toolbar.recomputeLayout();
-    }
+  _onColumnSizeChanged = () => {
     window.dispatchEvent(new Event('resize'));
   };
 
   _onStoreChange = () => {
     this.setState(this._getStateFromStores());
   };
-
-  _lastToolbarClickTime = 0;
-
-  _onToolbarDoubleClick = (e: React.MouseEvent<HTMLElement>) => {
-    if (process.platform !== 'darwin') return;
-    if (e.target instanceof HTMLElement) {
-      if (['INPUT', 'A', 'BUTTON'].includes(e.target.tagName)) return;
-      if (e.target.hasAttribute('contenteditable')) return;
-    }
-
-    if (Date.now() - this._lastToolbarClickTime < 350) {
-      const win = AppEnv.getCurrentWindow();
-      if (win.isMaximized()) {
-        win.unmaximize();
-      } else {
-        win.maximize();
-      }
-    }
-    this._lastToolbarClickTime = Date.now();
-  };
-
-  _toolbarContainerElement() {
-    const { toolbar } = AppEnv.getLoadSettings();
-    if (!toolbar) {
-      return [];
-    }
-
-    const components = this.state.stack.map((sheet, index) => (
-      <Toolbar
-        data={sheet}
-        ref={(cm) => {
-          this._toolbarComponents[index] = cm;
-        }}
-        key={`${index}:${sheet.id}:toolbar`}
-        depth={index}
-      />
-    ));
-
-    return (
-      <header
-        className="sheet-toolbar"
-        role="banner"
-        aria-label={localized('Application toolbar')}
-        style={{ order: 0, zIndex: 3 }}
-        onClick={this._onToolbarDoubleClick}
-      >
-        <div {...inertWhenStacked(this.state.stack.length > 1)}>{components[0]}</div>
-        <TransitionGroup component={null}>
-          {components.slice(1).map((comp) => (
-            <CSSTransition key={comp.key} classNames="opacity-125ms" timeout={125}>
-              {comp}
-            </CSSTransition>
-          ))}
-        </TransitionGroup>
-      </header>
-    );
-  }
 
   render() {
     const totalSheets = this.state.stack.length;
@@ -161,13 +100,19 @@ export default class SheetContainer extends React.Component<
       />
     ));
 
+    const hasRail = AppEnv.getWindowType() === 'default';
+
     return (
       <Flexbox
         direction="column"
-        className={`layout-mode-${this.state.mode}`}
+        className={`layout-mode-${this.state.mode}${hasRail ? ' has-app-rail' : ''}`}
         style={{ overflow: 'hidden' }}
       >
-        {this._toolbarContainerElement()}
+        {process.platform === 'win32' && AppEnv.getLoadSettings().frame !== false && (
+          <WindowTitlebar />
+        )}
+        {hasRail && <AppRail />}
+        {/* Nido: no toolbar band; each column draws its own controls (sheet.tsx). */}
 
         <div style={{ order: 1, zIndex: 2 }}>
           <InjectedComponentSet

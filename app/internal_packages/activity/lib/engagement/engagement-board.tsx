@@ -277,12 +277,14 @@ export default class EngagementBoard extends React.Component<
               ? localized('1 recipient')
               : localized('%@ recipients', entries.length)}
           </div>
-          <div
+          <button
+            type="button"
+            disabled={entries.length === 0}
             className={classnames('btn', { 'btn-disabled': entries.length === 0 })}
             onClick={entries.length === 0 ? undefined : () => this._onExport(entries)}
           >
             {localized('Export CSV')}
-          </div>
+          </button>
         </div>
         <div className="engagement-body">
           <LoadingCover active={loading} />

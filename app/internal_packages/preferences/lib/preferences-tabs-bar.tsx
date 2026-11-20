@@ -76,19 +76,37 @@ interface PreferencesTabBarProps {
   };
 }
 
+// Nido: the settings navigation is grouped as in the mockup (Mail / Interface / System).
+// Tabs registered by other packages fall into the last group.
+const GROUPS: [string, string[]][] = [
+  [localized('Mail'), ['General', 'Accounts', 'Signatures', 'Templates', 'Mail Rules', 'Folders']],
+  [localized('Interface'), ['Appearance', 'Shortcuts']],
+  [localized('System'), []],
+];
+const groupOf = (tabId: string) => {
+  const i = GROUPS.findIndex(([, ids]) => ids.includes(tabId));
+  return i === -1 ? GROUPS.length - 1 : i;
+};
+
 class PreferencesTabsBar extends React.Component<PreferencesTabBarProps> {
   static displayName = 'PreferencesTabsBar';
 
   private _listRef = React.createRef<HTMLDivElement>();
 
+  _orderedTabs() {
+    // Stable sort: keeps registration order inside each group.
+    return [...this.props.tabs].sort((a, b) => groupOf(a.tabId) - groupOf(b.tabId));
+  }
+
   _onKeyDown = (e: React.KeyboardEvent) => {
-    const { tabs, selection } = this.props;
+    const { selection } = this.props;
+    const tabs = this._orderedTabs();
     const currentIdx = tabs.findIndex((t) => t.tabId === selection.tabId);
 
     let nextIdx: number | null = null;
-    if (e.key === 'ArrowRight') {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
       nextIdx = (currentIdx + 1) % tabs.length;
-    } else if (e.key === 'ArrowLeft') {
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
       nextIdx = (currentIdx - 1 + tabs.length) % tabs.length;
     } else if (e.key === 'Home') {
       nextIdx = 0;
@@ -107,24 +125,38 @@ class PreferencesTabsBar extends React.Component<PreferencesTabBarProps> {
   };
 
   renderTabs() {
-    return this.props.tabs.map((tabItem) => (
-      <PreferencesTabItem key={tabItem.tabId} tabItem={tabItem} selection={this.props.selection} />
-    ));
+    let lastGroup = -1;
+    return this._orderedTabs().map((tabItem) => {
+      const group = groupOf(tabItem.tabId);
+      const heading =
+        group !== lastGroup ? (
+          <div className="preferences-tabs-group" role="presentation">
+            {GROUPS[group][0]}
+          </div>
+        ) : null;
+      lastGroup = group;
+      return (
+        <React.Fragment key={tabItem.tabId}>
+          {heading}
+          <PreferencesTabItem tabItem={tabItem} selection={this.props.selection} />
+        </React.Fragment>
+      );
+    });
   }
 
   render() {
     return (
       <div className="container-preference-tabs">
+        <h2 className="preferences-title">{localized('Preferences')}</h2>
         <div
           ref={this._listRef}
           className="preferences-tabs"
           role="tablist"
           aria-label={localized('Preferences tabs')}
+          aria-orientation="vertical"
           onKeyDown={this._onKeyDown}
         >
-          <div style={{ flex: 0.5 }} />
           {this.renderTabs()}
-          <div style={{ flex: 0.5 }} />
         </div>
       </div>
     );

@@ -4,6 +4,8 @@ import ThreadList from './thread-list';
 import ThreadListToolbar from './thread-list-toolbar';
 import ThreadListVertical from './thread-list-vertical';
 import ThreadListEmptyFolderBar from './thread-list-empty-folder-bar';
+import ThreadListTools from './thread-list-tools';
+import ThreadListHeader from './thread-list-header';
 import MessageListToolbar from './message-list-toolbar';
 import SelectedItemsStack from './selected-items-stack';
 import * as ThreadPermalinkHandler from './thread-permalink-handler';
@@ -14,6 +16,14 @@ export function activate() {
   ThreadPermalinkHandler.activate();
 
   ComponentRegistry.register(ThreadListEmptyFolderBar, {
+    location: WorkspaceStore.Location.ThreadList,
+  });
+
+  ComponentRegistry.register(ThreadListHeader, {
+    location: WorkspaceStore.Location.ThreadList,
+  });
+
+  ComponentRegistry.register(ThreadListTools, {
     location: WorkspaceStore.Location.ThreadList,
   });
 

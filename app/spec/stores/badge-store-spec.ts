@@ -6,6 +6,10 @@ import CategoryStore from '../../src/flux/stores/category-store';
 describe('BadgeStore', function () {
   describe('_setBadgeForCount', () =>
     it('should set the badge correctly', function () {
+      // Nido hides the badge by default; this exercises the unread count once it is enabled.
+      spyOn(AppEnv.config, 'get').andCallFake((key) =>
+        key === 'core.notifications.countBadge' ? 'unread' : undefined
+      );
       spyOn(BadgeStore, '_setBadge');
       (BadgeStore as any)._unread = 0;
       BadgeStore._setBadgeForCount();

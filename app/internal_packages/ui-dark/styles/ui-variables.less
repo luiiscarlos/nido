@@ -8,48 +8,55 @@
 @gray-lighter: darken(@gray-base, 92.5%);
 @white: #0a0a0a;
 
-@accent-primary: var(--system-accent, #58b660);
+// Nido palette (dark): warm greys from design/nido-muestra.html; ivory accent
+@accent-primary: var(--system-accent, #eeeae0);
 // @accent-primary-dark falls through to base/ui-variables.less, which derives
 // it from @accent-primary via color-mix (10% darker). Override here only if
 // a different shade is desired for this theme.
 
-@background-primary: #212121;
-@background-off-primary: #212121;
-@background-secondary: #121212;
+@background-primary: #1f1f1d;
+@background-off-primary: #1f1f1d;
+@background-secondary: #191917;
+@background-hover: #282825;
+@background-selected: #33332f;
 @background-tertiary: #6d7987;
 
-@border-color-primary: lighten(@background-primary, 10%);
-@border-color-secondary: lighten(@background-secondary, 10%);
+@border-color-primary: @background-selected;
+@border-color-secondary: #2e2e2a;
 @border-color-tertiary: lighten(@background-tertiary, 10%);
 @border-color-divider: @border-color-secondary;
 
-@text-color: #eee;
-@text-color-subtle: fadeout(@text-color, 20%);
-@text-color-very-subtle: fadeout(@text-color, 40%);
-@text-color-inverse: white;
+@text-color: #eeeae0;
+@text-color-subtle: #a8a397;
+@text-color-very-subtle: #958f84;
+@text-color-inverse: #121211;
 @text-color-inverse-subtle: fadeout(@text-color-inverse, 20%);
 @text-color-inverse-very-subtle: fadeout(@text-color-inverse, 50%);
-@text-color-heading: #fff;
+@text-color-heading: @text-color;
+
+@color-success: #97b682;
+@color-warning: #e0b04a;
+@color-error: #e5544b;
+@color-danger: #e5544b;
 @component-active-bg: @text-color;
 
-@text-color-link: @accent-primary;
-@text-color-link-hover: @accent-primary-dark;
-@text-color-link-active: @accent-primary-dark;
+// The ivory accent equals body text, so links keep a muted blue to stay recognizable.
+@text-color-link: #82a7cc;
+@text-color-link-hover: lighten(#82a7cc, 8%);
+@text-color-link-active: lighten(#82a7cc, 8%);
 
-@btn-default-bg-color: lighten(@background-primary, 5%);
+@btn-default-bg-color: @background-hover;
 @btn-border-color: fadeout(@text-color, 65%);
-@dropdown-default-bg-color: #404040;
+@dropdown-default-bg-color: @background-hover;
 
-@input-bg: #2e2e2e;
+@input-bg: @background-secondary;
 @input-border: @border-color-divider;
 
-@list-bg: #333;
-@list-border: #383838;
-@list-selected-color: @text-color-inverse;
-@list-focused-color: @text-color;
+@list-bg: @background-primary;
+@list-border: @border-color-secondary;
 
-@toolbar-background-color: #121212;
-@panel-background-color: #121212;
+@toolbar-background-color: @background-secondary;
+@panel-background-color: @background-secondary;
 
 .thread-icon:not(.thread-icon-unread):not(.thread-icon-star) {
   filter: invert(100%);
@@ -65,12 +72,9 @@ img.content-light {
   filter: contrast(110%) brightness(85%);
 }
 
-#message-list .message-item-wrap .message-item-white-wrap {
-  box-shadow: 0 0 0.5px rgba(255, 255, 255, 0.28), 0 1px 1.5px rgba(255, 255, 255, 0.08);
-}
 
 .thread-list .list-item:not(.unread):not(.selected):not(.focused) {
-  color: #aaa;
+  color: @text-color-subtle;
 }
 
 .thread-list .list-item.thread-list-reminder-item {
@@ -94,13 +98,7 @@ img.content-light {
   box-shadow: none;
   border-bottom: none;
 }
-.sheet-toolbar-container {
-  background: @panel-background-color;
-}
-body.is-blurred .sheet-toolbar-container {
-  background: #000;
-}
-// macOS keeps the flat toolbar color when the window is blurred.
-body.platform-darwin.is-blurred .sheet-toolbar-container {
-  background: @panel-background-color;
-}
+
+// Nido: the toolbar keeps its color when the window is blurred, on every platform.
+// Nido: native controls (checkboxes, scrollbars, select popups) follow the theme.
+@color-scheme: dark;

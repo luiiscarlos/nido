@@ -22,6 +22,7 @@ export default class ComposeButton extends React.Component {
           mode={RetinaImg.Mode.ContentIsMask}
           aria-hidden="true"
         />
+        <span className="item-compose-label">{localized('Compose')}</span>
       </button>
     );
   }

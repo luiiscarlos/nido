@@ -317,7 +317,7 @@ class PreferencesAccountDetails extends Component<
       <div className="account-details">
         {this._renderSyncErrorDetails()}
         <label htmlFor="account-label">
-          <h6>{localized('Account Label')}</h6>
+          <h4>{localized('Account Label')}</h4>
         </label>
         <input
           id="account-label"
@@ -327,7 +327,7 @@ class PreferencesAccountDetails extends Component<
           onChange={(e) => this._setState({ label: e.target.value })}
         />
         <label htmlFor="account-sender-name">
-          <h6>{localized('Sender Name')}</h6>
+          <h4>{localized('Sender Name')}</h4>
         </label>
         <input
           id="account-sender-name"
@@ -336,13 +336,13 @@ class PreferencesAccountDetails extends Component<
           onBlur={this._saveChanges}
           onChange={(e) => this._setState({ name: e.target.value })}
         />
-        <h6>{localized('Automatic CC / BCC')}</h6>
+        <h4>{localized('Automatic CC / BCC')}</h4>
         <AutoaddressControl
           autoaddress={account.autoaddress}
           onChange={this._onAccountAutoaddressUpdated}
           onSaveChanges={this._saveChanges}
         />
-        <h6>{localized('Aliases')}</h6>
+        <h4>{localized('Aliases')}</h4>
         <div className="platform-note">
           {localized(
             'You may need to configure aliases with your mail provider (Outlook, Gmail) before using them.'
@@ -370,7 +370,7 @@ class PreferencesAccountDetails extends Component<
           </div>
         ) : undefined}
         <label htmlFor="account-color">
-          <h6>{localized('Account Color')}</h6>
+          <h4>{localized('Account Color')}</h4>
         </label>
         <div style={{ display: 'flex', alignItems: 'flex-end' }}>
           <input
@@ -380,30 +380,35 @@ class PreferencesAccountDetails extends Component<
             onBlur={this._saveChanges}
             onChange={(e) => this._onSetColor({ color: e.target.value })}
           />
-          <div className="btn" style={{ marginLeft: 6 }} onClick={this._onResetColor}>
+          <button
+            type="button"
+            className="btn"
+            style={{ marginLeft: 6 }}
+            onClick={this._onResetColor}
+          >
             {localized('Reset Account Color')}
-          </div>
+          </button>
         </div>
-        <h6>{localized('Account Settings')}</h6>
+        <h4>{localized('Account Settings')}</h4>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          <div className="btn" onClick={this._onManageContacts}>
+          <button type="button" className="btn" onClick={this._onManageContacts}>
             {localized('Manage Contacts')}
-          </div>
-          <div className="btn" onClick={this._onReconnect}>
+          </button>
+          <button type="button" className="btn" onClick={this._onReconnect}>
             {account.provider === 'gmail'
               ? localized('Re-authenticate...')
               : localized('Update Connection Settings...')}
-          </div>
+          </button>
           {account.provider === 'office365' && (
-            <div className="btn" onClick={this._onAddSharedMailbox}>
+            <button type="button" className="btn" onClick={this._onAddSharedMailbox}>
               {localized('Add Shared Mailbox...')}
-            </div>
+            </button>
           )}
         </div>
-        <h6>{localized('Local Data')}</h6>
-        <div className="btn" onClick={this._onResetCache}>
+        <h4>{localized('Local Data')}</h4>
+        <button type="button" className="btn" onClick={this._onResetCache}>
           {localized('Rebuild Cache...')}
-        </div>
+        </button>
       </div>
     );
   }

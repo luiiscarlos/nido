@@ -10,9 +10,14 @@ import {
 
 import { localized, FocusedPerspectiveStore, Utils, DateUtils, Thread } from 'mailspring-exports';
 
-import { ThreadArchiveQuickAction, ThreadTrashQuickAction } from './thread-list-quick-actions';
+import {
+  ThreadArchiveQuickAction,
+  ThreadMarkReadQuickAction,
+  ThreadTrashQuickAction,
+} from './thread-list-quick-actions';
 import ThreadListParticipants from './thread-list-participants';
 import ThreadListIcon from './thread-list-icon';
+import { highlight } from './search-highlight';
 import { ThreadWithMessagesMetadata } from './types';
 
 // Get and format either last sent or last received timestamp depending on thread-list being viewed
@@ -46,7 +51,7 @@ const subject = function (subj: string) {
     }
     return subjComponents;
   } else {
-    return subj;
+    return highlight(subj);
   }
 };
 
@@ -157,6 +162,7 @@ const c5 = new ListTabular.Column({
           inline={true}
           containersRequired={false}
           children={[
+            <ThreadMarkReadQuickAction key="thread-mark-read-quick-action" thread={thread} />,
             <ThreadTrashQuickAction key="thread-trash-quick-action" thread={thread} />,
             <ThreadArchiveQuickAction key="thread-archive-quick-action" thread={thread} />,
           ]}
@@ -226,12 +232,13 @@ const cNarrow = new ListTabular.Column({
               matching={{ role: 'ThreadListTimestamp' }}
             />
           </div>
-          <div className="subject" dir="auto">
-            {subject(thread.subject)}
-          </div>
+          {/* Nido: two-line rows, "subject — snippet" on the second line (mockup). */}
           <div className="snippet-and-labels">
+            <div className="subject" dir="auto">
+              {subject(thread.subject)}
+            </div>
             <div className="snippet" dir="auto">
-              {getSnippet(thread)}&nbsp;
+              — {highlight(getSnippet(thread))}&nbsp;
             </div>
             <div style={{ flex: 1, flexShrink: 1 }} />
             <MailLabelSet thread={thread} />
@@ -242,5 +249,6 @@ const cNarrow = new ListTabular.Column({
   },
 });
 
-export const Narrow = [cNarrow];
+// Nido always uses the narrow layout, so it keeps the hover actions of the wide one.
+export const Narrow = [cNarrow, c5];
 export const Wide = [c1, c2, c3, c4, c5];

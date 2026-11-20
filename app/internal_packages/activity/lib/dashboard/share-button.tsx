@@ -100,7 +100,7 @@ export default class ShareButton extends React.Component<
     const { link, loading } = this.state;
     return (
       <>
-        <div className="btn" onClick={this._onShareReport}>
+        <button type="button" className="btn" onClick={this._onShareReport}>
           {localized('Share this Report')}
           {loading && (
             <RetinaImg
@@ -109,7 +109,7 @@ export default class ShareButton extends React.Component<
               style={{ width: 14, height: 14, marginLeft: 10 }}
             />
           )}
-        </div>
+        </button>
         {link && (
           <div className="share-link">
             <input ref={(el) => (this._linkEl = el)} type="url" value={link} readOnly />

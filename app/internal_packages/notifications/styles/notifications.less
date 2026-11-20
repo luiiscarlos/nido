@@ -10,7 +10,7 @@
   display: block;
   width: 100%;
   bottom: 0;
-  background: @background-off-primary;
+  background: @source-list-bg;
   font-size: @font-size-small;
   color: @text-color-subtle;
   line-height: @line-height-computed * 0.95;
@@ -118,54 +118,44 @@
   transition-delay: 2s;
 }
 
+// Nido: the mockup's banners. Rounded, softly tinted, ink text, pill actions.
 .notifications-sticky {
   width: 100%;
 
-  .notification-info {
-    background-color: @background-color-info;
-  }
-  .notification-developer {
-    background-color: #615396;
-  }
+  .notification-info,
+  .notification-developer,
   .notification-upgrade {
-    background-image: linear-gradient(to top, #429e91, #40b1ac);
+    background: @background-hover;
     img {
-      background-color: @text-color-inverse;
+      background-color: @text-color-subtle;
     }
   }
   .notification-error {
-    background: linear-gradient(
-      to top,
-      darken(@background-color-error, 4%) 0%,
-      @background-color-error 100%
-    );
-    border-color: @background-color-error;
-    color: @color-error;
+    background: color-mix(in srgb, @color-error 13%, transparent);
   }
 
   .notifications-sticky-item {
     display: flex;
-    font-size: @font-size-base;
-    color: @text-color-inverse;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.25);
-    padding-left: @padding-base-horizontal;
-    line-height: @line-height-base * 1.5;
-    align-items: baseline;
+    font-size: @font-size-small;
+    color: @text-color;
+    margin: 6px 8px;
+    border-radius: 12px;
+    padding: 6px 6px 6px @padding-base-horizontal;
+    line-height: 1.5;
+    align-items: center;
     a {
       flex-shrink: 0;
-      color: @text-color-inverse;
-      padding: 0 @padding-base-horizontal;
+      color: @text-color;
+      padding: 2px 12px;
+      border: 1px solid @border-color-primary;
+      border-radius: 999px;
+      background: @background-primary;
     }
-    a:hover {
-      background-color: rgba(255, 255, 255, 0.15);
-      text-decoration: none;
-      color: @text-color-inverse;
-    }
-    a.default {
-      background-color: rgba(0, 0, 0, 0.15);
-    }
+    a:hover,
     a.default:hover {
-      background-color: rgba(255, 255, 255, 0.15);
+      background-color: @background-selected;
+      text-decoration: none;
+      color: @text-color;
     }
     i {
       margin-right: @padding-base-horizontal;
@@ -232,12 +222,3 @@
 
 // Windows Changes
 
-body.platform-win32 {
-  .notifications-sticky {
-    .notifications-sticky-item {
-      a {
-        border-radius: 0;
-      }
-    }
-  }
-}

@@ -1,14 +1,15 @@
 @import 'ui-variables';
 
+// Nido: the mockup's pill buttons instead of Mailspring's square Windows buttons.
 .windows-btn-bg {
-  transition: background 300ms, box-shadow 300ms;
-  background: transparent;
-  border-radius: 0;
+  transition: background 150ms;
+  background: @background-primary;
+  border-radius: 999px;
   &:hover {
-    background: fade(@border-color-divider, 80%);
+    background: @background-hover;
   }
 }
 .windows-btn-border {
-  border: 0;
-  box-shadow: 0 0 0 2px fade(@border-color-divider, 80%);
+  border: 1px solid @border-color-primary;
+  box-shadow: none;
 }

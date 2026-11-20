@@ -29,8 +29,15 @@ export default {
         properties: {
           useSystemAccent: {
             type: 'boolean',
-            default: true,
+            // Nido: the monochrome accent is the design; the OS tint stays opt-in.
+            default: false,
             title: localized('Use system accent color'),
+          },
+          senderIcons: {
+            type: 'boolean',
+            // Nido: the sender icon (mailspring-avatars plugin) is opt-in.
+            default: false,
+            title: localized('Show sender icons in the message list'),
           },
         },
       },
@@ -176,7 +183,7 @@ export default {
           },
           emailRenderMode: {
             type: 'string',
-            default: 'light',
+            default: 'dark', // Nido: over a dark app the email follows it (mockup)
             enum: ['light', 'dark'],
             enumLabels: [localized('Light email mode'), localized('Dark email mode')],
             title: localized('Email body appearance'),
@@ -369,7 +376,8 @@ export default {
           },
           countBadge: {
             type: 'string',
-            default: 'unread',
+            // Nido: no unread counter on the taskbar / app icon unless asked for.
+            default: 'hide',
             enum: ['hide', 'unread', 'total'],
             enumLabels: [
               localized('Hide Badge'),

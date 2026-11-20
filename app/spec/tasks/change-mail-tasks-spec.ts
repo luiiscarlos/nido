@@ -171,7 +171,7 @@ describe('ChangeFolderTask', function () {
     it('returns "Moved to <folder>" for a single thread', function () {
       const t1 = makeThread('t1', 'ac-1', [inbox]);
       const task = new ChangeFolderTask({ threads: [t1], folder: archive } as any);
-      expect(task.description()).toContain('archive');
+      expect(task.description()).toContain('Archive');
     });
 
     it('returns a plural message for multiple threads', function () {
@@ -202,7 +202,7 @@ describe('ChangeFolderTask', function () {
         folder: archive,
         sourceFolderIds: [inbox.id],
       } as any);
-      expect(task.description()).toBe('Moved from Inbox to archive');
+      expect(task.description()).toBe('Moved from Inbox to Archive');
     });
   });
 
@@ -266,7 +266,7 @@ describe('ChangeFolderTask', function () {
         'm-1': [{ folderId: inbox.id, bits: 0 }],
       }).createUndoTask();
       expect(undoTask.folder.id).toBe(inbox.id);
-      expect(undoTask.description()).toBe('Moved from archive to Inbox');
+      expect(undoTask.description()).toBe('Moved from Archive to Inbox');
     });
 
     it('returns no undo tasks when none of the recorded folders still exists', function () {

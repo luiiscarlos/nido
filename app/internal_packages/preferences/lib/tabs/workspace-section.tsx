@@ -53,7 +53,8 @@ class DefaultMailClientItem extends React.Component<
     if (this.state.defaultClient === 'unknown') {
       return (
         <div className="item">
-          <div
+          <button
+            type="button"
             style={{ marginBottom: 12 }}
             className="btn btn-small"
             onClick={() => {
@@ -66,8 +67,8 @@ class DefaultMailClientItem extends React.Component<
               }
             }}
           >
-            {localized('Use Mailspring as default mail client')}
-          </div>
+            {localized('Use Nido as default mail client')}
+          </button>
         </div>
       );
     }
@@ -80,7 +81,7 @@ class DefaultMailClientItem extends React.Component<
           checked={this.state.defaultClient}
           onChange={this.toggleDefaultMailClient}
         />
-        <label htmlFor="default-client">{localized('Use Mailspring as default mail client')}</label>
+        <label htmlFor="default-client">{localized('Use Nido as default mail client')}</label>
       </div>
     );
   }

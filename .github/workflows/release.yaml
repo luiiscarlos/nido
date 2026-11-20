@@ -1,0 +1,65 @@
+name: Release
+
+# Publishes a Nido release for Windows when a vX.Y.Z tag is pushed.
+# Lint, typecheck and the unit tests (test.yaml) must pass before anything is built.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yaml
+
+  release:
+    needs: test
+    runs-on: windows-2022
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the tag matches the app version
+        shell: bash
+        run: |
+          version=$(node -p "require('./app/package.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "The tag $GITHUB_REF_NAME does not match app/package.json ($version)."
+            exit 1
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Create the installer (unsigned)
+        run: node app/build/create-signed-windows-installer.js
+
+      - name: Zip the portable build
+        shell: pwsh
+        run: Compress-Archive -Path app/dist/Nido-win32-x64 -DestinationPath "app/dist/Nido-$env:GITHUB_REF_NAME-win32-x64.zip"
+
+      - name: Publish the GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          case "$GITHUB_REF_NAME" in v0.*) prerelease="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" $prerelease \
+            --title "Nido $GITHUB_REF_NAME" \
+            --generate-notes \
+            app/dist/NidoSetup.exe \
+            app/dist/Setup.msi \
+            "app/dist/Nido-$GITHUB_REF_NAME-win32-x64.zip" \
+            app/dist/RELEASES \
+            app/dist/*.nupkg

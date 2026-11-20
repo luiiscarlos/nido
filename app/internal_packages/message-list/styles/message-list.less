@@ -50,24 +50,19 @@ body.platform-win32 {
   #message-list {
     .message-item-wrap {
       .message-item-white-wrap {
-        border-radius: 0;
       }
     }
     .minified-bundle {
       .num-messages {
-        border-radius: 0;
       }
       .msg-line {
-        border-radius: 0;
       }
     }
     .footer-reply-area-wrap {
-      border-radius: 0;
     }
   }
 
   .sidebar-section {
-    border-radius: 0;
   }
 }
 
@@ -203,9 +198,9 @@ body.platform-win32 {
   }
 
   .message-subject-wrap {
-    margin: 5px auto 10px auto;
+    margin: 18px auto 12px auto;
     user-select: text;
-    line-height: @font-size-large * 1.8;
+    line-height: 1.12;
     display: flex;
     align-items: center;
     padding: 0 @padding-base-horizontal;
@@ -215,8 +210,12 @@ body.platform-win32 {
     margin-bottom: 1px;
     flex-shrink: 0;
   }
+  // Nido: the subject is the reader's headline (Bricolage 30 / 560).
   .message-subject {
-    font-size: @font-size-large;
+    font-family: @font-family-heading;
+    font-size: 30px;
+    font-weight: 560;
+    letter-spacing: -0.02em;
     color: @text-color;
     margin-right: @spacing-standard;
     overflow-wrap: anywhere;
@@ -232,8 +231,18 @@ body.platform-win32 {
     img {
       background: @text-color-subtle;
     }
-    div + div {
-      margin-left: @padding-small-horizontal;
+    // Nido: 28px round icon buttons (print, email mode, pop out), like the other icon buttons.
+    gap: 2px;
+    > div,
+    > span > div {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      &:hover {
+        background: @background-hover;
+      }
     }
   }
   .thread-injected-mail-labels {
@@ -279,11 +288,13 @@ body.platform-win32 {
 
     margin: 0 auto;
 
+    // Nido: messages are separated by a line, not cards.
     .message-item-white-wrap {
       background: @background-primary;
       border: 0;
-      box-shadow: 0 0 0.5px rgba(0, 0, 0, 0.28), 0 1px 1.5px rgba(0, 0, 0, 0.08);
-      border-radius: 4px;
+      border-bottom: 1px solid @border-color-primary;
+      box-shadow: none;
+      border-radius: 0;
     }
 
     padding-bottom: @message-spacing * 2;
@@ -293,7 +304,8 @@ body.platform-win32 {
 
     &.collapsed {
       .message-item-white-wrap {
-        background-color: darken(@background-primary, 2%);
+        background-color: @background-primary;
+        color: @text-color-subtle;
         padding-top: 19px;
         padding-bottom: 8px;
         margin-bottom: 0;
@@ -816,5 +828,106 @@ body.platform-win32 {
   .flexbox-handle-horizontal div {
     border-right: 0;
     width: 1px;
+  }
+}
+
+
+// Nido: reader toolbar slice. Accent "Reply" pill first, actions to the right with the
+// mockup's 1x18 separators between groups.
+.sheet-toolbar .btn.btn-toolbar.nido-reply {
+  order: -1000;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  margin: 0 auto 0 24px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: @accent-primary;
+  color: @text-color-inverse;
+  font-weight: 650;
+  font-size: @font-size-small;
+  &:hover {
+    filter: brightness(1.08);
+    background: @accent-primary;
+    color: @text-color-inverse;
+  }
+}
+.sheet-toolbar .message-toolbar-items .button-group + .button-group,
+.sheet-toolbar .message-toolbar-items > * + .button-group {
+  border-left: 1px solid @border-color-secondary;
+  padding-left: 6px;
+  margin-left: 6px;
+}
+
+// Nido: the reader is one surface (mockup .reader/.thread): no darker band behind the
+// subject, 40px side margins, a seam under the subject and messages split by a line.
+#message-list {
+  background: @background-primary;
+  .message-subject-wrap {
+    margin: 0;
+    padding: 26px 40px 18px;
+    border-bottom: 1px solid @border-color-secondary;
+  }
+  .message-list-headers {
+    padding: 0 40px;
+  }
+  .message-item-wrap {
+    padding-bottom: 0;
+  }
+  .message-item-area {
+    padding: 0 40px @spacing-standard;
+  }
+}
+
+// Nido: empty reader (mockup .blank).
+.nido-reader-empty {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  background: @background-primary;
+  font-family: @font-family-heading;
+  font-size: 22px;
+  font-weight: 300;
+  color: @text-color-subtle;
+}
+
+// Nido: message header actions as the mockup's round icon buttons (.ib): time, ⋯ and the
+// reply dropdown spaced apart, no fill of their own, a soft hover.
+#message-list .message-header {
+  .message-header-right {
+    align-items: center;
+    gap: 6px;
+  }
+  .message-actions-wrap {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .message-actions-ellipsis {
+    float: none;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    color: @text-color-subtle;
+    &:hover {
+      background: @background-hover;
+      color: @text-color;
+    }
+  }
+  .button-dropdown {
+    .primary-item,
+    .secondary-picker {
+      min-width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: 0;
+      background: transparent;
+      &:hover {
+        background: @background-hover;
+      }
+    }
   }
 }

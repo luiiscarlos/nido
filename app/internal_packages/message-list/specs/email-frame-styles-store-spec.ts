@@ -25,8 +25,10 @@ describe('EmailFrameStylesStore', () => {
     themeSheet.remove();
   });
 
-  const stylesFor = (mode: string) => {
+  const stylesFor = (mode: string, appTheme = 'ui-dark') => {
     spyOn(AppEnv.config, 'get').andReturn(mode);
+    spyOn(AppEnv.themes, 'getActiveTheme').andReturn({ name: appTheme } as any);
+    spyOn(AppEnv.themes, 'getConfiguredLightThemeName').andReturn('ui-light');
     store._findStyles();
     return store.styles();
   };
@@ -45,11 +47,20 @@ describe('EmailFrameStylesStore', () => {
     const { themeStyles, renderModeStyles } = stylesFor('dark');
 
     expect(themeStyles).toContain('font-size: 18px; color: pink;');
-    // Inversion needs a known black-on-white input, otherwise a transparent
-    // email using the theme's light text would invert to dark-on-dark.
-    expect(renderModeStyles).toContain('#inbox-html-wrapper { color: black; background: white; }');
+    // Inversion needs a known input, otherwise a transparent email using the theme's light
+    // text would invert to dark-on-dark. Nido picks the inverse of the reader's colors.
+    expect(renderModeStyles).toContain(
+      '#inbox-html-wrapper, #inbox-html-wrapper.has-background { color: #11151f; background: #e0e0e2; }'
+    );
     expect(renderModeStyles).toContain('body { filter: invert(100%) hue-rotate(180deg)');
     expect(renderModeStyles).toContain('img { filter: invert(100%) hue-rotate(180deg)');
+  });
+
+  it('never inverts email over a light app, even in dark email mode', () => {
+    const { renderModeStyles } = stylesFor('dark', 'ui-light');
+
+    expect(renderModeStyles).not.toContain('invert(100%)');
+    expect(renderModeStyles).toContain('body { filter: none !important;');
   });
 
   it('treats legacy theme mode as light email rendering', () => {

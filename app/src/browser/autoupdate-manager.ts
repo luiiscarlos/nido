@@ -38,7 +38,8 @@ export default class AutoUpdateManager extends EventEmitter {
     this.updateFeedURL();
     this.config.onDidChange('identity.id', this.updateFeedURL);
 
-    setTimeout(() => this.setupAutoUpdater(), 0);
+    // Nido is a fork frozen at 1.26.2: the official feed would install upstream Mailspring over it.
+    this.state = UnsupportedState;
   }
 
   updateFeedURL = () => {

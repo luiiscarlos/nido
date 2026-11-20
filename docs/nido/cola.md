@@ -1,0 +1,79 @@
+# Cola de tareas · Nido
+
+Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato en `CLAUDE.md`.
+
+- [x] 2026-11-19 · Añadir a CLAUDE.md la cola de tareas, el formato de commits y la actitud crítica y mínima · commit ebfb847
+- [x] 2026-11-19 · Maqueta: la página de Contactos está completamente rota; examinarla y repararla · commit fb8e1bc
+- [x] 2026-11-19 · Responder qué queda pendiente para empezar el plan
+- [x] 2026-11-19 · Mover .docs a docs/nido/ y actualizar las rutas que lo citan · commit 11e8300
+- [x] 2026-11-19 · Registrar decisiones: grises de la maqueta para la fase 1; Seleccionar y Filtrar entran en la fase 5 · commit 11e8300
+- [x] 2026-11-19 · Limpiar PRODUCT.md (contradicción «publicable» y línea «Open» ya resuelta) · commit 32cf0d9
+- [x] 2026-11-19 · Fase 0: npm install + npm start, desactivar autoactualizador, quitar plugin antiguo · commits 56a7a1a dc10b38 601cf80
+- [x] 2026-11-19 · Ignorar en git los .pdb que deja la descarga de mailsync (app/*.pdb) · resuelto con app/mailspring/ en dc10b38
+- [x] 2026-11-19 · Decidir qué hacer con app/package-lock.json (npm 12 subió parches de semver y undici) · aceptados, commit 7a4e27d
+- [x] 2026-11-19 · Documentar que npm 12 necesita `npm install --allow-git=all` (dependencias slate de GitHub) · commit b397a45
+- [x] 2026-11-19 · Fase 1: sistema de diseño (tokens, fuentes, escala tipográfica) en ui-variables · commit 56bdca7 (escala y «el peso es el estado» se aplican en cada componente, fases 4–6)
+- [x] 2026-11-19 · Onboarding: mantenerlo pero con la marca de Nido (decidir qué significa «marca»: nombre, logo, estilo) · estilo + nombre solo en onboarding, commit 7debe83
+- [x] 2026-11-19 · Onboarding: quitar la página de venta de Mailspring Pro (la suscripción sigue en Ajustes › Suscripción) · commit fa1b139
+- [x] 2026-11-19 · Fase 2: ventana sin marco y barra de título mínima · overlay nativo, commits aae0c5d 19992e0
+- [x] 2026-11-19 · Fase 3: quitar toolbar y menú de la app; reubicar acciones · commits 079df7b 20f6f67 (acciones del lector y Actividad se reubican en fases 4 y 6)
+- [x] 2026-11-19 · Fase 4: barra de apps (rail) y barra lateral · commits 7052446 fec6e10 972e501 (contador de no leídos en el rail: pendiente)
+- [x] 2026-11-19 · Fase 5: lista de correos (2 líneas, Seleccionar y Filtrar) · commits 54329d8 a8164d2 77a7f22 (filtro «solo personas» pendiente)
+- [x] 2026-11-19 · Iconos: sustituir los iconos de la app por Lucide (lucide-react); adelantado antes de la fase 6 a petición del usuario · commit 6a034ea (iconos sin equivalente siguen en mapa de bits)
+- [x] 2026-11-19 · Fase 6: lector · commit 3786229 (barra de acciones con Responder a la izquierda: pendiente de revisar en la fase 12)
+- [x] 2026-11-19 · Fase 7: estados · commit 76f1413 (bandeja vacía «Todo al día» de la maqueta: pendiente de discutir, es contenido nuevo)
+- [x] 2026-11-19 · Fase 8: Ajustes · commit d0cf8c4
+- [x] 2026-11-19 · Fase 9: Añadir cuenta · commits 7debe83 bbf5fa6 (sin verificar visualmente la última tesela)
+- [x] 2026-11-19 · Fase 10: Calendario, Actividad y Contactos · commits 4eee646 9d67f69 (Calendario y Contactos siguen en ventana aparte, como Mailspring)
+- [x] 2026-11-19 · Fase 11: Redactar · commits 4eee646 4bbf398
+- [x] 2026-11-19 · Quitar el estilo «cuadrado» de Windows que queda en popovers, modales, contadores, adjuntos, etc. (unos 20 archivos) · commit c612f97
+- [x] 2026-11-19 · Ajustes: controles con el estilo de Nido (interruptores, desplegables, campos) y grupos Correo/Interfaz/Sistema en la navegación · commit 770022f
+- [x] 2026-11-19 · Fase 12: revisión final · revisión claro/oscuro, DESIGN.md (51e9466), arreglo del rail (bf84a83), pendientes decididos; merge a main aplazado por el usuario
+- [x] 2026-11-20 · Lector: examinar el botón de modo claro/oscuro del correo que ya existe (icono de bombilla) y adaptarlo a la maqueta · commit 8220d0a (por correo individual: pendiente de discutir)
+- [x] 2026-11-20 · Lista: icono del remitente (logo del dominio o iniciales) a la izquierda de cada fila · plugin mailspring-avatars + ajuste del punto, commit 0e40957
+- [x] 2026-11-20 · Lista: «Marcar como leído» en el grupo de acciones al pasar el ratón · commit 0e40957
+- [x] 2026-11-20 · Calendario y Contactos como vistas dentro de la ventana principal (no ventanas aparte), navegables desde la barra de apps · commit 175dd66
+- [x] 2026-11-20 · Examinar la fidelidad de la app frente a la maqueta · crítica 23/40 en .impeccable/critique/ (franja de toolbar se mantiene por decisión del usuario)
+- [x] 2026-11-20 · Fidelidad 1 · estructura del correo: cabecera de lista (título que engorda, contador, ámbito), buscador en píldora con Ctrl K, tramos de la franja por columna (Responder a la izquierda + separadores), filas de 2 líneas, anchos 236/380
+- [x] 2026-11-20 · Fidelidad 2 · lector: sin efecto tarjeta, márgenes 40, estado vacío, botón de modo del correo como la maqueta
+- [x] 2026-11-20 · Fidelidad 3 · transversal: separadores, fondos de huecos, casillas propias, fondos de botones, márgenes/paddings
+- [x] 2026-11-20 · Fidelidad 4 · vistas: Calendario, Contactos, Actividad, Ajustes (interruptores, título, secciones), onboarding con el tema
+- [x] 2026-11-20 · Fidelidad 5 · contraste: enlace de Contactos, texto secundario de la lista, placeholder
+- [x] 2026-11-20 · Fidelidad 6 · menores: barra lateral (Más, línea de sync), Redactar (orden, barra de formato, firma), búsqueda (chips, resaltado), texto plano
+- [x] 2026-11-20 · Icono del remitente opcional: ajuste en Ajustes › Apariencia, desactivado por defecto
+- [x] 2026-11-20 · Auditoría técnica con /impeccable audit (accesibilidad, rendimiento, estados)
+- [x] 2026-11-20 · Lector: «⋯» solapa la hora y Responder; desplegable de Responder con fondo/texto fijos (botones oscuros en modo oscuro)
+- [x] 2026-11-20 · Filas: el icono de destacar del hover se solapa con el icono del remitente del plugin
+- [x] 2026-11-20 · Contactos: quitar la columna de orígenes y sustituirla por un filtro en la cabecera de la lista (Todos, cuentas, Found in Mail, grupos) igual de funcional
+- [x] 2026-11-20 · Redactar sin firma por defecto (quitar «Sent from Mailspring»)
+- [x] 2026-11-20 · Arreglos de la auditoría: div.btn sin teclado (P1), sin prefers-reduced-motion (P2), salto de encabezados en Ajustes (P2), texto de 10,5 px en el mini mes (P3)
+- [x] 2026-11-20 · HANDOFF.md local (ignorado en git) con el contexto mínimo actual, actualizado al empezar y al terminar cada acción; regla en CLAUDE.md
+- [x] 2026-11-20 · Capturas del estado actual de la app
+- [x] 2026-11-20 · Actualizar DESIGN.md con lo implementado (cabecera de lista, «More», sync, filtro de Contactos, icono opcional, interruptores, botones)
+- [x] 2026-11-20 · Marca: «Mailspring» → «Nido» en la barra de título, el aviso de modo desarrollo y el botón de cliente de correo por defecto
+- [x] 2026-11-20 · Quitar la barra superior (franja de toolbar) en todas las vistas: cada control dentro de su columna (buscador, Reply y acciones, Compose…)
+- [x] 2026-11-20 · Actividad: quitar el espacio superior innecesario
+- [x] 2026-11-20 · Ajustes: quitar el espacio superior y el botón de volver (el rail ya da acceso)
+- [x] 2026-11-20 · Auditoría /impeccable audit tras los cambios
+- [x] 2026-11-20 · Capturas del estado actual (solo modo oscuro)
+- [x] 2026-11-20 · Filas de controles: centrar verticalmente (poco aire arriba, mucho abajo; botones del lector desalineados con sus separadores); mismo arreglo en Calendario y Contactos
+- [x] 2026-11-20 · Pie de la barra lateral: aviso de modo desarrollo con fondo distinto y salto de la UI al sincronizar
+- [x] 2026-11-20 · Lista: punto de no leído demasiado pegado al borde izquierdo
+- [x] 2026-11-20 · Contactos: icono negro en modo oscuro y de tamaño distinto al resto
+- [x] 2026-11-20 · Quitar el contador (badge) del icono en la barra de tareas de Windows
+- [x] 2026-11-20 · Auditoría /impeccable audit (estado actual) · 16/20
+- [x] 2026-11-20 · Auditoría (P3): objetivos pequeños (iconos del asunto 16×17, selector de cuenta 13×21, flecha de responder 21×25) y revisar tema claro, hilo en ventana y modo lista tras quitar la barra
+- [x] 2026-11-20 · Propuestas de icono de la app en la maqueta (artefacto)
+- [x] 2026-11-20 · Con el icono elegido: generar los recursos · icono N1′ origami, build app/dist/Nido-prueba-2026-11-20-win32-x64.zip (ico/png/svg), compilar y crear la primera versión de prueba
+- [x] 2026-11-20 · Nuevas propuestas de icono (no gustó ninguna de las 5 primeras) · segunda ronda F–J
+- [x] 2026-11-20 · Tercera ronda de iconos: variantes de estilo de la G y pájaro geométrico
+- [x] 2026-11-20 · Cuarta ronda de iconos: conceptos y estilos muy distintos entre sí
+- [x] 2026-11-20 · Quinta ronda de iconos: afinar N1, N5 y N6 y mezclas entre ellas
+- [x] 2026-11-20 · Sexta ronda de iconos: origami que forme una N y un pájaro (si no convence, N1 origami)
+- [x] 2026-11-20 · Icono de macOS (.icns) con el origami
+- [x] 2026-11-20 · Renombrar a Nido (Nido.exe, nombre del producto) con datos propios en %APPDATA%\Nido; dev sigue en Mailspring-dev
+- [x] 2026-11-20 · Instalador de Windows sin firmar · app/dist/NidoSetup.exe (sin ejecutar: lo instala el usuario)
+- [x] 2026-11-20 · Probar la versión compilada con la cuenta real del usuario · OK: cuenta conectada, sincroniza, modo producción (sobre una copia del perfil)
+- [x] 2026-11-20 · Proceso de versión · 6935925 (falta subir a GitHub): pasos y pruebas, y GitHub Action que publique la release tras pasar las pruebas
+- [x] 2026-11-20 · Merge develop → main con tag v0.1.0 (sin push) · el tag dispara la primera release
+- [ ] 2026-11-21 · Crear repo privado en GitHub y push de develop, main y v0.1.0 (necesita `gh auth login` del usuario); comprobar que la release se publica

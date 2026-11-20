@@ -1,5 +1,5 @@
 import { localized, React } from 'mailspring-exports';
-import { RetinaImg } from 'mailspring-component-kit';
+import { nido } from './onboarding-helpers';
 import * as OnboardingActions from './onboarding-actions';
 
 export default class WelcomePage extends React.Component {
@@ -14,14 +14,8 @@ export default class WelcomePage extends React.Component {
       <div className="page welcome">
         <div className="steps-container">
           <div>
-            <p className="hero-text" style={{ fontSize: 46, marginTop: 257 }}>
-              {localized('Welcome to Mailspring')}
-            </p>
-            <RetinaImg
-              className="icons"
-              url="mailspring://onboarding/assets/icons-bg@2x.png"
-              mode={RetinaImg.Mode.ContentPreserve}
-            />
+            <span className="nido-mark" aria-hidden="true" />
+            <p className="hero-text">{nido(localized('Welcome to Mailspring'))}</p>
           </div>
         </div>
         <div className="footer">

@@ -246,8 +246,9 @@ export class ComposerHeader extends React.Component<ComposerHeaderProps, Compose
       );
     }
 
+    // Nido: From / To / Subject, as in the mockup.
     if (this.state.enabledFields.includes(Fields.From)) {
-      fields.push(
+      fields.unshift(
         <ScopedFromField
           key="from"
           ref={(el) => {

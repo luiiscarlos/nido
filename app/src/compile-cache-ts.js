@@ -39,7 +39,13 @@ function writeCachedJavascript(relativeCachePath, code) {
   const cachePath = path.join(cacheDirectory, relativeCachePath);
   fs.mkdirSync(path.dirname(cacheTmpPath), { recursive: true });
   fs.writeFileSync(cacheTmpPath, code, 'utf8');
-  fs.renameSync(cacheTmpPath, cachePath);
+  try {
+    fs.renameSync(cacheTmpPath, cachePath);
+  } catch (err) {
+    // On Windows another window compiling the same file can hold cachePath open (EPERM).
+    // The cache is only an optimization, so drop our copy instead of failing the require.
+    fs.rmSync(cacheTmpPath, { force: true });
+  }
 }
 
 function addSourceURL(jsCode, filePath) {

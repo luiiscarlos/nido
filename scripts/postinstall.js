@@ -82,7 +82,7 @@ function downloadMailsync() {
           targz.decompress(
             {
               src: `app/mailsync.tar.gz`,
-              dest: 'app/',
+              dest: 'app/mailspring/',
             },
             err => {
               if (!err) {

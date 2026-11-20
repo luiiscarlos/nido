@@ -27,7 +27,7 @@
   "core:report-as-spam": "mod+shift+j",
   "core:mark-as-unread": "mod+shift+u",
   "core:star-item": "mod+shift+l",
-  "core:focus-search": "mod+alt+f",
+  "core:focus-search": ["mod+k", "mod+alt+f"],
   "core:archive-item": "command+ctrl+a",
   "core:snooze-item": ["z", "mod+h"],
 

@@ -1,4 +1,5 @@
 import { localized, React } from 'mailspring-exports';
+import { nido } from './onboarding-helpers';
 import * as OnboardingActions from './onboarding-actions';
 
 const Steps = [
@@ -144,7 +145,7 @@ export default class TutorialPage extends React.Component<
               alt=""
             />
             <h2>{current.title}</h2>
-            <p>{current.description}</p>
+            <p>{nido(current.description)}</p>
           </div>
         </div>
         <div className="footer">

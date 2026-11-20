@@ -27,7 +27,6 @@ body.platform-win32 {
       border: 0;
 
       &:hover {
-        border-radius: 0;
         background: darken(@btn-emphasis-bg-color, 10%);
       }
     }
@@ -42,7 +41,6 @@ body.platform-win32 {
       background: @btn-danger-bg-color;
       border: 0;
       &:hover {
-        border-radius: 0;
         background: darken(@btn-danger-bg-color, 10%);
       }
     }
@@ -125,7 +123,8 @@ body.platform-win32 {
       background-color: @btn-emphasis-text-color;
     }
 
-    background: linear-gradient(to bottom, #6bb1f9 0%, #0a80ff 100%);
+    // Nido: the accent, not Mailspring's blue gradient (nor its ::before halo).
+    background: @btn-emphasis-bg-color;
     box-shadow: none;
     border: 1px solid darken(@btn-emphasis-bg-color, 7%);
 
@@ -134,7 +133,7 @@ body.platform-win32 {
     }
 
     &:before {
-      content: ' ';
+      content: none;
       width: calc(~'100% + 2px');
       height: calc(~'100% + 2px');
       border-radius: @border-radius-base + 1;

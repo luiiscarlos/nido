@@ -1,6 +1,7 @@
 import _ from 'underscore';
 import React from 'react';
 import { Utils } from 'mailspring-exports';
+import { nidoIconFor } from './nido-icons';
 
 const StylesImpactedByZoom = [
   'top',
@@ -95,6 +96,22 @@ const ownPropKeys = ['mode', 'name', 'url', 'className', 'style', 'fallback', 's
 type RetinaImgFullProps = RetinaImgProps & React.HTMLProps<HTMLImageElement>;
 
 const RetinaImgInner = React.forwardRef<HTMLImageElement, RetinaImgFullProps>((props, ref) => {
+  const NidoIcon = props.mode === Mode.ContentIsMask && !props.url && nidoIconFor(props.name);
+  if (NidoIcon) {
+    const { style, className } = props;
+    const otherProps = Utils.fastOmit(props, ownPropKeys);
+    return (
+      <NidoIcon
+        {...otherProps}
+        className={`${className || ''} content-icon`}
+        style={style}
+        size={Number(style?.width) || 16}
+        strokeWidth={1.6}
+        aria-hidden={otherProps['aria-hidden'] ?? true}
+      />
+    );
+  }
+
   const pathFor = (name: string | undefined) => {
     if (!name || typeof name !== 'string') return null;
     let pathName = name;

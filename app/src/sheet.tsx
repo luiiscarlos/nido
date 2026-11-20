@@ -6,8 +6,14 @@ import { ResizableRegion } from './components/resizable-region';
 import { Flexbox } from './components/flexbox';
 import { SheetDeclaration } from './flux/stores/workspace-store';
 import { SheetDepthContext } from './sheet-context';
+import { ColumnToolbar } from './sheet-toolbar';
 
 const FLEX = 10000;
+const NIDO_COLUMN_WIDTHS: Record<string, number> = {
+  RootSidebar: 236,
+  ThreadList: 380,
+  ContactsList: 320,
+};
 
 const COLUMN_META: Record<string, { role: string; label: () => string }> = {
   RootSidebar: { role: 'complementary', label: () => localized('Account sidebar') },
@@ -85,6 +91,26 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
     this.unlisteners = [];
   }
 
+  // Nido: each column carries its own row of controls above its content (no toolbar band).
+  _columnContent(location, idx: number) {
+    return (
+      <Flexbox direction="column" style={{ height: '100%' }}>
+        <ColumnToolbar
+          data={this.props.data}
+          depth={this.props.depth}
+          location={location}
+          first={idx === 0}
+          last={idx === this.state.columns.length - 1}
+        />
+        <InjectedComponentSet
+          direction="column"
+          style={{ flex: 1, minHeight: 0 }}
+          matching={{ location: location, mode: this.state.mode }}
+        />
+      </Flexbox>
+    );
+  }
+
   _columnFlexboxElements() {
     return this.state.columns.map((column, idx) => {
       const { maxWidth, minWidth, handle, location, width } = column;
@@ -108,10 +134,7 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
             maxWidth={maxWidth}
             handle={handle}
           >
-            <InjectedComponentSet
-              direction="column"
-              matching={{ location: location, mode: this.state.mode }}
-            />
+            {this._columnContent(location, idx)}
           </ResizableRegion>
         );
       }
@@ -127,17 +150,16 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
         style.flex = 1;
       }
       return (
-        <InjectedComponentSet
-          direction="column"
+        <div
           key={idx}
-          name={`${this.props.data.id}:${idx}`}
           className={`column-${location.id}`}
           data-column={idx}
           style={style}
           role={ariaRole}
           aria-label={ariaLabel}
-          matching={{ location: location, mode: this.state.mode }}
-        />
+        >
+          {this._columnContent(location, idx)}
+        </div>
       );
     });
   }
@@ -190,7 +212,8 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
           return m;
         }, 0);
 
-        const width = AppEnv.getColumnWidth(location.id);
+        // Nido: the mockup's column widths until the user resizes one.
+        const width = AppEnv.getColumnWidth(location.id) ?? NIDO_COLUMN_WIDTHS[location.id];
         const col = { maxWidth, minWidth, location, width };
         state.columns.push(col);
 

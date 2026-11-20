@@ -13,7 +13,9 @@ describe('autolink', function autolinkSpec() {
         const expectedPath = inputPath.replace('-in', '-out');
 
         const input = fs.readFileSync(inputPath).toString();
-        const expected = fs.readFileSync(expectedPath).toString();
+        // The HTML parser turns every CR into LF, so the fixture is compared the same way
+        // (some fixtures carry stray carriage returns).
+        const expected = fs.readFileSync(expectedPath).toString().replace(/\r\n?/g, '\n');
 
         div.innerHTML = input;
         Autolink(div, { async: false, telAggressiveMatch: false });

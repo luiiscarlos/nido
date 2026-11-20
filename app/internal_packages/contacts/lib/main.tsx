@@ -5,7 +5,7 @@ import {
   AccountStore,
   localized,
 } from 'mailspring-exports';
-import { ContactPerspectivesList } from './ContactPerspectivesList';
+import { ContactsFilter } from './ContactsFilter';
 import { ContactDetailToolbar } from './ContactDetailToolbar';
 import { AddContactToolbar } from './AddContactToolbar';
 import { ContactList, ContactListSearch } from './ContactList';
@@ -76,14 +76,20 @@ function resolveImportAccountId(): string | null {
 }
 
 export function activate() {
+  // Nido: contacts is also a view of the main window, so the sheet exists in every mode and
+  // only the dedicated contacts window jumps to it and rewrites the menu.
+  // Nido: two columns as in the mockup; the source list is a filter above the contacts.
+  const columns = ['ContactsList', 'ContactsDetail'];
   WorkspaceStore.defineSheet(
     'Contacts',
     { root: true },
-    { split: ['ContactsSidebar', 'ContactsList', 'ContactsDetail'] }
+    { list: columns, split: columns, splitVertical: columns }
   );
 
-  adjustMenus();
-  Actions.selectRootSheet(WorkspaceStore.Sheet.Contacts);
+  if (!AppEnv.isMainWindow()) {
+    adjustMenus();
+    Actions.selectRootSheet(WorkspaceStore.Sheet.Contacts);
+  }
 
   _commandDisposable = AppEnv.commands.add(document.body, {
     'contacts:import-vcf': () => {
@@ -107,8 +113,8 @@ export function activate() {
     },
   });
 
-  ComponentRegistry.register(ContactPerspectivesList, {
-    location: WorkspaceStore.Location.ContactsSidebar,
+  ComponentRegistry.register(ContactsFilter, {
+    location: WorkspaceStore.Location.ContactsList,
   });
   ComponentRegistry.register(FoundInMailEnabledBar, {
     location: WorkspaceStore.Location.ContactsList,
@@ -127,12 +133,12 @@ export function activate() {
     location: WorkspaceStore.Location.ContactsDetail.Toolbar,
   });
   ComponentRegistry.register(AddContactToolbar, {
-    location: WorkspaceStore.Location.ContactsSidebar.Toolbar,
+    location: WorkspaceStore.Location.ContactsList.Toolbar,
   });
 }
 
 export function deactivate() {
-  ComponentRegistry.unregister(ContactPerspectivesList);
+  ComponentRegistry.unregister(ContactsFilter);
   ComponentRegistry.unregister(ContactList);
   ComponentRegistry.unregister(FoundInMailEnabledBar);
   ComponentRegistry.unregister(ContactListSearch);

@@ -156,7 +156,7 @@
     }
 
     &.with-select {
-      max-width: 100px;
+      max-width: 120px;
       white-space: nowrap;
 
       select {
@@ -164,7 +164,8 @@
         background: none;
         margin: 0;
         min-width: 72px;
-        max-width: 92px;
+        max-width: 112px;
+        padding-right: 8px; // Nido: no pill chevron here, so no room reserved for it
 
         &:active,
         &:focus {
@@ -200,8 +201,11 @@
       margin-left: 4px;
       margin-bottom: 2px;
       vertical-align: middle;
-      box-shadow: @text-color 0 0.5px, @text-color 0 -0.5px, @text-color 0.5px 0,
-        @text-color -0.5px 0;
+      // Nido: a round swatch with a ring that stays visible whatever the color (black on dark).
+      width: 14px;
+      border: 0;
+      border-radius: 50%;
+      box-shadow: 0 0 0 1px @text-color-subtle;
     }
   }
 
@@ -228,11 +232,9 @@
 body.platform-win32 {
   .composer-inner-wrap {
     .composer-drop-cover {
-      border-radius: 0;
     }
 
     .composer-action-bar-wrap {
-      border-radius: 0;
     }
 
     input,
@@ -891,5 +893,27 @@ body.platform-win32 {
     overflow: hidden;
     text-overflow: ellipsis;
     color: @text-color-very-subtle;
+  }
+}
+// Nido: the mockup's composer bar. Ghost round icon buttons and a single pill Send.
+.composer-action-bar-wrap {
+  .btn.btn-toolbar {
+    border: 0;
+    background: none;
+    box-shadow: none;
+    border-radius: 999px;
+    &:hover {
+      background: @background-hover;
+    }
+  }
+  .button-dropdown.btn-send {
+    border: 0;
+    border-radius: 999px;
+    overflow: hidden;
+    .primary-item,
+    .secondary-picker {
+      border: 0;
+      border-radius: 0;
+    }
   }
 }

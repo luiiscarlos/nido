@@ -85,7 +85,7 @@ class MenubarStylePicker extends React.Component<{ config: ConfigLike }> {
 
     return (
       <section>
-        <h6>{localized('Window Controls and Menus')}</h6>
+        <h4>{localized('Window Controls and Menus')}</h4>
         {options.map(([enumValue, description, comment], idx) => (
           <div key={enumValue} style={{ marginBottom: 10 }}>
             <label htmlFor={`radio${idx}`}>
@@ -105,7 +105,8 @@ class MenubarStylePicker extends React.Component<{ config: ConfigLike }> {
           </div>
         ))}
         <div className="platform-note" style={{ lineHeight: '23px' }}>
-          <div
+          <button
+            type="button"
             className="btn btn-small"
             style={{ float: 'right' }}
             onClick={() => {
@@ -115,7 +116,7 @@ class MenubarStylePicker extends React.Component<{ config: ConfigLike }> {
             }}
           >
             {localized('Relaunch')}
-          </div>
+          </button>
           {localized('Relaunch to apply window changes.')}
         </div>
       </section>
@@ -221,7 +222,7 @@ class TrayIconStylePicker extends React.Component<{ config: ConfigLike }> {
 
     return (
       <section>
-        <h6>{localized('Tray icon for new messages')}</h6>
+        <h4>{localized('Tray icon for new messages')}</h4>
         {options.map(([enumValue, description, comment, icon], idx) => (
           <div key={enumValue} style={{ marginBottom: 10 }}>
             <label htmlFor={`tray-sympol-radio${idx}`}>
@@ -274,7 +275,7 @@ class TrayIconThemePicker extends React.Component<{ config: ConfigLike }> {
 
     return (
       <section>
-        <h6>{localized('Tray icon theme')}</h6>
+        <h4>{localized('Tray icon theme')}</h4>
         {options.map(([enumValue, description, comment], idx) => (
           <div key={enumValue} style={{ marginBottom: 10 }}>
             <label htmlFor={`tray-theme-radio${idx}`}>
@@ -346,11 +347,11 @@ class PreferencesAppearance extends React.Component<{ config: ConfigLike; config
     return (
       <div className="container-appearance">
         <section>
-          <h6>{localized('Layout')}</h6>
+          <h4>{localized('Layout')}</h4>
           <AppearanceModeSwitch id="change-layout" config={this.props.config} />
         </section>
         <section>
-          <h6 style={{ marginTop: 10 }}>{localized('Theme and Style')}</h6>
+          <h4 style={{ marginTop: 10 }}>{localized('Theme and Style')}</h4>
           <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
             <button className="btn btn-large" style={{ flexShrink: 0 }} onClick={this.onPickTheme}>
               {localized('Change Theme...')}
@@ -363,10 +364,15 @@ class PreferencesAppearance extends React.Component<{ config: ConfigLike; config
               config={this.props.config}
             />
           </div>
+          <ConfigSchemaItem
+            configSchema={this.props.configSchema.properties.appearance.properties.senderIcons}
+            keyPath="core.appearance.senderIcons"
+            config={this.props.config}
+          />
         </section>
         <MenubarStylePicker config={this.props.config} />
         <section>
-          <h6>{localized('Scaling')}</h6>
+          <h4>{localized('Scaling')}</h4>
           <AppearanceScaleSlider id="change-scale" config={this.props.config} />
           <div className="platform-note">
             {localized(

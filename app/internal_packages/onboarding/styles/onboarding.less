@@ -40,20 +40,25 @@
   }
 
   .page {
-    background-color: #f3f3f3;
+    background-color: @background-secondary;
+    color: @text-color;
     flex: 1;
   }
 
   h1 {
-    font-weight: 100;
+    font-family: @font-family-heading;
+    font-weight: 300;
     font-size: 40pt;
+    letter-spacing: -0.02em;
     margin: 0;
   }
 
   h2 {
+    font-family: @font-family-heading;
     line-height: 1.3em;
     font-size: 30pt;
-    font-weight: 200;
+    font-weight: 300;
+    letter-spacing: -0.02em;
   }
 
   h4 {
@@ -83,7 +88,7 @@
   }
 
   .prompt {
-    color: #5d5d5d;
+    color: @text-color-subtle;
     font-size: 1.07em;
     font-weight: 300;
     margin-top: 20px;
@@ -111,10 +116,10 @@
     white-space: pre-wrap;
 
     &.error {
-      color: #a33;
+      color: @color-error;
       user-select: text;
       a {
-        color: #a33;
+        color: @color-error;
       }
     }
     &.empty {
@@ -138,13 +143,13 @@
     width: 100%;
     padding: 7px;
     margin-bottom: 8px;
-    background: #fff;
-    color: #333;
+    background: @input-bg;
+    color: @text-color;
     text-align: left;
-    border: 1px solid #aaa;
+    border: 1px solid @input-border-color;
 
     &::-webkit-input-placeholder {
-      color: #c6c6c6;
+      color: @text-color-very-subtle;
     }
 
     &[type='checkbox'] {
@@ -156,7 +161,7 @@
       background: fadeout(@input-bg, 40%);
     }
     &.error {
-      border: 1px solid #a33;
+      border: 1px solid @color-error;
     }
   }
 
@@ -164,13 +169,13 @@
     display: inline-block;
     white-space: nowrap;
     width: 100%;
-    color: #888;
+    color: @text-color-very-subtle;
     text-align: left;
     padding: 3px 0;
   }
 
   label[for='subscribe-check'] {
-    color: black;
+    color: @text-color;
     white-space: inherit;
   }
 
@@ -214,14 +219,14 @@
     left: 0;
     right: 0;
     bottom: 0;
-    background-color: #f3f3f3;
+    background-color: @background-secondary;
     opacity: 1;
     transition: opacity 200ms ease-out;
     display: flex;
     flex-direction: column;
     align-items: center;
     .message {
-      color: #444;
+      color: @text-color-subtle;
       opacity: 0;
       margin-top: 20px;
       transition: opacity 200ms ease-out;
@@ -268,9 +273,9 @@
     color: @text-color-very-subtle;
   }
   .provider-name {
-    font-size: 18px;
-    font-weight: 300;
-    color: rgba(0, 0, 0, 0.7);
+    font-size: 16px;
+    font-weight: 400;
+    color: @text-color;
   }
 
   .provider {
@@ -279,12 +284,13 @@
     line-height: 63px;
     width: 280px;
     display: inline-block;
-    border: 1px solid rgba(35, 31, 32, 0.1);
-    border-radius: 4px;
+    // Nido: the mockup's rounded provider tiles.
+    border: 1px solid @border-color-primary;
+    border-radius: 14px;
     margin-left: 2.5px;
     margin-right: 2.5px;
-    margin-bottom: 5px;
-    background: rgba(255, 255, 255, 0.4);
+    margin-bottom: 8px;
+    background: @background-primary;
 
     .icon-container {
       width: 50px;
@@ -297,7 +303,8 @@
     }
   }
   .provider:hover {
-    background: rgba(255, 255, 255, 0.7);
+    background: @background-hover;
+    border-color: @text-color-very-subtle;
   }
 }
 
@@ -311,13 +318,13 @@
     display: inline-block;
     margin-top: 22px;
     padding: 7px 16px;
-    background: rgba(0, 0, 0, 0.035);
-    border: 1px solid #d8d8d8;
+    background: @background-hover;
+    border: 1px solid @border-color-secondary;
     border-radius: 15px;
-    color: #555;
+    color: @text-color-subtle;
     strong {
       font-weight: 500;
-      color: #333;
+      color: @text-color;
     }
     a {
       margin-left: 10px;
@@ -343,7 +350,7 @@
     flex: 1;
     padding: 0 20px;
     opacity: 1;
-    border-left: 1px solid #ddd;
+    border-left: 1px solid @border-color-secondary;
     overflow: hidden;
     transition: all 400ms ease-in-out;
   }
@@ -412,7 +419,7 @@
   }
 
   .tutorial-container {
-    background-color: #f9f9f9;
+    background-color: @background-secondary;
     display: flex;
     flex-direction: row;
     flex: 1;
@@ -436,7 +443,7 @@
           position: absolute;
           width: 40px;
           height: 40px;
-          border: 2px solid rgba(0, 0, 0, 0.7);
+          border: 2px solid @text-color;
           border-radius: 20px;
           transform: translate3d(-50%, -50%, 0);
           transition: all cubic-bezier(0.65, 0.05, 0.36, 1) 260ms;
@@ -455,14 +462,14 @@
           }
         }
         .overlay.seen {
-          border: 2px solid rgba(0, 0, 0, 0.3);
+          border: 2px solid @background-selected;
         }
         .overlay.expanded {
           width: 150px;
           height: 150px;
-          border: 2px solid rgba(0, 0, 0, 0.7);
+          border: 2px solid @text-color;
           border-radius: 75px;
-          box-shadow: 0 0 15px fade(#2673d1, 50%);
+          box-shadow: 0 0 15px fade(@text-color, 25%);
           z-index: 2;
 
           .overlay-content {
@@ -491,7 +498,7 @@
         line-height: 1.85em;
         text-align: left;
         padding: 10px 0;
-        color: #333;
+        color: @text-color;
       }
     }
   }
@@ -501,32 +508,43 @@
   display: flex;
   flex-direction: column;
 
-  .footer {
-    background-image: linear-gradient(to right, #6061c7 0%, #4782ad 100%);
-  }
-
   a {
-    color: white;
-    border-bottom: 1px solid white;
+    color: @text-color;
+    border-bottom: 1px solid @text-color;
     text-decoration: none;
     font-weight: 300;
     &:hover {
-      background-color: rgba(255, 255, 255, 0.1);
+      background-color: @background-hover;
     }
   }
 
   .steps-container {
     position: relative;
     flex: 1;
-    background-image: linear-gradient(to right, #696ae8 0%, #4c9ad2 100%);
-    color: white;
+    display: grid;
+    place-items: center;
+    background-color: @background-primary;
+    color: @text-color;
     overflow: hidden;
   }
 
+  // Nido's app icon (design/icono/nido.svg).
+  .nido-mark {
+    display: block;
+    width: 88px;
+    height: 88px;
+    margin: 0 auto 28px;
+    background: url(../static/images/mailspring.png) center / contain no-repeat;
+    filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.3));
+  }
+
   .hero-text {
-    font-size: 34px;
-    line-height: 41px;
-    font-weight: 200;
+    font-family: @font-family-heading;
+    font-size: 56px;
+    line-height: 1;
+    font-weight: 250;
+    letter-spacing: -0.035em;
+    margin: 0;
     cursor: default;
   }
 
@@ -535,21 +553,14 @@
     font-weight: 300;
   }
 
-  img.icons {
-    position: absolute;
-    top: 0;
-    left: 0;
-    pointer-events: none;
-  }
 }
 
 .page.welcome,
 .page.tutorial {
   .footer {
     text-align: center;
-    background-color: #ececec;
-    border-top: 1px solid rgba(0, 0, 0, 0.1);
-    box-shadow: 0 1px 1px solid rgba(255, 255, 255, 0.25);
+    background-color: @background-secondary;
+    border-top: 1px solid @border-color-secondary;
 
     .btn-next,
     .btn-prev {
@@ -570,11 +581,8 @@ body.platform-win32 {
   .page.welcome,
   .page.tutorial {
     .footer {
-      .btn-continue {
-        color: white;
-        &:hover {
-          background-color: rgba(0, 0, 0, 0.3);
-        }
+      .btn-continue:hover {
+        background-color: @background-hover;
       }
     }
   }
@@ -591,9 +599,9 @@ body.platform-win32 {
 // Individual Components
 
 .appearance-mode {
-  background-color: #f7f9f9;
+  background-color: @background-secondary;
   border-radius: 10px;
-  border: 1px solid #c6c7c7;
+  border: 1px solid @border-color-secondary;
   text-align: center;
   flex: 1;
   padding: 9px;
@@ -601,7 +609,7 @@ body.platform-win32 {
   margin: 10px;
   margin-top: 0;
   img {
-    background-color: #c6c7c7;
+    background-color: @border-color-secondary;
   }
   div {
     margin-top: 10px;
@@ -623,7 +631,7 @@ body.platform-win32 {
   }
   .url-copy-target {
     width: 50%;
-    border: 1px solid #c6c7c7;
+    border: 1px solid @border-color-secondary;
     margin: 10px;
     vertical-align: middle;
   }
@@ -635,7 +643,7 @@ body.platform-win32 {
       background-color: @btn-icon-color;
     }
     img:active {
-      background-color: @black;
+      background-color: @text-color;
     }
   }
 
@@ -660,47 +668,5 @@ body.platform-win32 {
 
   input {
     margin-top: 0;
-  }
-}
-
-// temporarily copied from prefs-identity
-
-.page.initial-subscription {
-  .features {
-    display: flex;
-    max-width: 470px;
-    margin-top: 20px;
-    ul {
-      flex: 1;
-      margin: 0;
-      line-height: 1.9em;
-      list-style-type: none;
-      padding: 0;
-      li {
-        text-align: left;
-      }
-    }
-  }
-  .pro-feature-ring {
-    display: block;
-    width: 205px;
-    height: 205px;
-    position: relative;
-    .price,
-    .period {
-      display: block;
-      z-index: 2;
-      position: absolute;
-      left: 50%;
-      transform: translate(-50%, -50%);
-    }
-    .price {
-      font-size: 50px;
-      line-height: 50px;
-      top: 40%;
-    }
-    .period {
-      top: 56%;
-    }
   }
 }

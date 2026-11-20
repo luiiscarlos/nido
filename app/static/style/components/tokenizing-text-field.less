@@ -248,7 +248,6 @@ body.is-blurred .tokenizing-field .token:not(.invalid) {
 body.platform-win32 {
   .tokenizing-field {
     .content-container {
-      border-radius: 0;
     }
     .tokenizing-field-input {
       input,
@@ -259,11 +258,9 @@ body.platform-win32 {
     }
   }
   .token {
-    border-radius: 0;
     background: @token-bottom;
     &.selected,
     &.dragging {
-      border-radius: 0;
       background: @token-selected-top;
     }
     &:hover {

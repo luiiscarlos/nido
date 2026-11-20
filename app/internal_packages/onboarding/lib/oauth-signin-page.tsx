@@ -1,6 +1,7 @@
 import { shell } from 'electron';
 import React from 'react';
 import { localized, localizedReactFragment, Account } from 'mailspring-exports';
+import { nido } from './onboarding-helpers';
 import { CopyButton, RetinaImg } from 'mailspring-component-kit';
 import http from 'http';
 import url from 'url';
@@ -162,7 +163,7 @@ export default class OAuthSignInPage extends React.Component<
       return (
         <div>
           <h2>{localized('Successfully connected to %@!', this.props.serviceName)}</h2>
-          <h3>{localized('Adding your account to Mailspring…')}</h3>
+          <h3>{nido(localized('Adding your account to Mailspring…'))}</h3>
         </div>
       );
     }

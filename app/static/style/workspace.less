@@ -87,21 +87,7 @@ mailspring-workspace {
 }
 
 body.is-blurred {
-  .sheet-toolbar-container {
-    background-image: linear-gradient(
-      to bottom,
-      lighten(@toolbar-background-color, 14%),
-      lighten(@toolbar-background-color, 14%)
-    );
-
-    .btn.btn-toolbar {
-      background: none;
-      box-shadow: 0 0.5px 0 @btn-border-color, 0 -0.5px 0 @btn-border-color,
-        0.5px 0 0 @btn-border-color, -0.5px 0 0 @btn-border-color;
-      img {
-        opacity: 0.5;
-      }
-    }
+  .column-toolbar {
     .item-container {
       .window-title {
         opacity: 0.5;
@@ -110,27 +96,43 @@ body.is-blurred {
   }
 }
 
-.sheet-toolbar-container {
-  background-image: -webkit-linear-gradient(
-    lighten(@toolbar-background-color, 10%) 0%,
-    lighten(@toolbar-background-color, 10%) 1.9%,
-    lighten(@toolbar-background-color, 9%) 2%,
-    @toolbar-background-color 100%
-  );
+// Nido: no toolbar band. Each column draws its own row of controls (ColumnToolbar in
+// sheet.tsx) as part of the panel: no separator line, the panel's background, and the
+// column seams run uninterrupted to the title bar.
+.sheet-toolbar.column-toolbar {
+  -webkit-app-region: no-drag;
+  // 52px with everything centred: the same air above and below each control.
+  height: 52px;
+  min-height: 52px;
+  max-height: 52px;
+  .item-container {
+    align-items: center;
+  }
+  border-bottom: 0;
+  z-index: auto;
+  flex-shrink: 0;
+  background: transparent;
   color: @text-color-heading;
+  > [role='toolbar'],
+  .item-container {
+    height: 100%;
+  }
+  .item-spacer {
+    -webkit-app-region: no-drag;
+  }
 }
 
 .sheet-toolbar {
   position: relative;
   -webkit-app-region: drag;
-  border-bottom: 1px solid darken(@toolbar-background-color, 9%);
+  border-bottom: 1px solid @border-color-secondary;
   width: 100%;
-  height: 34px;
+  height: 44px;
 
   // prevent flexbox from ever, ever resizing toolbars, no matter
   // how much it thinks other content is being squished
-  min-height: 34px;
-  max-height: 34px;
+  min-height: 44px;
+  max-height: 44px;
 
   // cover up the vertical resizing separators, so the toolbar appears
   // to be one continuous bar.
@@ -154,7 +156,7 @@ body.is-blurred {
       left: 50%;
       transform: translateX(-50%);
       -webkit-app-region: drag;
-      line-height: 34px;
+      line-height: 44px;
       &:hover {
         cursor: default;
       }
@@ -171,9 +173,9 @@ body.is-blurred {
 
     .item-back-title {
       cursor: default;
-      color: @text-color-heading;
+      color: @text-color-subtle; // Nido: a quiet "back" link, as in the mockup
       margin: 0;
-      font-size: @font-size-h4;
+      font-size: 12.5px;
       font-weight: @font-weight-normal;
       vertical-align: middle;
       display: inline-block;
@@ -188,21 +190,33 @@ body.is-blurred {
     }
   }
 
+  // Flat round icon buttons with a soft hover, as in the mockup.
   .btn-toolbar {
-    margin-top: 5px;
-    margin-left: @spacing-three-quarters;
+    margin-top: 0;
+    margin-left: 2px;
     margin-right: 0;
     flex-shrink: 0;
-    line-height: 1.75em;
-    height: 1.75em;
-    box-shadow: 0 0.5px 0.05px rgba(0, 0, 0, 0.4), 0 -0.5px 0 rgba(0, 0, 0, 0.12);
+    min-width: 32px;
+    height: 32px;
+    line-height: 32px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    box-shadow: none;
     img.content-mask {
-      background-color: fade(@text-color-heading, 80%);
+      background-color: @text-color-subtle;
+    }
+    &:hover {
+      background: @background-hover;
+      img.content-mask {
+        background-color: @text-color;
+      }
     }
   }
   .btn-toolbar:active {
+    background: @background-selected;
     img.content-mask {
-      background-color: fade(@text-color-heading, 90%);
+      background-color: @text-color;
     }
   }
   .btn-toolbar:only-of-type {
@@ -263,7 +277,7 @@ body.is-blurred {
   cursor: col-resize;
   div {
     height: 100%;
-    box-shadow: 0.5px 0 0 @border-color-divider;
+    box-shadow: 1px 0 0 @border-color-secondary; // Nido: the mockup's 1px seam between panels
   }
 
   &.flexbox-handle-right {
@@ -359,7 +373,7 @@ body.is-blurred {
 :where(body.platform-darwin) {
   // macOS 26+ toolbars are a flat surface continuous with the sidebar, with a
   // hairline separating them from content, rather than a gradient bar.
-  .sheet-toolbar-container {
+  .column-toolbar {
     background-image: none;
     background: @panel-background-color;
   }
@@ -422,7 +436,7 @@ body.is-blurred {
   }
 
   &.is-blurred {
-    .sheet-toolbar-container {
+    .column-toolbar {
       background-image: none;
       background: @panel-background-color;
     }
@@ -449,7 +463,7 @@ body.is-blurred {
     // centered with flexbox instead of a line-height tied to the bar height.
     // Scoped to the columns: nested toolbars such as the traffic lights would
     // otherwise overhang the bar and block window dragging below it.
-    .sheet-toolbar-container > [role='toolbar'] {
+    .column-toolbar > [role='toolbar'] {
       height: 100%;
     }
     .item-back,
@@ -518,7 +532,7 @@ body.is-blurred {
 
 // Kept at the specificity of the generic `body.is-blurred` rule above (which it
 // must outrank), so it deliberately does not use the zero-specificity :where().
-body:where(.platform-darwin).is-blurred .sheet-toolbar-container {
+body:where(.platform-darwin).is-blurred .column-toolbar {
   .btn.btn-toolbar {
     background: @toolbar-btn-fill-blurred-darwin;
     box-shadow: @toolbar-btn-edge-blurred-darwin;
@@ -567,7 +581,7 @@ body.platform-linux {
   // Flat headerbar in the libadwaita / Yaru style: the toolbar shares the
   // window background, buttons are tinted rather than gradient-filled, and a
   // hairline separates the bar from content.
-  .sheet-toolbar-container {
+  .column-toolbar {
     background-image: none;
     background: @background-primary;
   }
@@ -628,7 +642,7 @@ body.platform-linux {
       }
     }
 
-    .sheet-toolbar-container {
+    .column-toolbar {
       background-image: none;
       background: @background-primary;
       .btn-toolbar {
@@ -639,8 +653,7 @@ body.platform-linux {
   }
 }
 
-// WINDOWS
-// Make things a bit more square
+// WINDOWS (Nido keeps the mockup's rounded buttons instead of squaring them)
 
 body.platform-win32 {
   .item-compose {
@@ -651,10 +664,6 @@ body.platform-win32 {
     display: none;
   }
 
-  .btn {
-    border-radius: 0;
-  }
-
   .flexbox-handle-vertical {
     cursor: ns-resize;
   }
@@ -662,7 +671,7 @@ body.platform-win32 {
     cursor: ew-resize;
   }
 
-  .sheet-toolbar-container {
+  .column-toolbar {
     background-image: none;
     background: @background-primary;
     .btn-toolbar {
@@ -681,7 +690,7 @@ body.platform-win32 {
   }
 
   &.is-blurred {
-    .sheet-toolbar-container {
+    .column-toolbar {
       background-image: none;
       background: @background-primary;
       .btn-toolbar {
@@ -691,16 +700,145 @@ body.platform-win32 {
   }
 }
 
-// WINDOWS
-// The custom font looks blurry, system-ui looks better.
-// Segoe UI (system-ui on Windows) doesn't render font-weight: 600 (semi-bold)
-// with enough visual distinction from 400 (normal), so we bump to 700 (bold).
+// WINDOWS: Nido ships Inter (@font-family) instead of the blurry Nylas-Pro, so the
+// system-ui override and its 700 semi-bold bump for Segoe UI are no longer needed.
 
-body.platform-win32 {
-  --font-weight-semi-bold: 700;
-  font-family: system-ui;
+// Nido title bar (Windows): icon left, name centered, native caption buttons on the
+// right (titleBarOverlay, 138px wide). See src/window-titlebar.tsx.
+body {
+  --nido-titlebar-bg: @background-secondary;
+  --nido-titlebar-fg: @text-color;
+}
 
-  mailspring-workspace {
-    font-family: system-ui;
+.window-titlebar {
+  order: -1;
+  flex-shrink: 0;
+  height: 32px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding-right: 138px;
+  background: @background-secondary;
+  border-bottom: 1px solid @border-color-secondary;
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+// Nido's app icon (design/icono/nido.svg, rasterized to static/images/mailspring.png).
+.window-titlebar-icon {
+  margin-left: 12px;
+  width: 16px;
+  height: 16px;
+  background: url(../static/images/mailspring.png) center / contain no-repeat;
+}
+
+.window-titlebar-name {
+  // Centered on the whole window, not on the space left of the caption buttons.
+  transform: translateX(69px);
+  font-size: 12px;
+  color: @text-color-subtle;
+  letter-spacing: 0.01em;
+}
+
+// Nido app rail (main window): Mail, Calendar, Contacts, Activity, Settings. It sits
+// left of every column below the title bar; the rest of the workspace shifts right.
+.has-app-rail {
+  position: relative;
+  > :not(.window-titlebar):not(.app-rail) {
+    margin-left: 56px;
+  }
+}
+
+.app-rail {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  top: 0;
+  width: 56px;
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 0;
+  background: @background-secondary;
+  border-right: 1px solid @border-color-secondary;
+  .window-titlebar ~ & {
+    top: 32px;
+  }
+}
+
+.app-rail-gap {
+  flex: 1;
+}
+
+.app-rail-btn {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: @text-color-subtle;
+  display: grid;
+  place-items: center;
+  cursor: default;
+  &:hover {
+    background: @background-hover;
+    color: @text-color;
+  }
+  &[aria-current='page'] {
+    background: @background-selected;
+    color: @text-color;
+  }
+}
+
+// Nido: Compose is the accent pill at the top of the sidebar (mockup), not a bare icon.
+.sheet-toolbar .toolbar-RootSidebar .item-spacer {
+  display: none;
+}
+.sheet-toolbar .toolbar-RootSidebar .btn.btn-toolbar.item-compose {
+  flex: 1;
+  margin: 0 14px;
+  height: 34px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  background: @accent-primary;
+  color: @text-color-inverse;
+  font-weight: @font-weight-semi-bold;
+  img.content-mask {
+    background-color: @text-color-inverse;
+  }
+  &:hover {
+    filter: brightness(1.08);
+  }
+}
+
+// Nido: Lucide icons (src/components/nido-icons.tsx) draw with currentColor.
+.content-icon {
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.sheet-toolbar .btn-toolbar {
+  color: @text-color-subtle;
+  &:hover {
+    color: @text-color;
+  }
+}
+.sheet-toolbar .toolbar-RootSidebar .btn.btn-toolbar.item-compose {
+  color: @text-color-inverse;
+}
+
+// Nido: with reduced motion, state changes stay instant (title weight, switches, sidebar)
+// instead of animating; the changes themselves still show.
+@media (prefers-reduced-motion: reduce) {
+  .thread-list-header h2,
+  .preferences-wrap input[type='checkbox'],
+  .preferences-wrap input[type='checkbox']::after,
+  .account-sidebar-sync-now,
+  .app-rail-btn {
+    transition: none;
   }
 }
