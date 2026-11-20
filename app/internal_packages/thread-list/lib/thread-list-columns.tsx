@@ -10,7 +10,11 @@ import {
 
 import { localized, FocusedPerspectiveStore, Utils, DateUtils, Thread } from 'mailspring-exports';
 
-import { ThreadArchiveQuickAction, ThreadTrashQuickAction } from './thread-list-quick-actions';
+import {
+  ThreadArchiveQuickAction,
+  ThreadMarkReadQuickAction,
+  ThreadTrashQuickAction,
+} from './thread-list-quick-actions';
 import ThreadListParticipants from './thread-list-participants';
 import ThreadListIcon from './thread-list-icon';
 import { ThreadWithMessagesMetadata } from './types';
@@ -157,6 +161,7 @@ const c5 = new ListTabular.Column({
           inline={true}
           containersRequired={false}
           children={[
+            <ThreadMarkReadQuickAction key="thread-mark-read-quick-action" thread={thread} />,
             <ThreadTrashQuickAction key="thread-trash-quick-action" thread={thread} />,
             <ThreadArchiveQuickAction key="thread-archive-quick-action" thread={thread} />,
           ]}

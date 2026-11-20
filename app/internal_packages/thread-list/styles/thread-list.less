@@ -323,6 +323,7 @@ mailspring-workspace {
 // quick actions
 // Nido: the mockup's floating pill of flat round buttons. Icons are the mockup's SVGs used
 // as masks, so they take the theme's text colors in light and dark.
+@check-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M3 8.5l3 3 7-7'/></svg>");
 @archive-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M2 3h12v3H2zM3 6v7h10V6M6.5 9h3'/></svg>");
 @trash-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M3 4h10M6 4V2.5h4V4M4.5 4l.8 9.5h5.4l.8-9.5'/></svg>");
 @snooze-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><circle cx='8' cy='8' r='6'/><path d='M8 5v3l2 1.5'/></svg>");
@@ -367,6 +368,9 @@ mailspring-workspace {
         background-color: @text-color;
       }
     }
+  }
+  .action.action-mark-read {
+    --icon: @check-icon;
   }
   .action.action-archive {
     --icon: @archive-icon;
@@ -587,4 +591,17 @@ body.is-blurred {
   font-weight: 650;
   line-height: 16px;
   text-align: center;
+}
+
+// Nido + mailspring-avatars: the sender icon takes the left column, so the unread dot sits
+// in the gutter before it, vertically centered (as in the mockup).
+.thread-list-narrow .list-item .icons-column {
+  bottom: 0; // the plugin pins it to the top; full height lets the dot center
+}
+.thread-list .list-item .icons-column .thread-icon-unread {
+  position: absolute;
+  left: -3px;
+  top: 50%;
+  transform: translateY(-50%);
+  place-items: center start;
 }
