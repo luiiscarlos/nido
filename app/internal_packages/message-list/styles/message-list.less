@@ -231,8 +231,18 @@ body.platform-win32 {
     img {
       background: @text-color-subtle;
     }
-    div + div {
-      margin-left: @padding-small-horizontal;
+    // Nido: 28px round icon buttons (print, email mode, pop out), like the other icon buttons.
+    gap: 2px;
+    > div,
+    > span > div {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      &:hover {
+        background: @background-hover;
+      }
     }
   }
   .thread-injected-mail-labels {
@@ -910,6 +920,9 @@ body.platform-win32 {
   .button-dropdown {
     .primary-item,
     .secondary-picker {
+      min-width: 28px;
+      height: 28px;
+      border-radius: 999px;
       border: 0;
       background: transparent;
       &:hover {

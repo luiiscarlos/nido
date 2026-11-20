@@ -19,9 +19,18 @@
 
 .account-switcher {
   position: absolute;
-  top: 7px;
-  right: 17px;
+  top: 2px;
+  right: 12px;
   z-index: 3;
+  // Nido: a 24px target (it was 13x21) with the soft hover of the other icon buttons.
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  &:hover {
+    background: @background-hover;
+  }
   img {
     transform: rotateX(180deg);
   }

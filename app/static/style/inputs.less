@@ -87,3 +87,14 @@ input[type='radio'] {
     outline-offset: 4px;
   }
 }
+
+// Nido: the browser's own surfaces take the palette too: selection and the text caret.
+::selection {
+  background: fade(@text-color, 22%);
+  color: inherit;
+}
+input,
+textarea,
+[contenteditable] {
+  caret-color: @text-color;
+}
