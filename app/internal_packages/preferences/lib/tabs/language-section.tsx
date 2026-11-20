@@ -16,7 +16,7 @@ const LanguageSection = ({ config }: { config?: any; configSchema?: any }) => {
 
   return (
     <section>
-      <h6>{localized('Interface Language')}</h6>
+      <h4>{localized('Interface Language')}</h4>
 
       <div className="item">
         <label htmlFor="interface-language" className="sr-only">
@@ -51,7 +51,8 @@ const LanguageSection = ({ config }: { config?: any; configSchema?: any }) => {
           ))}
         </select>
         {relaunchRequired && (
-          <div
+          <button
+            type="button"
             className="btn btn-small"
             style={{ marginLeft: 9, marginRight: 9 }}
             onClick={() => {
@@ -61,7 +62,7 @@ const LanguageSection = ({ config }: { config?: any; configSchema?: any }) => {
             }}
           >
             {localized('Relaunch')}
-          </div>
+          </button>
         )}
       </div>
     </section>

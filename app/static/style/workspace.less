@@ -823,3 +823,15 @@ body {
 .sheet-toolbar .toolbar-RootSidebar .btn.btn-toolbar.item-compose {
   color: @text-color-inverse;
 }
+
+// Nido: with reduced motion, state changes stay instant (title weight, switches, sidebar)
+// instead of animating; the changes themselves still show.
+@media (prefers-reduced-motion: reduce) {
+  .thread-list-header h2,
+  .preferences-wrap input[type='checkbox'],
+  .preferences-wrap input[type='checkbox']::after,
+  .account-sidebar-sync-now,
+  .app-rail-btn {
+    transition: none;
+  }
+}

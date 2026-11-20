@@ -53,7 +53,8 @@ class DefaultMailClientItem extends React.Component<
     if (this.state.defaultClient === 'unknown') {
       return (
         <div className="item">
-          <div
+          <button
+            type="button"
             style={{ marginBottom: 12 }}
             className="btn btn-small"
             onClick={() => {
@@ -67,7 +68,7 @@ class DefaultMailClientItem extends React.Component<
             }}
           >
             {localized('Use Mailspring as default mail client')}
-          </div>
+          </button>
         </div>
       );
     }

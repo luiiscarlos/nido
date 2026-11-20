@@ -170,14 +170,15 @@ class PreferencesIdentity extends React.Component<
               {localizedReactFragment(
                 `You are not signed in to Mailspring. Link the app to a free Mailspring ID to use great free features like send later and snoozing, or upgrade to Mailspring Pro for unlimited message translation and more.`
               )}
-              <div
+              <button
+                type="button"
                 className="btn btn-emphasis"
                 onClick={this._onLinkIdentity}
                 style={{ verticalAlign: 'top', flexShrink: 0, marginLeft: 30 }}
               >
                 <RetinaImg name="ic-upgrade.png" mode={RetinaImg.Mode.ContentIsMask} />{' '}
                 {localized(`Setup Mailspring ID`)}
-              </div>
+              </button>
             </div>
           </div>
         </div>
@@ -424,9 +425,9 @@ const IdentitySummary: React.FunctionComponent<{ identity: IIdentity }> = (props
             source="Preferences"
             campaign="Dashboard"
           />
-          <div className="btn minor-width" onClick={logout}>
+          <button type="button" className="btn minor-width" onClick={logout}>
             {localized('Sign Out')}
-          </div>
+          </button>
         </div>
       </div>
     </div>

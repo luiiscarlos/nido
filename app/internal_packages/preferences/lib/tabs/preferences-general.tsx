@@ -74,13 +74,14 @@ class PreferencesGeneral extends React.Component<{
         <div className="two-columns-flexbox" style={{ paddingTop: 30 }}>
           <div style={{ flex: 1 }}>
             <SendingSection config={this.props.config} configSchema={this.props.configSchema} />
-            <div
+            <button
+              type="button"
               className="btn"
               onClick={this._onResetEmailsThatIgnoreWarnings}
               style={{ marginLeft: 0, marginTop: 5 }}
             >
               {localized('Reset Emails that Ignore Warnings')}
-            </div>
+            </button>
           </div>
           <div style={{ width: 30 }} />
           <div style={{ flex: 1 }}>
@@ -114,13 +115,13 @@ class PreferencesGeneral extends React.Component<{
         </div>
 
         <div className="local-data">
-          <h6>{localized('Local Data')}</h6>
-          <div className="btn" onClick={this._onResetEmailCache} style={{ marginLeft: 0 }}>
+          <h4>{localized('Local Data')}</h4>
+          <button type="button" className="btn" onClick={this._onResetEmailCache} style={{ marginLeft: 0 }}>
             {localized('Reset Cache')}
-          </div>
-          <div className="btn" onClick={this._onResetAccountsAndSettings}>
+          </button>
+          <button type="button" className="btn" onClick={this._onResetAccountsAndSettings}>
             {localized('Reset Accounts and Settings')}
-          </div>
+          </button>
         </div>
       </div>
     );

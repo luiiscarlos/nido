@@ -796,12 +796,12 @@ export default class ActivityReports extends React.Component<RootProps, RootStat
         </div>
 
         <div className="report-actions hidden-on-web">
-          <div className="btn" onClick={this._onLearnMore}>
+          <button type="button" className="btn" onClick={this._onLearnMore}>
             {localized('Learn More')}
-          </div>
-          <div className="btn" onClick={this._onExport}>
+          </button>
+          <button type="button" className="btn" onClick={this._onExport}>
             {localized('Export Raw Data')}
-          </div>
+          </button>
           <ShareButton key={version} />
         </div>
       </div>
