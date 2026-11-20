@@ -116,7 +116,12 @@ class PreferencesGeneral extends React.Component<{
 
         <div className="local-data">
           <h4>{localized('Local Data')}</h4>
-          <button type="button" className="btn" onClick={this._onResetEmailCache} style={{ marginLeft: 0 }}>
+          <button
+            type="button"
+            className="btn"
+            onClick={this._onResetEmailCache}
+            style={{ marginLeft: 0 }}
+          >
             {localized('Reset Cache')}
           </button>
           <button type="button" className="btn" onClick={this._onResetAccountsAndSettings}>

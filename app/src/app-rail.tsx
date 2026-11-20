@@ -73,17 +73,17 @@ export default function AppRail() {
   const button = (id: AppId, label: string) => {
     const Icon = ICONS[id];
     return (
-    <button
-      key={id}
-      type="button"
-      className="app-rail-btn"
-      title={label}
-      aria-label={label}
-      aria-current={current === id ? 'page' : undefined}
-      onClick={OPEN[id]}
-    >
-      <Icon size={18} strokeWidth={current === id ? 1.9 : 1.6} aria-hidden="true" />
-    </button>
+      <button
+        key={id}
+        type="button"
+        className="app-rail-btn"
+        title={label}
+        aria-label={label}
+        aria-current={current === id ? 'page' : undefined}
+        onClick={OPEN[id]}
+      >
+        <Icon size={18} strokeWidth={current === id ? 1.9 : 1.6} aria-hidden="true" />
+      </button>
     );
   };
 

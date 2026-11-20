@@ -1,13 +1,7 @@
 import React from 'react';
 import moment from 'moment';
 import { RefreshCw } from 'lucide-react';
-import {
-  DatabaseStore,
-  Folder,
-  FolderSyncProgressStore,
-  Rx,
-  localized,
-} from 'mailspring-exports';
+import { DatabaseStore, Folder, FolderSyncProgressStore, Rx, localized } from 'mailspring-exports';
 
 // Nido: sidebar footer status (anotaciones: «Sincronizado hace 1 min» + ↻). The sync engine
 // stamps each folder's localStatus.lastShallow (seconds) on every pass; the newest one is
@@ -42,8 +36,8 @@ export default function SyncStatusLine() {
         {syncing
           ? localized('Syncing…')
           : lastSync
-          ? localized('Synced %@', moment.unix(lastSync).fromNow())
-          : localized('Not synced yet')}
+            ? localized('Synced %@', moment.unix(lastSync).fromNow())
+            : localized('Not synced yet')}
       </span>
       <button
         type="button"

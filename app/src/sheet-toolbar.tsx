@@ -240,7 +240,6 @@ const COLUMN_ARIA_LABELS: Record<string, string> = {
   MessageListSidebar: localized('Contact panel toolbar'),
 };
 
-
 interface ColumnToolbarProps {
   data: SheetDeclaration;
   depth: number;
@@ -276,10 +275,18 @@ export class ColumnToolbar extends React.Component<ColumnToolbarProps, { entries
   _entries() {
     const { data, depth, location, first, last } = this.props;
     const mode = WorkspaceStore.layoutMode();
-    const entries = [...ComponentRegistry.findComponentsMatching({ location: location.Toolbar, mode })];
+    const entries = [
+      ...ComponentRegistry.findComponentsMatching({ location: location.Toolbar, mode }),
+    ];
     for (const loc of [WorkspaceStore.Sheet.Global, data]) {
-      if (first) entries.push(...ComponentRegistry.findComponentsMatching({ location: loc.Toolbar.Left, mode }));
-      if (last) entries.push(...ComponentRegistry.findComponentsMatching({ location: loc.Toolbar.Right, mode }));
+      if (first)
+        entries.push(
+          ...ComponentRegistry.findComponentsMatching({ location: loc.Toolbar.Left, mode })
+        );
+      if (last)
+        entries.push(
+          ...ComponentRegistry.findComponentsMatching({ location: loc.Toolbar.Right, mode })
+        );
     }
     if (first && depth > 0 && data.id !== 'Preferences') {
       entries.push(ToolbarBack);

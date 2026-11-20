@@ -56,7 +56,11 @@ export function ActivityFeedEmptyState({ hasTrackedMessages }: { hasTrackedMessa
           'Mailspring remembers the last setting you chose for new messages. Plain-text messages cannot be tracked, and free accounts include a limited number of tracked messages.'
         )}
       </p>
-      <button type="button" className="btn btn-emphasis" onClick={() => Actions.composeNewBlankDraft()}>
+      <button
+        type="button"
+        className="btn btn-emphasis"
+        onClick={() => Actions.composeNewBlankDraft()}
+      >
         {localized('Compose a message')}
       </button>
     </div>

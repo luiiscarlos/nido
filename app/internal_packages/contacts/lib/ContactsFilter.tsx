@@ -7,7 +7,9 @@ import { ContactsPerspective, Store } from './Store';
 // column). It offers the same perspectives: every contact, and per account its address
 // book, its groups and the contacts found in mail.
 const keyOf = (p: ContactsPerspective) =>
-  p.type === 'unified' ? 'unified' : `${p.type}:${p.accountId}:${p.type === 'group' ? p.groupId : ''}`;
+  p.type === 'unified'
+    ? 'unified'
+    : `${p.type}:${p.accountId}:${p.type === 'group' ? p.groupId : ''}`;
 
 interface ContactsFilterProps {
   accounts: Account[];

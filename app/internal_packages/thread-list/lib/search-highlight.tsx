@@ -12,7 +12,9 @@ export function searchTerms(query?: string): string[] {
 }
 
 export function highlight(text: string) {
-  const terms = searchTerms((FocusedPerspectiveStore.current() as { searchQuery?: string }).searchQuery);
+  const terms = searchTerms(
+    (FocusedPerspectiveStore.current() as { searchQuery?: string }).searchQuery
+  );
   if (!text || terms.length === 0) return text;
   const re = new RegExp(`(${terms.map(Utils.escapeRegExp).join('|')})`, 'gi');
   return text.split(re).map((part, i) => (i % 2 === 1 ? <mark key={i}>{part}</mark> : part));

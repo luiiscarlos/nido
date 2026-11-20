@@ -380,7 +380,12 @@ class PreferencesAccountDetails extends Component<
             onBlur={this._saveChanges}
             onChange={(e) => this._onSetColor({ color: e.target.value })}
           />
-          <button type="button" className="btn" style={{ marginLeft: 6 }} onClick={this._onResetColor}>
+          <button
+            type="button"
+            className="btn"
+            style={{ marginLeft: 6 }}
+            onClick={this._onResetColor}
+          >
             {localized('Reset Account Color')}
           </button>
         </div>
