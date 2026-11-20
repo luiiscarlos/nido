@@ -49,3 +49,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-20 · Arreglos de la auditoría: div.btn sin teclado (P1), sin prefers-reduced-motion (P2), salto de encabezados en Ajustes (P2), texto de 10,5 px en el mini mes (P3)
 - [x] 2026-11-20 · HANDOFF.md local (ignorado en git) con el contexto mínimo actual, actualizado al empezar y al terminar cada acción; regla en CLAUDE.md
 - [x] 2026-11-20 · Capturas del estado actual de la app
+- [x] 2026-11-20 · Actualizar DESIGN.md con lo implementado (cabecera de lista, «More», sync, filtro de Contactos, icono opcional, interruptores, botones)

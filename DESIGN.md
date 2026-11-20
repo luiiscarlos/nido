@@ -8,8 +8,8 @@ Viven en `ui-variables.less`: tema claro en `app/static/style/base/`, oscuro en 
 
 | Token | Claro | Oscuro | Uso |
 |---|---|---|---|
-| `@background-secondary` | `#f4f3ef` | `#191917` | Ventana, barra lateral, rail, toolbar, campos |
-| `@background-primary` | `#fbfaf7` | `#1f1f1d` | Paneles: lista, lector, Ajustes |
+| `@background-secondary` | `#f4f3ef` | `#191917` | Ventana, rail, barra de título |
+| `@background-primary` | `#fbfaf7` | `#1f1f1d` | Paneles: barra lateral, lista, lector, franja superior, Ajustes |
 | `@background-hover` | `#efede8` | `#282825` | Hover |
 | `@background-selected` | `#e3e1da` | `#33332f` | Selección, activo, borde principal |
 | `@border-color-secondary` | `#e1dfd8` | `#2e2e2a` | Separadores |
@@ -28,7 +28,7 @@ Viven en `ui-variables.less`: tema claro en `app/static/style/base/`, oscuro en 
 - **Inter** (interfaz) y **Bricolage Grotesque** (titulares), variables, con licencia OFL, en `app/internal_packages/custom-fonts/fonts/`.
 - `@font-family` = Inter; `@font-family-heading` = Bricolage.
 - **El peso es el estado:** no leído 660, leído 400.
-- Titulares: asunto del lector 30/560, título de Actividad 30/400, rango del calendario 22/400, estados vacíos 26/300.
+- Titulares: carpeta de la lista 40 (peso 300–750 según no leídos), asunto del lector 30/560, título de Actividad 30/400, rango del calendario 34/400, título de Ajustes 30/300 y de página 28/500, estados vacíos 26/300.
 
 ## Forma
 
@@ -36,6 +36,16 @@ Viven en `ui-variables.less`: tema claro en `app/static/style/base/`, oscuro en 
 - Avisos y teselas: 12–14 px. Campos de texto: 10 px.
 - Sin el estilo cuadrado que Mailspring aplicaba en Windows (`mixins/windows.less` y `body.platform-win32`).
 - Sin tarjetas para los mensajes del hilo: separador de 1 px.
+
+## Controles
+
+- **Botones:** `<button>` siempre (nunca `div.btn`), en píldora. El de énfasis usa el acento, sin el degradado azul de Mailspring.
+- **Casillas:** nativas, 15 px, con el acento (`accent-color`). En Ajustes son **interruptores** (36×20, perilla de 14 px).
+- **Campos:** borde de 1 px y radio de 10 px; el foco cambia el color del borde. `color-scheme` sigue al tema para que los controles nativos y el scroll vayan en oscuro.
+- **Buscadores:** píldora de 34 px en `@background-hover`; el de la lista muestra la pista `Ctrl K`.
+- **Segmentados** (calendario, Actividad): píldoras dentro de un contorno de 1 px; el activo en `@background-selected`.
+- **Etiquetas:** píldoras neutras de 11,5 px en todas partes (no los colores de Gmail).
+- **Placeholders y metadatos:** `@text-color-very-subtle` sólido (sin opacidad), ≥ 4,5:1.
 
 ## Iconos
 
@@ -45,6 +55,16 @@ Lucide (`lucide-react` 1.67.0), trazo 1,6. `RetinaImg` traduce los mapas de bits
 
 - **Barra de título** (Windows): `titleBarOverlay` con los botones nativos; icono a la izquierda y «Mailspring» centrado (`app/src/window-titlebar.tsx`).
 - **Barra de apps** (56 px): Correo, Calendario, Contactos, Actividad y Ajustes (`app/src/app-rail.tsx`). Sustituye al menú de la app; Salir queda en la bandeja del sistema.
-- **Barra lateral:** Redactar en píldora de acento arriba; Añadir cuenta fija al pie.
-- **Lista:** siempre en dos líneas; Seleccionar y Filtrar bajo el buscador; acciones al pasar el ratón en una píldora flotante.
-- **Ajustes:** navegación en columna, agrupada en Mail / Interface / System.
+- **Lista (controles):** Seleccionar y Filtrar bajo el buscador; acciones al pasar el ratón en una píldora flotante.
+- **Paneles:** barra lateral, lista y lector usan `@background-primary`, separados por una costura de 1 px; solo el rail y la barra de título van en `@background-secondary`. La franja superior es la parte alta de cada panel.
+- **Anchos por defecto:** barra lateral 236, lista 380, lista de contactos 320 (`app/src/sheet.tsx`); si el usuario redimensiona, manda lo suyo.
+- **Barra lateral:** Redactar en píldora de acento arriba; Inbox, Unread, Starred, Snoozed, Sent y Drafts a la vista; el resto, plegado en «More». Las carpetas estándar usan el nombre de su rol en el idioma de la app. Pie: «Synced hace X» + ↻ y Añadir cuenta.
+- **Lista:** cabecera con el título de la carpeta en Bricolage 40 (el peso crece con los no leídos), contador y ámbito; en búsqueda, «Search N» y las coincidencias marcadas. Filas de dos líneas («asunto — extracto»), 64 px.
+- **Lector:** Responder en píldora de acento al principio de su franja, acciones agrupadas con separadores de 1×18. Una sola superficie, márgenes de 40, separador bajo el asunto; sin hilo, «Ningún correo abierto». El modo oscuro del correo solo actúa con la app en oscuro.
+- **Icono del remitente:** opcional (Ajustes › Apariencia, desactivado por defecto); activa o desactiva el plugin `mailspring-avatars` en caliente.
+- **Contactos:** dos columnas; el origen (todos, libreta, grupos, Found in Mail) se elige en un filtro sobre la lista.
+- **Actividad:** sin la barra lateral del correo.
+- **Ajustes:** navegación en columna con el título «Preferences», agrupada en Mail / Interface / System; título por página y una columna de filas (etiqueta a la izquierda, control a la derecha).
+- **Redactar:** From / To / Subject, sin firma por defecto.
+- **Onboarding:** sigue el tema activo.
+- **Movimiento:** con `prefers-reduced-motion`, los cambios de estado son instantáneos.
