@@ -98,13 +98,7 @@ img.content-light {
   box-shadow: none;
   border-bottom: none;
 }
-.sheet-toolbar-container {
-  background: @panel-background-color;
-}
-body.is-blurred .sheet-toolbar-container {
-  background: #000;
-}
-// macOS keeps the flat toolbar color when the window is blurred.
-body.platform-darwin.is-blurred .sheet-toolbar-container {
-  background: @panel-background-color;
-}
+
+// Nido: the toolbar keeps its color when the window is blurred, on every platform.
+// Nido: native controls (checkboxes, scrollbars, select popups) follow the theme.
+@color-scheme: dark;

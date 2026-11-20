@@ -209,7 +209,7 @@
 
 //== Account Sidebar
 @panel-background-color: @background-secondary;
-@source-list-bg: @panel-background-color;
+@source-list-bg: @background-primary; // Nido: the sidebar is a panel, like list and reader
 @source-list-active-bg: @background-selected;
 @source-list-active-color: @text-color;
 
@@ -250,3 +250,6 @@
 // Features
 @open-tracking-color: #7c19cc;
 @link-tracking-color: #d43353;
+
+// Nido: native controls (checkboxes, scrollbars, select popups) follow the theme.
+@color-scheme: light;

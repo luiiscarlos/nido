@@ -102,7 +102,7 @@ body.is-blurred {
   background: @background-primary;
   color: @text-color-heading;
   .toolbar-RootSidebar {
-    background: @panel-background-color;
+    background: @source-list-bg;
   }
 }
 
@@ -261,7 +261,7 @@ body.is-blurred {
   cursor: col-resize;
   div {
     height: 100%;
-    box-shadow: 0.5px 0 0 @border-color-divider;
+    box-shadow: 1px 0 0 @border-color-secondary; // Nido: the mockup's 1px seam between panels
   }
 
   &.flexbox-handle-right {

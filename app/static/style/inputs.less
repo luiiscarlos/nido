@@ -80,7 +80,12 @@ input[type='range'] {
 }
 // Nido: the mockup's controls. Native checkboxes/radios take the accent; selects are pills
 // (Selects live in dropdowns.less.)
+:root {
+  color-scheme: @color-scheme;
+}
 input[type='checkbox'],
 input[type='radio'] {
   accent-color: @accent-primary;
+  width: 15px;
+  height: 15px;
 }
