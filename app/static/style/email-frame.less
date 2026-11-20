@@ -87,9 +87,12 @@
     }
   }
 
+  // Nido: plain-text mail reads like the mockup's body (Inter 14/1.65, 68ch), not monospace.
   #inbox-plain-wrapper {
-    font-family: @font-family-monospace;
+    font-family: @font-family;
     font-size: 14px;
+    line-height: 1.65;
+    max-width: 68ch;
     white-space: pre-line;
     color: @text-color;
   }

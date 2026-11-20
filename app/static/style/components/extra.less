@@ -102,3 +102,15 @@ body.platform-win32 {
   background-size: 16px;
   filter: brightness(90%);
 }
+
+// Nido: labels are neutral pills everywhere (mockup .lchip), not Gmail's label colors.
+// !important beats the inline colors from LabelColorizer.
+.mail-label {
+  background: @background-hover !important;
+  color: @text-color-subtle !important;
+  box-shadow: none !important;
+  border-radius: 999px;
+  filter: none;
+  padding: 0 10px;
+  font-size: 11.5px;
+}
