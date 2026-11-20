@@ -68,3 +68,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-20 · Nuevas propuestas de icono (no gustó ninguna de las 5 primeras) · segunda ronda F–J
 - [x] 2026-11-20 · Tercera ronda de iconos: variantes de estilo de la G y pájaro geométrico
 - [x] 2026-11-20 · Cuarta ronda de iconos: conceptos y estilos muy distintos entre sí
+- [x] 2026-11-20 · Quinta ronda de iconos: afinar N1, N5 y N6 y mezclas entre ellas
