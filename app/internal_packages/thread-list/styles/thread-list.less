@@ -199,7 +199,7 @@ mailspring-workspace {
     font-weight: @font-weight-normal;
     min-width: 70px;
     margin-right: @scrollbar-margin;
-    opacity: 0.62;
+    color: @text-color-very-subtle; // Nido: --dim, solid (opacity broke contrast)
   }
 
   .unread:not(.focused):not(.selected) {
@@ -675,5 +675,14 @@ body.is-blurred {
   border-bottom: 1px solid @border-color-secondary;
   &:hover {
     background: @background-hover;
+  }
+}
+
+// Nido: on the selected row the metadata grey drops under 4.5:1, so it steps up a shade.
+.thread-list .list-item.focused,
+.thread-list .list-item.selected {
+  .timestamp,
+  .snippet {
+    color: @text-color-subtle;
   }
 }

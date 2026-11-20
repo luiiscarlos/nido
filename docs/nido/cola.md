@@ -37,8 +37,10 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-20 · Fidelidad 1 · estructura del correo: cabecera de lista (título que engorda, contador, ámbito), buscador en píldora con Ctrl K, tramos de la franja por columna (Responder a la izquierda + separadores), filas de 2 líneas, anchos 236/380
 - [x] 2026-11-20 · Fidelidad 2 · lector: sin efecto tarjeta, márgenes 40, estado vacío, botón de modo del correo como la maqueta
 - [x] 2026-11-20 · Fidelidad 3 · transversal: separadores, fondos de huecos, casillas propias, fondos de botones, márgenes/paddings
-- [ ] 2026-11-20 · Fidelidad 4 · vistas: Calendario, Contactos, Actividad, Ajustes (interruptores, título, secciones), onboarding con el tema
-- [ ] 2026-11-20 · Fidelidad 5 · contraste: enlace de Contactos, texto secundario de la lista, placeholder
+- [x] 2026-11-20 · Fidelidad 4 · vistas: Calendario, Contactos, Actividad, Ajustes (interruptores, título, secciones), onboarding con el tema
+- [x] 2026-11-20 · Fidelidad 5 · contraste: enlace de Contactos, texto secundario de la lista, placeholder
 - [ ] 2026-11-20 · Fidelidad 6 · menores: barra lateral (Más, línea de sync), Redactar (orden, barra de formato, firma), búsqueda (chips, resaltado), texto plano
 - [ ] 2026-11-20 · Icono del remitente opcional: ajuste en Ajustes › Apariencia, desactivado por defecto
 - [ ] 2026-11-20 · Auditoría técnica con /impeccable audit (accesibilidad, rendimiento, estados)
+- [ ] 2026-11-20 · Lector: «⋯» solapa la hora y Responder; desplegable de Responder con fondo/texto fijos (botones oscuros en modo oscuro)
+- [ ] 2026-11-20 · Filas: el icono de destacar del hover se solapa con el icono del remitente del plugin

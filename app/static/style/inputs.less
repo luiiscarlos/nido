@@ -61,6 +61,11 @@ input[type='range'] {
 :root {
   color-scheme: @color-scheme;
 }
+// Nido: placeholders use the metadata grey (Chromium's default #757575 fails on dark).
+::placeholder {
+  color: @text-color-very-subtle;
+  opacity: 1;
+}
 input[type='checkbox'],
 input[type='radio'] {
   accent-color: @accent-primary;
