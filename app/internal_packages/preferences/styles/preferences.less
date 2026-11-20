@@ -305,3 +305,101 @@
     }
   }
 }
+
+// Nido: settings as in the mockup (#ajustes): a title in the navigation, a page title,
+// one column of rows (label left, control right, seam between) and switches.
+.preferences-wrap {
+  .preferences-title {
+    margin: 0;
+    padding: 0 10px 14px;
+    font-family: @font-family-heading;
+    font-size: 30px;
+    font-weight: 300;
+    letter-spacing: -0.02em;
+  }
+  .preferences-page-title {
+    margin: 0 0 18px;
+    font-family: @font-family-heading;
+    font-size: 28px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+  .preferences-content > .scroll-region-content {
+    padding: 28px 40px 40px;
+  }
+  .container-general {
+    max-width: 760px;
+    min-width: 0;
+    margin: 0;
+    .two-columns-flexbox {
+      display: block;
+      > div {
+        width: auto;
+      }
+      > div:empty {
+        display: none;
+      }
+    }
+  }
+  h6 {
+    margin: 28px 0 4px;
+    font-family: @font-family;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: @text-color-very-subtle;
+  }
+  section .item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 14px 0;
+    border-bottom: 1px solid @border-color-secondary;
+    > input[type='checkbox'] {
+      order: 1;
+      margin: 0;
+      top: 0;
+    }
+    select {
+      margin: 0;
+    }
+    label {
+      font-weight: 400;
+    }
+  }
+  input[type='checkbox'] {
+    appearance: none;
+    flex: none;
+    width: 36px;
+    height: 20px;
+    border-radius: 999px;
+    background: @background-selected;
+    cursor: pointer;
+    transition: background 0.18s;
+    &::after {
+      content: '';
+      display: block;
+      width: 14px;
+      height: 14px;
+      margin: 3px;
+      border-radius: 50%;
+      background: @text-color-subtle;
+      transition:
+        transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+        background 0.2s;
+    }
+    &:checked {
+      background: @accent-primary;
+      &::after {
+        transform: translateX(16px);
+        background: @text-color-inverse;
+      }
+    }
+    &:focus-visible {
+      outline: 2px solid @accent-primary;
+      outline-offset: 2px;
+    }
+  }
+}

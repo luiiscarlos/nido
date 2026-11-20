@@ -147,6 +147,7 @@ class PreferencesTabsBar extends React.Component<PreferencesTabBarProps> {
   render() {
     return (
       <div className="container-preference-tabs">
+        <h2 className="preferences-title">{localized('Preferences')}</h2>
         <div
           ref={this._listRef}
           className="preferences-tabs"

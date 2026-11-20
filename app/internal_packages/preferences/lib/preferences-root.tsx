@@ -82,6 +82,7 @@ class PreferencesRoot extends React.Component<{ tab: any; tabs: any[]; selection
         <Flexbox direction="row">
           <PreferencesTabsBar tabs={tabs} selection={selection} />
           <ScrollRegion className="preferences-content">
+            {tab ? <h3 className="preferences-page-title">{tab.displayName}</h3> : null}
             <ConfigPropContainer
               ref={(el) => {
                 this._contentComponent = el;
