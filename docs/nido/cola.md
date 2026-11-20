@@ -41,8 +41,9 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-20 · Fidelidad 5 · contraste: enlace de Contactos, texto secundario de la lista, placeholder
 - [x] 2026-11-20 · Fidelidad 6 · menores: barra lateral (Más, línea de sync), Redactar (orden, barra de formato, firma), búsqueda (chips, resaltado), texto plano
 - [x] 2026-11-20 · Icono del remitente opcional: ajuste en Ajustes › Apariencia, desactivado por defecto
-- [ ] 2026-11-20 · Auditoría técnica con /impeccable audit (accesibilidad, rendimiento, estados)
+- [x] 2026-11-20 · Auditoría técnica con /impeccable audit (accesibilidad, rendimiento, estados)
 - [ ] 2026-11-20 · Lector: «⋯» solapa la hora y Responder; desplegable de Responder con fondo/texto fijos (botones oscuros en modo oscuro)
 - [ ] 2026-11-20 · Filas: el icono de destacar del hover se solapa con el icono del remitente del plugin
 - [ ] 2026-11-20 · Contactos: quitar la columna de orígenes y sustituirla por un filtro en la cabecera de la lista (Todos, cuentas, Found in Mail, grupos) igual de funcional
 - [x] 2026-11-20 · Redactar sin firma por defecto (quitar «Sent from Mailspring»)
+- [ ] 2026-11-20 · Arreglos de la auditoría: div.btn sin teclado (P1), sin prefers-reduced-motion (P2), salto de encabezados en Ajustes (P2), texto de 10,5 px en el mini mes (P3)
