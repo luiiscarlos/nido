@@ -75,12 +75,14 @@ export function ActivityFeedToolbar({
       </label>
       <div className="spacer" />
       <div className="event-count">{eventCountLabel(eventCount)}</div>
-      <div
+      <button
+        type="button"
+        disabled={eventCount === 0}
         className={classnames('btn', { 'btn-disabled': eventCount === 0 })}
         onClick={eventCount === 0 ? undefined : onExport}
       >
         {localized('Export CSV')}
-      </div>
+      </button>
     </div>
   );
 }

@@ -94,7 +94,12 @@ export default class DropdownMenu extends React.Component<DropdownMenuProps, Dro
         onBlur={this._onBlur}
         style={{ display: 'inline-block', position: 'relative' }}
       >
-        <div
+        {/* A real button, so the menu opens from the keyboard too (Tab, Enter, Space). */}
+        <button
+          type="button"
+          className="dropdown-menu-toggle"
+          aria-haspopup="menu"
+          aria-expanded={this.state.expanded}
           onClick={this._toggleExpanded}
           style={{
             cursor: 'pointer',
@@ -108,7 +113,7 @@ export default class DropdownMenu extends React.Component<DropdownMenuProps, Dro
             name="dropdown-chevron.png"
             mode={RetinaImg.Mode.ContentDark}
           />
-        </div>
+        </button>
         <div style={dropdownContainerStyles}>{dropdown}</div>
       </div>
     );

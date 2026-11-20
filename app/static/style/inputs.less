@@ -72,3 +72,18 @@ input[type='radio'] {
   width: 15px;
   height: 15px;
 }
+
+// Nido: DropdownMenu's trigger is a <button> (keyboard reachable); it keeps the look of the
+// plain row it replaced.
+.dropdown-menu-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  border-radius: 999px;
+  &:focus-visible {
+    outline: 2px solid @accent-primary;
+    outline-offset: 4px;
+  }
+}

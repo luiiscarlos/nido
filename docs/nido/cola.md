@@ -54,4 +54,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-20 · Quitar la barra superior (franja de toolbar) en todas las vistas: cada control dentro de su columna (buscador, Reply y acciones, Compose…)
 - [x] 2026-11-20 · Actividad: quitar el espacio superior innecesario
 - [x] 2026-11-20 · Ajustes: quitar el espacio superior y el botón de volver (el rail ya da acceso)
-- [ ] 2026-11-20 · Auditoría /impeccable audit tras los cambios
+- [x] 2026-11-20 · Auditoría /impeccable audit tras los cambios
