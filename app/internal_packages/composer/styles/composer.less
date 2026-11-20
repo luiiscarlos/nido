@@ -893,3 +893,25 @@ body.platform-win32 {
     color: @text-color-very-subtle;
   }
 }
+// Nido: the mockup's composer bar. Ghost round icon buttons and a single pill Send.
+.composer-action-bar-wrap {
+  .btn.btn-toolbar {
+    border: 0;
+    background: none;
+    box-shadow: none;
+    border-radius: 999px;
+    &:hover {
+      background: @background-hover;
+    }
+  }
+  .button-dropdown.btn-send {
+    border: 0;
+    border-radius: 999px;
+    overflow: hidden;
+    .primary-item,
+    .secondary-picker {
+      border: 0;
+      border-radius: 0;
+    }
+  }
+}
