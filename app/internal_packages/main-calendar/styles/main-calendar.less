@@ -512,22 +512,24 @@
   order: -100;
   overflow: visible;
   z-index: 100;
+  // Nido: the same search pill as the mail list.
   width: 400px;
-  height: 23px;
+  height: 34px;
   font-weight: 400;
-  line-height: 23px;
-  background: @input-bg;
+  line-height: 34px;
+  background: @background-hover;
   color: @text-color;
-  margin-top: 5px;
-  padding-left: @padding-xs-horizontal;
-  padding-right: @padding-xs-horizontal;
-  border-radius: @border-radius-base;
-  box-shadow: @shadow-border;
+  margin: 5px 0 0 14px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  box-shadow: none;
   display: flex;
   align-items: center;
 
   &.focused {
-    box-shadow: 0 0 0 2px @accent-primary;
+    border-color: @background-selected;
+    box-shadow: none;
   }
 
   .search-accessory {
@@ -563,6 +565,7 @@
     line-height: inherit;
     min-width: 0;
 
+    &,
     &:focus {
       outline: none;
       box-shadow: none;
