@@ -55,3 +55,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-20 · Actividad: quitar el espacio superior innecesario
 - [x] 2026-11-20 · Ajustes: quitar el espacio superior y el botón de volver (el rail ya da acceso)
 - [x] 2026-11-20 · Auditoría /impeccable audit tras los cambios
+- [x] 2026-11-20 · Capturas del estado actual (solo modo oscuro)
