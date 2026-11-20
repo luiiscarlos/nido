@@ -101,6 +101,13 @@ body.is-blurred {
 // column seams run uninterrupted to the title bar.
 .sheet-toolbar.column-toolbar {
   -webkit-app-region: no-drag;
+  // 52px with everything centred: the same air above and below each control.
+  height: 52px;
+  min-height: 52px;
+  max-height: 52px;
+  .item-container {
+    align-items: center;
+  }
   border-bottom: 0;
   z-index: auto;
   flex-shrink: 0;
@@ -185,7 +192,7 @@ body.is-blurred {
 
   // Flat round icon buttons with a soft hover, as in the mockup.
   .btn-toolbar {
-    margin-top: 6px;
+    margin-top: 0;
     margin-left: 2px;
     margin-right: 0;
     flex-shrink: 0;
@@ -800,7 +807,7 @@ body {
 }
 .sheet-toolbar .toolbar-RootSidebar .btn.btn-toolbar.item-compose {
   flex: 1;
-  margin: 5px 14px 0;
+  margin: 0 14px;
   height: 34px;
   border-radius: 999px;
   display: flex;
