@@ -12,6 +12,13 @@
 - Si una tarea genera trabajo nuevo (un fallo encontrado, una duda), se añade al final como tarea nueva; no se resuelve de paso.
 - Formato de cada tarea: `- [ ] AAAA-MM-DD · descripción breve` (hecha: `- [x] … · commit abc1234`).
 
+### HANDOFF.md
+
+- `HANDOFF.md` vive en la raíz, es local y **no se sube** (está en `.gitignore`).
+- Guarda el **contexto mínimo** para retomar el trabajo: qué se está haciendo, el siguiente paso, el estado de la cola y lo pendiente de decidir. Corto; se reescribe, no se acumula.
+- Se actualiza **antes de empezar** cada acción (qué se va a hacer) y **al terminarla** (qué quedó hecho y qué sigue).
+- Al empezar una sesión, leerlo primero junto con la cola.
+
 ### Actitud
 
 - **Crítico, no complaciente.** Discutir cada decisión: si algo no tiene sentido, choca con el plan o hay una opción más simple, decirlo antes de hacerlo.

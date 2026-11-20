@@ -82,3 +82,6 @@ client_secret.json
 # Nido: nada que empiece por punto se sube (salvo este archivo)
 .*
 !.gitignore
+
+##### Nido: contexto local para retomar el trabajo
+/HANDOFF.md
