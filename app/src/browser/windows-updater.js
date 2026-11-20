@@ -195,11 +195,11 @@ exports.createRegistryEntries = createRegistryEntries;
 exports.existsSync = () => fs.existsSync(updateDotExe);
 
 // Register the AppUserModelId with a display name so Windows notifications
-// show "Mailspring" instead of "com.squirrel.mailspring.mailspring"
+// show "Nido" instead of "com.squirrel.nido.nido"
 // Registry path: HKEY_CURRENT_USER\SOFTWARE\Classes\AppUserModelId\{AUMID}
 function registerAppUserModelId(callback) {
-  const aumid = 'com.squirrel.mailspring.mailspring';
-  const displayName = 'Mailspring';
+  const aumid = 'com.squirrel.nido.nido';
+  const displayName = 'Nido';
   const iconPath = path.join(appFolder, 'resources', 'mailspring-square.ico');
 
   let regPath = 'reg.exe';
@@ -297,22 +297,22 @@ exports.handleSquirrelInstall = (app) => {
     'Windows',
     'Start Menu',
     'Programs',
-    'Mailspring.lnk'
+    'Nido.lnk'
   );
   const desktopPath = path.join(
     process.env.USERPROFILE || process.env.HOME,
     'Desktop',
-    'Mailspring.lnk'
+    'Nido.lnk'
   );
   const iconPath = path.join(appFolder, 'resources', 'mailspring-square.ico');
 
   const shortcutOptions = {
     target: updateDotExe,
-    args: '--processStart mailspring.exe',
+    args: `--processStart ${exeName}`,
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     iconIndex: 0,
-    description: 'The best email app for people and teams at work',
-    appUserModelId: 'com.squirrel.mailspring.mailspring',
+    description: 'Nido, a mail client',
+    appUserModelId: 'com.squirrel.nido.nido',
     toastActivatorClsid: '{E6AD16B0-2830-48E7-9DB7-439152FA917B}',
   };
 
@@ -333,7 +333,7 @@ exports.handleSquirrelInstall = (app) => {
   }
 
   // Spawn reg.exe to register AUMID (detached - won't block exit)
-  const aumid = 'com.squirrel.mailspring.mailspring';
+  const aumid = 'com.squirrel.nido.nido';
   const regKey = `HKEY_CURRENT_USER\\SOFTWARE\\Classes\\AppUserModelId\\${aumid}`;
   let regPath = 'reg.exe';
   if (process.env.SystemRoot) {
@@ -347,7 +347,7 @@ exports.handleSquirrelInstall = (app) => {
     '/t',
     'REG_SZ',
     '/d',
-    'Mailspring',
+    'Nido',
     '/f',
   ]);
   if (fs.existsSync(iconPath)) {
@@ -393,12 +393,12 @@ exports.handleSquirrelUninstall = (app) => {
     'Windows',
     'Start Menu',
     'Programs',
-    'Mailspring.lnk'
+    'Nido.lnk'
   );
   const desktopPath = path.join(
     process.env.USERPROFILE || process.env.HOME,
     'Desktop',
-    'Mailspring.lnk'
+    'Nido.lnk'
   );
 
   try {

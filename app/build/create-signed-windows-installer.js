@@ -9,6 +9,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { pathToFileURL } = require('url');
 const { spawnSync } = require('child_process');
 const { createWindowsInstaller } = require('electron-winstaller');
 
@@ -82,17 +83,18 @@ function verifySigningWorks(vendorDirectory) {
 const config = {
   usePackageJson: false,
   outputDirectory: path.join(appDir, 'dist'),
-  appDirectory: path.join(appDir, 'dist', 'mailspring-win32-x64'),
+  appDirectory: path.join(appDir, 'dist', 'Nido-win32-x64'),
   loadingGif: path.join(appDir, 'build', 'resources', 'win', 'loading.gif'),
-  iconUrl: 'http://mailspring-builds.s3.amazonaws.com/assets/mailspring-square.ico',
-  description: 'Mailspring',
+  // Nido: no hosted icon; Squirrel reads it from disk for Apps & features.
+  iconUrl: pathToFileURL(path.join(appDir, 'build', 'resources', 'win', 'mailspring-square.ico')).href,
+  description: 'Nido',
   version: version,
-  title: 'Mailspring',
-  authors: 'Foundry 376, LLC',
+  title: 'Nido',
+  authors: 'Nido',
   setupIcon: path.join(appDir, 'build', 'resources', 'win', 'mailspring-square.ico'),
-  setupExe: 'MailspringSetup.exe',
-  exe: 'mailspring.exe',
-  name: 'Mailspring',
+  setupExe: 'NidoSetup.exe',
+  exe: 'nido.exe',
+  name: 'nido',
 };
 
 if (signWithParams) {

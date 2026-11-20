@@ -41,7 +41,8 @@ if (typeof process.setFdLimit === 'function') {
 }
 
 const setupConfigDir = args => {
-  let dirname = 'Mailspring';
+  // Nido: its own profile, separate from an installed Mailspring (dev keeps Mailspring-dev).
+  let dirname = 'Nido';
   if (args.devMode) {
     dirname = 'Mailspring-dev';
   }
@@ -281,7 +282,7 @@ const start = () => {
     // into the Start Menu shortcut. Without this, action/reply notification
     // events are silently dropped (COM server is never registered).
     app.setToastActivatorCLSID('{E6AD16B0-2830-48E7-9DB7-439152FA917B}');
-    app.setAppUserModelId('com.squirrel.mailspring.mailspring');
+    app.setAppUserModelId('com.squirrel.nido.nido');
   }
 
   // Set the app name explicitly for Linux to ensure the system tray icon
@@ -309,7 +310,7 @@ const start = () => {
   }
 
   // On Windows, register the AppUserModelId with a display name so notifications
-  // show "Mailspring" instead of "com.squirrel.mailspring.mailspring".
+  // show "Nido" instead of "com.squirrel.nido.nido".
   // Also register mailto: protocol handler so Windows knows Mailspring can handle
   // mailto: links (this doesn't make it the default, just registers it as an option).
   // This handles existing installations and ensures registration completes even if
