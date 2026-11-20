@@ -32,3 +32,6 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-20 · Lector: examinar el botón de modo claro/oscuro del correo que ya existe (icono de bombilla) y adaptarlo a la maqueta · commit 8220d0a (por correo individual: pendiente de discutir)
 - [x] 2026-11-20 · Lista: icono del remitente (logo del dominio o iniciales) a la izquierda de cada fila · plugin mailspring-avatars + ajuste del punto, commit 0e40957
 - [x] 2026-11-20 · Lista: «Marcar como leído» en el grupo de acciones al pasar el ratón · commit 0e40957
+- [x] 2026-11-20 · Calendario y Contactos como vistas dentro de la ventana principal (no ventanas aparte), navegables desde la barra de apps · commit 175dd66
+- [ ] 2026-11-20 · Examinar la fidelidad de la app frente a la maqueta (design/nido-muestra.html) y corregir desviaciones
+- [ ] 2026-11-20 · Icono del remitente opcional: ajuste en Ajustes › Apariencia, desactivado por defecto
