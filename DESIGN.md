@@ -53,7 +53,7 @@ Lucide (`lucide-react` 1.67.0), trazo 1,6. `RetinaImg` traduce los mapas de bits
 
 ## Layout
 
-- **Barra de título** (Windows): `titleBarOverlay` con los botones nativos; icono a la izquierda y «Mailspring» centrado (`app/src/window-titlebar.tsx`).
+- **Barra de título** (Windows): `titleBarOverlay` con los botones nativos; icono a la izquierda y «Nido» centrado (`app/src/window-titlebar.tsx`).
 - **Barra de apps** (56 px): Correo, Calendario, Contactos, Actividad y Ajustes (`app/src/app-rail.tsx`). Sustituye al menú de la app; Salir queda en la bandeja del sistema.
 - **Lista (controles):** Seleccionar y Filtrar bajo el buscador; acciones al pasar el ratón en una píldora flotante.
 - **Paneles:** barra lateral, lista y lector usan `@background-primary`, separados por una costura de 1 px; solo el rail y la barra de título van en `@background-secondary`. La franja superior es la parte alta de cada panel.

@@ -25,7 +25,7 @@ export default function WindowTitlebar() {
   return (
     <div className="window-titlebar">
       <span className="window-titlebar-icon" aria-hidden="true" />
-      <span className="window-titlebar-name">Mailspring</span>
+      <span className="window-titlebar-name">Nido</span>
     </div>
   );
 }
