@@ -90,7 +90,7 @@
         width: calc(100% - 58px);
       }
       a {
-        color: black;
+        color: @text-color-link;
         text-decoration: none;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -305,9 +305,10 @@
 }
 
 .found-in-mail-enabled-bar {
-  color: mix(@color-info, @text-color, 30%);
-  background-color: mix(@color-info, @background-primary, 20%);
-  border-bottom: 1px solid mix(@color-info, @border-color-divider, 30%);
+  // Nido: a neutral notice, like the mockup's banners (no blue).
+  color: @text-color-subtle;
+  background-color: @background-hover;
+  border-bottom: 1px solid @border-color-secondary;
   padding: 5px 12px;
   align-items: center;
   display: flex;
@@ -352,5 +353,86 @@
     right: 6px;
     top: 50%;
     transform: translateY(-50%);
+  }
+}
+
+// Nido: contacts as in the mockup (#contactos): pill rows, round avatar, big name.
+// ListTabular paints row separators as a background gradient on .list-rows.
+.contact-list .list-rows {
+  background-image: none;
+}
+.contact-list .list-item {
+  width: calc(100% - 12px);
+  margin: 0 6px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  &:hover {
+    background: @background-hover;
+  }
+  &.focused,
+  &.selected {
+    background: @background-selected;
+    color: @text-color;
+  }
+}
+.contact-search {
+  padding: 5px 0 0 14px;
+  input {
+    height: 34px;
+    padding: 0 12px 0 34px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: @background-hover;
+    box-shadow: none;
+    &:focus {
+      border-color: @background-selected;
+      box-shadow: none;
+    }
+  }
+  .search-accessory.search {
+    transform: translate(12px, 17px);
+  }
+}
+.contact-detail-column {
+  .contact-detail-content-wrap {
+    padding: 36px 44px;
+  }
+  .contact-hero {
+    gap: 16px;
+    .contact-profile-photo {
+      width: 64px;
+      height: 64px;
+      padding: 0;
+      border-radius: 50%;
+      box-shadow: none;
+      background: transparent;
+      .profile-photo,
+      .profile-photo img,
+      .profile-photo .default-profile-image {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+      }
+      .profile-photo .default-profile-image {
+        line-height: 64px;
+        font-size: 22px;
+        font-weight: 650;
+        box-shadow: none;
+        background-image: none;
+      }
+    }
+    h3 {
+      margin-left: 0;
+      font-family: @font-family-heading;
+      font-size: 34px;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+    }
+  }
+  .contact-attributes .contact-attributes-section {
+    border-bottom-color: @border-color-secondary;
   }
 }

@@ -295,3 +295,65 @@
     }
   }
 }
+
+// Nido: Activity as in the mockup (#actividad): no mail sidebar, and the tabs and the
+// filters are the mockup's pill segmented control (.seg).
+.sheet:has(.column-ActivityContent) .column-RootSidebar {
+  display: none;
+}
+// The toolbar sizes each slice with inline styles, so the sidebar's slice is only hidden.
+body:has(.column-ActivityContent) .sheet-toolbar .toolbar-RootSidebar {
+  visibility: hidden;
+}
+.activity-dashboard {
+  .activity-tabs,
+  .segmented-control {
+    display: inline-flex;
+    align-self: flex-start;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid @border-color-secondary;
+    border-radius: 999px;
+    background: transparent;
+    box-shadow: none;
+  }
+  .activity-tabs {
+    margin: 0 20px;
+    width: max-content;
+    .tab {
+      margin: 0;
+      padding: 5px 14px;
+      border: 0;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 400;
+    }
+  }
+  .activity-tabs .tab,
+  .segmented-control .segment {
+    color: @text-color-subtle;
+    &:hover {
+      background: @background-hover;
+      color: @text-color;
+    }
+    &.active {
+      background: @background-selected;
+      color: @text-color;
+      font-weight: 600;
+    }
+  }
+  .segmented-control .segment {
+    height: auto;
+    line-height: 1.2;
+    padding: 5px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    & + .segment {
+      box-shadow: none;
+    }
+    &:first-child,
+    &:last-child {
+      border-radius: 999px;
+    }
+  }
+}
