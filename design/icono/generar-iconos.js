@@ -28,6 +28,21 @@ function ico(pngs) {
   return Buffer.concat([head, ...pngs.map((p) => p.data)]);
 }
 
+// ICNS with PNG entries (macOS 10.7+): ic11/ic12 are the @2x 16/32, ic07–ic10 128–1024.
+function icns(entries) {
+  const chunks = entries.map(([type, { data }]) => {
+    const h = Buffer.alloc(8);
+    h.write(type, 0, 'ascii');
+    h.writeUInt32BE(data.length + 8, 4);
+    return Buffer.concat([h, data]);
+  });
+  const body = Buffer.concat(chunks);
+  const h = Buffer.alloc(8);
+  h.write('icns', 0, 'ascii');
+  h.writeUInt32BE(body.length + 8, 4);
+  return Buffer.concat([h, body]);
+}
+
 app.whenReady().then(async () => {
   const win = new BrowserWindow({ show: false, webPreferences: { offscreen: true } });
   await win.loadURL('data:text/html,<canvas></canvas>');
@@ -60,6 +75,10 @@ app.whenReady().then(async () => {
   for (const s of [16, 32, 64, 128, 256, 512]) {
     fs.writeFileSync(res('build', 'resources', 'linux', 'icons', `${s}.png`), png[s].data);
   }
+  fs.writeFileSync(
+    res('build', 'resources', 'mac', 'mailspring.icns'),
+    icns([['ic11', png[32]], ['ic12', png[64]], ['ic07', png[128]], ['ic13', png[256]], ['ic08', png[256]], ['ic14', png[512]], ['ic09', png[512]], ['ic10', png[1024]]])
+  );
   fs.writeFileSync(path.join(__dirname, 'nido-1024.png'), png[1024].data);
   console.log('Iconos generados:', sizes.join(', '));
   app.quit();
