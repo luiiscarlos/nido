@@ -8,24 +8,40 @@
   order: -100;
   overflow: visible;
   z-index: 100;
-  width: 450px;
-  height: 23px;
+  // Nido: the mockup's search pill (34px, --g2, radius 999) with a Ctrl K hint.
+  flex: 1;
+  min-width: 0;
+  height: 34px;
   font-weight: 400;
-  line-height: 23px;
-  background: @input-bg;
+  line-height: 34px;
+  background: @background-hover;
   color: @text-color;
-  margin-top: 5px;
-  padding-left: @padding-xs-horizontal;
-  padding-right: @padding-xs-horizontal;
-  border-radius: @border-radius-base;
-  box-shadow: @shadow-border;
+  margin: 5px 18px 0;
+  padding: 0 12px;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  box-shadow: none;
   display: flex;
   align-items: center;
 
-  &:focus {
-    border: 0;
-    border-radius: 0;
-    box-shadow: 0 0 0 2px darken(@input-border-color, 20%);
+  &::after {
+    content: 'Ctrl K';
+    flex-shrink: 0;
+    font-size: 11px;
+    line-height: 16px;
+    color: @text-color-very-subtle;
+    border: 1px solid @background-selected;
+    border-radius: 4px;
+    padding: 0 5px;
+  }
+  &:focus,
+  &:focus-within {
+    border-color: @background-selected;
+    box-shadow: none;
+    &::after {
+      display: none;
+    }
   }
   &.placeholder {
     .tokenizing-contenteditable .layer-tokens {
@@ -46,7 +62,7 @@
 
   .suggestions {
     left: 0;
-    top: 23px;
+    top: 34px;
     width: 100%;
     position: absolute;
     background: @input-bg;

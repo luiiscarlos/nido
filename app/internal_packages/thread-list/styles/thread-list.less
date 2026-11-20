@@ -23,6 +23,7 @@
 // Always the two-line layout (sender/time, subject, snippet), whatever the width.
 mailspring-workspace {
   --thread-list-narrow-style-width: 100000px;
+  --thread-list-item-height-narrow: 64px; // two lines + the mockup's 12px padding
 }
 
 // STYLES
@@ -604,4 +605,64 @@ body.is-blurred {
   top: 50%;
   transform: translateY(-50%);
   place-items: center start;
+}
+
+// Nido: list header (mockup .lh): big folder title, unread count and scope.
+.thread-list-header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 18px 18px 6px;
+  background: @background-primary;
+  h2 {
+    margin: 0;
+    font-family: @font-family-heading;
+    font-size: 40px;
+    line-height: 1;
+    letter-spacing: -0.025em;
+    color: @text-color;
+    transition: font-weight 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+.thread-list-header-count {
+  font-family: @font-family-heading;
+  font-size: 22px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: @accent-primary;
+  &.zero {
+    color: @text-color-very-subtle;
+  }
+}
+.thread-list-header-scope {
+  margin-left: auto;
+  font-size: 12px;
+  color: @text-color-subtle;
+  white-space: nowrap;
+}
+
+// Nido: second line of a row = subject (shrinks last) + snippet (fills, muted).
+.thread-list-narrow .snippet-and-labels {
+  overflow: visible; // the sender-icon plugin pins its avatar from inside this line
+  .subject {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin: 0 6px 0 0; // the line itself already carries the plugin's indent
+    white-space: nowrap;
+  }
+  .snippet {
+    flex: 1 1 0;
+    min-width: 40px;
+    white-space: nowrap;
+    opacity: 1;
+    color: @text-color-very-subtle;
+  }
+}
+
+// Nido: the list's search pill fills its slice (spacers would squeeze it).
+.sheet-toolbar .toolbar-ThreadList .item-spacer {
+  display: none;
 }

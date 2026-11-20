@@ -8,6 +8,7 @@ import { SheetDeclaration } from './flux/stores/workspace-store';
 import { SheetDepthContext } from './sheet-context';
 
 const FLEX = 10000;
+const NIDO_COLUMN_WIDTHS: Record<string, number> = { RootSidebar: 236, ThreadList: 380 };
 
 const COLUMN_META: Record<string, { role: string; label: () => string }> = {
   RootSidebar: { role: 'complementary', label: () => localized('Account sidebar') },
@@ -190,7 +191,8 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
           return m;
         }, 0);
 
-        const width = AppEnv.getColumnWidth(location.id);
+        // Nido: the mockup's column widths until the user resizes one.
+        const width = AppEnv.getColumnWidth(location.id) ?? NIDO_COLUMN_WIDTHS[location.id];
         const col = { maxWidth, minWidth, location, width };
         state.columns.push(col);
 

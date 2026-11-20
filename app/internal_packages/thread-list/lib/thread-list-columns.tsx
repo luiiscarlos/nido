@@ -231,12 +231,13 @@ const cNarrow = new ListTabular.Column({
               matching={{ role: 'ThreadListTimestamp' }}
             />
           </div>
-          <div className="subject" dir="auto">
-            {subject(thread.subject)}
-          </div>
+          {/* Nido: two-line rows, "subject — snippet" on the second line (mockup). */}
           <div className="snippet-and-labels">
+            <div className="subject" dir="auto">
+              {subject(thread.subject)}
+            </div>
             <div className="snippet" dir="auto">
-              {getSnippet(thread)}&nbsp;
+              — {getSnippet(thread)}&nbsp;
             </div>
             <div style={{ flex: 1, flexShrink: 1 }} />
             <MailLabelSet thread={thread} />
