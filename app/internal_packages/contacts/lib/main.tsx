@@ -76,14 +76,19 @@ function resolveImportAccountId(): string | null {
 }
 
 export function activate() {
+  // Nido: contacts is also a view of the main window, so the sheet exists in every mode and
+  // only the dedicated contacts window jumps to it and rewrites the menu.
+  const columns = ['ContactsSidebar', 'ContactsList', 'ContactsDetail'];
   WorkspaceStore.defineSheet(
     'Contacts',
     { root: true },
-    { split: ['ContactsSidebar', 'ContactsList', 'ContactsDetail'] }
+    { list: columns, split: columns, splitVertical: columns }
   );
 
-  adjustMenus();
-  Actions.selectRootSheet(WorkspaceStore.Sheet.Contacts);
+  if (!AppEnv.isMainWindow()) {
+    adjustMenus();
+    Actions.selectRootSheet(WorkspaceStore.Sheet.Contacts);
+  }
 
   _commandDisposable = AppEnv.commands.add(document.body, {
     'contacts:import-vcf': () => {

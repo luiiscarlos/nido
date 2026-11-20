@@ -84,6 +84,23 @@ function adjustMenus() {
 }
 
 export function activate() {
+  // Nido: in the main window the calendar is a view of its own, reached from the app rail.
+  if (AppEnv.isMainWindow()) {
+    WorkspaceStore.defineSheet(
+      'Calendar',
+      { root: true },
+      { list: ['Calendar'], split: ['Calendar'], splitVertical: ['Calendar'] }
+    );
+    ComponentRegistry.register(MailspringCalendar, { location: WorkspaceStore.Location.Calendar });
+    ComponentRegistry.register(QuickEventButton, {
+      location: WorkspaceStore.Location.Calendar.Toolbar,
+    });
+    ComponentRegistry.register(EventSearchBar, {
+      location: WorkspaceStore.Location.Calendar.Toolbar,
+    });
+    return;
+  }
+
   adjustMenus();
 
   ComponentRegistry.register(MailspringCalendar, {

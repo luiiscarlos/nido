@@ -1,5 +1,4 @@
 import React from 'react';
-import { ipcRenderer } from 'electron';
 import { Activity, Calendar, Mail, Settings, Users } from 'lucide-react';
 import {
   Actions,
@@ -32,15 +31,21 @@ const leaveSettings = () => {
   if (WorkspaceStore.topSheet()?.id === 'Preferences') Actions.popSheet();
 };
 
+// Mail, Calendar, Contacts and Activity are root sheets of the main window.
+const showSheet = (sheetId: string) => {
+  leaveSettings();
+  Actions.selectRootSheet(WorkspaceStore.Sheet[sheetId]);
+};
+
 const OPEN: Record<AppId, () => void> = {
   mail: () => {
-    leaveSettings();
+    showSheet('Threads');
     Actions.focusMailboxPerspective(
       MailboxPerspective.forInbox(FocusedPerspectiveStore.sidebarAccountIds())
     );
   },
-  calendar: () => ipcRenderer.send('command', 'application:show-calendar'),
-  contacts: () => ipcRenderer.send('command', 'application:show-contacts'),
+  calendar: () => showSheet('Calendar'),
+  contacts: () => showSheet('Contacts'),
   activity: () => {
     leaveSettings();
     Actions.focusMailboxPerspective(activityPerspective());
@@ -49,7 +54,10 @@ const OPEN: Record<AppId, () => void> = {
 };
 
 function currentApp(): AppId {
-  if (WorkspaceStore.topSheet()?.id === 'Preferences') return 'settings';
+  const sheet = WorkspaceStore.topSheet()?.id;
+  if (sheet === 'Preferences') return 'settings';
+  if (sheet === 'Calendar') return 'calendar';
+  if (sheet === 'Contacts') return 'contacts';
   if (FocusedPerspectiveStore.current() instanceof ActivityPerspectiveClass()) return 'activity';
   return 'mail';
 }
