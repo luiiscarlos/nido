@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="1024" height="1024">
+  <!-- Nido app icon (N1' Origami): a paper bird in ivory, sand and stone facets on ink. -->
+  <rect width="64" height="64" rx="15" fill="#1d1c19"/>
+  <path d="M8 46l26-27 6 27z" fill="#eeeae0"/>
+  <path d="M34 19l22 12-16 15z" fill="#c9c4b8"/>
+  <path d="M8 46h32l-13 7z" fill="#8f8a7f"/>
+  <path d="M34 19l5-8 3 9z" fill="#eeeae0"/>
+  <path d="M39 11l8 2-5 3.5z" fill="#8f8a7f"/>
+</svg>
