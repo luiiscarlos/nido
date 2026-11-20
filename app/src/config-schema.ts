@@ -376,7 +376,8 @@ export default {
           },
           countBadge: {
             type: 'string',
-            default: 'unread',
+            // Nido: no unread counter on the taskbar / app icon unless asked for.
+            default: 'hide',
             enum: ['hide', 'unread', 'total'],
             enumLabels: [
               localized('Hide Badge'),

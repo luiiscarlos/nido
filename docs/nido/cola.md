@@ -56,3 +56,8 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-20 · Ajustes: quitar el espacio superior y el botón de volver (el rail ya da acceso)
 - [x] 2026-11-20 · Auditoría /impeccable audit tras los cambios
 - [x] 2026-11-20 · Capturas del estado actual (solo modo oscuro)
+- [x] 2026-11-20 · Filas de controles: centrar verticalmente (poco aire arriba, mucho abajo; botones del lector desalineados con sus separadores); mismo arreglo en Calendario y Contactos
+- [x] 2026-11-20 · Pie de la barra lateral: aviso de modo desarrollo con fondo distinto y salto de la UI al sincronizar
+- [x] 2026-11-20 · Lista: punto de no leído demasiado pegado al borde izquierdo
+- [x] 2026-11-20 · Contactos: icono negro en modo oscuro y de tamaño distinto al resto
+- [x] 2026-11-20 · Quitar el contador (badge) del icono en la barra de tareas de Windows
