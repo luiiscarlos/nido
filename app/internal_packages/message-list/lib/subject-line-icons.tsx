@@ -14,23 +14,39 @@ interface SubjectLineIconsProps {
   onToggleAllExpanded: () => void;
 }
 
-class EmailRenderModeToggle extends React.Component<Record<string, never>, { mode: string }> {
+// Nido: as in the mockup, the toggle only shows while the app itself is dark; in a light
+// theme the same option stays in Settings › General › Email body appearance.
+const appIsDark = () =>
+  AppEnv.themes.getActiveTheme()?.name !== AppEnv.themes.getConfiguredLightThemeName() &&
+  AppEnv.themes.getActiveTheme()?.name !== 'ui-light';
+
+class EmailRenderModeToggle extends React.Component<
+  Record<string, never>,
+  { mode: string; appDark: boolean }
+> {
   _configDisposable?: { dispose: () => void };
+  _themeDisposable?: { dispose: () => void };
 
   constructor(props: Record<string, never>) {
     super(props);
-    this.state = { mode: this._mode() };
+    this.state = { mode: this._mode(), appDark: appIsDark() };
   }
 
   componentDidMount() {
     this._configDisposable = AppEnv.config.onDidChange(EMAIL_RENDER_MODE_KEY, () => {
       this.setState({ mode: this._mode() });
     });
+    this._themeDisposable = AppEnv.themes.onDidChangeActiveThemes(() => {
+      this.setState({ appDark: appIsDark() });
+    });
   }
 
   componentWillUnmount() {
     if (this._configDisposable) {
       this._configDisposable.dispose();
+    }
+    if (this._themeDisposable) {
+      this._themeDisposable.dispose();
     }
   }
 
@@ -44,6 +60,7 @@ class EmailRenderModeToggle extends React.Component<Record<string, never>, { mod
   };
 
   render() {
+    if (!this.state.appDark) return null;
     const isDark = this._isDark();
     const title = isDark
       ? localized('Switch email view to light mode')
