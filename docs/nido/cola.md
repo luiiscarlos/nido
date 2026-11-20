@@ -77,3 +77,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-20 · Proceso de versión · 6935925 (falta subir a GitHub): pasos y pruebas, y GitHub Action que publique la release tras pasar las pruebas
 - [x] 2026-11-20 · Merge develop → main con tag v0.1.0 (sin push) · el tag dispara la primera release
 - [ ] 2026-11-21 · Crear repo privado en GitHub y push de develop, main y v0.1.0 (necesita `gh auth login` del usuario); comprobar que la release se publica
+- [x] 2026-11-21 · Título de ventana: aún dice «Mailspring» (barra de tareas / Alt+Tab); cambiar a Nido
