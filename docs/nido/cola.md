@@ -24,7 +24,7 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-19 · Fase 7: estados · commit 76f1413 (bandeja vacía «Todo al día» de la maqueta: pendiente de discutir, es contenido nuevo)
 - [x] 2026-11-19 · Fase 8: Ajustes · commit d0cf8c4
 - [x] 2026-11-19 · Fase 9: Añadir cuenta · commits 7debe83 bbf5fa6 (sin verificar visualmente la última tesela)
-- [ ] 2026-11-19 · Fase 10: Calendario, Actividad y Contactos
+- [x] 2026-11-19 · Fase 10: Calendario, Actividad y Contactos · commits 4eee646 9d67f69 (Calendario y Contactos siguen en ventana aparte, como Mailspring)
 - [ ] 2026-11-19 · Fase 11: Redactar
 - [ ] 2026-11-19 · Fase 12: revisión final
 - [ ] 2026-11-19 · Quitar el estilo «cuadrado» de Windows que queda en popovers, modales, contadores, adjuntos, etc. (unos 20 archivos)
