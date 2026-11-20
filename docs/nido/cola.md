@@ -63,3 +63,5 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-20 · Quitar el contador (badge) del icono en la barra de tareas de Windows
 - [x] 2026-11-20 · Auditoría /impeccable audit (estado actual) · 16/20
 - [x] 2026-11-20 · Auditoría (P3): objetivos pequeños (iconos del asunto 16×17, selector de cuenta 13×21, flecha de responder 21×25) y revisar tema claro, hilo en ventana y modo lista tras quitar la barra
+- [x] 2026-11-20 · Propuestas de icono de la app en la maqueta (artefacto)
+- [ ] 2026-11-20 · Con el icono elegido: generar los recursos (ico/png/svg), compilar y crear la primera versión de prueba
