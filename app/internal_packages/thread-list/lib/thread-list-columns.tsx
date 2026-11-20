@@ -17,6 +17,7 @@ import {
 } from './thread-list-quick-actions';
 import ThreadListParticipants from './thread-list-participants';
 import ThreadListIcon from './thread-list-icon';
+import { highlight } from './search-highlight';
 import { ThreadWithMessagesMetadata } from './types';
 
 // Get and format either last sent or last received timestamp depending on thread-list being viewed
@@ -50,7 +51,7 @@ const subject = function (subj: string) {
     }
     return subjComponents;
   } else {
-    return subj;
+    return highlight(subj);
   }
 };
 
@@ -237,7 +238,7 @@ const cNarrow = new ListTabular.Column({
               {subject(thread.subject)}
             </div>
             <div className="snippet" dir="auto">
-              — {getSnippet(thread)}&nbsp;
+              — {highlight(getSnippet(thread))}&nbsp;
             </div>
             <div style={{ flex: 1, flexShrink: 1 }} />
             <MailLabelSet thread={thread} />

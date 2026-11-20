@@ -11,6 +11,7 @@ import {
   Label,
   ExtensionRegistry,
   RegExpUtils,
+  MailboxPerspective,
   localized,
 } from 'mailspring-exports';
 
@@ -31,6 +32,30 @@ function toggleSectionCollapsed(section: ISidebarSection) {
     return;
   }
   SidebarActions.setKeyCollapsed(section.title, !isSectionCollapsed(section.title));
+}
+
+// Nido: the mockup keeps six mailboxes in view (Inbox, Unread, Starred, Snoozed, Sent,
+// Drafts) and folds the rest under a collapsed "More" that only expands.
+const PRIMARY_IDS = ['Unread', 'Starred', 'snoozed'];
+const PRIMARY_ROLES = ['inbox', 'sent'];
+
+function isPrimary(item: ISidebarItem) {
+  if (PRIMARY_IDS.includes(item.id) || item.id.startsWith('Drafts')) return true;
+  const categories = item.perspective.categories ? item.perspective.categories() : [];
+  return categories.length > 0 && PRIMARY_ROLES.includes(categories[0].role);
+}
+
+function foldUnderMore(items: ISidebarItem[]): ISidebarItem[] {
+  const primary = items.filter(isPrimary);
+  const rest = items.filter((item) => !isPrimary(item));
+  if (rest.length === 0) return items;
+  const more = SidebarItem.forPerspective('nido-more', MailboxPerspective.forNothing(), {
+    name: localized('More'),
+    iconName: 'folder.png',
+    children: rest,
+    onSelect: (item: ISidebarItem) => SidebarActions.setKeyCollapsed(item.id, !item.collapsed),
+  });
+  return [...primary, more];
 }
 
 class SidebarSection {
@@ -77,7 +102,7 @@ class SidebarSection {
 
     return {
       title: account.label,
-      items,
+      items: foldUnderMore(items),
     };
   }
 
@@ -164,7 +189,7 @@ class SidebarSection {
 
     return {
       title: localized('All Accounts'),
-      items,
+      items: foldUnderMore(items),
     };
   }
 

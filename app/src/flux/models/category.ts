@@ -75,6 +75,11 @@ Section: Models
 */
 export class Category extends Model {
   get displayName() {
+    // Nido: standard folders take the app's name for their role, not the provider's
+    // (Gmail names them in the account's language, which mixed languages in the sidebar).
+    if (this.role && LocalizedStringForRole[this.role]) {
+      return LocalizedStringForRole[this.role];
+    }
     const decoded = imapUtf7.decode(this.path) as string;
 
     for (const prefix of ['INBOX', '[Gmail]', '[Mailspring]']) {
