@@ -44,3 +44,5 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [ ] 2026-11-20 · Auditoría técnica con /impeccable audit (accesibilidad, rendimiento, estados)
 - [ ] 2026-11-20 · Lector: «⋯» solapa la hora y Responder; desplegable de Responder con fondo/texto fijos (botones oscuros en modo oscuro)
 - [ ] 2026-11-20 · Filas: el icono de destacar del hover se solapa con el icono del remitente del plugin
+- [ ] 2026-11-20 · Contactos: quitar la columna de orígenes y sustituirla por un filtro en la cabecera de la lista (Todos, cuentas, Found in Mail, grupos) igual de funcional
+- [x] 2026-11-20 · Redactar sin firma por defecto (quitar «Sent from Mailspring»)

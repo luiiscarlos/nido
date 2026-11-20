@@ -1,4 +1,4 @@
-import { localized, Actions, AccountStore } from 'mailspring-exports';
+import { Actions, AccountStore } from 'mailspring-exports';
 import MailspringStore from 'mailspring-store';
 import _ from 'underscore';
 
@@ -36,27 +36,17 @@ class _SignatureStore extends MailspringStore {
     this.signatures = AppEnv.config.get(`signatures`);
     this.defaultSignatures = AppEnv.config.get(`defaultSignatures`) || {};
 
-    // If the user has no signatures (after a clean install or upgrade from 1.0.9),
-    // create a default one for them and apply it to all their accounts.
-    if (!this.signatures) {
-      const sentFrom = localized('Sent from Mailspring, the best free email app for work');
-      this.signatures = {
-        initial: {
-          id: 'initial',
-          title: localized('Default'),
-          body: `<div><div>${sentFrom.replace(
-            'Mailspring',
-            '<a href="https://getmailspring.com/">Mailspring</a>'
-          )}</div></div>`,
-          data: {
-            title: sentFrom,
-            templateName: 'SignatureB',
-          },
-        },
-      };
-      AccountStore.accounts().forEach((a) => {
-        this.defaultSignatures[a.emailAddress] = 'initial';
+    // Nido: no default signature. A clean install starts with none, and Mailspring's stock
+    // "Sent from Mailspring" signature is dropped if the user never edited it.
+    this.signatures = this.signatures || {};
+    const stock = this.signatures.initial;
+    if (stock && stock.body.includes('getmailspring.com') && stock.body.includes('Mailspring')) {
+      delete this.signatures.initial;
+      Object.keys(this.defaultSignatures).forEach((email) => {
+        if (this.defaultSignatures[email] === 'initial') delete this.defaultSignatures[email];
       });
+      AppEnv.config.set('signatures', this.signatures);
+      AppEnv.config.set('defaultSignatures', this.defaultSignatures);
     }
 
     // migrate signatures that didn't have a `data` property
