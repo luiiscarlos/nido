@@ -29,3 +29,6 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-19 · Quitar el estilo «cuadrado» de Windows que queda en popovers, modales, contadores, adjuntos, etc. (unos 20 archivos) · commit c612f97
 - [x] 2026-11-19 · Ajustes: controles con el estilo de Nido (interruptores, desplegables, campos) y grupos Correo/Interfaz/Sistema en la navegación · commit 770022f
 - [ ] 2026-11-19 · Fase 12: revisión final
+- [x] 2026-11-20 · Lector: examinar el botón de modo claro/oscuro del correo que ya existe (icono de bombilla) y adaptarlo a la maqueta · commit 8220d0a (por correo individual: pendiente de discutir)
+- [ ] 2026-11-20 · Lista: icono del remitente (logo del dominio o iniciales) a la izquierda de cada fila
+- [ ] 2026-11-20 · Lista: «Marcar como leído» en el grupo de acciones al pasar el ratón
