@@ -528,22 +528,14 @@
     overflow: hidden;
   }
 
-  // Nido mark from the mockup: ink tile with an outlined envelope.
+  // Nido's app icon (design/icono/nido.svg).
   .nido-mark {
-    display: grid;
-    place-items: center;
-    width: 72px;
-    height: 72px;
+    display: block;
+    width: 88px;
+    height: 88px;
     margin: 0 auto 28px;
-    border-radius: 18px;
-    background: @text-color;
-    &::after {
-      content: '';
-      width: 34px;
-      height: 24px;
-      border: 4px solid @background-primary;
-      border-radius: 4px;
-    }
+    background: url(../static/images/mailspring.png) center / contain no-repeat;
+    filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.3));
   }
 
   .hero-text {

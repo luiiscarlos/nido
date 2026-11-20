@@ -724,21 +724,12 @@ body {
   user-select: none;
 }
 
+// Nido's app icon (design/icono/nido.svg, rasterized to static/images/mailspring.png).
 .window-titlebar-icon {
   margin-left: 12px;
   width: 16px;
   height: 16px;
-  border-radius: 4px;
-  background: @text-color;
-  display: grid;
-  place-items: center;
-  &::after {
-    content: '';
-    width: 9px;
-    height: 6px;
-    border: 1.6px solid @background-secondary;
-    border-radius: 1px;
-  }
+  background: url(../static/images/mailspring.png) center / contain no-repeat;
 }
 
 .window-titlebar-name {
