@@ -19,9 +19,11 @@
     border-radius: 8px;
     border: 1px solid @border-color-primary;
     background: @background-secondary;
-    &:focus {
+    &:focus,
+    &:focus-visible {
       border-color: @text-color-subtle;
       box-shadow: none;
+      outline: 0;
     }
   }
 
