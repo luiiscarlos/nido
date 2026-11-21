@@ -23,8 +23,9 @@ const ThreadSearchBarWithTip = HasTutorialTip(ThreadSearchBar, {
 });
 
 export function activate() {
+  // Nido: the search pill sits in the list header, under the title (mockup .lh).
   ComponentRegistry.register(ThreadSearchBarWithTip, {
-    location: WorkspaceStore.Location.ThreadList.Toolbar,
+    location: WorkspaceStore.Location.ThreadList,
   });
 }
 
