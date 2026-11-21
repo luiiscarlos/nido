@@ -144,7 +144,7 @@ const ICONS: Record<string, React.ComponentType<any>> = {
   'image-cancel-button': X,
   'composer-drop-to-attach': Paperclip,
   'composer-caret': ChevronDown,
-  'top-signature-dropdown': ChevronDown,
+  'top-signature-dropdown': PenLine,
   'icon-composer-grammar': SpellCheck,
   'icon-composer-templates': FileText,
   'icon-composer-translate': Languages,

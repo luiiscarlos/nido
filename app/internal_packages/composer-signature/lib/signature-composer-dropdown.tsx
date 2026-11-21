@@ -9,11 +9,9 @@ import {
   ISignatureSet,
   MessageWithEditorState,
 } from 'mailspring-exports';
-import { Menu, RetinaImg, ButtonDropdown } from 'mailspring-component-kit';
+import { RetinaImg, ButtonDropdown } from 'mailspring-component-kit';
 
 import { applySignature, currentSignatureIdSlate, currentSignatureId } from './signature-utils';
-
-const MenuItem = Menu.Item;
 
 export default class SignatureComposerDropdown extends React.Component<
   {
@@ -35,19 +33,6 @@ export default class SignatureComposerDropdown extends React.Component<
       mode={RetinaImg.Mode.ContentIsMask}
     />
   );
-
-  _staticFooterItems = [
-    <div
-      key="edit"
-      className="item item-edit"
-      onMouseDown={() => {
-        Actions.switchPreferencesTab('Signatures');
-        Actions.openPreferences();
-      }}
-    >
-      <span>{localized('Edit Signatures...')}</span>
-    </div>,
-  ];
 
   unsubscribers: Array<() => void>;
 
@@ -93,34 +78,43 @@ export default class SignatureComposerDropdown extends React.Component<
     this.props.session.changes.add({ body });
   };
 
-  _renderSignatures() {
-    // note: these are using onMouseDown to avoid clearing focus in the composer (I think)
-    let currentId: string;
-    if (AppEnv.inSpecMode()) {
-      currentId = currentSignatureId(this.props.draft.body);
-    } else {
-      currentId = currentSignatureIdSlate(this.props.draft.bodyEditorState);
-    }
+  _signaturesMenu = () => {
+    const { NidoMenu, NidoMenuItem } = require('mailspring-component-kit');
+    const currentId = AppEnv.inSpecMode()
+      ? currentSignatureId(this.props.draft.body)
+      : currentSignatureIdSlate(this.props.draft.bodyEditorState);
 
-    return (
-      <Menu
-        headerComponents={[
-          <MenuItem
-            key={'none'}
-            onMouseDown={() => this._onChangeSignature(null)}
-            checked={!currentId}
-            content={localized('No signature')}
-          />,
-        ]}
-        footerComponents={this._staticFooterItems}
-        items={Object.values(this.state.signatures)}
-        itemKey={(sig) => sig.id}
-        itemChecked={(sig) => currentId === sig.id}
-        itemContent={(sig) => <span className={`signature-title-${sig.title}`}>{sig.title}</span>}
-        onSelect={this._onChangeSignature}
-      />
+    const menu = new NidoMenu();
+    menu.append(
+      new NidoMenuItem({
+        label: localized('No signature'),
+        type: 'checkbox',
+        checked: !currentId,
+        click: () => this._onChangeSignature(null),
+      })
     );
-  }
+    Object.values(this.state.signatures).forEach((sig) =>
+      menu.append(
+        new NidoMenuItem({
+          label: sig.title,
+          type: 'checkbox',
+          checked: currentId === sig.id,
+          click: () => this._onChangeSignature(sig),
+        })
+      )
+    );
+    menu.append(new NidoMenuItem({ type: 'separator' }));
+    menu.append(
+      new NidoMenuItem({
+        label: localized('Edit Signatures...'),
+        click: () => {
+          Actions.switchPreferencesTab('Signatures');
+          Actions.openPreferences();
+        },
+      })
+    );
+    return menu;
+  };
 
   render() {
     if (this.props.draft.plaintext) {
@@ -131,7 +125,7 @@ export default class SignatureComposerDropdown extends React.Component<
         <ButtonDropdown
           bordered={false}
           primaryItem={this._staticIcon}
-          menu={this._renderSignatures()}
+          popupMenu={this._signaturesMenu}
         />
       </div>
     );

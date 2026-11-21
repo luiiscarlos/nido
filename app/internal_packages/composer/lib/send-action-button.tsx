@@ -7,7 +7,7 @@ import {
   SoundRegistry,
   Message,
 } from 'mailspring-exports';
-import { Menu, RetinaImg, ButtonDropdown } from 'mailspring-component-kit';
+import { RetinaImg, ButtonDropdown } from 'mailspring-component-kit';
 
 interface SendActionButtonProps {
   tabIndex: number;
@@ -114,6 +114,20 @@ export class SendActionButton extends React.Component<
     );
   };
 
+  _sendMenu = () => {
+    const { NidoMenu, NidoMenuItem } = require('mailspring-component-kit');
+    const menu = new NidoMenu();
+    this.state.sendActions.slice(1).forEach((action) =>
+      menu.append(
+        new NidoMenuItem({
+          label: action.title,
+          click: () => this._onSendWithAction(action),
+        })
+      )
+    );
+    return menu;
+  };
+
   render() {
     return (
       <ButtonDropdown
@@ -122,15 +136,8 @@ export class SendActionButton extends React.Component<
         primaryItem={this._renderSendActionItem(this.state.sendActions[0])}
         primaryTitle={this.state.sendActions[0].title}
         primaryClick={this._onPrimaryClick}
-        closeOnMenuClick
-        menu={
-          <Menu
-            items={this.state.sendActions.slice(1)}
-            itemKey={(actionConfig) => actionConfig.configKey}
-            itemContent={this._renderSendActionItem}
-            onSelect={this._onSendWithAction}
-          />
-        }
+        hideSecondary={this.state.sendActions.length < 2}
+        popupMenu={this._sendMenu}
       />
     );
   }

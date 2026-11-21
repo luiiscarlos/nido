@@ -16,6 +16,8 @@ type ButtonDropdownProps = {
   menu?: React.ReactElement;
   // Nido: when set, the picker opens the app's own popup menu (NidoMenu) under the button
   // instead of rendering `menu` inline.
+  // Hides the picker when there is nothing to pick from.
+  hideSecondary?: boolean;
   popupMenu?: () => { popup: (at: { x: number; y: number }) => void };
   style?: CSSProperties;
   closeOnMenuClick?: boolean;
@@ -71,23 +73,25 @@ export class ButtonDropdown extends React.Component<ButtonDropdownProps, ButtonD
           >
             {this.props.primaryItem}
           </div>
-          <div
-            role="button"
-            tabIndex={0}
-            aria-label={localized('More options')}
-            aria-haspopup="menu"
-            aria-expanded={this.state.open !== false}
-            className="secondary-picker"
-            onClick={this.toggleDropdown}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                this.toggleDropdown();
-              }
-            }}
-          >
-            <RetinaImg name={'icon-thread-disclosure.png'} mode={RetinaImg.Mode.ContentIsMask} />
-          </div>
+          {this.props.hideSecondary ? null : (
+            <div
+              role="button"
+              tabIndex={0}
+              aria-label={localized('More options')}
+              aria-haspopup="menu"
+              aria-expanded={this.state.open !== false}
+              className="secondary-picker"
+              onClick={this.toggleDropdown}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  this.toggleDropdown();
+                }
+              }}
+            >
+              <RetinaImg name={'icon-thread-disclosure.png'} mode={RetinaImg.Mode.ContentIsMask} />
+            </div>
+          )}
           <div role="menu" className="secondary-items" onMouseDown={this._onMenuClick}>
             {menu}
           </div>
