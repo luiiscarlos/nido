@@ -1,6 +1,6 @@
 import React from 'react';
 import { localized, Actions } from 'mailspring-exports';
-import { RetinaImg } from 'mailspring-component-kit';
+import { Feather } from 'lucide-react';
 
 export default class ComposeButton extends React.Component {
   static displayName = 'ComposeButton';
@@ -17,11 +17,7 @@ export default class ComposeButton extends React.Component {
         aria-label={localized('Compose new message')}
         onClick={this._onNewCompose}
       >
-        <RetinaImg
-          name="toolbar-compose.png"
-          mode={RetinaImg.Mode.ContentIsMask}
-          aria-hidden="true"
-        />
+        <Feather size={16} strokeWidth={1.8} aria-hidden="true" />
         <span className="item-compose-label">{localized('Compose')}</span>
       </button>
     );
