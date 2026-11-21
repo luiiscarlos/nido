@@ -114,3 +114,13 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-21 · Vista de correos 15 · «Move to» de la barra del lector: usar NidoMenu, con buscador que funcione como el actual · el popover de Move to/Apply Label (con buscador) ahora comparte el estilo de NidoMenu; no usa NidoMenu porque este no tiene buscador
 - [x] 2026-11-21 · Vista de correos 16 · componente Tooltip propio; sustituir todos los tooltips viejos/nativos · src/nido-tooltip.ts toma todos los title/data-tip de la ventana (sin tocar los ~150 sitios)
 - [ ] 2026-11-21 · Redactar: revisar el resto de controles (fuente/tamaño/color de la barra de formato, emoji, enlace, Cc/Bcc/Reply-To) con el mismo método (CDP) y estilo
+- [ ] 2026-11-21 · Responder 2 · quitar el composer dentro del detalle del correo (borradores y «Write a reply…»); Reply abre solo la ventana, que debe soportar responder
+- [ ] 2026-11-21 · Botones nativos 2 · el fondo de los botones sigue sobrepasando el borde inferior de la barra de título
+- [ ] 2026-11-21 · Drafts · la pestaña no tiene el diseño de las demás; abrir un borrador tarda mucho: abrir bien y cargar perezoso con estado de carga
+- [ ] 2026-11-21 · Menú del botón junto a Reply aparece lejos del botón
+- [ ] 2026-11-21 · Lector: botones de la cabecera (imprimir, modo oscuro…) totalmente blancos; valorar si deben serlo (/impeccable /ui-ux-pro-max)
+- [ ] 2026-11-21 · Tooltips: solo en botones; inventariar dónde se usan; el contenido del correo no debe tenerlos; imprimir aún usa el viejo
+- [ ] 2026-11-21 · Lista: aclarar chevron de «Seleccionar» frente a «Filtrar»; el chevron solo con selección; Filtrar con más opciones
+- [ ] 2026-11-21 · Botón Redactar un poco más alto
+- [ ] 2026-11-21 · Quitar del todo el panel derecho del detalle (icono de persona de contacto) cuando no hay correo seleccionado
+- [ ] 2026-11-21 · Bandeja de Windows: el icono de la app muestra «Mailspring» en vez de «Nido» al pasar el ratón
