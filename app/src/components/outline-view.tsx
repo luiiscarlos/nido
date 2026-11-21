@@ -1,6 +1,6 @@
 import { Utils, localized } from 'mailspring-exports';
 import React, { Component, CSSProperties } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { DropZone } from './drop-zone';
 import { RetinaImg } from './retina-img';
 import OutlineViewItem from './outline-view-item';
@@ -233,7 +233,7 @@ export class OutlineView extends Component<OutlineViewProps, OutlineViewState> {
               }
             }}
           >
-            <ChevronDown size={14} strokeWidth={2} aria-hidden="true" />
+            <ChevronRight size={14} strokeWidth={2} aria-hidden="true" />
           </span>
         ) : null}
       </DropZone>
