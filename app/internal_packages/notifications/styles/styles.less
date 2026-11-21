@@ -7,18 +7,27 @@
   z-index: 2;
 }
 
-// Nido: sidebar notices use the mockup's banner: soft tint, ink text, 12px radius.
+// Nido: sidebar notices are the mockup's alert cards: a tone (info, ok, warn, bad) tints the
+// background and border, and the text stays ink.
 .notification {
-  background: @background-hover;
+  --tone: @color-info;
   display: none;
   color: @text-color;
   margin: 10px;
   margin-top: 0;
   border-radius: 12px;
-}
-
-.notification.error {
-  background: color-mix(in srgb, @color-error 13%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent);
+  background: color-mix(in srgb, var(--tone) 12%, @background-primary);
+  &.tone-ok {
+    --tone: @color-success;
+  }
+  &.tone-warn {
+    --tone: @color-warning;
+  }
+  &.tone-bad,
+  &.error {
+    --tone: @color-error;
+  }
 }
 
 .offline-indicator {
@@ -70,10 +79,26 @@
 }
 
 .notification .title {
-  padding: 10px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+}
+
+.notification .tone-icon {
+  flex: none;
+  margin-top: 1px;
+  color: var(--tone);
+}
+
+.notification .title-text {
+  min-width: 0;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .notification .subtitle {
+  font-weight: 400;
   font-size: @font-size-smaller;
   position: relative;
   opacity: 0.8;

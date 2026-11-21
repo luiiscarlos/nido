@@ -120,6 +120,7 @@ h1, h2, h3 { font-family: var(--disp); margin: 0; text-wrap: balance; font-weigh
 .sec { padding: 16px 12px 4px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); display: flex; align-items: center; gap: 8px; }
 .foot { border-top: 1px solid var(--seam); padding: 8px; display: grid; gap: 1px; }
 .foot .node { color: var(--ink); }
+.devwrap { padding: 0 0 6px; }
 
 /* list */
 .list { display: grid; grid-template-rows: auto 1fr; }
@@ -429,6 +430,13 @@ kbd { font: 12px var(--ui); background: var(--g2); border: 1px solid var(--g3); 
 .kv { display: grid; grid-template-columns: 120px 1fr; gap: 8px 16px; max-width: 560px; }
 .kv dt { color: var(--dim); } .kv dd { margin: 0; }
 
+/* Cards de aviso: un solo componente con cuatro tonos (info, ok, aviso, peligro); icono y borde toman el tono */
+.alert { --t: var(--est); display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 2px 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--t) 30%, transparent); background: color-mix(in srgb, var(--t) 12%, var(--g1)); color: var(--ink); font-size: 12.5px; line-height: 1.4; }
+.alert.ok { --t: var(--per); } .alert.warn { --t: var(--warn); } .alert.bad { --t: var(--bad); }
+.alert > svg { grid-row: 1 / span 2; width: 16px; height: 16px; margin-top: 1px; color: var(--t); }
+.alert .at { font-weight: 600; } .alert .ad { color: var(--mut); grid-column: 2; margin: 0; }
+.alert .aa { grid-column: 2; display: flex; gap: 6px; margin-top: 6px; } .alert .aa .pill { height: 26px; }
+.alerts { display: grid; gap: 8px; max-width: 420px; margin-top: 12px; }
 /* toast + context menu */
 .toast { position: absolute; left: 252px; bottom: 18px; display: flex; align-items: center; gap: 14px; padding: 10px 12px 10px 16px; border-radius: 999px; background: var(--ink); color: var(--g0); font-weight: 500; box-shadow: 0 10px 30px -8px rgba(0,0,0,.6); transform: translateY(14px); opacity: 0; pointer-events: none; transition: transform .25s cubic-bezier(.2,.8,.2,1), opacity .25s; }
 .toast.show { transform: none; opacity: 1; pointer-events: auto; }
@@ -968,7 +976,7 @@ const NOTES = {
 
 const S = { panes: "split", reading: false, route: "bandeja", folder: "inbox", acc: "all", sel: 1, open: { inbox: true, unread: false, more: false }, gone: new Set(), snoozed: new Set(), q: "", flt: { unread: false, att: false, people: false }, set: "general", step: 1, prov: "Gmail", contact: 0, threadAll: false, state: "ok", mailMode: null, icons: true, sigAcc: "est", sigSel: 0, picked: new Set(), listIds: [], find: false, fq: "", fi: 0, syncing: false, synced: "hace 1 min", calView: "Semana", cals: new Set(["est", "per", "fest"]), tplSel: 0, rsvp: null, imgs: false, cc: false, csig: "Por defecto" };
 const STATES = [["loading", "Cargando"], ["offline", "Sin conexión"], ["autherr", "Error de cuenta"], ["senderr", "Error al enviar"]];
-const statesNote = () => `<b>Estados.</b> Cómo se ven la carga, la falta de conexión, una cuenta que ha dejado de sincronizar y un envío fallido. Los estados vacíos están en «Bandeja vacía», en la búsqueda sin resultados y en carpetas vacías como Facturas.<br><span class="seg" style="margin-top:8px">${STATES.map(([k, l]) => `<button type="button" data-state="${k}" aria-pressed="${S.state === k}">${l}</button>`).join("")}</span>`;
+const statesNote = () => `<b>Estados.</b> Cómo se ven la carga, la falta de conexión, una cuenta que ha dejado de sincronizar y un envío fallido, más los cuatro tonos de las cards de aviso. Los estados vacíos están en «Bandeja vacía», en la búsqueda sin resultados y en carpetas vacías como Facturas.<br><span class="seg" style="margin-top:8px">${STATES.map(([k, l]) => `<button type="button" data-state="${k}" aria-pressed="${S.state === k}">${l}</button>`).join("")}</span><div class="alerts" aria-label="Cards de aviso"><div class="alert"><svg class="i"><use href="#i-spam"/></svg><span class="at">Información</span><p class="ad">Estás en modo desarrollo; la app puede ir más lenta.</p></div><div class="alert ok"><svg class="i"><use href="#i-check"/></svg><span class="at">Hecho</span><p class="ad">Cuenta añadida y sincronizada.</p></div><div class="alert warn"><svg class="i"><use href="#i-spam"/></svg><span class="at">Atención</span><p class="ad">Sin conexión. Lo que hagas se enviará al reconectar.</p><span class="aa"><button class="pill" type="button">Reintentar</button></span></div><div class="alert bad"><svg class="i"><use href="#i-block"/></svg><span class="at">Error</span><p class="ad">No se pudo enviar: el servidor SMTP no responde.</p><span class="aa"><button class="pill" type="button">Reintentar</button></span></div></div>`;
 
 const visible = () => MAILS.filter(m => !S.gone.has(m.id));
 function inFolder(m, f = S.folder, a = S.acc) {
@@ -1000,7 +1008,8 @@ function syncHTML() {
   const st = S.syncing ? "Sincronizando…" : S.state === "loading" ? "Sincronizando 1.240 de 3.812" : S.state === "offline" ? "Sin conexión · reintentando" : S.state === "autherr" ? "<b>1 cuenta</b> sin sincronizar" : `Sincronizado ${S.synced}`;
   return `<div class="sync${busy ? " busy" : ""}" role="status"><span class="st">${st}</span><button class="ib" type="button" data-sync aria-label="Sincronizar ahora (F5)" title="Sincronizar ahora (F5)">${ico("sync")}</button></div>`;
 }
-const footHTML = () => syncHTML() + `<button class="node${S.route === "cuenta" ? " on" : ""}" type="button" data-go="cuenta"><span class="tw"></span>${ico("plus")}<span class="lbl">Añadir cuenta</span></button>`;
+const devCard = `<div class="alert" role="note">${ico("code")}<span class="at">Modo desarrollo</span><p class="ad">Esta compilación puede ir más lenta.</p></div>`;
+const footHTML = () => `<div class="devwrap">${devCard}</div>` + syncHTML() + `<button class="node${S.route === "cuenta" ? " on" : ""}" type="button" data-go="cuenta"><span class="tw"></span>${ico("plus")}<span class="lbl">Añadir cuenta</span></button>`;
 function syncNow() {
   if (S.syncing) return;
   S.syncing = true; renderTree();
