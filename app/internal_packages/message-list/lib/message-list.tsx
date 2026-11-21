@@ -103,6 +103,7 @@ class MessageList extends React.Component<Record<string, unknown>, MessageListSt
     const handlers = {
       'core:reply': () =>
         Actions.composeReply({
+          popout: true,
           thread: this.state.currentThread,
           message: this._lastMessage(),
           type: 'reply',
@@ -110,6 +111,7 @@ class MessageList extends React.Component<Record<string, unknown>, MessageListSt
         }),
       'core:reply-all': () =>
         Actions.composeReply({
+          popout: true,
           thread: this.state.currentThread,
           message: this._lastMessage(),
           type: 'reply-all',
@@ -139,6 +141,7 @@ class MessageList extends React.Component<Record<string, unknown>, MessageListSt
       return;
     }
     Actions.composeForward({
+      popout: true,
       thread: this.state.currentThread,
       message: this._lastMessage(),
     });
@@ -253,6 +256,7 @@ class MessageList extends React.Component<Record<string, unknown>, MessageListSt
       return;
     }
     Actions.composeReply({
+      popout: true,
       thread: this.state.currentThread,
       message: this._lastMessage(),
       type: this._replyType(),

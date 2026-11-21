@@ -65,6 +65,7 @@ export default class MessageControls extends React.Component<MessageControlsProp
   _onReply = () => {
     const { thread, message } = this.props;
     Actions.composeReply({
+      popout: true,
       thread,
       message,
       type: 'reply',
@@ -75,6 +76,7 @@ export default class MessageControls extends React.Component<MessageControlsProp
   _onReplyAll = () => {
     const { thread, message } = this.props;
     Actions.composeReply({
+      popout: true,
       thread,
       message,
       type: 'reply-all',
@@ -84,7 +86,7 @@ export default class MessageControls extends React.Component<MessageControlsProp
 
   _onForward = () => {
     const { thread, message } = this.props;
-    Actions.composeForward({ thread, message });
+    Actions.composeForward({ thread, message, popout: true });
   };
 
   _onDownloadEml = () => {
