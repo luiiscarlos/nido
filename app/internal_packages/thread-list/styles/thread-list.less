@@ -1,5 +1,6 @@
 @import 'ui-variables';
 @import 'ui-mixins';
+@import 'nido-icons';
 
 @scrollbar-margin: 8px;
 
@@ -254,7 +255,7 @@ mailspring-workspace {
     background-position: center;
 
     &.thread-icon-attachment {
-      background-image: url(../static/images/thread-list/icon-attachment-@2x.png);
+      .nido-mask-icon(@icon-attachment; 14px; @text-color-very-subtle);
       margin-right: 0;
       margin-left: 0;
     }
@@ -272,14 +273,13 @@ mailspring-workspace {
       }
     }
     &.thread-icon-replied {
-      background-image: url(../static/images/thread-list/icon-replied-@2x.png);
+      .nido-mask-icon(@icon-reply; 14px; @text-color-very-subtle);
     }
     &.thread-icon-forwarded {
-      background-image: url(../static/images/thread-list/icon-forwarded-@2x.png);
+      .nido-mask-icon(@icon-forward; 14px; @text-color-very-subtle);
     }
     &.thread-icon-star {
-      background-size: 16px;
-      background-image: url(../static/images/thread-list/icon-star-@2x.png);
+      .nido-mask-icon(@icon-star-filled; 15px; @text-color-subtle);
     }
   }
   .star-button {
@@ -324,11 +324,6 @@ mailspring-workspace {
 // quick actions
 // Nido: the mockup's floating pill of flat round buttons. Icons are the mockup's SVGs used
 // as masks, so they take the theme's text colors in light and dark.
-@mail-open-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 .8-1.6l8-6a2 2 0 0 1 2.4 0l8 6Z'/><path d='m22 10-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 10'/></svg>");
-@mail-dot-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h9'/><path d='m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7'/><circle cx='19' cy='18' r='3' fill='black'/></svg>");
-@archive-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M2 3h12v3H2zM3 6v7h10V6M6.5 9h3'/></svg>");
-@trash-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M3 4h10M6 4V2.5h4V4M4.5 4l.8 9.5h5.4l.8-9.5'/></svg>");
-@snooze-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><circle cx='8' cy='8' r='6'/><path d='M8 5v3l2 1.5'/></svg>");
 
 .thread-list .list-item .list-column-HoverActions {
   display: none;
@@ -372,19 +367,19 @@ mailspring-workspace {
     }
   }
   .action.action-mark-read {
-    --icon: @mail-open-icon;
+    --icon: @icon-mark-read;
   }
   .action.action-mark-unread {
-    --icon: @mail-dot-icon;
+    --icon: @icon-mark-unread;
   }
   .action.action-archive {
-    --icon: @archive-icon;
+    --icon: @icon-archive;
   }
   .action.action-trash {
-    --icon: @trash-icon;
+    --icon: @icon-trash;
   }
   .action.action-snooze {
-    --icon: @snooze-icon;
+    --icon: @icon-snooze;
   }
 }
 
@@ -409,24 +404,19 @@ mailspring-workspace {
 // stars
 
 .thread-list .thread-icon-star:hover {
-  background-image: url(../static/images/thread-list/icon-star-@2x.png);
-  background-size: 16px;
-  filter: brightness(90%);
-}
-.thread-list .list-item:hover .thread-icon-none:hover {
-  background-image: url(../static/images/thread-list/icon-star-action-hover-@2x.png);
-  background-size: 16px;
+  background-color: @text-color;
 }
 .thread-list .list-item:hover .thread-icon-none {
-  background-image: url(../static/images/thread-list/icon-star-hover-@2x.png);
-  background-size: 16px;
+  .nido-mask-icon(@icon-star; 15px; @text-color-very-subtle);
+}
+.thread-list .list-item:hover .thread-icon-none:hover {
+  background-color: @text-color;
 }
 .thread-list .list-item:hover .mail-important-icon.enabled {
   visibility: inherit;
 }
 .thread-list .thread-icon-star-on-hover:hover {
-  background-image: url(../static/images/thread-list/icon-star-hover-@2x.png);
-  background-size: 16px;
+  .nido-mask-icon(@icon-star; 15px; @text-color);
 }
 
 .thread-list-narrow {
@@ -612,12 +602,32 @@ body.is-blurred {
 .thread-list-narrow .list-item .icons-column {
   bottom: 0; // the plugin pins it to the top; full height lets the dot center
 }
-.thread-list .list-item .icons-column .thread-icon-unread {
-  position: absolute;
-  left: 12px; // centred in the gutter before the text (mockup: ~16px from the edge)
-  top: 50%;
-  transform: translateY(-50%);
-  place-items: center start;
+// Without a sender icon the column is two cells lined up with the row's two text lines:
+// the dot (or star) beside the sender, the important flag beside the subject.
+.thread-list-narrow .list-item:not(:has(.thread-avatar)) .icons-column {
+  align-self: center;
+  display: grid;
+  grid-template-rows: 24px 21px;
+  justify-items: center;
+  align-items: center;
+  .thread-icon {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .thread-injected-icons {
+    grid-row: 1 / span 2;
+    grid-column: 1;
+    pointer-events: none;
+  }
+  .mail-important-icon {
+    grid-row: 2;
+    grid-column: 1;
+    float: none;
+    width: 25px;
+    height: 21px;
+    margin: 0;
+    padding: 0;
+  }
 }
 
 // Nido: list header (mockup .lh): big folder title, unread count and scope.
@@ -726,9 +736,7 @@ body.is-blurred {
     width: 14px;
     height: 14px;
     z-index: 11;
-    background-size: 12px;
-    border-radius: 50%;
-    background-color: @background-primary;
+    -webkit-mask-size: 12px;
   }
   .thread-icon-star {
     top: 40px;
@@ -740,5 +748,9 @@ body.is-blurred {
 
 // With a sender icon the dot moves into the gutter left of the avatar.
 .thread-list .list-item:has(.thread-avatar) .icons-column .thread-icon-unread {
+  position: absolute;
   left: -3px;
+  top: 50%;
+  transform: translateY(-50%);
+  place-items: center start;
 }

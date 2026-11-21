@@ -1,5 +1,6 @@
 @import 'ui-variables';
 @import 'ui-mixins';
+@import 'nido-icons';
 
 @message-max-width: 800px;
 @message-spacing: 6px;
@@ -205,11 +206,6 @@ body.platform-win32 {
     align-items: center;
     padding: 0 @padding-base-horizontal;
   }
-  .mail-important-icon {
-    margin-right: @spacing-half;
-    margin-bottom: 1px;
-    flex-shrink: 0;
-  }
   // Nido: the subject is the reader's headline (Bricolage 30 / 560).
   .message-subject {
     font-family: @font-family-heading;
@@ -339,7 +335,7 @@ body.platform-win32 {
         background-position: center;
         padding: 12px;
         margin-left: 0.5em;
-        background-image: url(../static/images/message-list/icon-attachment-@2x.png);
+        .nido-mask-icon(@icon-attachment; 14px; @text-color-very-subtle);
         position: relative;
         top: -2px;
       }
@@ -846,9 +842,11 @@ body.platform-win32 {
     border: 0;
     background: @accent-primary;
     color: @text-color-inverse;
-    img.content-mask,
-    svg {
+    img.content-mask {
       background-color: @text-color-inverse;
+    }
+    img,
+    svg {
       margin: 0;
     }
     &:hover {
@@ -922,7 +920,7 @@ body.platform-win32 {
   .message-actions-wrap {
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: 8px;
   }
   .message-actions-ellipsis {
     float: none;

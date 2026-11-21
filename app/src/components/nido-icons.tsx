@@ -5,47 +5,68 @@ import {
   ArrowLeft,
   Bell,
   BellPlus,
+  Calendar,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
   Clock,
+  Code,
   Download,
   Ellipsis,
   ExternalLink,
+  Eye,
   FilePen,
+  FileText,
   Flag,
   Folder,
   FolderInput,
+  Forward,
   Inbox,
+  Languages,
   Link,
   Mail,
+  MailCheck,
   MailOpen,
-  Moon,
   Mails,
+  Menu,
   Minimize2,
+  Minus,
+  Moon,
   OctagonAlert,
   Paperclip,
+  PenLine,
   Pencil,
+  Plus,
   Printer,
   RefreshCw,
+  Reply,
+  ReplyAll,
   Search,
   Send,
   Share,
   ShieldCheck,
-  SquarePen,
+  SpellCheck,
+  Square,
   Star,
   Sun,
   Tag,
   Trash,
   TriangleAlert,
+  Undo2,
+  Upload,
   User,
   Users,
+  Video,
   X,
 } from 'lucide-react';
 
-// Nido: Mailspring's monochrome UI bitmaps (RetinaImg ContentIsMask) mapped to Lucide, so
-// the whole app shares the mockup's thin rounded stroke. Unmapped names keep the bitmap.
+// Nido: the app's one icon set. Every monochrome UI bitmap (RetinaImg ContentIsMask, by name
+// or by mailspring:// url) maps to a Lucide glyph, and each action always gets the same one:
+// trash = Trash, archive = Archive, snooze = Clock, reply = Reply, star = Star... CSS-drawn
+// icons use the same glyphs from static/style/base/nido-icons.less. docs/nido/iconos.md
+// lists the set. Unmapped names keep the bitmap (illustrations, not icons).
 const ICONS: Record<string, React.ComponentType<any>> = {
   // mailboxes (role.png from MailboxPerspective)
   inbox: Inbox,
@@ -67,7 +88,7 @@ const ICONS: Record<string, React.ComponentType<any>> = {
   people: Users,
   person: User,
   // toolbar and reader
-  'toolbar-compose': SquarePen,
+  'toolbar-compose': PenLine,
   'toolbar-trash': Trash,
   'toolbar-archive': Archive,
   'toolbar-spam': OctagonAlert,
@@ -118,10 +139,54 @@ const ICONS: Record<string, React.ComponentType<any>> = {
   'icon-composer-attachment': Paperclip,
   'icon-attachment-download': Download,
   'ic-attachments-download-all': Download,
+  'ic-attachments-all-clippy': Paperclip,
+  'attachment-quicklook': Eye,
+  'image-cancel-button': X,
+  'composer-drop-to-attach': Paperclip,
+  'composer-caret': ChevronDown,
+  'top-signature-dropdown': ChevronDown,
+  'icon-composer-grammar': SpellCheck,
+  'icon-composer-templates': FileText,
+  'icon-composer-translate': Languages,
+  'icon-tracking-opened': MailCheck,
+  'InMessage-opened': MailCheck,
+  // reply actions (message header split button, footer reply)
+  'ic-dropdown-reply': Reply,
+  'ic-dropdown-replyall': ReplyAll,
+  'ic-dropdown-forward': Forward,
+  'ic-dropdown-whitespace': Code,
+  'reply-footer': Reply,
+  'reply-all-footer': ReplyAll,
+  // thread actions
+  'toolbar-markasread': MailOpen,
+  'toolbar-markasunread': Mail,
+  'toolbar-up-arrow': ChevronUp,
+  'toolbar-down-arrow': ChevronDown,
+  'toolbar-export-contact': Upload,
+  'undo-icon': Undo2,
+  // disclosure and structure
+  'icon-thread-disclosure': ChevronDown,
+  'message-disclosure-triangle': ChevronRight,
+  'activity-drill-down-arrow': ChevronRight,
+  'windows-menu-icon': Menu,
+  'icon-sidebar-addcategory': Plus,
+  'icon-column-plus': Plus,
+  'icon-column-minus': Minus,
+  'tagging-checkmark': Check,
+  'tagging-checkbox': Square,
+  'tagging-conflicted': Minus,
+  // status and calendar
+  'ic-settings-account-error': TriangleAlert,
+  'icon-RSVP-calendar-mini': Calendar,
+  'ic-eventcard-videocall': Video,
 };
 
-export function nidoIconFor(name?: string): React.ComponentType<any> | null {
-  if (!name) return null;
-  const key = name.replace(/(@2x)?\.png$/, '').replace(/-(selected|active)$/, '');
+export function nidoIconFor(nameOrUrl?: string): React.ComponentType<any> | null {
+  if (!nameOrUrl) return null;
+  const key = nameOrUrl
+    .replace(/^.*\//, '') // mailspring://package/assets/name.png -> name.png
+    .replace(/(@[12]x)?\.png$/, '')
+    .replace(/-(selected|active)$/, '')
+    .replace(/^ic-emptystate-(n1-)?/, ''); // empty states reuse the mailbox glyphs
   return ICONS[key] || null;
 }

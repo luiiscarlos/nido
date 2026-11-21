@@ -56,8 +56,8 @@ describe('Open tracking icon', function openTrackingIcon() {
       addOpenMetadata(this.messages[1], 0);
       const icon = find(makeIcon(this.thread), 'open-tracking-icon');
       expect(icon.children.length).toEqual(1);
-      expect(icon.querySelector('img.unopened')).not.toBeNull();
-      expect(icon.querySelector('img.opened')).toBeNull();
+      expect(icon.querySelector('.unopened')).not.toBeNull();
+      expect(icon.querySelector('.opened')).toBeNull();
     });
 
     it('shows an opened icon if last non draft message with metadata is opened', () => {
@@ -65,8 +65,8 @@ describe('Open tracking icon', function openTrackingIcon() {
       addOpenMetadata(this.messages[1], 1);
       const icon = find(makeIcon(this.thread), 'open-tracking-icon');
       expect(icon.children.length).toEqual(1);
-      expect(icon.querySelector('img.unopened')).toBeNull();
-      expect(icon.querySelector('img.opened')).not.toBeNull();
+      expect(icon.querySelector('.unopened')).toBeNull();
+      expect(icon.querySelector('.opened')).not.toBeNull();
     });
   });
 });

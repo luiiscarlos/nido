@@ -38,14 +38,14 @@ describe('Open tracking message status', function openTrackingMessageStatus() {
   it('shows an unopened icon if the message has metadata and is unopened', () => {
     addOpenMetadata(this.message, 0);
     const icon = ReactDOM.findDOMNode(makeIcon(this.message)) as HTMLElement;
-    expect(icon.querySelector('img.unopened')).not.toBeNull();
-    expect(icon.querySelector('img.opened')).toBeNull();
+    expect(icon.querySelector('.unopened')).not.toBeNull();
+    expect(icon.querySelector('.opened')).toBeNull();
   });
 
   it('shows an opened icon if the message has metadata and is opened', () => {
     addOpenMetadata(this.message, 1);
     const icon = ReactDOM.findDOMNode(makeIcon(this.message)) as HTMLElement;
-    expect(icon.querySelector('img.unopened')).toBeNull();
-    expect(icon.querySelector('img.opened')).not.toBeNull();
+    expect(icon.querySelector('.unopened')).toBeNull();
+    expect(icon.querySelector('.opened')).not.toBeNull();
   });
 });

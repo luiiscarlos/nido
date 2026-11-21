@@ -107,6 +107,8 @@ body.is-blurred {
   max-height: 52px;
   .item-container {
     align-items: center;
+    // Same air at both ends: the last control never touches the window edge.
+    padding-right: 12px;
   }
   border-bottom: 0;
   z-index: auto;
@@ -223,29 +225,17 @@ body.is-blurred {
     margin-right: 6px;
   }
 
+  // Nido: a group is only spacing; each button keeps its own round hover (mockup .ib),
+  // never a joined segmented control.
   .button-group {
     display: flex;
+    gap: 2px;
     margin-left: @spacing-three-quarters;
     .btn.btn-toolbar {
       margin-left: 0;
       margin-right: 0;
-
-      // Using these (slower) selectors to avoid redeclaring any constants
-      // like default-case border radius that themes might be overriding.
-      &:not(:last-child) {
-        border-right: 0;
-        border-top-right-radius: 0;
-        border-bottom-right-radius: 0;
-      }
-      &:not(:first-child) {
-        border-top-left-radius: 0;
-        border-bottom-left-radius: 0;
-      }
-      &:last-child {
-        border-left: 0;
-        border-top-left-radius: 0;
-        border-bottom-left-radius: 0;
-      }
+      border: 0;
+      border-radius: 999px;
     }
   }
 }

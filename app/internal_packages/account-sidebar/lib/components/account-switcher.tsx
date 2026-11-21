@@ -1,6 +1,6 @@
 import React from 'react';
 import { Account, localized, Actions } from 'mailspring-exports';
-import { ChevronsUpDown } from 'lucide-react';
+import { Ellipsis } from 'lucide-react';
 import { ipcRenderer } from 'electron';
 import * as AccountCommands from '../account-commands';
 
@@ -56,7 +56,7 @@ export default class AccountSwitcher extends React.Component<{
         onMouseDown={this._onShowMenu}
         onKeyDown={this._onKeyDown}
       >
-        <ChevronsUpDown size={14} strokeWidth={1.8} aria-hidden="true" />
+        <Ellipsis size={16} strokeWidth={1.8} aria-hidden="true" />
       </div>
     );
   }

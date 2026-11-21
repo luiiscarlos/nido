@@ -24,7 +24,6 @@ import {
   MailLabelSet,
   ScrollRegion,
   ScrollPosition,
-  MailImportantIcon,
   KeyCommandsRegion,
   InjectedComponentSet,
 } from 'mailspring-component-kit';
@@ -508,7 +507,6 @@ class MessageList extends React.Component<Record<string, unknown>, MessageListSt
 
     return (
       <header className="message-subject-wrap">
-        <MailImportantIcon thread={this.state.currentThread} />
         <div style={{ flex: 1 }}>
           <span className="message-subject" onContextMenu={() => _onSubjectContextMenu()}>
             {subject}

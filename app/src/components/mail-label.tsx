@@ -52,7 +52,7 @@ export const MailLabel: React.FC<MailLabelProps> = React.memo(
         <RetinaImg
           className="x"
           name="label-x.png"
-          style={{ backgroundColor: LabelColorizer.color(label) }}
+          style={{ width: 12, height: 12 }}
           mode={RetinaImg.Mode.ContentIsMask}
           onClick={onRemove}
         />

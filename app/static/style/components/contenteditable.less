@@ -1,4 +1,5 @@
 @import 'ui-variables';
+@import 'nido-icons';
 
 .contenteditable-container {
   flex: 1;
@@ -136,37 +137,31 @@
         border-right: 0;
       }
 
-      background: no-repeat;
-      background-size: 12.5px 12.5px;
-      background-position: @padding-left @padding-top;
+      position: relative;
+      background: none;
+      &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-color: @text-color-subtle;
+        -webkit-mask: var(--icon) center / 12.5px no-repeat;
+      }
       &.btn-bold {
-        background-image: url('images/composer/tooltip-bold-black@2x.png');
+        --icon: @icon-bold;
       }
       &.btn-italic {
-        background-image: url('images/composer/tooltip-italic-black@2x.png');
+        --icon: @icon-italic;
       }
       &.btn-underline {
-        background-image: url('images/composer/tooltip-underline-black@2x.png');
+        --icon: @icon-underline;
       }
       &.btn-link {
-        background-image: url('images/composer/tooltip-link-black@2x.png');
+        --icon: @icon-link;
       }
       &:hover {
         cursor: pointer;
-        background: no-repeat;
-        background-size: 12.5px 12.5px;
-        background-position: @padding-left @padding-top;
-        &.btn-bold {
-          background-image: url('images/composer/tooltip-bold-blue@2x.png');
-        }
-        &.btn-italic {
-          background-image: url('images/composer/tooltip-italic-blue@2x.png');
-        }
-        &.btn-underline {
-          background-image: url('images/composer/tooltip-underline-blue@2x.png');
-        }
-        &.btn-link {
-          background-image: url('images/composer/tooltip-link-blue@2x.png');
+        &::before {
+          background-color: @text-color;
         }
       }
     }
