@@ -13,7 +13,10 @@ type ButtonDropdownProps = {
   primaryTitle?: string;
   primaryItem: React.ReactElement;
   primaryClick?: () => void;
-  menu: React.ReactElement;
+  menu?: React.ReactElement;
+  // Nido: when set, the picker opens the app's own popup menu (NidoMenu) under the button
+  // instead of rendering `menu` inline.
+  popupMenu?: () => { popup: (at: { x: number; y: number }) => void };
   style?: CSSProperties;
   closeOnMenuClick?: boolean;
   attachment?: string;
@@ -123,6 +126,11 @@ export class ButtonDropdown extends React.Component<ButtonDropdownProps, ButtonD
   }
 
   toggleDropdown = () => {
+    if (this.props.popupMenu) {
+      const r = (ReactDOM.findDOMNode(this) as HTMLElement).getBoundingClientRect();
+      this.props.popupMenu().popup({ x: r.left, y: r.bottom + 4 });
+      return;
+    }
     if (this.state.open !== false) {
       this.setState({ open: false });
     } else {

@@ -11,7 +11,7 @@ import {
   Message,
   ComponentRegistry,
 } from 'mailspring-exports';
-import { RetinaImg, ButtonDropdown, Menu } from 'mailspring-component-kit';
+import { RetinaImg, ButtonDropdown } from 'mailspring-component-kit';
 
 interface MessageControlsProps {
   thread: Thread;
@@ -53,22 +53,13 @@ export default class MessageControls extends React.Component<MessageControlsProp
       : [reply, replyAll, forward, showOriginal];
   }
 
-  _dropdownMenu(items: Array<{ name: string; image: string; select: () => void }>) {
-    const itemContent = (item: { name: string; image: string; select: () => void }) => (
-      <span>
-        <RetinaImg name={item.image} mode={RetinaImg.Mode.ContentIsMask} />
-        &nbsp;&nbsp;{item.name}&nbsp;&nbsp;
-      </span>
+  _replyMenu(items: Array<{ name: string; select: () => void }>) {
+    const { NidoMenu, NidoMenuItem } = require('mailspring-component-kit');
+    const menu = new NidoMenu();
+    items.forEach((item) =>
+      menu.append(new NidoMenuItem({ label: item.name, click: item.select }))
     );
-
-    return (
-      <Menu
-        items={items}
-        itemKey={(item) => item.name}
-        itemContent={itemContent}
-        onSelect={(item) => item.select()}
-      />
-    );
+    return menu;
   }
 
   _onReply = () => {
@@ -229,8 +220,7 @@ export default class MessageControls extends React.Component<MessageControlsProp
           }
           primaryTitle={items[0].name}
           primaryClick={items[0].select}
-          closeOnMenuClick
-          menu={this._dropdownMenu(items.slice(1))}
+          popupMenu={() => this._replyMenu(items.slice(1))}
         />
         <div
           className="message-actions-ellipsis"
