@@ -19,14 +19,18 @@
   .fixed-popover {
     position: absolute;
     color: @text-color;
-    background-color: @background-secondary;
-    border-radius: @border-radius-base;
-    box-shadow: 0 0.5px 0 @standard-shadow-color, 0 -0.5px 0 @standard-shadow-color,
-      0.5px 0 0 @standard-shadow-color, -0.5px 0 0 @standard-shadow-color, 0 4px 7px @standard-shadow-color;
+    // Nido: popovers share the app menu's surface (nido-menu.less): panel colour, 1px
+    // border, radius 12, soft shadow, no pointer.
+    background-color: @background-primary;
+    border: 1px solid @border-color-primary;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), 0 16px 36px -12px rgba(0, 0, 0, 0.55);
   }
 
   .fixed-popover-pointer,
   .fixed-popover-pointer.shadow {
+    display: none;
     position: absolute;
     height: 20px;
     width: 45px;
@@ -43,13 +47,13 @@
   &.popout {
     visibility: visible;
     opacity: 1;
-    animation: popout-animation 240ms cubic-bezier(0.56, 0.25, 0.25, 1.56);
+    animation: popout-animation 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   @keyframes popout-animation {
     from {
       visibility: hidden;
       opacity: 0;
-      transform: scale(0.87);
+      transform: scale(0.98);
     }
     to {
       visibility: visible;
