@@ -57,7 +57,7 @@ export default class AccountSwitcher extends React.Component<{
         onMouseDown={this._onShowMenu}
         onKeyDown={this._onKeyDown}
       >
-        <Settings2 size={15} strokeWidth={1.8} aria-hidden="true" />
+        <Settings2 size={15} strokeWidth={1.6} aria-hidden="true" />
       </div>
     );
   }

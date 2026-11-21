@@ -17,7 +17,7 @@ export default class ComposeButton extends React.Component {
         aria-label={localized('Compose new message')}
         onClick={this._onNewCompose}
       >
-        <PenLine size={16} strokeWidth={1.8} aria-hidden="true" />
+        <PenLine size={16} strokeWidth={1.6} aria-hidden="true" />
         <span className="item-compose-label">{localized('Compose')}</span>
       </button>
     );

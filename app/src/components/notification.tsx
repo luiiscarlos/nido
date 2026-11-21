@@ -150,7 +150,7 @@ export default class Notification extends React.Component<NotificationProps, Not
     const iconEl = icon ? (
       <RetinaImg className="icon" name={icon} mode={RetinaImg.Mode.ContentPreserve} />
     ) : (
-      <ToneIcon className="tone-icon" size={16} strokeWidth={2} aria-hidden="true" />
+      <ToneIcon className="tone-icon" size={16} strokeWidth={1.6} aria-hidden="true" />
     );
     return (
       <div

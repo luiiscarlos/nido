@@ -241,7 +241,7 @@ export default class MessageItem extends React.Component<MessageItemProps, Messa
           e.stopPropagation();
         }}
       >
-        <ChevronRight size={14} strokeWidth={2} aria-hidden="true" />
+        <ChevronRight size={14} strokeWidth={1.6} aria-hidden="true" />
       </button>
     );
   }

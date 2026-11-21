@@ -169,7 +169,7 @@ function MenuView({ items, x, y, onDone, depth = 0, autoFocus = depth === 0 }: M
             {item.accelerator && (
               <span className="nido-menu-accelerator">{formatAccelerator(item.accelerator)}</span>
             )}
-            {sub && <ChevronRight size={14} strokeWidth={1.8} aria-hidden="true" />}
+            {sub && <ChevronRight size={14} strokeWidth={1.6} aria-hidden="true" />}
             {sub && openSub?.index === index && (
               <MenuView
                 items={sub}

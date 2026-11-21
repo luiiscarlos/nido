@@ -24,7 +24,7 @@ export class DisclosureTriangle extends React.Component<DisclosureTriangleProps>
     }
     return (
       <div className={classnames} aria-hidden="true" onClick={onCollapseToggled}>
-        <ChevronRight size={14} strokeWidth={2} />
+        <ChevronRight size={14} strokeWidth={1.6} />
       </div>
     );
   }

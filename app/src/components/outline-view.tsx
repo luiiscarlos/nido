@@ -233,7 +233,7 @@ export class OutlineView extends Component<OutlineViewProps, OutlineViewState> {
               }
             }}
           >
-            <ChevronRight size={14} strokeWidth={2} aria-hidden="true" />
+            <ChevronRight size={14} strokeWidth={1.6} aria-hidden="true" />
           </span>
         ) : null}
       </DropZone>

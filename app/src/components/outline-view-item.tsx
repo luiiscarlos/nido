@@ -390,7 +390,7 @@ class OutlineViewItem extends Component<OutlineViewItemProps, OutlineViewItemSta
             aria-label={localized('Actions')}
             onClick={this._onMenuButtonClick}
           >
-            <Ellipsis size={14} strokeWidth={2} aria-hidden="true" />
+            <Ellipsis size={14} strokeWidth={1.6} aria-hidden="true" />
           </div>
         )}
       </DropZone>
