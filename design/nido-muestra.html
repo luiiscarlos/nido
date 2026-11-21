@@ -597,6 +597,71 @@ svg.up { transform: rotate(-90deg); }
 .map td:last-child { color: var(--mut); }
 .foot-note { color: var(--dim); font-size: 12.5px; margin: 0; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Paneles: dos en vertical (lista arriba, lector abajo) y un panel (lista o lector a todo el ancho) */
+.stack { display: grid; grid-template-rows: minmax(0, 44%) minmax(0, 1fr); gap: 1px; background: var(--seam); min-height: 0; min-width: 0; }
+.stack > * { background: var(--g1); min-height: 0; min-width: 0; }
+.app:is([data-panes="list"], [data-panes="vertical"]) .rows .row { grid-template-columns: 8px 28px minmax(120px, 210px) minmax(0, 1fr) auto; align-items: center; gap: 0 14px; padding-top: 9px; padding-bottom: 9px; }
+.app:is([data-panes="list"], [data-panes="vertical"]) .rows .row .u, .app:is([data-panes="list"], [data-panes="vertical"]) .rows .row .sic { grid-row: auto; }
+.app:is([data-panes="list"], [data-panes="vertical"]) .rows .row .sic { width: 28px; height: 28px; }
+.app:is([data-panes="list"], [data-panes="vertical"]) .rows .row .s { grid-column: 4; grid-row: 1; }
+.app:is([data-panes="list"], [data-panes="vertical"]) .rows .row .t { grid-column: 5; grid-row: 1; }
+.win.noicons .app:is([data-panes="list"], [data-panes="vertical"]) .rows .row { grid-template-columns: 8px minmax(120px, 210px) minmax(0, 1fr) auto; }
+.win.noicons .app:is([data-panes="list"], [data-panes="vertical"]) .rows .row .s { grid-column: 3; }
+.win.noicons .app:is([data-panes="list"], [data-panes="vertical"]) .rows .row .t { grid-column: 4; }
+.app[data-panes="list"] .reader .rh, .app[data-panes="list"] .reader .thread, .app[data-panes="list"] .reader .reply { padding-left: max(40px, calc((100% - 880px) / 2)); padding-right: max(40px, calc((100% - 880px) / 2)); }
+.app[data-panes="vertical"] .reader .rh { padding-top: 14px; gap: 10px; }
+.app[data-panes="vertical"] .reader .rh h3 { font-size: 24px; }
+.back1 { border: 0; background: none; color: var(--mut); display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; padding: 6px 10px 6px 4px; border-radius: 999px; cursor: pointer; margin-right: 6px; }
+.back1:hover { background: var(--g2); color: var(--ink); }
+.back1 svg.left { transform: rotate(180deg); }
+/* Botón Responder del mensaje: pill de acento partida; la mitad del chevron abre el resto de respuestas */
+.rsplit { display: inline-flex; }
+.rsplit button { height: 30px; border: 0; background: var(--sig); color: var(--sig-ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.rsplit button:hover { filter: brightness(1.08); }
+.rsplit .main { gap: 7px; padding: 0 10px 0 14px; border-radius: 999px 0 0 999px; font-weight: 650; font-size: 12.5px; }
+.rsplit .more { width: 28px; padding-right: 2px; border-radius: 0 999px 999px 0; border-left: 1px solid color-mix(in srgb, var(--sig-ink) 25%, transparent); }
+.mtools { gap: 8px; align-items: center; }
+.msg.open .mh { grid-template-columns: 32px 1fr auto auto; }
+/* Menú contextual (propuesta): mismo componente para clic derecho y para los menús de botón */
+.ctx-menu { min-width: 232px; max-width: 320px; padding: 5px; border-radius: 12px; background: var(--g1); border: 1px solid var(--g3); box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 16px 36px -12px rgba(0,0,0,.55); gap: 1px; font-size: 13px; transform-origin: top left; animation: ctx-in .12s cubic-bezier(.2,.8,.2,1); }
+@keyframes ctx-in { from { opacity: 0; transform: scale(.98) translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .ctx-menu { animation: none; } }
+.ctx-menu button { height: 32px; padding: 0 10px; border-radius: 8px; color: var(--ink); gap: 10px; font: inherit; }
+.ctx-menu button svg.i { width: 16px; height: 16px; color: var(--mut); flex: none; }
+.ctx-menu button:hover, .ctx-menu button:focus-visible { background: var(--g2); outline: none; }
+.ctx-menu button:hover svg.i { color: var(--ink); }
+.ctx-menu kbd { color: var(--dim); border: 0; background: none; font: 11.5px var(--ui); letter-spacing: .02em; }
+.ctx-menu hr { border-top-color: var(--seam); margin: 4px 6px; }
+.ctx-menu .lbl { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--dim); padding: 8px 10px 4px; }
+.ctx-menu button.on::after { content: ""; margin-left: auto; width: 14px; height: 14px; background: var(--sig); -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M20 6 9 17l-5-5'/></svg>") center / 14px no-repeat; }
+.ctx-menu button .sub { margin-left: auto; color: var(--dim); }
+.ctx-menu button.danger { color: var(--bad); }
+.ctx-menu button.danger svg.i { color: var(--bad); }
+.ctx-menu button[aria-disabled="true"] { color: var(--dim); cursor: default; }
+.ctx-menu button[aria-disabled="true"]:hover { background: none; }
+.ctx-menu .acc-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; margin: 0 4px; }
+.ctx-menu small { color: var(--dim); font-size: 11.5px; margin-left: 4px; }
+.menus { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.menus figure { margin: 0; display: grid; gap: 10px; }
+.menus figcaption { font-size: 12px; color: var(--mut); max-width: 260px; }
+.menus .ctx-menu.static { margin: 0; animation: none; box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 16px 36px -12px rgba(0,0,0,.45); }
+.spec-list { columns: 2 280px; gap: 32px; font-size: 13px; color: var(--mut); margin: 18px 0 0; padding-left: 18px; }
+.spec-list li { margin-bottom: 6px; break-inside: avoid; }
+.spec-list b { color: var(--ink); font-weight: 600; }
+/* Iconos */
+.iconset { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px 16px; }
+.iconset div { display: flex; align-items: center; gap: 10px; font-size: 13px; padding: 6px 0; border-bottom: 1px solid var(--seam); }
+.iconset svg { width: 18px; height: 18px; color: var(--ink); flex: none; }
+.iconset small { color: var(--dim); margin-left: auto; font-size: 11.5px; }
+.picks { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; }
+.pick { display: grid; justify-items: center; gap: 8px; padding: 14px 16px 12px; border: 1px solid var(--g3); border-radius: 12px; min-width: 120px; font-size: 12.5px; }
+.pick .key { font: 600 11px var(--ui); color: var(--dim); }
+.pick .demo { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 16px; border-radius: 999px; background: var(--sig); color: var(--sig-ink); font-weight: 650; font-size: 14px; }
+.pick .demo svg, .pick .acct-demo svg { width: 16px; height: 16px; }
+.pick .acct-demo { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 600; color: var(--mut); }
+.pick .acct-demo span.b { width: 24px; height: 24px; border-radius: 999px; display: grid; place-items: center; background: var(--g2); color: var(--mut); }
+.lu { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -639,6 +704,15 @@ svg.up { transform: rotate(-90deg); }
   <symbol id="i-sync" viewBox="0 0 16 16"><path d="M13 6a5.2 5.2 0 00-9.6-1M3 10a5.2 5.2 0 009.6 1M13 2.5V6H9.5M3 13.5V10h3.5"/></symbol>
   <symbol id="i-link" viewBox="0 0 16 16"><path d="M7 9a3 3 0 004.2 0l2-2a3 3 0 00-4.2-4.2l-.8.8M9 7a3 3 0 00-4.2 0l-2 2a3 3 0 004.2 4.2l.8-.8"/></symbol>
   <symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+  <symbol id="l-pen-line" viewBox="0 0 24 24" class="lu"><path d="M12 20h9"/><path d="M16.38 3.62a1 1 0 0 1 3 3L7.37 18.64a2 2 0 0 1-.86.5l-2.87.84a.5.5 0 0 1-.62-.62l.84-2.87a2 2 0 0 1 .5-.85z"/></symbol>
+  <symbol id="l-pencil" viewBox="0 0 24 24" class="lu"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></symbol>
+  <symbol id="l-mail-plus" viewBox="0 0 24 24" class="lu"><path d="M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h8"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/><path d="M19 16v6"/><path d="M16 19h6"/></symbol>
+  <symbol id="l-plus" viewBox="0 0 24 24" class="lu"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="l-ellipsis" viewBox="0 0 24 24" class="lu"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+  <symbol id="l-settings2" viewBox="0 0 24 24" class="lu"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+  <symbol id="l-circle-user" viewBox="0 0 24 24" class="lu"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.66V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.66"/></symbol>
+  <symbol id="l-chevron-down" viewBox="0 0 24 24" class="lu"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="l-users" viewBox="0 0 24 24" class="lu"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
 </svg>
 
 <div class="wrap">
@@ -653,7 +727,7 @@ svg.up { transform: rotate(-90deg); }
 
   <div class="scroller">
     <div class="win" id="win">
-      <div class="tb"><span class="appic" role="img" aria-label="Icono de Mailspring"></span><span class="nm">Mailspring</span><div class="wc" aria-hidden="true"><span>&#8211;</span><span>&#9633;</span><span>&#10005;</span></div></div>
+      <div class="tb"><span class="appic" role="img" aria-label="Icono de Nido"></span><span class="nm">Nido</span><div class="wc" aria-hidden="true"><span>&#8211;</span><span>&#9633;</span><span>&#10005;</span></div></div>
       <div class="app" id="app">
         <nav class="rail" id="rail" aria-label="Aplicaciones"></nav>
         <aside class="side">
@@ -740,6 +814,79 @@ svg.up { transform: rotate(-90deg); }
     </section>
 
     <section>
+      <h2>Iconos</h2>
+      <p class="sub">Un solo set (Lucide, trazo fino redondeado) y un icono fijo por acción: la papelera es siempre la misma en la fila, la cabecera, el menú y el compositor. En la app la tabla vive en <code>docs/nido/iconos.md</code>; los bitmaps de Mailspring desaparecen salvo las ilustraciones.</p>
+      <div class="iconset">
+        <div><svg class="i"><use href="#i-pen"/></svg>Redactar<small>PenLine</small></div><div><svg class="i"><use href="#i-reply"/></svg>Responder<small>Reply</small></div><div><svg class="i"><use href="#i-fwd"/></svg>Reenviar<small>Forward</small></div>
+        <div><svg class="i"><use href="#i-archive"/></svg>Archivar<small>Archive</small></div><div><svg class="i"><use href="#i-trash"/></svg>Eliminar<small>Trash</small></div><div><svg class="i"><use href="#i-spam"/></svg>Spam<small>OctagonAlert</small></div>
+        <div><svg class="i"><use href="#i-clock"/></svg>Posponer<small>Clock</small></div><div><svg class="i"><use href="#i-bell"/></svg>Recordatorio<small>Bell</small></div><div><svg class="i"><use href="#i-star"/></svg>Destacar<small>Star</small></div>
+        <div><svg class="i"><use href="#i-unread"/></svg>Leído / no leído<small>MailOpen · Mail</small></div><div><svg class="i"><use href="#i-folder"/></svg>Mover a carpeta<small>FolderInput</small></div><div><svg class="i"><use href="#i-tag"/></svg>Etiquetar<small>Tag</small></div>
+        <div><svg class="i"><use href="#i-clip"/></svg>Adjunto<small>Paperclip</small></div><div><svg class="i"><use href="#i-print"/></svg>Imprimir<small>Printer</small></div><div><svg class="i"><use href="#i-popout"/></svg>Abrir en ventana<small>ExternalLink</small></div>
+        <div><svg class="i"><use href="#i-search"/></svg>Buscar<small>Search</small></div><div><svg class="i"><use href="#i-sync"/></svg>Sincronizar<small>RefreshCw</small></div><div><svg class="i"><use href="#i-x"/></svg>Cerrar<small>X</small></div>
+      </div>
+      <h3 style="margin:28px 0 4px;font-size:15px">Para elegir: icono de Redactar</h3>
+      <div class="picks">
+        <div class="pick"><span class="key">R1 · ahora</span><span class="demo"><svg class="i"><use href="#l-pen-line"/></svg>Redactar</span>PenLine</div>
+        <div class="pick"><span class="key">R2</span><span class="demo"><svg class="i"><use href="#l-pencil"/></svg>Redactar</span>Pencil</div>
+        <div class="pick"><span class="key">R3</span><span class="demo"><svg class="i"><use href="#l-mail-plus"/></svg>Redactar</span>MailPlus</div>
+        <div class="pick"><span class="key">R4</span><span class="demo"><svg class="i"><use href="#l-plus"/></svg>Redactar</span>Plus</div>
+        <div class="pick"><span class="key">R5</span><span class="demo">Redactar</span>Sin icono</div>
+      </div>
+      <h3 style="margin:28px 0 4px;font-size:15px">Para elegir: botón del menú de cuentas</h3>
+      <div class="picks">
+        <div class="pick"><span class="key">C1 · ahora</span><span class="acct-demo">Todas las cuentas <span class="b"><svg class="i"><use href="#l-ellipsis"/></svg></span></span>Ellipsis</div>
+        <div class="pick"><span class="key">C2</span><span class="acct-demo">Todas las cuentas <span class="b"><svg class="i"><use href="#l-chevron-down"/></svg></span></span>ChevronDown</div>
+        <div class="pick"><span class="key">C3</span><span class="acct-demo">Todas las cuentas <span class="b"><svg class="i"><use href="#l-settings2"/></svg></span></span>Settings2</div>
+        <div class="pick"><span class="key">C4</span><span class="acct-demo">Todas las cuentas <span class="b"><svg class="i"><use href="#l-users"/></svg></span></span>Users</div>
+        <div class="pick"><span class="key">C5</span><span class="acct-demo">Todas las cuentas <span class="b"><svg class="i"><use href="#l-circle-user"/></svg></span></span>CircleUser</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Menú contextual</h2>
+      <p class="sub">Propuesta: un único menú propio de Nido en lugar del menú nativo de Windows, igual para el clic derecho y para los botones que abren opciones (cuentas, «más» del mensaje, Seleccionar, Filtrar, Posponer). Haz clic derecho en una fila de la ventana de arriba para verlo en vivo.</p>
+      <div class="menus">
+        <figure><div class="ctx-menu static" role="presentation">
+          <div class="lbl">Ver</div>
+          <button type="button" tabindex="-1" class="on"><svg class="i"><use href="#i-inbox"/></svg>Todas las cuentas</button>
+          <button type="button" tabindex="-1"><span class="acc-dot" style="background:var(--est)"></span>estudio@example.com</button>
+          <button type="button" tabindex="-1"><span class="acc-dot" style="background:var(--per)"></span>personal@example.com</button>
+          <hr>
+          <button type="button" tabindex="-1"><svg class="i"><use href="#i-plus"/></svg>Añadir cuenta…</button>
+          <button type="button" tabindex="-1"><svg class="i"><use href="#i-gear"/></svg>Gestionar cuentas…</button>
+        </div><figcaption>Menú de cuentas: la vista actual lleva la marca de acento a la derecha.</figcaption></figure>
+        <figure><div class="ctx-menu static" role="presentation">
+          <button type="button" tabindex="-1"><svg class="i"><use href="#i-reply"/></svg>Responder<kbd>R</kbd></button>
+          <button type="button" tabindex="-1"><svg class="i"><use href="#i-fwd"/></svg>Reenviar<kbd>F</kbd></button>
+          <button type="button" tabindex="-1"><svg class="i"><use href="#i-fwd"/></svg>Reenviar como adjunto</button>
+          <hr>
+          <button type="button" tabindex="-1"><svg class="i"><use href="#i-search"/></svg>Buscar en el hilo<kbd>Ctrl F</kbd></button>
+          <button type="button" tabindex="-1"><svg class="i"><use href="#i-code"/></svg>Ver original</button>
+          <button type="button" tabindex="-1"><svg class="i"><use href="#i-down"/></svg>Guardar como .eml…</button>
+          <button type="button" tabindex="-1" aria-disabled="true"><svg class="i"><use href="#i-link"/></svg>Copiar enlace<small>sin conexión</small></button>
+        </div><figcaption>«Más» del mensaje: atajos a la derecha, en gris; lo no disponible, atenuado.</figcaption></figure>
+        <figure><div class="ctx-menu static" role="presentation">
+          <button type="button" tabindex="-1"><svg class="i"><use href="#i-archive"/></svg>Archivar<kbd>E</kbd></button>
+          <button type="button" tabindex="-1"><svg class="i"><use href="#i-clock"/></svg>Posponer<span class="sub"><svg class="i"><use href="#i-chev"/></svg></span></button>
+          <button type="button" tabindex="-1"><svg class="i"><use href="#i-folder"/></svg>Mover a<span class="sub"><svg class="i"><use href="#i-chev"/></svg></span></button>
+          <button type="button" tabindex="-1"><svg class="i"><use href="#i-unread"/></svg>Marcar como no leído<kbd>U</kbd></button>
+          <hr>
+          <button type="button" tabindex="-1" class="danger"><svg class="i"><use href="#i-trash"/></svg>Eliminar<kbd>Supr</kbd></button>
+        </div><figcaption>Clic derecho en una fila: submenús con chevron; eliminar en rojo y al final.</figcaption></figure>
+      </div>
+      <ul class="spec-list">
+        <li><b>Superficie</b>: fondo del panel, borde de 1 px, radio 12, sombra corta más una difusa. Igual en claro y oscuro.</li>
+        <li><b>Filas</b> de 32 px, radio 8, icono de 16 en gris que pasa a tinta al pasar por encima.</li>
+        <li><b>Atajos</b> alineados a la derecha en Inter 11,5 gris, sin cajas de tecla.</li>
+        <li><b>Separadores</b> finos con margen lateral; <b>etiquetas de grupo</b> en versalitas de 11 px solo si hacen falta.</li>
+        <li><b>Seleccionado</b>: marca de acento a la derecha, no casilla a la izquierda.</li>
+        <li><b>Peligro</b> (eliminar, salir) en rojo y siempre al final del menú.</li>
+        <li><b>Apertura</b>: pegado al borde del botón, 120 ms de fundido y escala desde 98 %; sin animación con movimiento reducido.</li>
+        <li><b>Teclado</b>: flechas, Inicio/Fin, Intro y Esc; el foco vuelve al botón al cerrar.</li>
+      </ul>
+    </section>
+
+    <section>
       <h2>Dónde va cada cosa del menú y de la toolbar</h2>
       <p class="sub">En Nido no hay menú de la app ni toolbar. Cada opción tiene un sitio concreto y conserva su atajo.</p>
       <div class="map-wrap"><table class="map">
@@ -819,7 +966,7 @@ const NOTES = {
   contactos: "<b>Contactos.</b> Desde la barra de apps. Lista alfabética con buscador que filtra al escribir; la ficha muestra datos y conversaciones con esa persona (se abren en la bandeja). «Nuevo» y «Editar» usan el mismo formulario con validación."
 };
 
-const S = { route: "bandeja", folder: "inbox", acc: "all", sel: 1, open: { inbox: true, unread: false, more: false }, gone: new Set(), snoozed: new Set(), q: "", flt: { unread: false, att: false, people: false }, set: "general", step: 1, prov: "Gmail", contact: 0, threadAll: false, state: "ok", mailMode: null, icons: true, sigAcc: "est", sigSel: 0, picked: new Set(), listIds: [], find: false, fq: "", fi: 0, syncing: false, synced: "hace 1 min", calView: "Semana", cals: new Set(["est", "per", "fest"]), tplSel: 0, rsvp: null, imgs: false, cc: false, csig: "Por defecto" };
+const S = { panes: "split", reading: false, route: "bandeja", folder: "inbox", acc: "all", sel: 1, open: { inbox: true, unread: false, more: false }, gone: new Set(), snoozed: new Set(), q: "", flt: { unread: false, att: false, people: false }, set: "general", step: 1, prov: "Gmail", contact: 0, threadAll: false, state: "ok", mailMode: null, icons: true, sigAcc: "est", sigSel: 0, picked: new Set(), listIds: [], find: false, fq: "", fi: 0, syncing: false, synced: "hace 1 min", calView: "Semana", cals: new Set(["est", "per", "fest"]), tplSel: 0, rsvp: null, imgs: false, cc: false, csig: "Por defecto" };
 const STATES = [["loading", "Cargando"], ["offline", "Sin conexión"], ["autherr", "Error de cuenta"], ["senderr", "Error al enviar"]];
 const statesNote = () => `<b>Estados.</b> Cómo se ven la carga, la falta de conexión, una cuenta que ha dejado de sincronizar y un envío fallido. Los estados vacíos están en «Bandeja vacía», en la búsqueda sin resultados y en carpetas vacías como Facturas.<br><span class="seg" style="margin-top:8px">${STATES.map(([k, l]) => `<button type="button" data-state="${k}" aria-pressed="${S.state === k}">${l}</button>`).join("")}</span>`;
 
@@ -966,7 +1113,7 @@ function readerHTML(inWin = false) {
   if (!m) return `<section class="reader blank">${es("unread", "Ningún correo abierto", `Elige uno de los ${S.listIds.length} de la lista para leerlo aquí.`)}</section>`;
   const ib = (k, icon, label, extra = "") => `<button class="ib" type="button" data-rb="${k}" data-id="${m.id}" aria-label="${label}" title="${label}" ${extra}>${ico(icon)}</button>`;
   const chips = ["Bandeja de entrada", ...(m.labels || []).map(l => FNAME[l])].map(c => `<span class="lchip">${c}</span>`).join("");
-  const head = `<div class="rh"><div class="top"><div class="ibar main" role="toolbar" aria-label="Acciones del correo"><button class="pill pri" type="button" data-go="redactar">${ico("reply")}Responder</button>
+  const head = `<div class="rh"><div class="top">${S.panes === "list" ? `<button class="back1" type="button" data-back1>${ico("chev", "i left")}Entrada</button>` : ""}<div class="ibar main" role="toolbar" aria-label="Acciones del correo">
       <button class="ib" type="button" data-act="archive" data-id="${m.id}" aria-label="Archivar (E)" title="Archivar (E)">${ico("archive")}</button>${ib("spam", "spam", "Marcar como spam (!)")}<button class="ib" type="button" data-act="trash" data-id="${m.id}" aria-label="Eliminar (Supr)" title="Eliminar (Supr)">${ico("trash")}</button><span class="sep"></span>
       ${ib("star", "star", m.starred ? "Quitar destacado (S)" : "Destacar (S)", `aria-pressed="${!!m.starred}"`)}${ib("unread", "unread", "Marcar como no leído (U)")}<span class="sep"></span>
       ${ib("move", "folder", "Mover a carpeta (V)")}${ib("label", "tag", "Etiquetar (L)")}<span class="sep"></span>
@@ -985,7 +1132,7 @@ function readerHTML(inWin = false) {
   }
   const prev = m.thread ? THREAD.map((p, i) => `<div class="msg${S.threadAll ? " open" : ""}"><div class="mh">${avatar(p.who)}<span><b>${p.who}</b><span class="ex">${p.ex}</span></span><time>${p.t}</time></div><div class="mb"><p>${p.ex}</p></div></div>`).join("") : "";
   const last = `<div class="msg open"><div class="mh">${avatar(m.from)}<span><b>${esc(m.from)}</b></span><time>Hoy ${m.t}</time>
-    <span class="mtools"><button class="ib" type="button" data-go="redactar" aria-label="Responder" title="Responder">${ico("reply")}</button><button class="ib" type="button" data-msgmenu="${m.id}" aria-label="Más opciones del mensaje" title="Más opciones">${ico("chev", "i down")}</button></span></div><div class="mb">
+    <span class="mtools"><span class="rsplit"><button class="main" type="button" data-go="redactar">${ico("reply")}${m.thread ? "Responder a todos" : "Responder"}</button><button class="more" type="button" data-msgmenu="${m.id}" aria-label="Otras respuestas" title="Otras respuestas">${ico("chev", "i down")}</button></span><button class="ib" type="button" data-msgmenu="${m.id}" aria-label="Más opciones del mensaje" title="Más opciones">${ico("more")}</button></span></div><div class="mb">
     <p>Hola Ana,</p><p>${esc(m.ex || "")} Hemos incluido el montaje del jardín y la carpa por si llueve.</p><p>¿Lo vemos el jueves a las 11:00 por videollamada?</p><p>Un saludo,<br>${esc(m.from.split(" ")[0])}</p>
     ${m.id === 11 ? `<div class="imgph${S.imgs ? " shown" : ""}">${S.imgs ? "Cabecera del boletín" : "Imagen remota bloqueada"}</div>` : ""}
     ${m.id === 2 ? inviteHTML() : ""}
@@ -1001,7 +1148,7 @@ function inviteHTML() {
   const r = (k, l) => `<button class="pill" type="button" data-rsvp="${k}" aria-pressed="${S.rsvp === k}">${l}</button>`;
   return `<div class="invite"><span class="dt" aria-hidden="true"><span><small>nov</small>20</span></span><b>Seguimiento de la entrega</b><span>Viernes 20 de noviembre · 11:00–12:00 · Videollamada</span><div class="acts">${r("yes", "Asistiré")}${r("maybe", "Quizá")}${r("no", "No asistiré")}<button class="pill" type="button" data-go="calendario">${ico("cal")}Ver en el calendario</button></div></div>`;
 }
-const winBar = (back) => `<div class="tb"><span class="appic" role="img" aria-label="Icono de Mailspring"></span><span class="nm">Mailspring</span><div class="wc"><span aria-hidden="true">&#8211;</span><span aria-hidden="true">&#9633;</span><span role="button" tabindex="0" aria-label="Cerrar ventana" data-go="${back}">&#10005;</span></div></div>`;
+const winBar = (back) => `<div class="tb"><span class="appic" role="img" aria-label="Icono de Nido"></span><span class="nm">Nido</span><div class="wc"><span aria-hidden="true">&#8211;</span><span aria-hidden="true">&#9633;</span><span role="button" tabindex="0" aria-label="Cerrar ventana" data-go="${back}">&#10005;</span></div></div>`;
 const popHTML = () => `<div class="cwin pop" role="dialog" aria-label="Hilo en ventana nueva">${winBar("hilo")}${readerHTML(true)}</div>`;
 function findMarks() {
   const box = document.querySelector("#main > .reader .thread"), ct = $("#fct");
@@ -1290,7 +1437,8 @@ function zeroHTML() {
 function render() {
   const app = $("#app"), main = $("#main");
   const nosb = ["ajustes", "actividad", "contactos", "calendario"].includes(S.route);
-  app.classList.toggle("full", nosb || ["cuenta", "vacia"].includes(S.route));
+  app.classList.toggle("full", nosb || ["cuenta", "vacia"].includes(S.route) || S.panes !== "split");
+  app.dataset.panes = S.panes;
   app.classList.toggle("nosb", nosb);
   closeCtx();
   if (S.route === "ajustes") main.innerHTML = settingsHTML();
@@ -1299,7 +1447,7 @@ function render() {
   else if (S.route === "actividad") main.innerHTML = activityHTML();
   else if (S.route === "contactos") main.innerHTML = contactsHTML();
   else if (S.route === "vacia") main.innerHTML = zeroHTML();
-  else main.innerHTML = listHTML() + readerHTML() + (S.route === "redactar" || (S.route === "estados" && S.state === "senderr") ? composeHTML() : "") + (S.route === "ventana" ? popHTML() : "");
+  else main.innerHTML = (S.panes === "vertical" ? `<div class="stack">${listHTML()}${readerHTML()}</div>` : S.panes === "list" ? (S.reading ? readerHTML() : listHTML()) : listHTML() + readerHTML()) + (S.route === "redactar" || (S.route === "estados" && S.state === "senderr") ? composeHTML() : "") + (S.route === "ventana" ? popHTML() : "");
   $("#win").classList.toggle("noicons", !S.icons);
   renderTree();
   const sa = $("#selall"); if (sa) sa.indeterminate = S.picked.size > 0 && S.picked.size < S.listIds.length;
@@ -1411,7 +1559,7 @@ document.addEventListener("click", e => {
   const f = t.closest("[data-f]"); if (f) { S.folder = f.dataset.f; S.acc = f.dataset.a; S.q = ""; S.route = "bandeja"; S.state = "ok"; S.sel = visible().find(m => inFolder(m))?.id; try { history.replaceState(null, "", "#bandeja"); } catch (er) {} render(); return; }
   const a = t.closest("[data-act]"); if (a) { e.stopPropagation(); const id = +(a.dataset.id || a.closest("[data-id]").dataset.id); if (a.dataset.act === "snooze") { const r = a.getBoundingClientRect(); return snoozeMenu(id, r.right - 250, r.bottom + 6); } return act(a.dataset.act, id); }
   const cx = t.closest("[data-ctx]"); if (cx) { const r = cx.getBoundingClientRect(); return openCtx(+cx.dataset.ctx, r.left - 180, r.bottom + 6); }
-  const row = t.closest(".rows .row"); if (row) { S.sel = +row.dataset.id; const m = MAILS.find(x => x.id === S.sel); if (S.route === "vacia") S.route = "bandeja"; if (m.unread) { setTimeout(() => { m.unread = false; render(); }, 2000); } render(); return; }
+  const row = t.closest(".rows .row"); if (row) { S.sel = +row.dataset.id; if (S.panes === "list") S.reading = true; const m = MAILS.find(x => x.id === S.sel); if (S.route === "vacia") S.route = "bandeja"; if (m.unread) { setTimeout(() => { m.unread = false; render(); }, 2000); } render(); return; }
   const mh = t.closest(".msg .mh"); if (mh) { mh.parentElement.classList.toggle("open"); return; }
   const flt = t.closest("[data-flt]"); if (flt) { S.flt[flt.dataset.flt] = !S.flt[flt.dataset.flt]; render(); return; }
   const st = t.closest("[data-set]"); if (st) { S.set = st.dataset.set; render(); return; }
@@ -1452,6 +1600,8 @@ document.addEventListener("click", e => {
   if (t.closest("[data-sigdel]")) { const list = SIGS[S.sigAcc]; const [gone] = list.splice(S.sigSel, 1); const at = S.sigSel; if (gone.def && list[0]) list[0].def = true; S.sigSel = 0; render(); toast(`Firma «${gone.name}» eliminada`, () => { list.splice(at, 0, gone); if (gone.def) list.forEach(x => x.def = x === gone); S.sigSel = at; }); return; }
   if (t.closest("[data-sigimgdel]")) { SIGS[S.sigAcc][S.sigSel].img = null; render(); return; }
   const sw = t.closest(".sw"); if (sw) { sw.setAttribute("aria-checked", sw.getAttribute("aria-checked") !== "true"); return; }
+  const ps = t.closest("[data-panes-set]"); if (ps) { S.panes = ps.dataset.panesSet; S.reading = false; look(); render(); return; }
+  if (t.closest("[data-back1]")) { S.reading = false; render(); return; }
   const ms = t.closest("[data-mode-set]"); if (ms) { M.mode = ms.dataset.modeSet; look(); if (S.route === "ajustes") render(); return; }
   const as = t.closest("[data-accent-set]"); if (as) { M.accent = as.dataset.accentSet; look(); if (S.route === "ajustes") render(); return; }
   const sg = t.closest("[data-seg]"); if (sg) { sg.parentElement.querySelectorAll("[data-seg]").forEach(b => b.setAttribute("aria-pressed", b === sg)); return; }
@@ -1535,7 +1685,8 @@ function look() {
   w.dataset.accent = M.accent;
   const cs = getComputedStyle(w);
   $("#ctrls").innerHTML = `<span class="lab">Modo</span><span class="seg">${[["system", "Como Windows"], ["light", "Claro"], ["dark", "Oscuro"]].map(([k, l]) => `<button type="button" data-mode-set="${k}" aria-pressed="${M.mode === k}">${l}</button>`).join("")}</span>
-    <span class="lab">Acento</span>${accentPicker(cs)}`;
+    <span class="lab">Acento</span>${accentPicker(cs)}
+    <span class="lab">Paneles</span><span class="seg">${[["split", "Tres paneles"], ["vertical", "Dos en vertical"], ["list", "Un panel"]].map(([k, l]) => `<button type="button" data-panes-set="${k}" aria-pressed="${S.panes === k}">${l}</button>`).join("")}</span>`;
   swatches();
 }
 const specR = $("#spec-r");

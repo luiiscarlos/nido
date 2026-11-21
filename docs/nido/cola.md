@@ -84,3 +84,12 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-21 · Sidebar: la cabecera de cuenta abajo (hide/show + icono) pasa a un chevron animado alineado a la derecha · 66a9930
 - [x] 2026-11-21 · Sidebar: quitar «Añadir cuenta» de abajo; cambiar el icono del botón del menú de cuentas de arriba · 66a9930
 - [x] 2026-11-21 · Compose: fuente correcta y otro icono · 4cf9585
+- [x] 2026-11-21 · Revertir el chevron de «More»; el chevron va en las cabeceras de sección por cuenta (multicuenta), quitando «+» y Hide/Show · ee491d5
+- [x] 2026-11-21 · Revisión de iconos de toda la app: un set fijo (mismo icono por acción, p. ej. papelera), eliminar los viejos; incluye nuevo icono del menú de cuentas y de Compose · b9e98ba (pendiente: elegir Redactar y menú de cuentas)
+- [x] 2026-11-21 · Lector: botones de la barra superior unidos por los bordes/hover, bordes en Single panel y sin margen derecho · b9e98ba
+- [x] 2026-11-21 · Lector: hueco vacío a la izquierda del asunto · b9e98ba
+- [x] 2026-11-21 · Lector: margen entre el split Reply y «más opciones» · b9e98ba
+- [x] 2026-11-21 · Lista: punto de no leído mal colocado entre estrella e importante · b9e98ba
+- [x] 2026-11-21 · Lector: icono con fondo raro al hacer hover en las pills de carpeta (Inbox) · b9e98ba
+- [ ] 2026-11-21 · Menú contextual propio: propuesta en la maqueta; aplicar a toda la app tras aprobación
+- [ ] 2026-11-21 · Maqueta: añadir las vistas Single panel y Two panel vertical y estilizarlas en la app
