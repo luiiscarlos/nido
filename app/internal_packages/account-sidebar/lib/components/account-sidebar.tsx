@@ -5,7 +5,6 @@ import AccountSwitcher from './account-switcher';
 import SyncStatusLine from './sync-status-line';
 import SidebarStore from '../sidebar-store';
 import { ISidebarSection } from '../types';
-import { CirclePlus } from 'lucide-react';
 
 interface AccountSidebarState {
   accounts: Account[];
@@ -76,17 +75,9 @@ export default class AccountSidebar extends React.Component<
             {this._renderUserSections(userSections)}
           </nav>
         </ScrollRegion>
-        {/* Nido: sync status and Add account always visible at the foot of the sidebar (mockup). */}
+        {/* Nido: sync status always visible at the foot of the sidebar; adding an account
+            lives in the account switcher menu. */}
         <SyncStatusLine />
-        <button
-          type="button"
-          className="account-sidebar-add"
-          style={{ order: 3 }}
-          onClick={() => require('electron').ipcRenderer.send('command', 'application:add-account')}
-        >
-          <CirclePlus size={16} strokeWidth={1.6} aria-hidden="true" />
-          {localized('Add Account')}
-        </button>
       </Flexbox>
     );
   }

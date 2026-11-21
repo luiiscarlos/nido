@@ -1,6 +1,6 @@
 import React from 'react';
 import { Account, localized, Actions } from 'mailspring-exports';
-import { RetinaImg } from 'mailspring-component-kit';
+import { ChevronsUpDown } from 'lucide-react';
 import { ipcRenderer } from 'electron';
 import * as AccountCommands from '../account-commands';
 
@@ -56,12 +56,7 @@ export default class AccountSwitcher extends React.Component<{
         onMouseDown={this._onShowMenu}
         onKeyDown={this._onKeyDown}
       >
-        <RetinaImg
-          style={{ width: 13, height: 14 }}
-          name="account-switcher-dropdown.png"
-          mode={RetinaImg.Mode.ContentDark}
-          alt=""
-        />
+        <ChevronsUpDown size={14} strokeWidth={1.8} aria-hidden="true" />
       </div>
     );
   }
