@@ -913,6 +913,11 @@ export default class AppEnvConstructor {
     callback(result.filePath);
   }
 
+  // Nido's blocking dialog; resolves with the index of the pressed button.
+  showDialog(options: import('./components/nido-dialog').NidoDialogOptions): Promise<number> {
+    return require('mailspring-component-kit').showNidoDialog(options);
+  }
+
   async showErrorDialog(
     messageData,
     { detail }: { showInMainWindow?: boolean; detail?: string } = {}
@@ -931,8 +936,7 @@ export default class AppEnvConstructor {
 
     // Nido: the app's own blocking dialog; the message box of the main window is not needed
     // since the dialog covers whichever window raised it.
-    const { showNidoDialog } = require('mailspring-component-kit');
-    const result = await showNidoDialog({
+    const result = await this.showDialog({
       type: 'error',
       message: title,
       detail: message,

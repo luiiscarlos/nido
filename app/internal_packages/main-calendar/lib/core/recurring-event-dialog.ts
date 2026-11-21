@@ -30,7 +30,7 @@ export async function showRecurringEventDialog(
     edit: localized('edit'),
   };
 
-  const response = await require('mailspring-component-kit').showNidoDialog({
+  const response = await AppEnv.showDialog({
     type: 'question',
     buttons: [localized('This occurrence only'), localized('All occurrences'), localized('Cancel')],
     defaultId: 0,

@@ -1,11 +1,15 @@
 import classNames from 'classnames';
 import React from 'react';
 import ReactDOM from 'react-dom';
+import { X } from 'lucide-react';
 import {
   localized,
   Utils,
   Actions,
   MessageStore,
+  DraftStore,
+  ComponentRegistry,
+  WorkspaceStore,
   Message,
   Thread,
   TaskQueue,
@@ -49,6 +53,7 @@ interface MessageListState {
   hasCollapsedItems: boolean;
   currentThread: Thread | null;
   loading: boolean;
+  inlineDraftId: string | null;
   minified: boolean;
   focusedMessageIndex: number;
 }
@@ -83,6 +88,7 @@ class MessageList extends React.Component<Record<string, unknown>, MessageListSt
   componentDidMount() {
     this._unsubscribers = [];
     this._unsubscribers.push(MessageStore.listen(this._onChange));
+    this._unsubscribers.push(DraftStore.listen(this._onChange));
   }
 
   shouldComponentUpdate(nextProps: Record<string, unknown>, nextState: MessageListState) {
@@ -103,7 +109,6 @@ class MessageList extends React.Component<Record<string, unknown>, MessageListSt
     const handlers = {
       'core:reply': () =>
         Actions.composeReply({
-          popout: true,
           thread: this.state.currentThread,
           message: this._lastMessage(),
           type: 'reply',
@@ -111,7 +116,6 @@ class MessageList extends React.Component<Record<string, unknown>, MessageListSt
         }),
       'core:reply-all': () =>
         Actions.composeReply({
-          popout: true,
           thread: this.state.currentThread,
           message: this._lastMessage(),
           type: 'reply-all',
@@ -141,7 +145,6 @@ class MessageList extends React.Component<Record<string, unknown>, MessageListSt
       return;
     }
     Actions.composeForward({
-      popout: true,
       thread: this.state.currentThread,
       message: this._lastMessage(),
     });
@@ -256,7 +259,6 @@ class MessageList extends React.Component<Record<string, unknown>, MessageListSt
       return;
     }
     Actions.composeReply({
-      popout: true,
       thread: this.state.currentThread,
       message: this._lastMessage(),
       type: this._replyType(),
@@ -489,6 +491,22 @@ class MessageList extends React.Component<Record<string, unknown>, MessageListSt
       newState.minified = true;
       newState.focusedMessageIndex = 0;
     }
+    // Opening a thread replaces the new message the column was showing. Only once the column
+    // has actually shown the message: composing from an open thread first clears that thread,
+    // and the stores report the two changes at different times.
+    if (this.state.inlineDraftId && !this.state.currentThread && newState.currentThread) {
+      DraftStore.closeInlineDraft();
+      newState.inlineDraftId = null;
+    }
+    // A new message that was sent or discarded leaves nothing for the single-panel view to show.
+    if (
+      this.state.inlineDraftId &&
+      !newState.inlineDraftId &&
+      !newState.currentThread &&
+      WorkspaceStore.layoutMode() === 'list'
+    ) {
+      Actions.popSheet();
+    }
     this.setState(newState);
   };
 
@@ -500,6 +518,7 @@ class MessageList extends React.Component<Record<string, unknown>, MessageListSt
       hasCollapsedItems: MessageStore.hasCollapsedItems(),
       currentThread: MessageStore.thread(),
       loading: MessageStore.itemsLoading(),
+      inlineDraftId: DraftStore.inlineDraftId(),
     };
   }
 
@@ -577,8 +596,44 @@ class MessageList extends React.Component<Record<string, unknown>, MessageListSt
     );
   }
 
+  _renderNewMessage() {
+    const Composer = ComponentRegistry.findComponentsMatching({ role: 'Composer' })[0];
+    const headerMessageId = this.state.inlineDraftId;
+    if (!Composer) {
+      return <span>No Composer Component Present</span>;
+    }
+    const discard = async () => {
+      const session = await DraftStore.sessionForClientId(headerMessageId);
+      DraftStore.confirmAndDestroyDraft(session.draft());
+    };
+    return (
+      <div className="nido-new-message">
+        <div className="nido-new-message-head">
+          <h2>{localized('New Message')}</h2>
+          <button
+            type="button"
+            className="nido-new-message-close"
+            aria-label={localized('Close and discard')}
+            title={localized('Close and discard')}
+            onClick={discard}
+          >
+            <X size={16} strokeWidth={1.6} aria-hidden="true" />
+          </button>
+        </div>
+        <Composer
+          key={headerMessageId}
+          headerMessageId={headerMessageId}
+          className="composer-full-window"
+        />
+      </div>
+    );
+  }
+
   render() {
     if (!this.state.currentThread) {
+      if (this.state.inlineDraftId) {
+        return this._renderNewMessage();
+      }
       return <div className="nido-reader-empty">{localized('No conversation open')}</div>;
     }
 

@@ -43,6 +43,10 @@ class DraftStore extends MailspringStore {
   _draftSessions: { [headerMessageId: string]: DraftEditingSession } = {};
   _draftsSending: { [headerMessageId: string]: boolean } = {};
 
+  // Nido: a new message is written in the reader's column of the main window. This is the
+  // draft shown there, if any; the message list renders its composer in place of a thread.
+  _inlineDraftId: string | null = null;
+
   constructor() {
     super();
     this.listenTo(DatabaseStore, this._onDataChanged);
@@ -111,6 +115,59 @@ class DraftStore extends MailspringStore {
   _doneWithSession(session: DraftEditingSession) {
     session.teardown();
     delete this._draftSessions[session.headerMessageId];
+    if (this._inlineDraftId === session.headerMessageId) {
+      this.closeInlineDraft();
+    }
+  }
+
+  inlineDraftId() {
+    return this._inlineDraftId;
+  }
+
+  closeInlineDraft() {
+    if (this._inlineDraftId === null) return;
+    this._inlineDraftId = null;
+    this.trigger();
+  }
+
+  // Opens a new message in the reader's column when the main window is showing mail; any other
+  // view (Drafts, calendar...) has no such column, so the message gets its own window.
+  async _openNewDraft(draft: Message) {
+    const WorkspaceStore = require('./workspace-store').default;
+    const showingMail =
+      AppEnv.isMainWindow() && WorkspaceStore.rootSheet() === WorkspaceStore.Sheet.Threads;
+    if (!showingMail) {
+      await this._finalizeAndPersistNewMessage(draft, { popout: true });
+      return;
+    }
+    const { headerMessageId } = await this._finalizeAndPersistNewMessage(draft);
+    this._inlineDraftId = headerMessageId;
+    // The column shows the composer only while no thread is open.
+    Actions.setFocus({ collection: 'thread', item: null });
+    if (
+      WorkspaceStore.layoutMode() === 'list' &&
+      WorkspaceStore.topSheet() !== WorkspaceStore.Sheet.Thread
+    ) {
+      Actions.pushSheet(WorkspaceStore.Sheet.Thread);
+    }
+    this.trigger();
+  }
+
+  // Asks before throwing away a draft that has something in it.
+  async confirmAndDestroyDraft(draft: Message) {
+    if (!draft.pristine && !draft.hasEmptyBody()) {
+      const { showNidoDialog } = require('../../components/nido-dialog');
+      const answer = await showNidoDialog({
+        kind: 'danger',
+        message: localized('Discard this draft?'),
+        detail: localized('The draft will be deleted and cannot be recovered.'),
+        buttons: [localized('Discard'), localized('Cancel')],
+        defaultId: 0,
+        cancelId: 1,
+      });
+      if (answer !== 0) return;
+    }
+    Actions.destroyDraft(draft);
   }
 
   _cleanupAllSessions() {
@@ -383,13 +440,12 @@ class DraftStore extends MailspringStore {
 
   _onPopoutNewDraftToRecipient = async (contact: Contact) => {
     const draft = await DraftFactory.createDraft({ to: [contact] });
-    await this._finalizeAndPersistNewMessage(draft, { popout: true });
+    await this._openNewDraft(draft);
   };
 
   _onPopoutBlankDraft = async () => {
     const draft = await DraftFactory.createDraft();
-    const { headerMessageId } = await this._finalizeAndPersistNewMessage(draft);
-    await this._onPopoutDraft(headerMessageId, { newDraft: true });
+    await this._openNewDraft(draft);
   };
 
   _onPopoutDraft = async (headerMessageId: string, options: { newDraft?: boolean } = {}) => {

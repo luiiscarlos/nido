@@ -577,38 +577,6 @@ body.platform-win32 {
     }
   }
 
-  // Nido: a draft of this thread, reopened in its own window.
-  .message-item-wrap.draft-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 8px 0;
-    padding: 10px 14px;
-    border-radius: 12px;
-    background: @background-hover;
-    color: @text-color-subtle;
-    cursor: default;
-    &:hover {
-      background: @background-selected;
-      color: @text-color;
-    }
-    .draft-row-label {
-      font-weight: 600;
-      color: @text-color;
-    }
-    .draft-row-snippet {
-      flex: 1;
-      min-width: 0;
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
-    }
-    .draft-row-action {
-      flex: none;
-      font-size: @font-size-small;
-    }
-  }
-
   .footer-reply-area-wrap {
     overflow: hidden;
 
@@ -930,6 +898,49 @@ body.platform-win32 {
 }
 
 // Nido: empty reader (mockup .blank).
+.nido-new-message {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: @background-primary;
+  .nido-new-message-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 22px 32px 6px;
+    h2 {
+      margin: 0;
+      font-family: @font-family-heading;
+      font-size: 30px;
+      font-weight: 300;
+      letter-spacing: -0.02em;
+      color: @text-color-heading;
+    }
+  }
+  .nido-new-message-close {
+    margin-left: auto;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: @text-color-subtle;
+    &:hover {
+      background: @background-hover;
+      color: @text-color;
+    }
+  }
+  .composer-full-window {
+    flex: 1;
+    min-height: 0;
+  }
+}
+
 .nido-reader-empty {
   display: grid;
   place-items: center;

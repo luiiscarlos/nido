@@ -1,7 +1,6 @@
 import classNames from 'classnames';
 import React from 'react';
-import { PenLine } from 'lucide-react';
-import { Utils, DraftStore, Actions, localized, Thread, Message } from 'mailspring-exports';
+import { Utils, DraftStore, ComponentRegistry, Thread, Message } from 'mailspring-exports';
 
 import MessageItem from './message-item';
 
@@ -101,29 +100,22 @@ export default class MessageItemContainer extends React.Component<
     );
   }
 
-  // Nido: replies are written in their own window, so a draft shows here as a row that
-  // reopens that window, not as an inline composer.
-  _renderDraftRow() {
-    const { message } = this.props;
-    const open = () => Actions.composePopoutDraft(message.headerMessageId);
+  _renderComposer() {
+    const Composer = ComponentRegistry.findComponentsMatching({ role: 'Composer' })[0];
+    if (!Composer) {
+      return <span>No Composer Component Present</span>;
+    }
     return (
-      <div
-        className={`${this._classNames()} draft-row`}
-        role="button"
-        tabIndex={0}
-        onClick={open}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            open();
-          }
+      <Composer
+        ref={(cm) => {
+          this._messageComponent = cm;
         }}
-      >
-        <PenLine size={16} strokeWidth={1.6} aria-hidden="true" />
-        <span className="draft-row-label">{localized('Draft')}</span>
-        <span className="draft-row-snippet">{message.snippet || localized('(No Subject)')}</span>
-        <span className="draft-row-action">{localized('Continue writing')}</span>
-      </div>
+        headerMessageId={this.props.message.headerMessageId}
+        className={this._classNames()}
+        mode={'inline'}
+        threadId={this.props.thread.id}
+        scrollTo={this.props.scrollTo}
+      />
     );
   }
 
@@ -131,8 +123,8 @@ export default class MessageItemContainer extends React.Component<
     if (this.state.isSending) {
       return this._renderMessage({ pending: true });
     }
-    if (this.props.message.draft) {
-      return this._renderDraftRow();
+    if (this.props.message.draft && !this.props.collapsed) {
+      return this._renderComposer();
     }
     return this._renderMessage({ pending: false });
   }

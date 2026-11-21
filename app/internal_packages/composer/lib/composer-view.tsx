@@ -502,7 +502,7 @@ export default class ComposerView extends React.Component<ComposerViewProps, Com
   };
 
   _onDestroyDraft = () => {
-    Actions.destroyDraft(this.props.draft);
+    DraftStore.confirmAndDestroyDraft(this.props.draft);
   };
 
   _onSelectAttachment = () => {
@@ -529,7 +529,7 @@ export default class ComposerView extends React.Component<ComposerViewProps, Com
               <DropToAttachCover visible={this.state.isDropping} />
 
               <div className="composer-content-wrap">
-                {AppEnv.isComposerWindow() ? (
+                {AppEnv.isComposerWindow() || this.props.className === 'composer-full-window' ? (
                   <ScrollRegion className="compose-body-scroll">
                     {this._renderContent()}
                   </ScrollRegion>
