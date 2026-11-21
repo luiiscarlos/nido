@@ -102,7 +102,7 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-21 · Vista de correos 3 · botones nativos de Windows (min/max/cerrar) más altos que la barra de título: el borde queda cortado; aplica a ventana principal, Redactar y popout de hilo · commit pendiente
 - [x] 2026-11-21 · Vista de correos 4 · el detalle del correo se abre por defecto en el modo claro del correo · commit pendiente
 - [x] 2026-11-21 · Vista de correos 5 · botón a la derecha de Reply: usar el menú contextual propio (NidoMenu) · commit pendiente
-- [ ] 2026-11-21 · Vista de correos 6 · chevron del detalle del remitente en el lector: mejor UX/UI y animación (/ui-ux-pro-max, /motion-patterns)
+- [x] 2026-11-21 · Vista de correos 6 · chevron del detalle del remitente en el lector: mejor UX/UI y animación (/ui-ux-pro-max, /motion-patterns) · commit pendiente
 - [ ] 2026-11-21 · Vista de correos 7 · maqueta: diseño de cards de aviso (info, warning, danger, success…); aplicarlo a la card de modo desarrollo (más visible)
 - [ ] 2026-11-21 · Vista de correos 8 · botón de opciones dentro de la etiqueta (sidebar, cuenta desplegada): cuadrado, sin el diseño de los demás botones
 - [ ] 2026-11-21 · Vista de correos 9 · botón Compose: sigue sin parecer la misma fuente que el resto

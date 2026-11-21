@@ -1,4 +1,5 @@
 import React from 'react';
+import { ChevronRight } from 'lucide-react';
 import {
   Thread,
   Message,
@@ -226,35 +227,22 @@ export default class MessageItem extends React.Component<MessageItemProps, Messa
     if (this.props.pending) {
       return null;
     }
-    if (this.state.detailedHeaders) {
-      return (
-        <div
-          className="header-toggle-control"
-          style={{ top: 18, left: -14 }}
-          onClick={(e) => {
-            this.setState({ detailedHeaders: false });
-            e.stopPropagation();
-          }}
-        >
-          <RetinaImg
-            name={'message-disclosure-triangle-active.png'}
-            mode={RetinaImg.Mode.ContentIsMask}
-          />
-        </div>
-      );
-    }
-
+    const open = this.state.detailedHeaders;
+    const label = open ? localized('Hide details') : localized('Show details');
     return (
-      <div
-        className="header-toggle-control inactive"
-        style={{ top: 18 }}
+      <button
+        type="button"
+        className={`header-toggle-control${open ? ' open' : ''}`}
+        aria-expanded={open}
+        aria-label={label}
+        title={label}
         onClick={(e) => {
-          this.setState({ detailedHeaders: true });
+          this.setState({ detailedHeaders: !open });
           e.stopPropagation();
         }}
       >
-        <RetinaImg name={'message-disclosure-triangle.png'} mode={RetinaImg.Mode.ContentIsMask} />
-      </div>
+        <ChevronRight size={14} strokeWidth={2} aria-hidden="true" />
+      </button>
     );
   }
 
