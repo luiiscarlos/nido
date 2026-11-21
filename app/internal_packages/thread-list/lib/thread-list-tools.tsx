@@ -78,25 +78,27 @@ export default function ThreadListTools() {
         />
         {picked > 1 ? localized('%@ selected', picked) : localized('Select')}
       </label>
-      <button
-        type="button"
-        className="thread-list-tools-more"
-        aria-label={localized('Selection options')}
-        disabled={total === 0}
-        onClick={() =>
-          popup([
-            { label: localized('Read'), click: () => select((t) => !t.unread) },
-            { label: localized('Unread'), click: () => select((t) => t.unread) },
-            { label: localized('Starred'), click: () => select((t) => t.starred) },
-            { label: localized('Unstarred'), click: () => select((t) => !t.starred) },
-            { type: 'separator' },
-            { label: localized('Mark All as %@', localized('Read')), click: markAllRead },
-            { label: localized('Clear Selection'), click: () => dataSource.selection.clear() },
-          ])
-        }
-      >
-        <ChevronDown size={14} strokeWidth={1.6} aria-hidden="true" />
-      </button>
+      {/* The selection menu only makes sense once something is selected. */}
+      {picked > 0 && (
+        <button
+          type="button"
+          className="thread-list-tools-more"
+          aria-label={localized('Selection options')}
+          onClick={() =>
+            popup([
+              { label: localized('Read'), click: () => select((t) => !t.unread) },
+              { label: localized('Unread'), click: () => select((t) => t.unread) },
+              { label: localized('Starred'), click: () => select((t) => t.starred) },
+              { label: localized('Unstarred'), click: () => select((t) => !t.starred) },
+              { type: 'separator' },
+              { label: localized('Mark All as %@', localized('Read')), click: markAllRead },
+              { label: localized('Clear Selection'), click: () => dataSource.selection.clear() },
+            ])
+          }
+        >
+          <ChevronDown size={14} strokeWidth={1.6} aria-hidden="true" />
+        </button>
+      )}
       <button
         type="button"
         className="thread-list-tools-filter"

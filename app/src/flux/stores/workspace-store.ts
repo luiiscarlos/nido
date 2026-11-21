@@ -118,11 +118,11 @@ class WorkspaceStore extends MailspringStore {
         { root: true },
         {
           list: ['RootSidebar', 'ThreadList'],
-          split: ['RootSidebar', 'ThreadList', 'MessageList', 'MessageListSidebar'],
+          split: ['RootSidebar', 'ThreadList', 'MessageList'],
           splitVertical: ['RootSidebar', 'ThreadList', 'MessageListSidebar'],
         }
       );
-      this.defineSheet('Thread', {}, { list: ['MessageList', 'MessageListSidebar'] });
+      this.defineSheet('Thread', {}, { list: ['MessageList'] });
     } else {
       this.defineSheet('Global');
     }

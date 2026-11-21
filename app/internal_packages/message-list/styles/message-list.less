@@ -236,8 +236,11 @@ body.platform-win32 {
       width: 28px;
       height: 28px;
       border-radius: 999px;
+      // Lucide glyphs draw with currentColor: grey at rest like the other icon buttons.
+      color: @text-color-subtle;
       &:hover {
         background: @background-hover;
+        color: @text-color;
       }
     }
   }
@@ -856,27 +859,6 @@ body.platform-win32 {
     }
   }
 }
-.sidebar-participant-picker {
-  padding: 10px 5px 20px 5px;
-  text-align: right;
-  select {
-    max-width: 100%;
-    width: 100%;
-  }
-}
-
-.column-MessageListSidebar {
-  background-color: @background-secondary;
-  overflow: auto;
-  border-left: 1px solid @border-color-divider;
-  color: @text-color-subtle;
-  .flexbox-handle-horizontal div {
-    border-right: 0;
-    width: 1px;
-  }
-}
-
-
 // Nido: the message's reply split button is the reader's accent pill (mockup); the
 // chevron half opens the other replies.
 #message-list .message-header .button-dropdown.nido-reply {

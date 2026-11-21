@@ -697,9 +697,8 @@ body.platform-win32 {
 // system-ui override and its 700 semi-bold bump for Segoe UI are no longer needed.
 
 // Nido title bar (Windows): icon left, name centered, native caption buttons on the
-// right (titleBarOverlay, 138px wide). The overlay is 30px in a 32px strip: Windows rounds
-// the buttons' height up at fractional display scales, and the 2px of slack keep the strip's
-// bottom border visible under them. See src/window-titlebar.tsx.
+// right (titleBarOverlay, 138px wide; its height follows the interface zoom, see
+// src/window-titlebar.tsx).
 body {
   --nido-titlebar-bg: @background-secondary;
   --nido-titlebar-fg: @text-color;
@@ -794,7 +793,7 @@ body {
 .sheet-toolbar .toolbar-RootSidebar .btn.btn-toolbar.item-compose {
   flex: 1;
   margin: 0 14px;
-  height: 34px;
+  height: 40px;
   border-radius: 999px;
   display: flex;
   align-items: center;

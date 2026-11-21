@@ -1,10 +1,13 @@
 // Nido: the app's one tooltip. It takes over every `title` attribute (and `data-tip`) in the
-// window, so the native Windows tooltip never shows. The title is lifted off the element while
+// window, so the native Windows tooltip never shows. Only controls get a tooltip (buttons,
+// links, the thread's status icons); a `title` on anything else, like the mail's own iframe or
+// a truncated name, is silenced without showing anything. The title is lifted off the element while
 // the tooltip is up (that is what stops the native one) and put back when it hides.
 
 const SHOW_DELAY_MS = 450;
 const GAP = 8;
 const SELECTOR = '[title],[data-tip]';
+const CONTROL = 'button,[role=button],a[href],.btn,.thread-icon,.mail-important-icon,[data-tip]';
 
 let tipEl: HTMLDivElement | null = null;
 let owner: HTMLElement | null = null;
@@ -67,6 +70,7 @@ function arm(el: HTMLElement, delay: number) {
     stashedTitle = el.getAttribute('title');
     el.removeAttribute('title');
   }
+  if (!el.matches(CONTROL)) return;
   const open = () => {
     timer = null;
     if (owner === el && document.contains(el)) show(el, text);
