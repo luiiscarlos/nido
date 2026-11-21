@@ -109,7 +109,7 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-21 · Vista de correos 10 · iconos: auditar y unificar (trash del lector distinto del trash del hover de la lista); una sola biblioteca reutilizable · mismo glifo pero distinto tamaño/trazo (15px·2 en máscaras CSS, 16px·1,6 en componentes); unificado a 16px·1,6
 - [x] 2026-11-21 · Vista de correos 11 · card de traducción del correo y su menú: rediseñar como la app y usar NidoMenu · card de aviso info + NidoMenu en Options
 - [x] 2026-11-21 · Vista de correos 12 · Reply desde el lector abre Redactar en ventana nueva, no in situ · Reply, Reply All y Forward del lector con popout (reenviar como adjunto sigue in situ)
-- [ ] 2026-11-21 · Vista de correos 13 · Redactar: badges de contactos (To/Cc…) cuadrados y negros; rediseñar según el sistema y claro/oscuro
+- [x] 2026-11-21 · Vista de correos 13 · Redactar: badges de contactos (To/Cc…) cuadrados y negros; rediseñar según el sistema y claro/oscuro · píldoras suaves; seleccionado con tinte de acento, inválido con tinte rojo
 - [ ] 2026-11-21 · Vista de correos 14 · Redactar: revisar y probar a fondo toda la funcionalidad (dos chevrons al abrir Compose/Reply, errores según qué se pulse) (/impeccable)
 - [ ] 2026-11-21 · Vista de correos 15 · «Move to» de la barra del lector: usar NidoMenu, con buscador que funcione como el actual
 - [ ] 2026-11-21 · Vista de correos 16 · componente Tooltip propio; sustituir todos los tooltips viejos/nativos
