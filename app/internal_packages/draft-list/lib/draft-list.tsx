@@ -1,5 +1,5 @@
 import React from 'react';
-import { Actions, Message } from 'mailspring-exports';
+import { Actions, Message, DOMUtils } from 'mailspring-exports';
 import {
   FluxContainer,
   FocusContainer,
@@ -9,9 +9,19 @@ import {
 import DraftListStore from './draft-list-store';
 import * as DraftListColumns from './draft-list-columns';
 
-class DraftList extends React.Component {
+// A draft opens in its own window, which takes a moment to load: its row shows it is opening.
+const OPENING_FEEDBACK_MS = 4000;
+
+class DraftList extends React.Component<Record<string, never>, { opening: string | null }> {
   static displayName = 'DraftList';
   static containerRequired = false;
+
+  state = { opening: null };
+  _openingTimer: ReturnType<typeof setTimeout>;
+
+  componentWillUnmount() {
+    clearTimeout(this._openingTimer);
+  }
 
   render() {
     return (
@@ -23,13 +33,16 @@ class DraftList extends React.Component {
       >
         <FocusContainer collection="draft">
           <MultiselectList
-            className="draft-list"
-            columns={DraftListColumns.Wide}
+            className="thread-list thread-list-narrow draft-list"
+            columns={DraftListColumns.Narrow}
             onDoubleClick={this._onDoubleClick}
             EmptyComponent={EmptyListState}
             keymapHandlers={this._keymapHandlers()}
             itemPropsProvider={this._itemPropsProvider}
-            itemHeight={39}
+            itemHeight={DOMUtils.getWorkspaceCssNumberProperty(
+              'thread-list-item-height-narrow',
+              85
+            )}
           />
         </FocusContainer>
       </FluxContainer>
@@ -39,6 +52,8 @@ class DraftList extends React.Component {
     const props: any = {};
     if ((draft as any).uploadTaskId) {
       props.className = 'sending';
+    } else if (draft.headerMessageId === this.state.opening) {
+      props.className = 'opening';
     }
     return props;
   };
@@ -53,6 +68,9 @@ class DraftList extends React.Component {
 
   _onDoubleClick = (draft: Message) => {
     if (!(draft as any).uploadTaskId) {
+      this.setState({ opening: draft.headerMessageId });
+      clearTimeout(this._openingTimer);
+      this._openingTimer = setTimeout(() => this.setState({ opening: null }), OPENING_FEEDBACK_MS);
       Actions.composePopoutDraft(draft.headerMessageId);
     }
   };

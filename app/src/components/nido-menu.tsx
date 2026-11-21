@@ -54,12 +54,23 @@ interface MenuViewProps {
   items: Template[];
   x: number;
   y: number;
+  // Right edge of the button the menu hangs from: when the menu doesn't fit on the right, it
+  // lines its right edge up with the button's instead of flipping around `x`.
+  anchorRight?: number;
   onDone: () => void;
   depth?: number;
   autoFocus?: boolean;
 }
 
-function MenuView({ items, x, y, onDone, depth = 0, autoFocus = depth === 0 }: MenuViewProps) {
+function MenuView({
+  items,
+  x,
+  y,
+  anchorRight,
+  onDone,
+  depth = 0,
+  autoFocus = depth === 0,
+}: MenuViewProps) {
   const ref = React.useRef<HTMLDivElement>(null);
   const [pos, setPos] = React.useState({ left: x, top: y });
   const [openSub, setOpenSub] = React.useState<{
@@ -75,14 +86,15 @@ function MenuView({ items, x, y, onDone, depth = 0, autoFocus = depth === 0 }: M
     const el = ref.current;
     if (!el) return;
     const { width, height } = el.getBoundingClientRect();
-    const left = x + width > window.innerWidth - 8 ? Math.max(8, x - width) : x;
+    const flipFrom = anchorRight ?? x;
+    const left = x + width > window.innerWidth - 8 ? Math.max(8, flipFrom - width) : x;
     const top =
       y + height > window.innerHeight - 8 ? Math.max(8, window.innerHeight - height - 8) : y;
     setPos({ left, top });
     if (autoFocus) {
       (el.querySelector('[role=menuitem]:not([aria-disabled=true])') as HTMLElement)?.focus();
     }
-  }, [x, y, autoFocus]);
+  }, [x, y, anchorRight, autoFocus]);
 
   const run = (item: Template) => {
     if (item.enabled === false || item.type === 'separator') return;
@@ -194,19 +206,21 @@ function closeMenu() {
   if (teardown) teardown();
 }
 
-function showMenu(items: Template[], at?: { x?: number; y?: number }) {
+function showMenu(items: Template[], at?: { x?: number; y?: number; anchorRight?: number }) {
   closeMenu();
   if (visibleItems(items).length === 0) return;
 
   // Button menus hang under the pressed button; context menus open at the pointer.
   let x = at?.x;
   let y = at?.y;
+  let anchorRight = at?.anchorRight;
   if (x === undefined || y === undefined) {
     const button = lastPress.target?.closest?.('button, [role=button], .btn');
     if (button && document.contains(button)) {
       const r = button.getBoundingClientRect();
       x = r.left;
       y = r.bottom + 4;
+      anchorRight = r.right;
     } else {
       x = lastPress.x;
       y = lastPress.y;
@@ -248,7 +262,10 @@ function showMenu(items: Template[], at?: { x?: number; y?: number }) {
     if (returnFocus && document.contains(returnFocus)) returnFocus.focus();
   };
 
-  ReactDOM.render(<MenuView items={items} x={x} y={y} onDone={closeMenu} />, host);
+  ReactDOM.render(
+    <MenuView items={items} x={x} y={y} anchorRight={anchorRight} onDone={closeMenu} />,
+    host
+  );
 }
 
 export class NidoMenu {
@@ -264,7 +281,7 @@ export class NidoMenu {
     this.items.push(item as Template);
   }
 
-  popup(options: { x?: number; y?: number } = {}) {
+  popup(options: { x?: number; y?: number; anchorRight?: number } = {}) {
     showMenu(this.items, options);
   }
 
