@@ -2,6 +2,7 @@
 import { shell, ipcRenderer } from 'electron';
 import url from 'url';
 import { localized } from './intl';
+import { installNidoTooltip } from './nido-tooltip';
 
 let ComponentRegistry = null;
 
@@ -36,6 +37,7 @@ export default class WindowEventHandler {
   _openExternalErrorShown = false;
 
   constructor() {
+    installNidoTooltip();
     setTimeout(() => this.showDevModeMessages(), 1);
 
     ipcRenderer.on('update-available', (event, detail) => AppEnv.updateAvailable(detail));
