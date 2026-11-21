@@ -160,17 +160,15 @@
       flex-shrink: 0;
       margin-left: auto;
       cursor: pointer;
-      font-size: @font-size-base * 0.5;
-      letter-spacing: 1px;
-      line-height: 18px;
-      width: 18px;
-      text-align: center;
-      border-radius: 3px;
+      width: 22px;
+      height: 22px;
+      place-items: center;
+      border-radius: 999px;
       color: @text-color-very-subtle;
       display: none;
       &:hover {
-        color: @text-color-subtle;
-        background: fade(@text-color-subtle, 15%);
+        color: @text-color;
+        background: @background-selected;
       }
     }
 
@@ -211,7 +209,7 @@
     &:hover {
       cursor: default;
       .item-action-button {
-        display: block;
+        display: grid;
       }
     }
   }

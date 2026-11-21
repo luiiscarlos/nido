@@ -1,5 +1,6 @@
 /* eslint global-require:0 */
 
+import { Ellipsis } from 'lucide-react';
 import { Utils, localized } from 'mailspring-exports';
 import classnames from 'classnames';
 import React, { Component } from 'react';
@@ -389,7 +390,7 @@ class OutlineViewItem extends Component<OutlineViewItemProps, OutlineViewItemSta
             aria-label={localized('Actions')}
             onClick={this._onMenuButtonClick}
           >
-            •••
+            <Ellipsis size={14} strokeWidth={2} aria-hidden="true" />
           </div>
         )}
       </DropZone>
