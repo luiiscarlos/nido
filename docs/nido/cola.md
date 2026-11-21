@@ -105,7 +105,7 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-21 · Vista de correos 6 · chevron del detalle del remitente en el lector: mejor UX/UI y animación (/ui-ux-pro-max, /motion-patterns) · commit pendiente
 - [x] 2026-11-21 · Vista de correos 7 · maqueta: diseño de cards de aviso (info, warning, danger, success…); aplicarlo a la card de modo desarrollo (más visible) · commit pendiente
 - [x] 2026-11-21 · Vista de correos 8 · botón de opciones dentro de la etiqueta (sidebar, cuenta desplegada): cuadrado, sin el diseño de los demás botones · commit pendiente
-- [ ] 2026-11-21 · Vista de correos 9 · botón Compose: sigue sin parecer la misma fuente que el resto
+- [x] 2026-11-21 · Vista de correos 9 · botón Compose: sigue sin parecer la misma fuente que el resto · medido en la app: misma Inter 14px que la barra lateral; solo difería el peso (650 → 600), commit pendiente
 - [ ] 2026-11-21 · Vista de correos 10 · iconos: auditar y unificar (trash del lector distinto del trash del hover de la lista); una sola biblioteca reutilizable
 - [ ] 2026-11-21 · Vista de correos 11 · card de traducción del correo y su menú: rediseñar como la app y usar NidoMenu
 - [ ] 2026-11-21 · Vista de correos 12 · Reply desde el lector abre Redactar en ventana nueva, no in situ
