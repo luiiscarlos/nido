@@ -128,21 +128,19 @@ class SidebarSection {
         continue;
       }
 
+      // Nido: only Inbox expands per account; the other mailboxes merge every account.
       children = [];
-      // eslint-disable-next-line
-      accounts.forEach((acc) => {
-        const cat = _.first(
-          (names as string[])
-            .map((name) => CategoryStore.getCategoryByRole(acc, name))
-            .filter(Boolean)
-        );
-        if (!cat) {
-          return;
-        }
-        children.push(
-          SidebarItem.forCategories([cat], { name: acc.label, editable: false, deletable: false })
-        );
-      });
+      if (names[0] === 'inbox') {
+        accounts.forEach((acc) => {
+          const cat = CategoryStore.getCategoryByRole(acc, 'inbox');
+          if (!cat) {
+            return;
+          }
+          children.push(
+            SidebarItem.forCategories([cat], { name: acc.label, editable: false, deletable: false })
+          );
+        });
+      }
 
       items.push(
         SidebarItem.forCategories(categories, { children, editable: false, deletable: false })
@@ -151,15 +149,9 @@ class SidebarSection {
 
     const accountIds = accounts.map((a) => a.id);
 
-    const starredItem = SidebarItem.forStarred(accountIds, {
-      children: accounts.map((acc) => SidebarItem.forStarred([acc.id], { name: acc.label })),
-    });
-    const unreadItem = SidebarItem.forUnread(accountIds, {
-      children: accounts.map((acc) => SidebarItem.forUnread([acc.id], { name: acc.label })),
-    });
-    const draftsItem = SidebarItem.forDrafts(accountIds, {
-      children: accounts.map((acc) => SidebarItem.forDrafts([acc.id], { name: acc.label })),
-    });
+    const starredItem = SidebarItem.forStarred(accountIds);
+    const unreadItem = SidebarItem.forUnread(accountIds);
+    const draftsItem = SidebarItem.forDrafts(accountIds);
 
     // Order correctly: Inbox, Unread, Starred, rest... , Drafts
     items.splice(1, 0, unreadItem, starredItem);
@@ -169,17 +161,7 @@ class SidebarSection {
       .filter((ext) => ext.sidebarItem != null)
       .forEach((ext) => {
         const { id, name, iconName, perspective, insertAtTop } = ext.sidebarItem(accountIds);
-        const item = SidebarItem.forPerspective(id, perspective, {
-          name,
-          iconName,
-          children: accounts.map((acc) => {
-            const subItem = ext.sidebarItem([acc.id]);
-            return SidebarItem.forPerspective(subItem.id + `-${acc.id}`, subItem.perspective, {
-              name: acc.label,
-              iconName: subItem.iconName,
-            });
-          }),
-        });
+        const item = SidebarItem.forPerspective(id, perspective, { name, iconName });
         if (insertAtTop) {
           items.splice(3, 0, item);
         } else {

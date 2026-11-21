@@ -96,3 +96,20 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-21 · Redactar ocupa todo el ancho (sobra espacio a la derecha); icono PenLine se queda. Menú de cuentas: icono Settings2
 - [x] 2026-11-21 · Menú contextual propio (aprobado) en toda la app en lugar del nativo
 - [ ] 2026-11-21 · Vistas un panel / dos en vertical: esperar los apuntes del usuario (fondo distinto en un panel); después poner la maqueta al día con todo lo nuevo
+- [ ] 2026-11-21 · Levantar la app en modo developer y revisar errores (consola/terminal)
+- [x] 2026-11-21 · Vista de correos 1 · sidebar: solo «Inbox» es desplegable por cuentas; el resto (Sent, Drafts…) muestran todas las cuentas, sin selector · (commit)
+- [ ] 2026-11-21 · Vista de correos 2 · chevrons de las carpetas de la bandeja: a la izquierda (estilo árbol de carpetas), Lucide con animación (/motion-patterns); corregir también la animación de los chevrons de las secciones por cuenta
+- [ ] 2026-11-21 · Vista de correos 3 · botones nativos de Windows (min/max/cerrar) más altos que la barra de título: el borde queda cortado; aplica a ventana principal, Redactar y popout de hilo
+- [ ] 2026-11-21 · Vista de correos 4 · el detalle del correo se abre por defecto en el modo claro del correo
+- [ ] 2026-11-21 · Vista de correos 5 · botón a la derecha de Reply: usar el menú contextual propio (NidoMenu)
+- [ ] 2026-11-21 · Vista de correos 6 · chevron del detalle del remitente en el lector: mejor UX/UI y animación (/ui-ux-pro-max, /motion-patterns)
+- [ ] 2026-11-21 · Vista de correos 7 · maqueta: diseño de cards de aviso (info, warning, danger, success…); aplicarlo a la card de modo desarrollo (más visible)
+- [ ] 2026-11-21 · Vista de correos 8 · botón de opciones dentro de la etiqueta (sidebar, cuenta desplegada): cuadrado, sin el diseño de los demás botones
+- [ ] 2026-11-21 · Vista de correos 9 · botón Compose: sigue sin parecer la misma fuente que el resto
+- [ ] 2026-11-21 · Vista de correos 10 · iconos: auditar y unificar (trash del lector distinto del trash del hover de la lista); una sola biblioteca reutilizable
+- [ ] 2026-11-21 · Vista de correos 11 · card de traducción del correo y su menú: rediseñar como la app y usar NidoMenu
+- [ ] 2026-11-21 · Vista de correos 12 · Reply desde el lector abre Redactar en ventana nueva, no in situ
+- [ ] 2026-11-21 · Vista de correos 13 · Redactar: badges de contactos (To/Cc…) cuadrados y negros; rediseñar según el sistema y claro/oscuro
+- [ ] 2026-11-21 · Vista de correos 14 · Redactar: revisar y probar a fondo toda la funcionalidad (dos chevrons al abrir Compose/Reply, errores según qué se pulse) (/impeccable)
+- [ ] 2026-11-21 · Vista de correos 15 · «Move to» de la barra del lector: usar NidoMenu, con buscador que funcione como el actual
+- [ ] 2026-11-21 · Vista de correos 16 · componente Tooltip propio; sustituir todos los tooltips viejos/nativos
