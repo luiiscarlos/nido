@@ -215,8 +215,16 @@ export default class MessageControls extends React.Component<MessageControlsProp
     const items = this._items();
     return (
       <div className="message-actions-wrap" onClick={(e) => e.stopPropagation()}>
+        {/* Nido: the reader's primary action (mockup accent pill), labelled with the default
+            reply for this message: Reply or Reply All. */}
         <ButtonDropdown
-          primaryItem={<RetinaImg name={items[0].image} mode={RetinaImg.Mode.ContentIsMask} />}
+          className="nido-reply"
+          primaryItem={
+            <>
+              <RetinaImg name={items[0].image} mode={RetinaImg.Mode.ContentIsMask} />
+              {items[0].name}
+            </>
+          }
           primaryTitle={items[0].name}
           primaryClick={items[0].select}
           closeOnMenuClick

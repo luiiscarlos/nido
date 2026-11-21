@@ -832,27 +832,47 @@ body.platform-win32 {
 }
 
 
-// Nido: reader toolbar slice. Accent "Reply" pill first, actions to the right with the
-// mockup's 1x18 separators between groups.
-.sheet-toolbar .btn.btn-toolbar.nido-reply {
-  order: -1000;
+// Nido: the message's reply split button is the reader's accent pill (mockup); the
+// chevron half opens the other replies.
+#message-list .message-header .button-dropdown.nido-reply {
   display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 32px;
-  margin: 0 auto 0 24px;
-  padding: 0 14px;
-  border-radius: 999px;
-  background: @accent-primary;
-  color: @text-color-inverse;
-  font-weight: 650;
-  font-size: @font-size-small;
-  &:hover {
-    filter: brightness(1.08);
+  .primary-item,
+  .secondary-picker {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 30px;
+    padding: 0;
+    border: 0;
     background: @accent-primary;
     color: @text-color-inverse;
+    img.content-mask,
+    svg {
+      background-color: @text-color-inverse;
+      margin: 0;
+    }
+    &:hover {
+      background: @accent-primary;
+      filter: brightness(1.08);
+    }
+  }
+  .primary-item {
+    gap: 7px;
+    padding: 0 10px 0 14px;
+    border-radius: 999px 0 0 999px;
+    font-weight: 650;
+    font-size: @font-size-small;
+  }
+  .secondary-picker {
+    width: 28px;
+    min-width: 28px;
+    padding-right: 4px;
+    border-radius: 0 999px 999px 0;
+    border-left: 1px solid fade(@text-color-inverse, 25%);
   }
 }
+
+// Nido: reader toolbar slice: actions with the mockup's 1x18 separators between groups.
 .sheet-toolbar .message-toolbar-items .button-group + .button-group,
 .sheet-toolbar .message-toolbar-items > * + .button-group {
   border-left: 1px solid @border-color-secondary;
