@@ -3,7 +3,8 @@ import classnames from 'classnames';
 import React from 'react';
 import { localized, Actions, Contact } from 'mailspring-exports';
 
-const { Menu, MenuItem, clipboard } = require('@electron/remote');
+const { clipboard } = require('@electron/remote');
+const { NidoMenu: Menu, NidoMenuItem: MenuItem } = require('mailspring-component-kit');
 const MAX_COLLAPSED = 5;
 
 interface MessageParticipantsProps {

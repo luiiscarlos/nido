@@ -18,8 +18,7 @@ const inView = (match: (t: Thread) => boolean = () => true) => {
 };
 
 const popup = (template: Electron.MenuItemConstructorOptions[]) => {
-  const { Menu } = require('@electron/remote');
-  Menu.buildFromTemplate(template).popup({});
+  require('mailspring-component-kit').NidoMenu.buildFromTemplate(template).popup();
 };
 
 const select = (match: (t: Thread) => boolean) =>

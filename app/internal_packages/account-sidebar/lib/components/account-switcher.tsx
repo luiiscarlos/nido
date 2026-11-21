@@ -1,6 +1,7 @@
 import React from 'react';
 import { Account, localized, Actions } from 'mailspring-exports';
 import { Settings2 } from 'lucide-react';
+import { NidoMenu } from 'mailspring-component-kit';
 import { ipcRenderer } from 'electron';
 import * as AccountCommands from '../account-commands';
 
@@ -34,7 +35,7 @@ export default class AccountSwitcher extends React.Component<{
   };
 
   _onShowMenu = () => {
-    const menu = require('@electron/remote').Menu.buildFromTemplate(this._makeMenuTemplate());
+    const menu = NidoMenu.buildFromTemplate(this._makeMenuTemplate());
     menu.popup({});
   };
 

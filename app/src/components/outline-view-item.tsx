@@ -271,7 +271,7 @@ class OutlineViewItem extends Component<OutlineViewItemProps, OutlineViewItemSta
   _buildContextMenu = () => {
     const item = this.props.item;
     const contextMenuLabel = item.contextMenuLabel || item.name;
-    const { Menu, MenuItem } = require('@electron/remote');
+    const { NidoMenu: Menu, NidoMenuItem: MenuItem } = require('./nido-menu');
     const isLabel = contextMenuLabel.toLowerCase() === 'label';
 
     // Groups: act on contents, organize the folder itself (destructive last), export.

@@ -60,6 +60,8 @@ const lazyLoadFrom = (prop, path) => {
 };
 
 lazyLoad('Menu', 'menu');
+lazyLoadFrom('NidoMenu', 'nido-menu');
+lazyLoadFrom('NidoMenuItem', 'nido-menu');
 lazyLoad('ContactProfilePhoto', 'contact-profile-photo');
 lazyLoad('DropZone', 'drop-zone');
 lazyLoad('Spinner', 'spinner');

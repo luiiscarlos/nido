@@ -51,6 +51,6 @@ export class ContactListContextMenu {
   }
 
   displayMenu() {
-    require('@electron/remote').Menu.buildFromTemplate(this.template()).popup({});
+    require('mailspring-component-kit').NidoMenu.buildFromTemplate(this.template()).popup();
   }
 }

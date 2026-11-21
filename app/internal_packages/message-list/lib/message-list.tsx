@@ -53,7 +53,7 @@ interface MessageListState {
   focusedMessageIndex: number;
 }
 
-const { Menu, MenuItem } = require('@electron/remote');
+const { NidoMenu: Menu, NidoMenuItem: MenuItem } = require('mailspring-component-kit');
 const PREF_REPLY_TYPE = 'core.sending.defaultReplyType';
 const PREF_RESTRICT_WIDTH = 'core.reading.restrictMaxWidth';
 const PREF_DESCENDING_ORDER = 'core.reading.descendingOrderMessageList';

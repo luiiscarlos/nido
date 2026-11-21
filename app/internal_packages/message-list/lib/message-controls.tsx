@@ -116,8 +116,10 @@ export default class MessageControls extends React.Component<MessageControlsProp
   };
 
   _onShowActionsMenu = () => {
-    const SystemMenu = require('@electron/remote').Menu;
-    const SystemMenuItem = require('@electron/remote').MenuItem;
+    const {
+      NidoMenu: SystemMenu,
+      NidoMenuItem: SystemMenuItem,
+    } = require('mailspring-component-kit');
 
     // Todo: refactor this so that message actions are provided
     // dynamically. Waiting to see if this will be used often.

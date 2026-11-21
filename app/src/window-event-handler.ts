@@ -182,8 +182,8 @@ export default class WindowEventHandler {
         return;
       }
 
-      const { Menu, MenuItem } = require('@electron/remote');
-      const menu = new Menu();
+      const { NidoMenu, NidoMenuItem: MenuItem } = require('./components/nido-menu');
+      const menu = new NidoMenu();
 
       // Add spelling suggestions if there's a misspelled word
       if (params.misspelledWord) {
@@ -242,7 +242,7 @@ export default class WindowEventHandler {
         })
       );
 
-      menu.popup({});
+      menu.popup({ x: params.x, y: params.y });
     });
 
     // Prevent form submits from changing the current window's URL

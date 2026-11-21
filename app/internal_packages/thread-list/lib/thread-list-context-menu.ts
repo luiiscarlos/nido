@@ -377,7 +377,7 @@ export default class ThreadListContextMenu {
 
   displayMenu() {
     this.menuItemTemplate().then((template) => {
-      require('@electron/remote').Menu.buildFromTemplate(template).popup({});
+      require('mailspring-component-kit').NidoMenu.buildFromTemplate(template).popup();
     });
   }
 }
