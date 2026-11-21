@@ -1,45 +1,53 @@
-// Nido: the app's one tooltip. It takes over every `title` attribute (and `data-tip`) in the
-// window, so the native Windows tooltip never shows. Only controls get a tooltip (buttons,
-// links, the thread's status icons); a `title` on anything else, like the mail's own iframe or
-// a truncated name, is silenced without showing anything. The title is lifted off the element while
-// the tooltip is up (that is what stops the native one) and put back when it hides.
+// Nido: the app's one tooltip. Every `title` attribute in the window is turned into `data-tip`
+// the first time the pointer or keyboard reaches its element, so the native Windows tooltip
+// can never show (restoring the title when the tooltip hides would bring it back after a
+// click). Only controls keep a tip (buttons, links, the thread's status icons); a `title` on
+// anything else, like the mail's own iframe or a truncated name, is just dropped.
 
 const SHOW_DELAY_MS = 450;
 const GAP = 8;
 const SELECTOR = '[title],[data-tip]';
-const CONTROL = 'button,[role=button],a[href],.btn,.thread-icon,.mail-important-icon,[data-tip]';
+const CONTROL = 'button,[role=button],a[href],.btn,.thread-icon,.mail-important-icon';
 
 let tipEl: HTMLDivElement | null = null;
 let owner: HTMLElement | null = null;
-let stashedTitle: string | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
-
-function textOf(el: HTMLElement) {
-  return (el.getAttribute('data-tip') || el.getAttribute('title') || '').trim();
-}
+// The control the user just pressed: its tooltip stays away until the pointer leaves it.
+let pressed: HTMLElement | null = null;
 
 function hide() {
   if (timer) clearTimeout(timer);
   timer = null;
-  if (tipEl) {
-    tipEl.remove();
-    tipEl = null;
-  }
-  if (owner) {
-    if (stashedTitle !== null && !owner.hasAttribute('title'))
-      owner.setAttribute('title', stashedTitle);
-    owner.removeAttribute('aria-describedby');
-  }
+  tipEl?.remove();
+  tipEl = null;
+  owner?.removeAttribute('aria-describedby');
   owner = null;
-  stashedTitle = null;
 }
 
-function show(el: HTMLElement, text: string) {
+// Moves the title of the nearest titled ancestor-or-self to data-tip; returns that element
+// when it is a control with a tip.
+function adopt(target: EventTarget | null): HTMLElement | null {
+  const el = (target as Element | null)?.closest?.(SELECTOR) as HTMLElement | null;
+  if (!el) return null;
+  const title = el.getAttribute('title');
+  if (title !== null) {
+    el.removeAttribute('title');
+    if (el.matches(CONTROL) && title.trim()) {
+      el.setAttribute('data-tip', title.trim());
+      if (!el.hasAttribute('aria-label') && !el.textContent?.trim()) {
+        el.setAttribute('aria-label', title.trim());
+      }
+    }
+  }
+  return el.getAttribute('data-tip') ? el : null;
+}
+
+function show(el: HTMLElement) {
   tipEl = document.createElement('div');
   tipEl.className = 'nido-tooltip';
   tipEl.id = 'nido-tooltip';
   tipEl.setAttribute('role', 'tooltip');
-  tipEl.textContent = text;
+  tipEl.textContent = el.getAttribute('data-tip');
   document.body.appendChild(tipEl);
   el.setAttribute('aria-describedby', tipEl.id);
 
@@ -62,29 +70,25 @@ function show(el: HTMLElement, text: string) {
 }
 
 function arm(el: HTMLElement, delay: number) {
-  const text = textOf(el);
-  if (!text) return;
   hide();
   owner = el;
-  if (el.hasAttribute('title')) {
-    stashedTitle = el.getAttribute('title');
-    el.removeAttribute('title');
-  }
-  if (!el.matches(CONTROL)) return;
   const open = () => {
     timer = null;
-    if (owner === el && document.contains(el)) show(el, text);
+    if (owner === el && document.contains(el)) show(el);
   };
   if (delay === 0) open();
   else timer = setTimeout(open, delay);
 }
 
 export function installNidoTooltip() {
+  // mousemove, not only mouseover: React can put a title back on an element the pointer is
+  // already over, and the native tooltip would follow.
   document.addEventListener(
-    'mouseover',
+    'mousemove',
     (e) => {
-      const el = (e.target as Element).closest?.(SELECTOR) as HTMLElement | null;
-      if (el === owner) return;
+      const el = adopt(e.target);
+      if (el !== pressed) pressed = null;
+      if (el === owner || (el && el === pressed)) return;
       if (!el) return hide();
       arm(el, SHOW_DELAY_MS);
     },
@@ -93,12 +97,19 @@ export function installNidoTooltip() {
   document.addEventListener(
     'focusin',
     (e) => {
-      const el = (e.target as Element).closest?.(SELECTOR) as HTMLElement | null;
+      const el = adopt(e.target);
       if (el && el.matches(':focus-visible')) arm(el, 0);
     },
     true
   );
   document.addEventListener('mouseleave', hide, true);
+  document.addEventListener(
+    'mousedown',
+    (e) => {
+      pressed = (e.target as Element).closest?.(SELECTOR) as HTMLElement | null;
+    },
+    true
+  );
   for (const type of ['mousedown', 'keydown', 'wheel', 'scroll', 'focusout', 'contextmenu']) {
     document.addEventListener(type, hide, true);
   }

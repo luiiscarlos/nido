@@ -124,3 +124,8 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-21 · Botón Redactar un poco más alto · 34 → 40 px
 - [x] 2026-11-21 · Quitar del todo el panel derecho del detalle (icono de persona de contacto) cuando no hay correo seleccionado · paquetes mode-switch, participant-profile y github-contact-card a internal_packages_disabled; columna fuera de los layouts
 - [x] 2026-11-21 · Bandeja de Windows: el icono de la app muestra «Mailspring» en vez de «Nido» al pasar el ratón · tooltip y «Quit Nido»
+- [x] 2026-11-22 · Tooltips 2 · hay dos tooltips por botón (el del botón, viejo, y el del icono de dentro): examinar todos los botones y dejar uno solo en el botón · el título se convierte en data-tip de forma permanente (antes se restauraba al ocultar y el nativo volvía tras un clic)
+- [x] 2026-11-22 · Redactar: el correo al que se responde (texto citado) aparece plegado; mostrarlo siempre desplegado · siempre desplegado
+- [x] 2026-11-22 · Botón Redactar: volver a 34 px y añadir un poco más de espacio superior · 34 px + 8 px arriba
+- [ ] 2026-11-22 · Confirmaciones propias: diseñar el confirm bloqueante en la maqueta (nido-muestra) para aprobar; después sustituir todos los confirm/diálogos nativos
+- [ ] 2026-11-22 · Redactar en el detalle (cambio de decisión): Compose y Reply se abren en la zona del detalle del correo, no en ventana nueva; diseñarlo primero en la maqueta para aprobar y después aplicarlo (revierte parte del trabajo de ventana/fila de borrador)

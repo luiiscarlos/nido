@@ -31,8 +31,7 @@ import { AttachmentsArea } from './attachments-area';
 import { QuotedTextControl } from './quoted-text-control';
 import Fields from './fields';
 
-const { hasBlockquote, hasNonTrailingBlockquote, hideQuotedTextByDefault } =
-  ComposerSupport.BaseBlockPlugins;
+const { hasBlockquote, hasNonTrailingBlockquote } = ComposerSupport.BaseBlockPlugins;
 
 interface ComposerViewProps {
   draft: MessageWithEditorState;
@@ -83,7 +82,8 @@ export default class ComposerView extends React.Component<ComposerViewProps, Com
       isDropping: false,
       attachingThreadCount: 0,
       quotedTextPresent: hasBlockquote(draft.bodyEditorState),
-      quotedTextHidden: hideQuotedTextByDefault(draft),
+      // Nido: the message being replied to is always shown.
+      quotedTextHidden: false,
     };
   }
 
