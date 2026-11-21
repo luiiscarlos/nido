@@ -417,9 +417,9 @@ export default class ComposerView extends React.Component<ComposerViewProps, Com
     });
   };
 
-  _isValidDraft = (
+  _isValidDraft = async (
     options: { forceRecipientWarnings?: boolean; forceMiscWarnings?: boolean } = {}
-  ) => {
+  ): Promise<boolean> => {
     // We need to check the `DraftStore` because the `DraftStore` is
     // immediately and synchronously updated as soon as this function
     // fires. Since `setState` is asynchronous, if we used that as our only
@@ -428,15 +428,15 @@ export default class ComposerView extends React.Component<ComposerViewProps, Com
       return false;
     }
 
-    const dialog = require('@electron/remote').dialog;
+    const { showNidoDialog } = require('mailspring-component-kit');
     const { session } = this.props;
     const { recipientErrors, recipientWarnings } = session.validateDraftRecipients();
     const { miscErrors, miscWarnings } = session.validateDraftForSending();
 
     // Display errors
     if (recipientErrors.length > 0) {
-      dialog.showMessageBox({
-        type: 'warning',
+      await showNidoDialog({
+        type: 'error',
         buttons: [localized('Edit Message'), localized('Cancel')],
         message: localized('Cannot send message'),
         detail: recipientErrors[0],
@@ -444,8 +444,8 @@ export default class ComposerView extends React.Component<ComposerViewProps, Com
       return false;
     }
     if (miscErrors.length > 0) {
-      dialog.showMessageBox({
-        type: 'warning',
+      await showNidoDialog({
+        type: 'error',
         buttons: [localized('Edit Message'), localized('Cancel')],
         message: localized('Cannot send message'),
         detail: miscErrors[0],
@@ -455,7 +455,7 @@ export default class ComposerView extends React.Component<ComposerViewProps, Com
 
     // Display warnings
     if (recipientWarnings.length > 0 && !options.forceRecipientWarnings) {
-      const response = dialog.showMessageBoxSync({
+      const response = await showNidoDialog({
         type: 'warning',
         buttons: [
           localized('Send Anyway'),
@@ -467,14 +467,14 @@ export default class ComposerView extends React.Component<ComposerViewProps, Com
       });
       if (response === 0) {
         // response is button array index
-        return this._isValidDraft({
+        return await this._isValidDraft({
           forceRecipientWarnings: true,
           forceMiscWarnings: options.forceMiscWarnings,
         });
       } else if (response === 1) {
         // Send & Ignore Future Warnings for Recipient Email
         session.addRecipientsToWarningBlacklist();
-        return this._isValidDraft({
+        return await this._isValidDraft({
           forceRecipientWarnings: true,
           forceMiscWarnings: options.forceMiscWarnings,
         });
@@ -482,7 +482,7 @@ export default class ComposerView extends React.Component<ComposerViewProps, Com
       return false;
     }
     if (miscWarnings.length > 0 && !options.forceMiscWarnings) {
-      const response = dialog.showMessageBoxSync({
+      const response = await showNidoDialog({
         type: 'warning',
         buttons: [localized('Send Anyway'), localized('Cancel')],
         message: localized('Are you sure?'),
@@ -490,7 +490,7 @@ export default class ComposerView extends React.Component<ComposerViewProps, Com
       });
       if (response === 0) {
         // response is button array index
-        return this._isValidDraft({
+        return await this._isValidDraft({
           forceRecipientWarnings: options.forceRecipientWarnings,
           forceMiscWarnings: true,
         });

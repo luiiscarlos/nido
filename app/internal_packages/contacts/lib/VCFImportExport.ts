@@ -192,7 +192,7 @@ export function importContactsFromPaths(filePaths: string[], accountId: string) 
   if (!account) return;
 
   if (account.provider === 'gmail') {
-    require('@electron/remote').dialog.showMessageBox({
+    require('mailspring-component-kit').showNidoDialog({
       type: 'info',
       title: localized('Import Not Supported'),
       message: localized(
@@ -214,7 +214,7 @@ export function importContactsFromPaths(filePaths: string[], accountId: string) 
   }
 
   if (contacts.length === 0) {
-    require('@electron/remote').dialog.showMessageBox({
+    require('mailspring-component-kit').showNidoDialog({
       type: 'info',
       title: localized('No Contacts Found'),
       message: localized('No valid contacts were found in the selected file(s).'),
@@ -236,7 +236,7 @@ export function importContactsFromFile(accountId: string) {
   if (!account) return;
 
   if (account.provider === 'gmail') {
-    require('@electron/remote').dialog.showMessageBox({
+    require('mailspring-component-kit').showNidoDialog({
       type: 'info',
       title: localized('Import Not Supported'),
       message: localized(

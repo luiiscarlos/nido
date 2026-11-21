@@ -52,7 +52,7 @@ export default class DefaultClientNotification extends React.Component<
     this.helper.registerForURLScheme('mailto', (err) => {
       if (err) {
         if (err.message && err.message.includes('xdg-mime') && err.message.includes('not found')) {
-          require('@electron/remote').dialog.showMessageBox({
+          require('mailspring-component-kit').showNidoDialog({
             type: 'error',
             buttons: [localized('OK')],
             message: localized('Could not set as default mail client'),

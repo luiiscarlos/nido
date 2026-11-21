@@ -915,7 +915,7 @@ export default class AppEnvConstructor {
 
   async showErrorDialog(
     messageData,
-    { showInMainWindow, detail }: { showInMainWindow?: boolean; detail?: string } = {}
+    { detail }: { showInMainWindow?: boolean; detail?: string } = {}
   ) {
     let message;
     let title;
@@ -929,25 +929,14 @@ export default class AppEnvConstructor {
       throw new Error(`Must pass a valid message to show dialog: ${message}`);
     }
 
-    let winToShow = null;
-    if (showInMainWindow) {
-      winToShow = require('@electron/remote').getGlobal('application').getMainWindow();
-    }
-
-    if (!detail) {
-      return require('@electron/remote').dialog.showMessageBoxSync(winToShow, {
-        type: 'warning',
-        buttons: [localized('Okay')],
-        message: title,
-        detail: message,
-      });
-    }
-
-    const result = require('@electron/remote').dialog.showMessageBoxSync(winToShow, {
-      type: 'warning',
-      buttons: [localized('Okay'), localized('Show Detail')],
+    // Nido: the app's own blocking dialog; the message box of the main window is not needed
+    // since the dialog covers whichever window raised it.
+    const { showNidoDialog } = require('mailspring-component-kit');
+    const result = await showNidoDialog({
+      type: 'error',
       message: title,
       detail: message,
+      buttons: detail ? [localized('Okay'), localized('Show Detail')] : [localized('Okay')],
     });
     if (result === 1) {
       const { Actions } = require('mailspring-exports');

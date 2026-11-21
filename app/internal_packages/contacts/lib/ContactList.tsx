@@ -145,7 +145,7 @@ class ContactListWithData extends React.Component<ContactListProps, ContactListS
 
     const { perspective } = this.props;
     if (!('accountId' in perspective)) {
-      require('@electron/remote').dialog.showMessageBox({
+      require('mailspring-component-kit').showNidoDialog({
         type: 'info',
         title: localized('Select an Account'),
         message: localized(

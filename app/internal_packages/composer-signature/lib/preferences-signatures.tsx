@@ -87,7 +87,7 @@ class SignatureEditor extends React.Component<SignatureEditorProps, SignatureEdi
     Actions.upsertSignature({ ...sig, body }, sig.id);
   };
 
-  _onDataFieldChange = (event: { target: { id: string; value: string } }) => {
+  _onDataFieldChange = async (event: { target: { id: string; value: string } }) => {
     const { id, value } = event.target;
     const sig = this.props.signature;
 
@@ -98,7 +98,7 @@ class SignatureEditor extends React.Component<SignatureEditorProps, SignatureEdi
         (t) => sig.body === RenderSignatureData({ ...sig.data, templateName: t.name })
       );
       if (!htmlMatchesATemplate) {
-        const idx = require('@electron/remote').dialog.showMessageBoxSync({
+        const idx = await require('mailspring-component-kit').showNidoDialog({
           type: 'warning',
           buttons: [localized('Cancel'), localized('Continue')],
           message: localized('Revert custom HTML?'),

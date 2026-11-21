@@ -227,8 +227,8 @@ export default class PackageManager {
 
   // Installing and Creating Packages
 
-  installPackageManually() {
-    const response = require('@electron/remote').dialog.showMessageBoxSync({
+  async installPackageManually() {
+    const response = await require('mailspring-component-kit').showNidoDialog({
       type: 'warning',
       buttons: [localized('Cancel'), localized('Continue')],
       defaultId: 0,

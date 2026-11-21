@@ -135,7 +135,7 @@ const CreatePageForForm = (FormComponent: React.ComponentType<any> & Record<stri
       OnboardingActions.moveToPreviousPage();
     };
 
-    onConnect = (updatedAccount?: Account) => {
+    onConnect = async (updatedAccount?: Account) => {
       const account = updatedAccount || this.state.account;
       const providerConfig = AccountProviders.find(({ provider }) => provider === account.provider);
 
@@ -148,7 +148,7 @@ const CreatePageForForm = (FormComponent: React.ComponentType<any> & Record<stri
         account.settings.imap_host.includes('imap.gmail.com')
       ) {
         didWarnAboutGmailIMAP = true;
-        const buttonIndex = require('@electron/remote').dialog.showMessageBoxSync({
+        const buttonIndex = await require('mailspring-component-kit').showNidoDialog({
           type: 'warning',
           buttons: [localized('Go Back'), localized('Continue')],
           message: localized('Are you sure?'),

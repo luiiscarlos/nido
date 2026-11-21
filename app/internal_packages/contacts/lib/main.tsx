@@ -97,7 +97,7 @@ export function activate() {
       if (accountId) {
         importContactsFromFile(accountId);
       } else {
-        require('@electron/remote').dialog.showMessageBox({
+        require('mailspring-component-kit').showNidoDialog({
           type: 'info',
           title: localized('No Compatible Account'),
           message: localized(

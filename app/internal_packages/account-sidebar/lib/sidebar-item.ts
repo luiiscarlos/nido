@@ -51,7 +51,7 @@ const toggleItemCollapsed = function (item: ISidebarItem) {
   SidebarActions.setKeyCollapsed(item.id, !isItemCollapsed(item.id));
 };
 
-const onDeleteItem = function (item: ISidebarItem) {
+const onDeleteItem = async function (item: ISidebarItem) {
   if (item.deleted === true) {
     return;
   }
@@ -60,8 +60,8 @@ const onDeleteItem = function (item: ISidebarItem) {
     return;
   }
 
-  const response = require('@electron/remote').dialog.showMessageBoxSync({
-    type: 'info',
+  const response = await require('mailspring-component-kit').showNidoDialog({
+    kind: 'danger',
     message: localized('Are you sure?'),
     detail: localized(
       'Deleting folders and labels cannot be undone and it may take a few minutes for changes to sync to Mailspring.'

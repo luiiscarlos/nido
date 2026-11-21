@@ -68,9 +68,11 @@ export default class PreferencesKeymaps extends React.Component<
     require('@electron/remote').shell.showItemInFolder(keymapsFile);
   }
 
-  _onDeleteUserKeymap() {
-    const chosen = require('@electron/remote').dialog.showMessageBoxSync({
-      type: 'info',
+  async _onDeleteUserKeymap() {
+    const chosen = await require('mailspring-component-kit').showNidoDialog({
+      kind: 'danger',
+      defaultId: 1,
+      cancelId: 0,
       message: localized('Are you sure?'),
       detail: localized('Delete your custom key bindings and reset to the template defaults?'),
       buttons: [localized('Cancel'), localized('Reset')],

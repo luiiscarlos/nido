@@ -25,9 +25,11 @@ class PreferencesGeneral extends React.Component<{
     localStorage.removeItem('recipientWarningBlacklist');
   };
 
-  _onResetAccountsAndSettings = () => {
-    const chosen = require('@electron/remote').dialog.showMessageBoxSync({
-      type: 'info',
+  _onResetAccountsAndSettings = async () => {
+    const chosen = await require('mailspring-component-kit').showNidoDialog({
+      kind: 'danger',
+      defaultId: 1,
+      cancelId: 0,
       message: localized('Are you sure?'),
       buttons: [localized('Cancel'), localized('Reset')],
     });

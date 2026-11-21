@@ -261,11 +261,10 @@ export class TranslateMessageHeader extends React.Component<
     this._onTranslate('manual');
   };
 
-  _onNeverForLanguage = () => {
+  _onNeverForLanguage = async () => {
     if (!this.state.detected) return;
 
-    const response = require('@electron/remote').dialog.showMessageBoxSync({
-      type: 'warning',
+    const response = await require('mailspring-component-kit').showNidoDialog({
       buttons: [localized('Yes'), localized('Cancel')],
       message: localized('Are you sure?'),
       detail: localized(

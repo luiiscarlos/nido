@@ -413,8 +413,8 @@ export class MailspringCalendar extends React.Component<
     const skipped = selected.length - deletable.length;
 
     // Show initial confirmation dialog
-    const response = require('@electron/remote').dialog.showMessageBoxSync({
-      type: 'warning',
+    const response = await require('mailspring-component-kit').showNidoDialog({
+      kind: 'danger',
       buttons: [localized('Delete'), localized('Cancel')],
       message: localized('Delete or decline these events?'),
       detail: skipped

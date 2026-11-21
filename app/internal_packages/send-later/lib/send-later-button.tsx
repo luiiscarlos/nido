@@ -20,7 +20,7 @@ function sendLaterDateForDraft(draft: Message) {
 interface SendLaterButtonProps {
   draft: Message;
   session: DraftEditingSession;
-  isValidDraft: () => boolean;
+  isValidDraft: () => boolean | Promise<boolean>;
 }
 
 interface SendLaterButtonState {
@@ -66,7 +66,7 @@ class SendLaterButton extends Component<SendLaterButtonProps, SendLaterButtonSta
   }
 
   onAssignSendLaterDate = async (sendLaterDate: Date, dateLabel?: string) => {
-    if (!this.props.isValidDraft()) {
+    if (!(await this.props.isValidDraft())) {
       return;
     }
     Actions.closePopover();
