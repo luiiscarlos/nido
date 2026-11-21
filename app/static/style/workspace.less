@@ -697,7 +697,8 @@ body.platform-win32 {
 // system-ui override and its 700 semi-bold bump for Segoe UI are no longer needed.
 
 // Nido title bar (Windows): icon left, name centered, native caption buttons on the
-// right (titleBarOverlay, 138px wide). See src/window-titlebar.tsx.
+// right (titleBarOverlay, 138px wide, 31px tall so the strip's 1px bottom border stays
+// visible under them). See src/window-titlebar.tsx.
 body {
   --nido-titlebar-bg: @background-secondary;
   --nido-titlebar-fg: @text-color;

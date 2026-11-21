@@ -99,8 +99,8 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [ ] 2026-11-21 · Levantar la app en modo developer y revisar errores (consola/terminal)
 - [x] 2026-11-21 · Vista de correos 1 · sidebar: solo «Inbox» es desplegable por cuentas; el resto (Sent, Drafts…) muestran todas las cuentas, sin selector · commit 6188b6c
 - [x] 2026-11-21 · Vista de correos 2 · chevrons de las carpetas de la bandeja: a la izquierda (estilo árbol de carpetas), Lucide con animación (/motion-patterns); corregir también la animación de los chevrons de las secciones por cuenta · commit pendiente
-- [ ] 2026-11-21 · Vista de correos 3 · botones nativos de Windows (min/max/cerrar) más altos que la barra de título: el borde queda cortado; aplica a ventana principal, Redactar y popout de hilo
-- [ ] 2026-11-21 · Vista de correos 4 · el detalle del correo se abre por defecto en el modo claro del correo
+- [x] 2026-11-21 · Vista de correos 3 · botones nativos de Windows (min/max/cerrar) más altos que la barra de título: el borde queda cortado; aplica a ventana principal, Redactar y popout de hilo · commit pendiente
+- [x] 2026-11-21 · Vista de correos 4 · el detalle del correo se abre por defecto en el modo claro del correo · commit pendiente
 - [ ] 2026-11-21 · Vista de correos 5 · botón a la derecha de Reply: usar el menú contextual propio (NidoMenu)
 - [ ] 2026-11-21 · Vista de correos 6 · chevron del detalle del remitente en el lector: mejor UX/UI y animación (/ui-ux-pro-max, /motion-patterns)
 - [ ] 2026-11-21 · Vista de correos 7 · maqueta: diseño de cards de aviso (info, warning, danger, success…); aplicarlo a la card de modo desarrollo (más visible)

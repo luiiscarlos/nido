@@ -131,7 +131,7 @@ export default class MailspringWindow extends EventEmitter {
       // Nido on Windows: hide the native title bar but keep the native caption buttons
       // (Snap Layouts, resize borders); src/window-titlebar.tsx paints icon + name.
       ...(process.platform === 'win32' && frame !== false
-        ? { titleBarStyle: 'hidden' as const, titleBarOverlay: { height: 32 } }
+        ? { titleBarStyle: 'hidden' as const, titleBarOverlay: { height: 31 } }
         : {}),
     };
 
