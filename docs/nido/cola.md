@@ -97,7 +97,7 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-21 · Menú contextual propio (aprobado) en toda la app en lugar del nativo
 - [ ] 2026-11-21 · Vistas un panel / dos en vertical: esperar los apuntes del usuario (fondo distinto en un panel); después poner la maqueta al día con todo lo nuevo
 - [ ] 2026-11-21 · Levantar la app en modo developer y revisar errores (consola/terminal)
-- [x] 2026-11-21 · Vista de correos 1 · sidebar: solo «Inbox» es desplegable por cuentas; el resto (Sent, Drafts…) muestran todas las cuentas, sin selector · (commit)
+- [x] 2026-11-21 · Vista de correos 1 · sidebar: solo «Inbox» es desplegable por cuentas; el resto (Sent, Drafts…) muestran todas las cuentas, sin selector · commit 6188b6c
 - [ ] 2026-11-21 · Vista de correos 2 · chevrons de las carpetas de la bandeja: a la izquierda (estilo árbol de carpetas), Lucide con animación (/motion-patterns); corregir también la animación de los chevrons de las secciones por cuenta
 - [ ] 2026-11-21 · Vista de correos 3 · botones nativos de Windows (min/max/cerrar) más altos que la barra de título: el borde queda cortado; aplica a ventana principal, Redactar y popout de hilo
 - [ ] 2026-11-21 · Vista de correos 4 · el detalle del correo se abre por defecto en el modo claro del correo
