@@ -179,6 +179,36 @@ h1, h2, h3 { font-family: var(--disp); margin: 0; text-wrap: balance; font-weigh
 .cwin { position: absolute; z-index: 4; top: 60px; right: 40px; width: 720px; height: 630px; display: grid; grid-template-rows: 32px 1fr; grid-template-columns: minmax(0, 1fr); background: var(--g1); border: 1px solid var(--g3); border-radius: 10px; overflow: hidden; box-shadow: 0 32px 70px -18px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.15); }
 .cwin .comp { min-height: 0; padding-top: 10px; }
 .cwin .wc [role="button"] { cursor: pointer; }
+/* Confirmación propia (sustituye al cuadro nativo de Windows): bloqueante, con el foco atrapado en el cuadro */
+.dlg-scrim { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: color-mix(in srgb, var(--g0) 62%, transparent); backdrop-filter: blur(2px); animation: dlg-fade .12s ease-out; }
+.dlg-scrim[hidden] { display: none; }
+.dlg { width: min(420px, calc(100% - 48px)); padding: 20px 20px 16px; border-radius: 16px; background: var(--g1); border: 1px solid var(--g3); box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 24px 60px -16px rgba(0,0,0,.6); display: grid; gap: 6px; animation: dlg-in .14s cubic-bezier(.2,.8,.2,1); }
+.dlg .dt { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 650; }
+.dlg .dt svg { width: 18px; height: 18px; flex: none; color: var(--est); }
+.dlg.danger .dt svg, .dlg.error .dt svg { color: var(--bad); }
+.dlg .db { margin: 0 0 0 28px; color: var(--mut); font-size: 13px; line-height: 1.5; }
+.dlg .da { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.dlg .pill.bad { background: var(--bad); border-color: var(--bad); color: #fff; font-weight: 650; }
+.dlg .pill.bad:hover { filter: brightness(1.08); }
+@keyframes dlg-fade { from { opacity: 0; } }
+@keyframes dlg-in { from { opacity: 0; transform: scale(.97) translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .dlg-scrim, .dlg { animation: none; } }
+/* Redactar dentro del detalle: nuevo mensaje ocupa la columna del lector; responder se abre bajo el hilo */
+.cpane { display: grid; grid-template-rows: auto 1fr; min-width: 0; min-height: 0; background: var(--g1); }
+.cpane .ch { padding: 22px 32px 6px; display: flex; align-items: center; gap: 12px; }
+.cpane .ch h3 { font-size: 30px; font-weight: 300; letter-spacing: -.02em; margin: 0; }
+.cpane .ch .ib { margin-left: auto; }
+.cpane .comp { min-height: 0; }
+.rcomp { margin: 18px 0 24px; border: 1px solid var(--g3); border-radius: 14px; background: var(--g1); display: grid; overflow: hidden; }
+.rcomp .rc-to { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--seam); color: var(--dim); font-size: 12.5px; }
+.rcomp .rc-to .chip { margin: 0; }
+.rcomp .rc-to .cc { margin-left: auto; display: flex; gap: 2px; }
+.rcomp .rc-to .cc button { border: 0; background: none; color: var(--dim); font-size: 12px; padding: 4px 9px; border-radius: 999px; cursor: pointer; }
+.rcomp .rc-to .cc button:hover { background: var(--g2); color: var(--ink); }
+.rcomp textarea { margin: 0; width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; box-sizing: border-box; padding: 14px 16px 8px; min-height: 130px; border: 0; background: none; outline: none; resize: none; line-height: 1.65; font-size: 14px; color: var(--body); }
+.rcomp .quote { margin: 0 16px 12px; padding: 2px 0 2px 14px; border-left: 2px solid var(--g3); color: var(--dim); font-size: 13px; line-height: 1.55; }
+.rcomp .quote b { color: var(--mut); font-weight: 600; }
+.rcomp .cbar { margin: 0; padding: 10px 12px; }
 /* signatures */
 .sigs { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; max-width: 900px; margin-top: 16px; }
 .siglist { display: grid; gap: 6px; align-content: start; }
@@ -745,6 +775,7 @@ svg.up { transform: rotate(-90deg); }
         </aside>
         <div id="main" style="display:contents"></div>
       </div>
+      <div class="dlg-scrim" id="dlg" hidden></div>
       <div class="toast" id="toast" role="status"><span id="toast-t"></span><button type="button" id="toast-undo">Deshacer</button></div>
     </div>
   </div>
@@ -964,7 +995,7 @@ const NOTES = {
   hilo: "<b>Hilo abierto.</b> Arriba, las acciones; debajo, el asunto en grande y, bajo él, remitente, destinatario y etiquetas. Los mensajes anteriores aparecen plegados en una línea. <b>Ctrl F</b> busca dentro del hilo. Abre también Banco Ejemplo (aviso de suplantación), Boletín Dev (imágenes bloqueadas y darse de baja) y Hacienda del Olivar (invitación de calendario).",
   ventana: "<b>Hilo en ventana.</b> «Abrir en ventana nueva» saca el hilo a su propia ventana, con la misma barra mínima. Ciérrala con su botón de cerrar.",
   agrupado: "<b>Avisos agrupados.</b> Los remitentes automáticos (App Store Connect, GitHub) ocupan una sola fila. Al abrirla ves la lista compacta y puedes archivarlos todos de una vez.",
-  redactar: "<b>Redactar.</b> Ventana aparte, como hoy en Mailspring, con la misma barra mínima. Enviar tiene un desplegable (más tarde, enviar y archivar). La barra inferior reúne adjuntos, plantillas, firma, seguimiento de aperturas y de enlaces y el recordatorio si no responden. Cc y Cco aparecen al pulsarlos.",
+  redactar: "<b>Redactar.</b> Ya no es una ventana aparte: «Redactar» abre el mensaje nuevo en la columna del detalle, con la lista a la izquierda. Para <b>responder</b>, pulsa «Responder» o la franja bajo el hilo (pruébalo en «Hilo abierto»): el borrador se abre bajo el último mensaje, con el mensaje original siempre visible. Enviar tiene un desplegable (más tarde, enviar y archivar); la barra inferior reúne adjuntos, plantillas, firma y seguimiento.",
   buscar: "<b>Búsqueda.</b> Escribe en el campo de la lista (Ctrl K). Debajo del buscador están siempre «Seleccionar» (con su menú: leídos, no leídos, destacados, marcar todo como leído) y «Filtrar»; los mismos filtros sirven para la bandeja y para la búsqueda.",
   vacia: "<b>Bandeja vacía.</b> Un único estado que ocupa la lista y el lector. «Entrada» en su peso más fino es el protagonista: sin no leídos, la letra se queda en lo mínimo. Los contadores de la barra lateral también se ponen a cero.",
   cuenta: "<b>Añadir cuenta.</b> En el pie de la barra lateral y en Ajustes › Cuentas. Tres pasos: proveedor, acceso y sincronización. IMAP / SMTP pide además los servidores.",
@@ -976,7 +1007,7 @@ const NOTES = {
 
 const S = { panes: "split", reading: false, route: "bandeja", folder: "inbox", acc: "all", sel: 1, open: { inbox: true, unread: false, more: false }, gone: new Set(), snoozed: new Set(), q: "", flt: { unread: false, att: false, people: false }, set: "general", step: 1, prov: "Gmail", contact: 0, threadAll: false, state: "ok", mailMode: null, icons: true, sigAcc: "est", sigSel: 0, picked: new Set(), listIds: [], find: false, fq: "", fi: 0, syncing: false, synced: "hace 1 min", calView: "Semana", cals: new Set(["est", "per", "fest"]), tplSel: 0, rsvp: null, imgs: false, cc: false, csig: "Por defecto" };
 const STATES = [["loading", "Cargando"], ["offline", "Sin conexión"], ["autherr", "Error de cuenta"], ["senderr", "Error al enviar"]];
-const statesNote = () => `<b>Estados.</b> Cómo se ven la carga, la falta de conexión, una cuenta que ha dejado de sincronizar y un envío fallido, más los cuatro tonos de las cards de aviso. Los estados vacíos están en «Bandeja vacía», en la búsqueda sin resultados y en carpetas vacías como Facturas.<br><span class="seg" style="margin-top:8px">${STATES.map(([k, l]) => `<button type="button" data-state="${k}" aria-pressed="${S.state === k}">${l}</button>`).join("")}</span><div class="alerts" aria-label="Cards de aviso"><div class="alert"><svg class="i"><use href="#i-spam"/></svg><span class="at">Información</span><p class="ad">Estás en modo desarrollo; la app puede ir más lenta.</p></div><div class="alert ok"><svg class="i"><use href="#i-check"/></svg><span class="at">Hecho</span><p class="ad">Cuenta añadida y sincronizada.</p></div><div class="alert warn"><svg class="i"><use href="#i-spam"/></svg><span class="at">Atención</span><p class="ad">Sin conexión. Lo que hagas se enviará al reconectar.</p><span class="aa"><button class="pill" type="button">Reintentar</button></span></div><div class="alert bad"><svg class="i"><use href="#i-block"/></svg><span class="at">Error</span><p class="ad">No se pudo enviar: el servidor SMTP no responde.</p><span class="aa"><button class="pill" type="button">Reintentar</button></span></div></div>`;
+const statesNote = () => `<b>Estados.</b> Cómo se ven la carga, la falta de conexión, una cuenta que ha dejado de sincronizar y un envío fallido, más los cuatro tonos de las cards de aviso y los cuadros de confirmación propios (bloqueantes).<br><span class="seg" style="margin-top:8px"><button type="button" data-dlg="confirm">Confirmar</button><button type="button" data-dlg="danger">Destructiva</button><button type="button" data-dlg="error">Aviso de error</button></span> Los estados vacíos están en «Bandeja vacía», en la búsqueda sin resultados y en carpetas vacías como Facturas.<br><span class="seg" style="margin-top:8px">${STATES.map(([k, l]) => `<button type="button" data-state="${k}" aria-pressed="${S.state === k}">${l}</button>`).join("")}</span><div class="alerts" aria-label="Cards de aviso"><div class="alert"><svg class="i"><use href="#i-spam"/></svg><span class="at">Información</span><p class="ad">Estás en modo desarrollo; la app puede ir más lenta.</p></div><div class="alert ok"><svg class="i"><use href="#i-check"/></svg><span class="at">Hecho</span><p class="ad">Cuenta añadida y sincronizada.</p></div><div class="alert warn"><svg class="i"><use href="#i-spam"/></svg><span class="at">Atención</span><p class="ad">Sin conexión. Lo que hagas se enviará al reconectar.</p><span class="aa"><button class="pill" type="button">Reintentar</button></span></div><div class="alert bad"><svg class="i"><use href="#i-block"/></svg><span class="at">Error</span><p class="ad">No se pudo enviar: el servidor SMTP no responde.</p><span class="aa"><button class="pill" type="button">Reintentar</button></span></div></div>`;
 
 const visible = () => MAILS.filter(m => !S.gone.has(m.id));
 function inFolder(m, f = S.folder, a = S.acc) {
@@ -1141,12 +1172,12 @@ function readerHTML(inWin = false) {
   }
   const prev = m.thread ? THREAD.map((p, i) => `<div class="msg${S.threadAll ? " open" : ""}"><div class="mh">${avatar(p.who)}<span><b>${p.who}</b><span class="ex">${p.ex}</span></span><time>${p.t}</time></div><div class="mb"><p>${p.ex}</p></div></div>`).join("") : "";
   const last = `<div class="msg open"><div class="mh">${avatar(m.from)}<span><b>${esc(m.from)}</b></span><time>Hoy ${m.t}</time>
-    <span class="mtools"><span class="rsplit"><button class="main" type="button" data-go="redactar">${ico("reply")}${m.thread ? "Responder a todos" : "Responder"}</button><button class="more" type="button" data-msgmenu="${m.id}" aria-label="Otras respuestas" title="Otras respuestas">${ico("chev", "i down")}</button></span><button class="ib" type="button" data-msgmenu="${m.id}" aria-label="Más opciones del mensaje" title="Más opciones">${ico("more")}</button></span></div><div class="mb">
+    <span class="mtools"><span class="rsplit"><button class="main" type="button" data-reply>${ico("reply")}${m.thread ? "Responder a todos" : "Responder"}</button><button class="more" type="button" data-msgmenu="${m.id}" aria-label="Otras respuestas" title="Otras respuestas">${ico("chev", "i down")}</button></span><button class="ib" type="button" data-msgmenu="${m.id}" aria-label="Más opciones del mensaje" title="Más opciones">${ico("more")}</button></span></div><div class="mb">
     <p>Hola Ana,</p><p>${esc(m.ex || "")} Hemos incluido el montaje del jardín y la carpa por si llueve.</p><p>¿Lo vemos el jueves a las 11:00 por videollamada?</p><p>Un saludo,<br>${esc(m.from.split(" ")[0])}</p>
     ${m.id === 11 ? `<div class="imgph${S.imgs ? " shown" : ""}">${S.imgs ? "Cabecera del boletín" : "Imagen remota bloqueada"}</div>` : ""}
     ${m.id === 2 ? inviteHTML() : ""}
     ${m.att ? `<span class="att"><i>PDF</i><span>Presupuesto_marzo.pdf<small>2,4 MB</small></span></span>` : ""}</div></div>`;
-  return `<section class="reader">${head}<div class="thread"${S.mailMode && appDark() ? ` data-mail="${S.mailMode}"` : ""}>${noteHTML(m)}${prev}${last}</div><div class="reply" data-go="redactar">${ico("reply")}Responder a ${esc(m.from.split(" ")[0])}…</div></section>`;
+  return `<section class="reader">${head}<div class="thread"${S.mailMode && appDark() ? ` data-mail="${S.mailMode}"` : ""}>${noteHTML(m)}${prev}${last}${S.replying ? replyCompHTML() : ""}</div>${S.replying ? "<div></div>" : `<div class="reply" data-reply>${ico("reply")}Responder a ${esc(m.from.split(" ")[0])}…</div>`}</section>`;
 }
 function noteHTML(m) {
   if (m.id === 8) return `<div class="rnote bad" role="alert">${ico("spam")}<span>Cuidado: este correo dice venir de Banco Ejemplo, pero la dirección de respuesta es de otro dominio. No abras enlaces ni descargues adjuntos.</span><button class="pill" type="button" data-rb="spam" data-id="${m.id}">Marcar como spam</button></div>`;
@@ -1171,23 +1202,33 @@ function findMarks() {
   if (ct) ct.textContent = !q ? "" : n ? `${S.fi + 1} de ${n}` : "Sin coincidencias";
 }
 function openFind() { S.find = true; render(); const f = $("#fq"); if (f) { f.focus(); f.select(); } }
-function composeHTML() {
-  return `<div class="cwin" role="dialog" aria-label="Ventana Nuevo mensaje">${winBar(S.route === "estados" ? "estados" : "bandeja")}<section class="comp">
+const cbarHTML = () => `<div class="cbar"><span class="split"><button class="pill pri" type="button" data-sent>${ico("send")}Enviar</button><button class="pill pri" type="button" data-sendmenu aria-haspopup="menu" aria-label="Más opciones de envío">${ico("chev", "i down")}</button></span>
+    <button class="ghost" type="button" aria-label="Adjuntar archivo" title="Adjuntar archivo">${ico("clip")}</button><button class="ghost" type="button" data-tplmenu aria-haspopup="menu" aria-label="Insertar plantilla" title="Insertar plantilla">${ico("draft")}</button><span class="vsep"></span>
+    <button class="ghost" type="button" aria-pressed="false" data-press aria-label="Seguimiento de aperturas" title="Seguimiento de aperturas">${ico("eye")}</button><button class="ghost" type="button" aria-pressed="false" data-press aria-label="Seguimiento de enlaces" title="Seguimiento de enlaces">${ico("link")}</button><button class="ghost" type="button" aria-pressed="false" data-press aria-label="Recordarme si no responden en 3 días" title="Recordarme si no responden">${ico("bell")}</button><span class="vsep"></span>
+    <button class="sigsel" type="button" data-sigmenu aria-haspopup="menu" aria-label="Firma: ${esc(S.csig)}" title="Firma">${ico("pen")}${esc(S.csig)}${ico("chev", "i down")}</button>
+    <small style="white-space:nowrap">Guardado · 9:44</small><button class="ghost" type="button" aria-label="Descartar borrador" title="Descartar borrador" data-discard>${ico("trash")}</button></div>`;
+const QUOTE = () => `<div class="quote"><b>Laura Méndez</b> escribió el jue, 12 mar, 10:12:<br>Hola Ana, ¿lo vemos el jueves a las 11:00 por videollamada? Hemos incluido el montaje del jardín y la carpa por si llueve.</div>`;
+/* Nuevo mensaje: ocupa la columna del lector */
+function compPaneHTML() {
+  return `<section class="cpane" aria-label="Nuevo mensaje"><div class="ch"><h3>Nuevo mensaje</h3><button class="ib" type="button" data-discard aria-label="Cerrar y descartar" title="Cerrar y descartar">${ico("x")}</button></div><div class="comp">
   <div class="fld"><label for="c-from">De</label><select id="c-from"><option>Estudio · estudio@example.com</option><option>Personal · personal@example.com</option></select></div>
-  <div class="fld"><label>Para</label><div><span class="chip">${avatar("Laura Méndez")}Laura Méndez</span><input id="c-to" aria-label="Añadir destinatario" placeholder="Añadir…" style="width:120px"><span class="cc"><button type="button" data-cc aria-pressed="${S.cc}">Cc</button><button type="button" data-cc aria-pressed="${S.cc}">Cco</button></span></div></div>
+  <div class="fld"><label for="c-to">Para</label><div><input id="c-to" aria-label="Añadir destinatario" placeholder="Añadir…" style="width:100%"><span class="cc"><button type="button" data-cc aria-pressed="${S.cc}">Cc</button><button type="button" data-cc aria-pressed="${S.cc}">Cco</button></span></div></div>
   ${S.cc ? `<div class="fld"><label for="c-cc">Cc</label><input id="c-cc" placeholder="Añadir…"></div><div class="fld"><label for="c-bcc">Cco</label><input id="c-bcc" placeholder="Añadir…"></div>` : ""}
-  <div class="fld"><label for="c-subj">Asunto</label><input id="c-subj" value="Re: Presupuesto del salón para el 14 de marzo"></div>
-  <textarea id="c-body" aria-label="Mensaje">Hola Laura,
+  <div class="fld"><label for="c-subj">Asunto</label><input id="c-subj" placeholder="Asunto"></div>
+  <textarea id="c-body" aria-label="Mensaje" placeholder="Escribe tu mensaje…"></textarea>
+  ${cbarHTML()}</div></section>`;
+}
+const isComposing = () => S.route === "redactar" || (S.route === "estados" && S.state === "senderr");
+const RD = () => (isComposing() ? compPaneHTML() : readerHTML());
+/* Responder: se abre bajo el hilo, con el mensaje original siempre visible */
+function replyCompHTML() {
+  return `<div class="rcomp" role="group" aria-label="Responder a Laura Méndez"><div class="rc-to">Para<span class="chip">${avatar("Laura Méndez")}Laura Méndez</span><span class="cc"><button type="button" data-cc aria-pressed="${S.cc}">Cc</button><button type="button" data-cc aria-pressed="${S.cc}">Cco</button></span></div>
+  <textarea id="c-body" aria-label="Respuesta">Hola Laura,
 
 Perfecto, el jueves a las 11:00 me va bien. Te envío el enlace de la videollamada.
 
 Un saludo,
-Ana</textarea>
-  <div class="cbar"><span class="split"><button class="pill pri" type="button" data-sent>${ico("send")}Enviar</button><button class="pill pri" type="button" data-sendmenu aria-haspopup="menu" aria-label="Más opciones de envío">${ico("chev", "i down")}</button></span>
-    <button class="ghost" type="button" aria-label="Adjuntar archivo" title="Adjuntar archivo">${ico("clip")}</button><button class="ghost" type="button" data-tplmenu aria-haspopup="menu" aria-label="Insertar plantilla" title="Insertar plantilla">${ico("draft")}</button><span class="vsep"></span>
-    <button class="ghost" type="button" aria-pressed="false" data-press aria-label="Seguimiento de aperturas" title="Seguimiento de aperturas">${ico("eye")}</button><button class="ghost" type="button" aria-pressed="false" data-press aria-label="Seguimiento de enlaces" title="Seguimiento de enlaces">${ico("link")}</button><button class="ghost" type="button" aria-pressed="false" data-press aria-label="Recordarme si no responden en 3 días" title="Recordarme si no responden">${ico("bell")}</button><span class="vsep"></span>
-    <button class="sigsel" type="button" data-sigmenu aria-haspopup="menu" aria-label="Firma: ${esc(S.csig)}" title="Firma">${ico("pen")}${esc(S.csig)}${ico("chev", "i down")}</button>
-    <small style="white-space:nowrap">Guardado · 9:44</small><button class="ghost" type="button" aria-label="Descartar borrador" title="Descartar borrador" data-go="bandeja">${ico("trash")}</button></div></section></div>`;
+Ana</textarea>${QUOTE()}${cbarHTML()}</div>`;
 }
 
 /* signatures: several per account, each = top text + middle image + bottom text */
@@ -1456,7 +1497,7 @@ function render() {
   else if (S.route === "actividad") main.innerHTML = activityHTML();
   else if (S.route === "contactos") main.innerHTML = contactsHTML();
   else if (S.route === "vacia") main.innerHTML = zeroHTML();
-  else main.innerHTML = (S.panes === "vertical" ? `<div class="stack">${listHTML()}${readerHTML()}</div>` : S.panes === "list" ? (S.reading ? readerHTML() : listHTML()) : listHTML() + readerHTML()) + (S.route === "redactar" || (S.route === "estados" && S.state === "senderr") ? composeHTML() : "") + (S.route === "ventana" ? popHTML() : "");
+  else main.innerHTML = (S.panes === "vertical" ? `<div class="stack">${listHTML()}${RD()}</div>` : S.panes === "list" ? (S.reading || isComposing() ? RD() : listHTML()) : listHTML() + RD()) + (S.route === "ventana" ? popHTML() : "");
   $("#win").classList.toggle("noicons", !S.icons);
   renderTree();
   const sa = $("#selall"); if (sa) sa.indeterminate = S.picked.size > 0 && S.picked.size < S.listIds.length;
@@ -1466,6 +1507,7 @@ function render() {
   findMarks();
 }
 function go(route, keepHash) {
+  S.replying = false;
   S.route = route; S.threadAll = route === "hilo" || route === "ventana"; S.find = false; S.fq = "";
   if (route === "ventana") { S.folder = "inbox"; S.acc = "all"; if (!MAILS.find(m => m.id === S.sel && !S.gone.has(m.id))) S.sel = 1; }
   if (route === "bandeja" || route === "hilo") { if (S.route !== "buscar") S.q = ""; if (!MAILS.find(m => m.id === S.sel && !S.gone.has(m.id))) S.sel = visible()[0]?.id; if (route === "hilo") { S.folder = "inbox"; S.acc = "all"; S.sel = 1; } }
@@ -1484,6 +1526,40 @@ function startSync() {
   const bar = $("#prog"), t = $("#prog-t");
   syncTimer = setInterval(() => { p = Math.min(100, p + 7); if (!bar) return clearInterval(syncTimer); bar.style.width = p + "%"; t.textContent = p < 100 ? `Sincronizando… ${Math.round(3812 * p / 100).toLocaleString("es-ES")} de 3.812 mensajes` : "Cuenta lista. Ya aparece en la bandeja de entrada unificada."; if (p >= 100) clearInterval(syncTimer); }, 160);
 }
+
+/* Confirmación propia: bloquea la ventana hasta elegir; Esc cancela, Intro confirma, Tab no sale del cuadro */
+let dlgReturn;
+function dialog({ title, body, ok = "Aceptar", cancel = "Cancelar", kind = "confirm", onOk }) {
+  const scrim = $("#dlg"), icon = kind === "danger" ? "trash" : kind === "error" ? "block" : "spam";
+  dlgReturn = document.activeElement;
+  scrim.innerHTML = `<div class="dlg ${kind}" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-b"><div class="dt" id="dlg-t">${ico(icon)}${esc(title)}</div><p class="db" id="dlg-b">${esc(body)}</p><div class="da">${cancel ? `<button class="pill" type="button" data-dlg-no>${esc(cancel)}</button>` : ""}<button class="pill ${kind === "danger" ? "bad" : "pri"}" type="button" data-dlg-ok>${esc(ok)}</button></div></div>`;
+  scrim.hidden = false; scrim._ok = onOk;
+  scrim.querySelector(cancel && kind === "danger" ? "[data-dlg-no]" : "[data-dlg-ok]").focus();
+}
+function closeDialog(accept) {
+  const scrim = $("#dlg"); if (scrim.hidden) return false;
+  const fn = scrim._ok; scrim.hidden = true; scrim.innerHTML = ""; scrim._ok = null;
+  if (dlgReturn && document.contains(dlgReturn)) dlgReturn.focus();
+  if (accept && fn) fn();
+  return true;
+}
+const DIALOGS = {
+  confirm: { title: "¿Enviar sin asunto?", body: "El mensaje no tiene asunto. Puedes enviarlo así o volver para añadirlo.", ok: "Enviar", cancel: "Volver" },
+  danger: { title: "¿Descartar este borrador?", body: "Se eliminará el borrador y no podrás recuperarlo.", ok: "Descartar", cancel: "Cancelar", kind: "danger" },
+  error: { title: "No se pudo abrir el archivo", body: "El adjunto ya no está en el servidor. Pide al remitente que lo envíe de nuevo.", ok: "Entendido", cancel: "", kind: "error" }
+};
+document.addEventListener("click", e => {
+  const t = e.target;
+  if (t.closest("[data-dlg-ok]")) return void closeDialog(true);
+  if (t.closest("[data-dlg-no]")) return void closeDialog(false);
+  if (t.closest("#dlg") === $("#dlg") && t === $("#dlg")) return; /* el fondo no cierra: es bloqueante */
+  const d = t.closest("[data-dlg]"); if (d) dialog({ ...DIALOGS[d.dataset.dlg], onOk: () => toast(d.dataset.dlg === "danger" ? "Borrador descartado" : "Hecho") });
+}, true);
+document.addEventListener("keydown", e => {
+  const scrim = $("#dlg"); if (scrim.hidden) return;
+  if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); closeDialog(false); }
+  else if (e.key === "Tab") { const f = [...scrim.querySelectorAll("button")]; const i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
+}, true);
 
 let toastTimer, undo;
 function toast(msg, undoFn, btn = "Deshacer", isErr = false) {
@@ -1528,7 +1604,7 @@ function openCtx(id, x, y) {
     if (["archive", "trash"].includes(k)) act(k, id);
     else if (k === "snooze") snoozeMenu(id, x, y);
     else if (k === "popout") { S.sel = id; go("ventana"); }
-    else if (/^Responder|^Reenviar/.test(k)) { go("redactar"); toast("Borrador creado"); }
+    else if (/^Responder|^Reenviar/.test(k)) { S.replying = true; render(); toast("Borrador creado"); }
     else toast(`${k.replace("…", "")}: hecho`); });
   menu.querySelector("button").focus();
 }
@@ -1564,6 +1640,8 @@ document.addEventListener("click", e => {
   const tog = t.closest("[data-tog]"); if (tog) { S.open[tog.dataset.tog] = !S.open[tog.dataset.tog]; renderTree(); return; }
   const togRow = t.closest("[data-tog-row]"); if (togRow) { S.open.more = !S.open.more; renderTree(); return; }
   const scr = t.closest("[data-screen]"); if (scr) return go(scr.dataset.screen);
+  if (t.closest("[data-reply]")) { S.replying = true; render(); return; }
+  if (t.closest("[data-discard]")) return dialog({ ...DIALOGS.danger, onOk: () => { S.replying = false; go("bandeja"); toast("Borrador descartado"); } });
   const g = t.closest("[data-go]"); if (g) return go(g.dataset.go);
   const f = t.closest("[data-f]"); if (f) { S.folder = f.dataset.f; S.acc = f.dataset.a; S.q = ""; S.route = "bandeja"; S.state = "ok"; S.sel = visible().find(m => inFolder(m))?.id; try { history.replaceState(null, "", "#bandeja"); } catch (er) {} render(); return; }
   const a = t.closest("[data-act]"); if (a) { e.stopPropagation(); const id = +(a.dataset.id || a.closest("[data-id]").dataset.id); if (a.dataset.act === "snooze") { const r = a.getBoundingClientRect(); return snoozeMenu(id, r.right - 250, r.bottom + 6); } return act(a.dataset.act, id); }
