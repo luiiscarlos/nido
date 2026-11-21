@@ -1,5 +1,6 @@
 import { Utils, localized } from 'mailspring-exports';
 import React, { Component, CSSProperties } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { DropZone } from './drop-zone';
 import { RetinaImg } from './retina-img';
 import OutlineViewItem from './outline-view-item';
@@ -190,7 +191,6 @@ export class OutlineView extends Component<OutlineViewProps, OutlineViewState> {
     collapsed: boolean,
     collapsible: ((props: OutlineViewProps) => void) | undefined
   ) {
-    const collapseLabel = collapsed ? localized('Show') : localized('Hide');
     let style: CSSProperties = {};
     if (this.props.titleColor) {
       style = {
@@ -211,7 +211,9 @@ export class OutlineView extends Component<OutlineViewProps, OutlineViewState> {
         <span style={style} className="text" title={this.props.title}>
           {this.props.title}
         </span>
-        {allowCreate ? this._renderCreateButton() : null}
+        {/* Nido: a collapsible section (one per account) is only opened and closed, with a
+            chevron at the right edge; folders are created from the folder context menu. */}
+        {allowCreate && !collapsible ? this._renderCreateButton() : null}
         {collapsible ? (
           <span
             className="collapse-button"
@@ -231,7 +233,7 @@ export class OutlineView extends Component<OutlineViewProps, OutlineViewState> {
               }
             }}
           >
-            {collapseLabel}
+            <ChevronDown size={14} strokeWidth={2} aria-hidden="true" />
           </span>
         ) : null}
       </DropZone>

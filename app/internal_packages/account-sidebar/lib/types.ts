@@ -6,7 +6,6 @@ export interface ISidebarItem {
   contextMenuLabel: string;
   count: number;
   iconName: string;
-  className?: string;
   children: ISidebarItem[];
   perspective: MailboxPerspective;
   selected: boolean;

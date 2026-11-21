@@ -51,8 +51,7 @@ function foldUnderMore(items: ISidebarItem[]): ISidebarItem[] {
   if (rest.length === 0) return items;
   const more = SidebarItem.forPerspective('nido-more', MailboxPerspective.forNothing(), {
     name: localized('More'),
-    iconName: '',
-    className: 'nido-more',
+    iconName: 'folder.png',
     children: rest,
     onSelect: (item: ISidebarItem) => SidebarActions.setKeyCollapsed(item.id, !item.collapsed),
   });
