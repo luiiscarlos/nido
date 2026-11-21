@@ -93,3 +93,6 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-21 · Lector: icono con fondo raro al hacer hover en las pills de carpeta (Inbox) · b9e98ba
 - [ ] 2026-11-21 · Menú contextual propio: propuesta en la maqueta; aplicar a toda la app tras aprobación
 - [ ] 2026-11-21 · Maqueta: añadir las vistas Single panel y Two panel vertical y estilizarlas en la app
+- [ ] 2026-11-21 · Redactar ocupa todo el ancho (sobra espacio a la derecha); icono PenLine se queda. Menú de cuentas: icono Settings2
+- [ ] 2026-11-21 · Menú contextual propio (aprobado) en toda la app en lugar del nativo
+- [ ] 2026-11-21 · Vistas un panel / dos en vertical: esperar los apuntes del usuario (fondo distinto en un panel); después poner la maqueta al día con todo lo nuevo

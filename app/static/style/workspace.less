@@ -107,7 +107,10 @@ body.is-blurred {
   max-height: 52px;
   .item-container {
     align-items: center;
-    // Same air at both ends: the last control never touches the window edge.
+  }
+  // Same air at both ends: the reader's last control never touches the window edge (the
+  // sidebar's Compose already carries its own 14px margins).
+  &:not(:has(.toolbar-RootSidebar)) .item-container {
     padding-right: 12px;
   }
   border-bottom: 0;
