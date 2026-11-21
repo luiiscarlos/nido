@@ -78,3 +78,9 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-20 · Merge develop → main con tag v0.1.0 (sin push) · el tag dispara la primera release
 - [x] 2026-11-21 · Crear repo privado en GitHub y push de develop, main y v0.1.0 (necesita `gh auth login` del usuario); comprobar que la release se publica
 - [x] 2026-11-21 · Título de ventana: aún dice «Mailspring» (barra de tareas / Alt+Tab); cambiar a Nido
+- [x] 2026-11-21 · Lista: título + conteo + cuenta encima del buscador (como la maqueta), filtro debajo; arreglar espacio sobrante bajo el filtro · 7abd734
+- [x] 2026-11-21 · Botón siempre visible «marcar como no leído» junto a «marcar como leído»; cambiar el icono del tic · 7abd734
+- [x] 2026-11-21 · Lector: centrar el chevron de su botón; quitar el Reply de acento de arriba y que el de abajo (dinámico) lleve ese estilo · 0628f51
+- [x] 2026-11-21 · Sidebar: la cabecera de cuenta abajo (hide/show + icono) pasa a un chevron animado alineado a la derecha · 66a9930
+- [x] 2026-11-21 · Sidebar: quitar «Añadir cuenta» de abajo; cambiar el icono del botón del menú de cuentas de arriba · 66a9930
+- [x] 2026-11-21 · Compose: fuente correcta y otro icono · 4cf9585
