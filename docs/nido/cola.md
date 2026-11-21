@@ -107,7 +107,7 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-21 · Vista de correos 8 · botón de opciones dentro de la etiqueta (sidebar, cuenta desplegada): cuadrado, sin el diseño de los demás botones · commit pendiente
 - [x] 2026-11-21 · Vista de correos 9 · botón Compose: sigue sin parecer la misma fuente que el resto · medido en la app: misma Inter 14px que la barra lateral; solo difería el peso (650 → 600), commit pendiente
 - [x] 2026-11-21 · Vista de correos 10 · iconos: auditar y unificar (trash del lector distinto del trash del hover de la lista); una sola biblioteca reutilizable · mismo glifo pero distinto tamaño/trazo (15px·2 en máscaras CSS, 16px·1,6 en componentes); unificado a 16px·1,6
-- [ ] 2026-11-21 · Vista de correos 11 · card de traducción del correo y su menú: rediseñar como la app y usar NidoMenu
+- [x] 2026-11-21 · Vista de correos 11 · card de traducción del correo y su menú: rediseñar como la app y usar NidoMenu · card de aviso info + NidoMenu en Options
 - [ ] 2026-11-21 · Vista de correos 12 · Reply desde el lector abre Redactar en ventana nueva, no in situ
 - [ ] 2026-11-21 · Vista de correos 13 · Redactar: badges de contactos (To/Cc…) cuadrados y negros; rediseñar según el sistema y claro/oscuro
 - [ ] 2026-11-21 · Vista de correos 14 · Redactar: revisar y probar a fondo toda la funcionalidad (dos chevrons al abrir Compose/Reply, errores según qué se pulse) (/impeccable)
