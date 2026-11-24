@@ -63,6 +63,7 @@ lazyLoad('Menu', 'menu');
 lazyLoadFrom('NidoMenu', 'nido-menu');
 lazyLoadFrom('NidoMenuItem', 'nido-menu');
 lazyLoadFrom('showNidoDialog', 'nido-dialog');
+lazyLoadFrom('nidoIconFor', 'nido-icons');
 lazyLoad('ContactProfilePhoto', 'contact-profile-photo');
 lazyLoad('DropZone', 'drop-zone');
 lazyLoad('Spinner', 'spinner');

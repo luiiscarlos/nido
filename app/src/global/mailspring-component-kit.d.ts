@@ -40,6 +40,7 @@ export const EditableList: typeof import('../components/editable-list').default;
 export const DropdownMenu: typeof import('../components/dropdown-menu').default;
 export * from '../components/nido-menu';
 export * from '../components/nido-dialog';
+export * from '../components/nido-icons';
 export const OutlineViewItem: typeof import('../components/outline-view-item').default;
 export * from '../components/outline-view';
 export const DateInput: typeof import('../components/date-input').default;
