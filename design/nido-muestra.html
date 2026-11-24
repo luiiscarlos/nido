@@ -124,6 +124,13 @@ h1, h2, h3 { font-family: var(--disp); margin: 0; text-wrap: balance; font-weigh
 
 /* list */
 .list { display: grid; grid-template-rows: auto 1fr; }
+/* Anclados: bloque fijo de hasta 3 correos sobre la lista de Entrada; siguen también en su sitio por fecha */
+.list:has(> .pins) { grid-template-rows: auto auto 1fr; }
+.pins { border-bottom: 1px solid var(--seam); overflow: visible; }
+.pins-h { display: flex; align-items: center; gap: 6px; padding: 8px 18px 2px; font-size: 11.5px; color: var(--mut); }
+.pins-h svg.i { width: 13px; height: 13px; }
+.pins-h span { margin-left: auto; color: var(--dim); }
+.row .pinmark { width: 12px; height: 12px; margin-right: 5px; vertical-align: -1px; color: var(--mut); }
 .lh { padding: 18px 18px 12px; display: grid; gap: 12px; border-bottom: 1px solid var(--seam); }
 .lh .top { display: flex; align-items: baseline; gap: 12px; }
 .lh h2 { font-size: 40px; line-height: 1; letter-spacing: -.025em; font-variation-settings: "opsz" 72; transition: font-weight .4s cubic-bezier(.2,.8,.2,1); }
@@ -753,6 +760,7 @@ svg.up { transform: rotate(-90deg); }
   <symbol id="i-sync" viewBox="0 0 16 16"><path d="M13 6a5.2 5.2 0 00-9.6-1M3 10a5.2 5.2 0 009.6 1M13 2.5V6H9.5M3 13.5V10h3.5"/></symbol>
   <symbol id="i-link" viewBox="0 0 16 16"><path d="M7 9a3 3 0 004.2 0l2-2a3 3 0 00-4.2-4.2l-.8.8M9 7a3 3 0 00-4.2 0l-2 2a3 3 0 004.2 4.2l.8-.8"/></symbol>
   <symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path stroke-width="2.2" d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
   <symbol id="i-share" viewBox="0 0 16 16"><path d="M8 2v8M5 4.5L8 2l3 2.5M3.5 8v5.5h9V8"/></symbol>
   <symbol id="i-chevd" viewBox="0 0 16 16"><path d="M4.5 6.5L8 10l3.5-3.5"/></symbol>
   <symbol id="l-pen-line" viewBox="0 0 24 24" class="lu"><path d="M12 20h9"/><path d="M16.38 3.62a1 1 0 0 1 3 3L7.37 18.64a2 2 0 0 1-.86.5l-2.87.84a.5.5 0 0 1-.62-.62l.84-2.87a2 2 0 0 1 .5-.85z"/></symbol>
@@ -1004,7 +1012,7 @@ const SCREENS = [
   ["vacia", "Bandeja vacía"], ["cuenta", "Añadir cuenta"], ["calendario", "Calendario"], ["contactos", "Contactos"], ["actividad", "Actividad"], ["ajustes", "Ajustes"], ["estados", "Estados"]
 ];
 const NOTES = {
-  bandeja: "<b>Vista principal.</b> A la izquierda, la barra de apps (Correo, Calendario, Contactos, Actividad y Ajustes) sustituye al menú de la app. La bandeja une todas las cuentas; despliégala para ver solo una. Pasa el ratón por un correo para archivar, eliminar o posponer, y haz clic derecho para el resto. Abajo, el estado de sincronización con su botón (F5).",
+  bandeja: "<b>Vista principal.</b> A la izquierda, la barra de apps (Correo, Calendario, Contactos, Actividad y Ajustes) sustituye al menú de la app. La bandeja une todas las cuentas; despliégala para ver solo una. Pasa el ratón por un correo para archivar, eliminar o posponer, y haz clic derecho para el resto. Abajo, el estado de sincronización con su botón (F5). Ancla hasta 3 correos con la chincheta del lector o el clic derecho: quedan fijos arriba de Entrada; al anclar un cuarto se desancla el más antiguo.",
   hilo: "<b>Hilo abierto.</b> Arriba, las acciones; debajo, el asunto en grande y, bajo él, remitente, destinatario y etiquetas. Los mensajes anteriores aparecen plegados en una línea. <b>Ctrl F</b> busca dentro del hilo. Abre también Banco Ejemplo (aviso de suplantación), Boletín Dev (imágenes bloqueadas y darse de baja) y Hacienda del Olivar (invitación de calendario).",
   ventana: "<b>Hilo en ventana.</b> «Abrir en ventana nueva» saca el hilo a su propia ventana, con la misma barra mínima. Ciérrala con su botón de cerrar.",
   agrupado: "<b>Avisos agrupados.</b> Los remitentes automáticos (App Store Connect, GitHub) ocupan una sola fila. Al abrirla ves la lista compacta y puedes archivarlos todos de una vez.",
@@ -1018,7 +1026,7 @@ const NOTES = {
   contactos: "<b>Contactos.</b> Desde la barra de apps. Lista alfabética con buscador que filtra al escribir; la ficha muestra datos y conversaciones con esa persona (se abren en la bandeja). «Nuevo» y «Editar» usan el mismo formulario con validación."
 };
 
-const S = { panes: "split", reading: false, route: "bandeja", folder: "inbox", acc: "all", sel: 1, open: { inbox: true, unread: false, more: false }, gone: new Set(), snoozed: new Set(), q: "", flt: { unread: false, att: false, people: false }, set: "general", step: 1, prov: "Gmail", contact: 0, threadAll: false, state: "ok", mailMode: null, icons: true, sigAcc: "est", sigSel: 0, picked: new Set(), listIds: [], find: false, fq: "", fi: 0, syncing: false, synced: "hace 1 min", calView: "Semana", cals: new Set(["est", "per", "fest"]), tplSel: 0, rsvp: null, imgs: false, cc: false, csig: "Por defecto" };
+const S = { pins: [3], panes: "split", reading: false, route: "bandeja", folder: "inbox", acc: "all", sel: 1, open: { inbox: true, unread: false, more: false }, gone: new Set(), snoozed: new Set(), q: "", flt: { unread: false, att: false, people: false }, set: "general", step: 1, prov: "Gmail", contact: 0, threadAll: false, state: "ok", mailMode: null, icons: true, sigAcc: "est", sigSel: 0, picked: new Set(), listIds: [], find: false, fq: "", fi: 0, syncing: false, synced: "hace 1 min", calView: "Semana", cals: new Set(["est", "per", "fest"]), tplSel: 0, rsvp: null, imgs: false, cc: false, csig: "Por defecto" };
 const STATES = [["loading", "Cargando"], ["offline", "Sin conexión"], ["autherr", "Error de cuenta"], ["senderr", "Error al enviar"]];
 const statesNote = () => `<b>Estados.</b> Cómo se ven la carga, la falta de conexión, una cuenta que ha dejado de sincronizar y un envío fallido, más los cuatro tonos de las cards de aviso y los cuadros de confirmación propios (bloqueantes).<br><span class="seg" style="margin-top:8px"><button type="button" data-dlg="confirm">Confirmar</button><button type="button" data-dlg="danger">Destructiva</button><button type="button" data-dlg="error">Aviso de error</button></span> Los estados vacíos están en «Bandeja vacía», en la búsqueda sin resultados y en carpetas vacías como Facturas.<br><span class="seg" style="margin-top:8px">${STATES.map(([k, l]) => `<button type="button" data-state="${k}" aria-pressed="${S.state === k}">${l}</button>`).join("")}</span><div class="alerts" aria-label="Cards de aviso"><div class="alert"><svg class="i"><use href="#i-spam"/></svg><span class="at">Información</span><p class="ad">Estás en modo desarrollo; la app puede ir más lenta.</p></div><div class="alert ok"><svg class="i"><use href="#i-check"/></svg><span class="at">Hecho</span><p class="ad">Cuenta añadida y sincronizada.</p></div><div class="alert warn"><svg class="i"><use href="#i-spam"/></svg><span class="at">Atención</span><p class="ad">Sin conexión. Lo que hagas se enviará al reconectar.</p><span class="aa"><button class="pill" type="button">Reintentar</button></span></div><div class="alert bad"><svg class="i"><use href="#i-block"/></svg><span class="at">Error</span><p class="ad">No se pudo enviar: el servidor SMTP no responde.</p><span class="aa"><button class="pill" type="button">Reintentar</button></span></div></div>`;
 
@@ -1110,7 +1118,7 @@ function rowHTML(m) {
   const chk = `<input type="checkbox" class="rchk" data-chk="${m.id}" aria-label="Seleccionar correo de ${esc(m.from)}"${S.picked.has(m.id) ? " checked" : ""}>`;
   const cls = `${m.unread ? " unread" : ""}${S.sel === m.id ? " sel" : ""}${S.picked.has(m.id) ? " picked" : ""}`;
   if (m.group) return `<div class="row group${cls}" data-id="${m.id}">${chk}<span class="u"></span>${sic}<span class="who">${dot}${hl(m.from)} <span class="n">${m.group}</span></span><span class="t">${m.t}</span>${hov}</div>`;
-  return `<div class="row${cls}" data-id="${m.id}">${chk}<span class="u"></span>${sic}<span class="who">${dot}${hl(m.from)}${m.thread ? ` <span class="n">${m.thread}</span>` : ""}</span><span class="t">${m.t}</span><span class="s">${m.att ? ico("clip") : ""}<span>${hl(m.subj)}</span><span class="ex">— ${hl(m.ex || "")}</span></span>${hov}</div>`;
+  return `<div class="row${cls}" data-id="${m.id}">${chk}<span class="u"></span>${sic}<span class="who">${dot}${hl(m.from)}${m.thread ? ` <span class="n">${m.thread}</span>` : ""}</span><span class="t">${S.pins.includes(m.id) ? ico("pin", "i pinmark") : ""}${m.t}</span><span class="s">${m.att ? ico("clip") : ""}<span>${hl(m.subj)}</span><span class="ex">— ${hl(m.ex || "")}</span></span>${hov}</div>`;
 }
 const es = (icon, title, text, action = "", left = false) => `<div class="es${left ? " left" : ""}"><span class="ic">${ico(icon)}</span><h3>${title}</h3><p>${text}</p>${action}</div>`;
 function folderEmpty(title) {
@@ -1148,8 +1156,10 @@ function listHTML() {
   else if (nf) body = es("filter", "Sin coincidencias", `Ningún correo${S.route === "buscar" ? ` con «${esc(S.q)}»` : ""} cumple los filtros activos.`, `<button class="pill" type="button" data-clearflt>Quitar filtros</button>`);
   else if (S.route === "buscar") body = es("search", "Sin resultados", `Nada coincide con «${esc(S.q)}» en tus dos cuentas. Prueba con el remitente o una palabra del asunto.`, `<button class="pill" type="button" data-clearq>Limpiar búsqueda</button>`);
   else { const [ic, h, txt, act] = folderEmpty(title); body = es(ic, h, txt, act); }
+  const pinned = S.route === "bandeja" && S.folder === "inbox" && S.state !== "loading" ? S.pins.map(id => visible().find(m => m.id === id && inFolder(m))).filter(Boolean) : [];
+  const pins = pinned.length ? `<div class="pins rows" role="group" aria-label="Anclados"><div class="pins-h">${ico("pin")}Anclados<span>${pinned.length} de ${PIN_MAX}</span></div>${pinned.map(rowHTML).join("")}</div>` : "";
   return `<section class="list"><div class="lh"><div class="top"><h2 style="font-weight:${w}">${esc(title)}</h2><span class="num${unread ? "" : " zero"}">${unread}</span><span class="scope">${scope}</span></div>
-    <label class="search">${ico("search")}<input id="q" type="search" placeholder="Buscar en todas las cuentas" value="${esc(S.q)}" aria-label="Buscar"><kbd>Ctrl K</kbd></label>${tools}${bannerHTML()}</div>
+    <label class="search">${ico("search")}<input id="q" type="search" placeholder="Buscar en todas las cuentas" value="${esc(S.q)}" aria-label="Buscar"><kbd>Ctrl K</kbd></label>${tools}${bannerHTML()}</div>${pins}
     <div class="rows${np ? " selecting" : ""}" id="rows">${body}</div></section>`;
 }
 
@@ -1170,7 +1180,7 @@ function readerHTML(inWin = false) {
   const chips = ["Bandeja de entrada", ...(m.labels || []).map(l => FNAME[l])].map(c => `<span class="lchip">${c}</span>`).join("");
   const head = `<div class="rh"><div class="top">${S.panes === "list" ? `<button class="back1" type="button" data-back1>${ico("chev", "i left")}Entrada</button>` : ""}<div class="ibar main" role="toolbar" aria-label="Acciones del correo">
       ${lb("archive", "archive", "Archivar", "Archivar (E)", "l1", "act")}${lb("spam", "spam", "Spam", "Marcar como spam (!)", "l3")}${lb("trash", "trash", "Eliminar", "Eliminar (Supr)", "l1", "act")}<span class="sep"></span>
-      ${lb("star", "star", m.starred ? "Quitar destacado" : "Destacar", m.starred ? "Quitar destacado (S)" : "Destacar (S)", "l3", "rb", `aria-pressed="${!!m.starred}"`)}${lb("unread", "unread", "No leído", "Marcar como no leído (U)", "l3")}<span class="sep"></span>
+      ${lb("star", "star", m.starred ? "Quitar destacado" : "Destacar", m.starred ? "Quitar destacado (S)" : "Destacar (S)", "l3", "rb", `aria-pressed="${!!m.starred}"`)}${lb("unread", "unread", "No leído", "Marcar como no leído (U)", "l3")}${lb("pin", "pin", S.pins.includes(m.id) ? "Desanclar" : "Anclar", S.pins.includes(m.id) ? "Desanclar" : "Anclar arriba de la bandeja", "l3", "rb", `aria-pressed="${S.pins.includes(m.id)}"`)}<span class="sep"></span>
       ${lb("move", "folder", "Mover a", "Mover a carpeta (V)", "l2 mnu")}${lb("label", "tag", "Etiquetar", "Etiquetar (L)", "l3 mnu")}${lb("share", "share", "Compartir", "Compartir", "l3", "rb", `data-toast="Enlace para compartir copiado"`)}<span class="sep"></span>
       ${lb("snooze", "clock", "Posponer", "Posponer (H)", "l2", "act")}</div>
 </div>${S.find && !inWin ? findbarHTML() : ""}
@@ -1584,10 +1594,23 @@ function toast(msg, undoFn, btn = "Deshacer", isErr = false) {
 }
 $("#toast-undo").addEventListener("click", () => { const fn = undo; $("#toast").classList.remove("show"); if (fn) fn(); render(); });
 
+// Anclar: máximo 3; al anclar un cuarto se desancla el que lleva más tiempo anclado.
+const PIN_MAX = 3;
+const unpin = id => { S.pins = S.pins.filter(x => x !== id); };
+function togglePin(id) {
+  const m = MAILS.find(x => x.id === id);
+  if (S.pins.includes(id)) { unpin(id); render(); toast("Desanclado", () => { S.pins.push(id); }); return; }
+  const before = [...S.pins];
+  S.pins.push(id);
+  const outId = S.pins.length > PIN_MAX ? S.pins.shift() : null;
+  const out = outId && MAILS.find(x => x.id === outId);
+  render();
+  toast(out ? `Anclado. Se desancló «${out.subj || out.from}» (máximo ${PIN_MAX})` : "Anclado", () => { S.pins = before; });
+}
 function act(kind, id, when = "mañana a las 8:00") {
   const m = MAILS.find(x => x.id === id); if (!m) return;
   if (kind === "snooze") { S.snoozed.add(id); toast(`Pospuesto hasta ${when}`, () => S.snoozed.delete(id)); }
-  else { S.gone.add(id); toast(kind === "trash" ? "Movido a la papelera" : m.group ? `${m.group} avisos archivados` : "Archivado", () => S.gone.delete(id)); }
+  else { S.gone.add(id); unpin(id); toast(kind === "trash" ? "Movido a la papelera" : m.group ? `${m.group} avisos archivados` : "Archivado", () => S.gone.delete(id)); }
   if (S.sel === id) S.sel = visible().find(x => inFolder(x))?.id;
   render();
 }
@@ -1610,7 +1633,7 @@ function openCtx(id, x, y) {
   closeCtx();
   const win = $("#win").getBoundingClientRect();
   const menu = document.createElement("div"); menu.className = "ctx-menu"; menu.setAttribute("role", "menu");
-  const items = [["reply", "Responder", "R"], ["reply", "Responder a todos", "A"], ["fwd", "Reenviar", "F"], ["fwd", "Reenviar como adjunto", ""], null, ["archive", "Archivar", "E", "archive"], ["trash", "Eliminar", "Supr", "trash"], ["clock", "Posponer…", "H", "snooze"], null, ["spam", "Marcar como spam", "!"], ["star", "Destacar", "S"], ["unread", "Marcar como no leído", "U"], ["check", "Marcar como importante", "+"], ["folder", "Mover a carpeta…", "V"], ["tag", "Etiquetar…", "L"], null, ["popout", "Abrir en ventana nueva", "", "popout"], ["link", "Copiar enlace al correo", ""], ["people", "Compartir hilo…", ""], ["down", "Guardar como .eml…", ""], ["print", "Imprimir", "Ctrl P"]];
+  const items = [["reply", "Responder", "R"], ["reply", "Responder a todos", "A"], ["fwd", "Reenviar", "F"], ["fwd", "Reenviar como adjunto", ""], null, ["archive", "Archivar", "E", "archive"], ["trash", "Eliminar", "Supr", "trash"], ["clock", "Posponer…", "H", "snooze"], null, ["spam", "Marcar como spam", "!"], ["star", "Destacar", "S"], ["unread", "Marcar como no leído", "U"], ["pin", S.pins.includes(id) ? "Desanclar" : "Anclar", "", "pin"], ["check", "Marcar como importante", "+"], ["folder", "Mover a carpeta…", "V"], ["tag", "Etiquetar…", "L"], null, ["popout", "Abrir en ventana nueva", "", "popout"], ["link", "Copiar enlace al correo", ""], ["people", "Compartir hilo…", ""], ["down", "Guardar como .eml…", ""], ["print", "Imprimir", "Ctrl P"]];
   menu.innerHTML = items.map(it => it ? `<button type="button" role="menuitem" data-m="${it[3] || it[1]}">${ico(it[0])}${it[1]}${it[2] ? `<kbd>${it[2]}</kbd>` : ""}</button>` : "<hr>").join("");
   $("#win").appendChild(menu);
   const left = Math.min(x - win.left, win.width - 240), top = Math.min(y - win.top, win.height - menu.offsetHeight - 8);
@@ -1618,6 +1641,7 @@ function openCtx(id, x, y) {
   menu.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const k = b.dataset.m; closeCtx();
     if (["archive", "trash"].includes(k)) act(k, id);
     else if (k === "snooze") snoozeMenu(id, x, y);
+    else if (k === "pin") togglePin(id);
     else if (k === "popout") { S.sel = id; go("ventana"); }
     else if (/^Responder|^Reenviar/.test(k)) { S.replying = true; render(); toast("Borrador creado"); }
     else toast(`${k.replace("…", "")}: hecho`); });
@@ -1669,7 +1693,7 @@ document.addEventListener("click", e => {
   const bk = t.closest("[data-bulk]"); if (bk) {
     const ids = [...S.picked], k = bk.dataset.bulk; S.picked.clear();
     if (k === "read") { const was = ids.filter(id => MAILS.find(m => m.id === id).unread); was.forEach(id => MAILS.find(m => m.id === id).unread = false); render(); toast(`${ids.length} marcados como leídos`, () => was.forEach(id => MAILS.find(m => m.id === id).unread = true)); }
-    else { ids.forEach(id => S.gone.add(id)); if (ids.includes(S.sel)) S.sel = visible().find(x => inFolder(x))?.id; render(); toast(`${ids.length} ${k === "trash" ? "movidos a la papelera" : "archivados"}`, () => ids.forEach(id => S.gone.delete(id))); }
+    else { ids.forEach(id => { S.gone.add(id); unpin(id); }); if (ids.includes(S.sel)) S.sel = visible().find(x => inFolder(x))?.id; render(); toast(`${ids.length} ${k === "trash" ? "movidos a la papelera" : "archivados"}`, () => ids.forEach(id => S.gone.delete(id))); }
     return;
   }
   const fm = t.closest("[data-filtmenu]"); if (fm) { const r = fm.getBoundingClientRect(); const F = [["unread", "No leídos"], ["att", "Con adjuntos"], ["people", "Solo personas (sin avisos automáticos)"]];
@@ -1679,8 +1703,9 @@ document.addEventListener("click", e => {
   const rb = t.closest("[data-rb]"); if (rb) {
     const m = MAILS.find(x => x.id === +rb.dataset.id), k = rb.dataset.rb, r = rb.getBoundingClientRect();
     if (k === "star") { m.starred = !m.starred; render(); toast(m.starred ? "Destacado" : "Ya no está destacado"); }
+    else if (k === "pin") togglePin(m.id);
     else if (k === "unread") { m.unread = true; render(); toast("Marcado como no leído", () => { m.unread = false; }); }
-    else if (k === "spam") { S.gone.add(m.id); S.sel = visible().find(x => inFolder(x))?.id; render(); toast("Movido a Spam", () => S.gone.delete(m.id)); }
+    else if (k === "spam") { S.gone.add(m.id); unpin(m.id); S.sel = visible().find(x => inFolder(x))?.id; render(); toast("Movido a Spam", () => S.gone.delete(m.id)); }
     else if (k === "move" || k === "label") openMenu(r.left, r.bottom + 6, (k === "move" ? ["Bandeja de entrada", "Clientes", "Facturas", "Viajes", "Notas", "Papelera"] : ["Clientes", "Facturas", "Viajes", "Notas", "Nueva etiqueta…"]).map(x => [k === "move" ? "folder" : "tag", x]), x => toast(k === "move" ? `Movido a ${x}` : `Etiqueta «${x}» añadida`));
     else if (k === "mailmode") { S.mailMode = S.mailMode ? null : (appDark() ? "light" : "dark"); render(); }
     else if (k === "print") toast("Preparando la impresión del hilo…");
