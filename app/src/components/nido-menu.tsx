@@ -1,15 +1,26 @@
 import React from 'react';
 import ReactDOM from 'react-dom';
-import { ChevronRight } from 'lucide-react';
-import { localized } from 'mailspring-exports';
+import { ChevronRight, LucideIcon } from 'lucide-react';
+import { localized, Utils } from 'mailspring-exports';
 
 // Nido: the app's own popup menu, drawn in HTML with the theme tokens, in place of the
 // native Windows menu. It takes the same templates as Electron's Menu (label, click, type,
 // checked, enabled, visible, accelerator, role, submenu) and mirrors its small API
-// (buildFromTemplate, append, popup), so a call site only swaps the class.
+// (buildFromTemplate, append, popup), so a call site only swaps the class. On top of
+// Electron's: a leading `icon`, `mixed` for a checkbox that is only partly on, and an
+// optional search field (`popup({ search })`).
 
-type Template = Electron.MenuItemConstructorOptions;
+type Template = Omit<Electron.MenuItemConstructorOptions, 'icon'> & {
+  icon?: LucideIcon | React.ComponentType<any>;
+  mixed?: boolean;
+};
 type Item = Template | NidoMenuItem;
+
+interface SearchOptions {
+  placeholder: string;
+  // Rows that depend on what was typed, appended after the matches (e.g. «Create "x"»).
+  extra?: (query: string) => Template[];
+}
 
 export class NidoMenuItem {
   constructor(options: Template) {
@@ -60,6 +71,7 @@ interface MenuViewProps {
   onDone: () => void;
   depth?: number;
   autoFocus?: boolean;
+  search?: SearchOptions;
 }
 
 function MenuView({
@@ -70,6 +82,7 @@ function MenuView({
   onDone,
   depth = 0,
   autoFocus = depth === 0,
+  search,
 }: MenuViewProps) {
   const ref = React.useRef<HTMLDivElement>(null);
   const [pos, setPos] = React.useState({ left: x, top: y });
@@ -79,7 +92,15 @@ function MenuView({
     y: number;
     focus?: boolean;
   } | null>(null);
-  const shown = visibleItems(items);
+  const [query, setQuery] = React.useState('');
+  let shown = visibleItems(items);
+  if (search && query) {
+    const re = Utils.wordSearchRegExp(query);
+    shown = shown
+      .filter((i) => i.type !== 'separator' && re.test(i.label || ''))
+      .concat(search.extra?.(query) || []);
+  }
+  const hasIcons = shown.some((i) => i.icon);
 
   // Keep the menu inside the window, flipping up or left when it would overflow.
   React.useLayoutEffect(() => {
@@ -92,7 +113,11 @@ function MenuView({
       y + height > window.innerHeight - 8 ? Math.max(8, window.innerHeight - height - 8) : y;
     setPos({ left, top });
     if (autoFocus) {
-      (el.querySelector('[role=menuitem]:not([aria-disabled=true])') as HTMLElement)?.focus();
+      (
+        el.querySelector(
+          ':scope > .nido-menu-search, [role=menuitem]:not([aria-disabled=true])'
+        ) as HTMLElement
+      )?.focus();
     }
   }, [x, y, anchorRight, autoFocus]);
 
@@ -110,16 +135,22 @@ function MenuView({
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     const buttons = Array.from(
-      ref.current.querySelectorAll(':scope > [role=menuitem]:not([aria-disabled=true])')
+      ref.current.querySelectorAll(
+        ':scope > .nido-menu-search, :scope > [role=menuitem]:not([aria-disabled=true])'
+      )
     ) as HTMLElement[];
     const at = buttons.indexOf(document.activeElement as HTMLElement);
     const focus = (i: number) => buttons[(i + buttons.length) % buttons.length]?.focus();
+    const inField = e.target instanceof HTMLInputElement;
     if (e.key === 'ArrowDown') focus(at + 1);
     else if (e.key === 'ArrowUp') focus(at - 1);
-    else if (e.key === 'Home') focus(0);
-    else if (e.key === 'End') focus(buttons.length - 1);
+    else if (e.key === 'Home' && !inField) focus(0);
+    else if (e.key === 'End' && !inField) focus(buttons.length - 1);
     else if (e.key === 'Escape') onDone();
-    else return;
+    else if (e.key === 'Enter' && inField) {
+      const first = shown.find((i) => i.type !== 'separator' && i.enabled !== false && !i.submenu);
+      if (first) run(first);
+    } else return;
     e.preventDefault();
     e.stopPropagation();
   };
@@ -133,6 +164,17 @@ function MenuView({
       onKeyDown={onKeyDown}
       onContextMenu={(e) => e.preventDefault()}
     >
+      {search && (
+        <input
+          className="nido-menu-search"
+          type="text"
+          spellCheck={false}
+          placeholder={search.placeholder}
+          aria-label={search.placeholder}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      )}
       {shown.map((item, index) => {
         if (item.type === 'separator') {
           // No separator at the edges or doubled up after hidden items.
@@ -153,9 +195,15 @@ function MenuView({
             role="menuitem"
             tabIndex={-1}
             aria-disabled={disabled || undefined}
-            aria-checked={item.type === 'checkbox' || item.type === 'radio' ? !!checked : undefined}
+            aria-checked={
+              item.mixed
+                ? 'mixed'
+                : item.type === 'checkbox' || item.type === 'radio'
+                  ? !!checked
+                  : undefined
+            }
             aria-haspopup={sub ? 'menu' : undefined}
-            className={`nido-menu-item${checked ? ' checked' : ''}`}
+            className={`nido-menu-item${checked ? ' checked' : ''}${item.mixed ? ' mixed' : ''}`}
             onMouseEnter={(e) => {
               if (!sub || disabled) return setOpenSub(null);
               const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -177,11 +225,28 @@ function MenuView({
               e.stopPropagation();
             }}
           >
+            {item.icon ? (
+              <item.icon
+                className="nido-menu-icon"
+                size={16}
+                strokeWidth={1.6}
+                aria-hidden="true"
+              />
+            ) : (
+              hasIcons && <span className="nido-menu-icon" />
+            )}
             <span className="nido-menu-label">{label}</span>
             {item.accelerator && (
               <span className="nido-menu-accelerator">{formatAccelerator(item.accelerator)}</span>
             )}
-            {sub && <ChevronRight size={14} strokeWidth={1.6} aria-hidden="true" />}
+            {sub && (
+              <ChevronRight
+                className="nido-menu-chevron"
+                size={14}
+                strokeWidth={1.6}
+                aria-hidden="true"
+              />
+            )}
             {sub && openSub?.index === index && (
               <MenuView
                 items={sub}
@@ -206,9 +271,16 @@ function closeMenu() {
   if (teardown) teardown();
 }
 
-function showMenu(items: Template[], at?: { x?: number; y?: number; anchorRight?: number }) {
+interface PopupOptions {
+  x?: number;
+  y?: number;
+  anchorRight?: number;
+  search?: SearchOptions;
+}
+
+function showMenu(items: Template[], at?: PopupOptions) {
   closeMenu();
-  if (visibleItems(items).length === 0) return;
+  if (visibleItems(items).length === 0 && !at?.search) return;
 
   // Button menus hang under the pressed button; context menus open at the pointer.
   let x = at?.x;
@@ -235,7 +307,9 @@ function showMenu(items: Template[], at?: { x?: number; y?: number; anchorRight?
   const onOutside = (e: MouseEvent) => {
     if (!host?.contains(e.target as Node)) closeMenu();
   };
-  const onClose = () => closeMenu();
+  const onClose = (e: Event) => {
+    if (!host?.contains(e.target as Node)) closeMenu();
+  };
   // Defer so the press that opened the menu doesn't close it.
   const arm = setTimeout(() => {
     document.addEventListener('mousedown', onOutside, true);
@@ -263,7 +337,14 @@ function showMenu(items: Template[], at?: { x?: number; y?: number; anchorRight?
   };
 
   ReactDOM.render(
-    <MenuView items={items} x={x} y={y} anchorRight={anchorRight} onDone={closeMenu} />,
+    <MenuView
+      items={items}
+      x={x}
+      y={y}
+      anchorRight={anchorRight}
+      onDone={closeMenu}
+      search={at?.search}
+    />,
     host
   );
 }
@@ -281,7 +362,7 @@ export class NidoMenu {
     this.items.push(item as Template);
   }
 
-  popup(options: { x?: number; y?: number; anchorRight?: number } = {}) {
+  popup(options: PopupOptions = {}) {
     showMenu(this.items, options);
   }
 
