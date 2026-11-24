@@ -92,11 +92,11 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-21 · Lista: punto de no leído mal colocado entre estrella e importante · b9e98ba
 - [x] 2026-11-21 · Lector: icono con fondo raro al hacer hover en las pills de carpeta (Inbox) · b9e98ba
 - [x] 2026-11-21 · Menú contextual propio: propuesta en la maqueta; aplicar a toda la app tras aprobación
-- [ ] 2026-11-21 · Maqueta: añadir las vistas Single panel y Two panel vertical y estilizarlas en la app
+- [x] 2026-11-21 · Maqueta: añadir las vistas Single panel y Two panel vertical y estilizarlas en la app · la maqueta ya las tenía; app al día, commit 72864b7
 - [x] 2026-11-21 · Redactar ocupa todo el ancho (sobra espacio a la derecha); icono PenLine se queda. Menú de cuentas: icono Settings2
 - [x] 2026-11-21 · Menú contextual propio (aprobado) en toda la app en lugar del nativo
-- [ ] 2026-11-21 · Vistas un panel / dos en vertical: esperar los apuntes del usuario (fondo distinto en un panel); después poner la maqueta al día con todo lo nuevo
-- [ ] 2026-11-21 · Levantar la app en modo developer y revisar errores (consola/terminal)
+- [x] 2026-11-21 · Vistas un panel / dos en vertical: esperar los apuntes del usuario (fondo distinto en un panel); después poner la maqueta al día con todo lo nuevo · el usuario pidió el mismo diseño adaptado; commit 72864b7
+- [x] 2026-11-21 · Levantar la app en modo developer y revisar errores (consola/terminal) · sin errores al recorrer correo, calendario, contactos, actividad, Ajustes (10 pestañas), Redactar, menús y las tres vistas; solo ruido: «Sync worker sent non-JSON» con un `` de mailsync en Windows (código original, no se toca)
 - [x] 2026-11-21 · Vista de correos 1 · sidebar: solo «Inbox» es desplegable por cuentas; el resto (Sent, Drafts…) muestran todas las cuentas, sin selector · commit 6188b6c
 - [x] 2026-11-21 · Vista de correos 2 · chevrons de las carpetas de la bandeja: a la izquierda (estilo árbol de carpetas), Lucide con animación (/motion-patterns); corregir también la animación de los chevrons de las secciones por cuenta · commit pendiente
 - [x] 2026-11-21 · Vista de correos 3 · botones nativos de Windows (min/max/cerrar) más altos que la barra de título: el borde queda cortado; aplica a ventana principal, Redactar y popout de hilo · commit pendiente
@@ -113,7 +113,7 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-21 · Vista de correos 14 · Redactar: revisar y probar a fondo toda la funcionalidad (dos chevrons al abrir Compose/Reply, errores según qué se pulse) (/impeccable) · probado con CDP: sin errores de JS; arreglados icono de firma (2 chevrons), Send con picker vacío y popovers viejos (Menu/popover compartidos con el estilo de NidoMenu)
 - [x] 2026-11-21 · Vista de correos 15 · «Move to» de la barra del lector: usar NidoMenu, con buscador que funcione como el actual · el popover de Move to/Apply Label (con buscador) ahora comparte el estilo de NidoMenu; no usa NidoMenu porque este no tiene buscador
 - [x] 2026-11-21 · Vista de correos 16 · componente Tooltip propio; sustituir todos los tooltips viejos/nativos · src/nido-tooltip.ts toma todos los title/data-tip de la ventana (sin tocar los ~150 sitios)
-- [ ] 2026-11-21 · Redactar: revisar el resto de controles (fuente/tamaño/color de la barra de formato, emoji, enlace, Cc/Bcc/Reply-To) con el mismo método (CDP) y estilo
+- [x] 2026-11-21 · Redactar: revisar el resto de controles (fuente/tamaño/color de la barra de formato, emoji, enlace, Cc/Bcc/Reply-To) con el mismo método (CDP) y estilo · iconos de la barra en Lucide; fuente y tamaño con NidoMenu (antes <select> nativo); color y enlace en el panel de NidoMenu (el enlace ya no se sale por la derecha); Cc/Bcc/Reply-To y emoji sin problemas
 - [x] 2026-11-21 · Responder 2 · quitar el composer dentro del detalle del correo (borradores y «Write a reply…»); Reply abre solo la ventana, que debe soportar responder · draft como fila que reabre su ventana; sin composer en línea
 - [x] 2026-11-21 · Botones nativos 2 · el fondo de los botones sigue sobrepasando el borde inferior de la barra de título · causa: el zoom de interfaz (0,95) no afecta al overlay nativo; ahora la altura se calcula con el zoom, comprobado por píxeles
 - [x] 2026-11-21 · Drafts · la pestaña no tiene el diseño de las demás; abrir un borrador tarda mucho: abrir bien y cargar perezoso con estado de carga · fila de dos líneas como el correo y estado «abriendo»; el snippet de los borradores está vacío en BD, por eso se sigue leyendo el cuerpo
