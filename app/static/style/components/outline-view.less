@@ -3,6 +3,24 @@
 
 @count-color: fadeout(@text-color-subtle, 40%);
 
+// Nido: open/close of a block of rows animates its height (0fr <-> 1fr) instead of
+// mounting and unmounting it.
+.collapsible {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  > * {
+    min-height: 0;
+    overflow: hidden;
+  }
+  &.closed {
+    grid-template-rows: 0fr;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
 .outline-view {
   order: 1;
 
@@ -26,6 +44,17 @@
     padding-top: @padding-small-horizontal;
     padding-right: @padding-xs-horizontal;
     letter-spacing: -0.2px;
+
+    // Nido: the whole line toggles, so text and chevron light up together.
+    &.toggleable {
+      cursor: pointer;
+      &:hover {
+        color: @text-color;
+        .collapse-button {
+          color: @text-color;
+        }
+      }
+    }
 
     span:first-child {
       text-overflow: ellipsis;
@@ -64,10 +93,6 @@
         svg {
           transition: none;
         }
-      }
-      &:hover {
-        background: @background-hover;
-        color: @text-color;
       }
     }
   }
@@ -111,6 +136,9 @@
     &:hover {
       background: @background-hover;
       color: @text-color;
+      .disclosure-triangle {
+        color: @text-color;
+      }
     }
 
     // The overflow needs to be `hidden` in order for the name to flex
@@ -175,6 +203,9 @@
     &.selected {
       background: @source-list-active-bg;
       color: @source-list-active-color;
+      .disclosure-triangle {
+        color: @source-list-active-color;
+      }
       img.content-mask {
         background-color: @source-list-active-color;
       }

@@ -1,6 +1,7 @@
 import { Utils, localized } from 'mailspring-exports';
 import React, { Component, CSSProperties } from 'react';
 import { ChevronRight } from 'lucide-react';
+import classnames from 'classnames';
 import { DropZone } from './drop-zone';
 import { RetinaImg } from './retina-img';
 import OutlineViewItem from './outline-view-item';
@@ -203,7 +204,8 @@ export class OutlineView extends Component<OutlineViewProps, OutlineViewState> {
     }
     return (
       <DropZone
-        className="heading"
+        className={classnames('heading', { toggleable: !!collapsible })}
+        onClick={collapsible ? this._onCollapseToggled : undefined}
         onDrop={() => true}
         onDragStateChange={this._onDragStateChange}
         shouldAcceptDrop={() => true}
@@ -225,7 +227,6 @@ export class OutlineView extends Component<OutlineViewProps, OutlineViewState> {
                 ? localized('Expand %@', this.props.title)
                 : localized('Collapse %@', this.props.title)
             }
-            onClick={this._onCollapseToggled}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
@@ -348,15 +349,16 @@ export class OutlineView extends Component<OutlineViewProps, OutlineViewState> {
   };
 
   _renderOutline(allowCreate: boolean, collapsed: boolean) {
-    if (collapsed) {
-      return <span />;
-    }
-
     const showInput = allowCreate && this.state.showCreateInput;
     return (
-      <div role="tree" aria-label={this.props.title} onKeyDown={this._onTreeKeyDown}>
-        {showInput ? this._renderCreateInput() : null}
-        {this._renderItems(this.props.title || undefined)}
+      <div
+        className={classnames('collapsible', { closed: collapsed })}
+        {...(collapsed ? { inert: '' } : {})}
+      >
+        <div role="tree" aria-label={this.props.title} onKeyDown={this._onTreeKeyDown}>
+          {showInput ? this._renderCreateInput() : null}
+          {this._renderItems(this.props.title || undefined)}
+        </div>
       </div>
     );
   }

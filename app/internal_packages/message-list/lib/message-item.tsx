@@ -1,5 +1,4 @@
 import React from 'react';
-import { ChevronRight } from 'lucide-react';
 import {
   Thread,
   Message,
@@ -68,17 +67,16 @@ export default class MessageItem extends React.Component<MessageItemProps, Messa
     }
   }
 
+  // The whole collapsed From/To line opens the details; closing is the chevron's job so
+  // text in the open details stays selectable.
   _onClickParticipants = (e: React.MouseEvent<any>) => {
-    let el = e.target as HTMLElement;
-    while (el !== e.currentTarget) {
-      if (el.classList.contains('collapsed-participants')) {
-        this.setState({ detailedHeaders: true });
-        e.stopPropagation();
-        return;
-      }
-      el = el.parentElement;
-    }
-    return;
+    if (this.state.detailedHeaders) return;
+    this.setState({ detailedHeaders: true });
+    e.stopPropagation();
+  };
+
+  _onToggleDetails = () => {
+    this.setState({ detailedHeaders: !this.state.detailedHeaders });
   };
 
   _onClickHeader = (e: React.MouseEvent<HTMLElement>) => {
@@ -205,6 +203,7 @@ export default class MessageItem extends React.Component<MessageItemProps, Messa
         </div>
         <MessageParticipants
           from={message.from}
+          onToggle={pending ? undefined : this._onToggleDetails}
           onClick={this._onClickParticipants}
           isDetailed={this.state.detailedHeaders}
         />
@@ -218,31 +217,7 @@ export default class MessageItem extends React.Component<MessageItemProps, Messa
         />
         {this._renderSubject()}
         {this._renderFolder()}
-        {this._renderHeaderDetailToggle()}
       </header>
-    );
-  }
-
-  _renderHeaderDetailToggle() {
-    if (this.props.pending) {
-      return null;
-    }
-    const open = this.state.detailedHeaders;
-    const label = open ? localized('Hide details') : localized('Show details');
-    return (
-      <button
-        type="button"
-        className={`header-toggle-control${open ? ' open' : ''}`}
-        aria-expanded={open}
-        aria-label={label}
-        title={label}
-        onClick={(e) => {
-          this.setState({ detailedHeaders: !open });
-          e.stopPropagation();
-        }}
-      >
-        <ChevronRight size={14} strokeWidth={1.6} aria-hidden="true" />
-      </button>
     );
   }
 

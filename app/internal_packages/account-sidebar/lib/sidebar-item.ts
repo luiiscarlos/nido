@@ -346,8 +346,12 @@ export default class SidebarItem {
           return target.canReceiveThreadsFromAccountIds(accountIds);
         },
 
+        // Nido: selecting a folder that has subfolders also opens/closes them.
         onSelect(item: ISidebarItem) {
           Actions.focusMailboxPerspective(item.perspective);
+          if (item.children.length > 0) {
+            SidebarActions.setKeyCollapsed(item.id, !item.collapsed);
+          }
         },
       },
       opts

@@ -542,24 +542,22 @@ body.platform-win32 {
     top: 0;
   }
 
-  // Nido: always-visible disclosure for the sender/recipient details; the chevron turns
-  // 90deg when they are open.
-  .header-toggle-control {
-    z-index: 3;
-    position: absolute;
-    top: 15px;
-    left: -26px;
-    width: 22px;
-    height: 22px;
-    display: grid;
-    place-items: center;
-    padding: 0;
+  // Nido: the sender name is the disclosure button; its chevron turns 90deg when open.
+  .participants-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 4px 0 0;
     border: 0;
     border-radius: 999px;
     background: none;
-    color: @text-color-very-subtle;
-    cursor: default;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
     svg {
+      flex-shrink: 0;
+      color: @text-color-very-subtle;
       transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
     }
     &.open svg {
@@ -567,13 +565,45 @@ body.platform-win32 {
     }
     &:hover,
     &:focus-visible {
-      background: @background-hover;
       color: @text-color;
+      .from-contact,
+      svg {
+        color: @text-color;
+      }
     }
     @media (prefers-reduced-motion: reduce) {
       svg {
         transition: none;
       }
+    }
+  }
+  .from-block {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+  }
+  .from-email {
+    color: @text-color-very-subtle;
+    animation: header-details-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+
+  // Details unfold with a short fade and drop; the From line (the button's own text) stays
+  // put so it does not blink when it opens.
+  .to-participants .expanded-participants,
+  .header-row {
+    animation: header-details-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+  @keyframes header-details-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
     }
   }
 
@@ -715,6 +745,7 @@ body.platform-win32 {
   .collapsed-participants {
     display: flex;
     align-items: center;
+    cursor: pointer;
 
     .to-contact {
       display: inline-block;

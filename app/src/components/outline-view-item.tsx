@@ -213,6 +213,12 @@ class OutlineViewItem extends Component<OutlineViewItemProps, OutlineViewItemSta
     this._runCallback('onCollapseToggled');
   };
 
+  // The chevron lives inside the row; it only toggles, without selecting the item.
+  _onTriangleClick = (event: React.MouseEvent) => {
+    event.stopPropagation();
+    this._onCollapseToggled();
+  };
+
   _onClick = (event: React.MouseEvent) => {
     event.preventDefault();
     this._runCallback('onSelect');
@@ -349,6 +355,11 @@ class OutlineViewItem extends Component<OutlineViewItemProps, OutlineViewItemSta
         shouldAcceptDrop={this._shouldAcceptDrop}
         onDragStateChange={this._onDragStateChange}
       >
+        <DisclosureTriangle
+          collapsed={item.collapsed && !this.state.creatingChild}
+          visible={item.children.length > 0 || this.state.creatingChild}
+          onCollapseToggled={this._onTriangleClick}
+        />
         {item.count > 0 && (
           <div
             className={`item-count-box ${item.counterStyle === CounterStyles.Alt && 'alt-count'}`}
@@ -413,22 +424,28 @@ class OutlineViewItem extends Component<OutlineViewItemProps, OutlineViewItemSta
   }
 
   _renderChildren(item: IOutlineViewItem = this.props.item) {
-    const showRegularChildren = item.children.length > 0 && !item.collapsed;
     const showCreateChildInput = this.state.creatingChild;
-
-    if (showRegularChildren || showCreateChildInput) {
-      const childLevel = (this.props.level || 1) + 1;
-      return (
-        <div role="group" className="item-children" key={`${item.id}-children`}>
-          {showCreateChildInput && this._renderCreateChildInput()}
-          {showRegularChildren &&
-            item.children.map((child) => (
-              <OutlineViewItem key={child.id} item={child} level={childLevel} />
-            ))}
-        </div>
-      );
+    if (item.children.length === 0 && !showCreateChildInput) {
+      return <span />;
     }
-    return <span />;
+    // Children stay mounted so the open/close can animate; `inert` keeps them out of the
+    // tab order and the tree's arrow-key navigation while closed.
+    const closed = item.collapsed && !showCreateChildInput;
+    const childLevel = (this.props.level || 1) + 1;
+    return (
+      <div
+        className={classnames('collapsible', { closed })}
+        key={`${item.id}-children`}
+        {...(closed ? { inert: '' } : {})}
+      >
+        <div role="group" className="item-children">
+          {showCreateChildInput && this._renderCreateChildInput()}
+          {item.children.map((child) => (
+            <OutlineViewItem key={child.id} item={child} level={childLevel} />
+          ))}
+        </div>
+      </div>
+    );
   }
 
   render() {
@@ -452,14 +469,7 @@ class OutlineViewItem extends Component<OutlineViewItemProps, OutlineViewItemSta
         }
         tabIndex={item.selected || this.props.isFirst ? 0 : -1}
       >
-        <span className={containerClasses}>
-          <DisclosureTriangle
-            collapsed={item.collapsed && !showAsExpanded}
-            visible={hasChildren || showAsExpanded}
-            onCollapseToggled={this._onCollapseToggled}
-          />
-          {this._renderItem()}
-        </span>
+        <span className={containerClasses}>{this._renderItem()}</span>
         {this._renderChildren()}
       </div>
     );
