@@ -71,25 +71,27 @@ export default class ConsoleReporter {
   }
 
   reportRunnerResults(_runner) {
-    process.stdout.write('\n\n');
-    process.stdout.write(`  ${this.passCount} passing\n`);
+    let summary = `\n\n  ${this.passCount} passing\n`;
 
     if (this.failures.length > 0) {
-      process.stdout.write(`  ${this.failures.length} failing\n`);
-      process.stdout.write('\n');
+      summary += `  ${this.failures.length} failing\n\n`;
       this.failures.forEach((failure, i) => {
-        process.stdout.write(`  ${i + 1}) ${failure.name}\n`);
+        summary += `  ${i + 1}) ${failure.name}\n`;
         failure.items.forEach((item: any) => {
-          process.stdout.write(`     ${item.message}\n`);
+          summary += `     ${item.message}\n`;
           if (item.trace && item.trace.stack) {
             item.trace.stack
               .split('\n')
               .slice(1, 6)
-              .forEach((line) => process.stdout.write(`     ${line.trim()}\n`));
+              .forEach((line) => (summary += `     ${line.trim()}\n`));
           }
-          process.stdout.write('\n');
+          summary += '\n';
         });
       });
     }
+    process.stdout.write(summary);
+    // On Windows the renderer's stdout never reaches the terminal; with --enable-logging the
+    // console does (on stderr), so the summary goes there too or a failing run says nothing.
+    if (process.platform === 'win32') originalLog(summary);
   }
 }
