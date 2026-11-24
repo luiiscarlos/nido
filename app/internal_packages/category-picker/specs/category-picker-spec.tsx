@@ -73,16 +73,16 @@ describe('category menus', function () {
       const t1 = new Thread({
         id: 't1',
         accountId: TEST_ACCOUNT_ID,
-        categories: [this.labelA, this.labelB],
+        labels: [this.labelA, this.labelB],
       });
-      const t2 = new Thread({ id: 't2', accountId: TEST_ACCOUNT_ID, categories: [this.labelA] });
+      const t2 = new Thread({ id: 't2', accountId: TEST_ACCOUNT_ID, labels: [this.labelA] });
       const [alpha, beta] = labelMenuItems([t1, t2], this.account);
       expect([alpha.label, alpha.checked, alpha.mixed]).toEqual(['Alpha', true, false]);
       expect([beta.label, beta.checked, beta.mixed]).toEqual(['Beta', false, true]);
     });
 
     it('removes a label every thread has and adds one they lack', function () {
-      const t1 = new Thread({ id: 't1', accountId: TEST_ACCOUNT_ID, categories: [this.labelA] });
+      const t1 = new Thread({ id: 't1', accountId: TEST_ACCOUNT_ID, labels: [this.labelA] });
       const [alpha, beta] = labelMenuItems([t1], this.account);
       alpha.click();
       beta.click();
