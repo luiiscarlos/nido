@@ -94,7 +94,8 @@ class MailImportantIcon extends React.Component<MailImportantIconProps, MailImpo
   }
 
   shouldComponentUpdate(nextProps: MailImportantIconProps, nextState: MailImportantIconState) {
-    return !_.isEqual(nextState, this.state);
+    // El thread nuevo (etiquetas cambiadas) debe pasar para que componentDidUpdate recalcule el state.
+    return nextProps.thread !== this.props.thread || !_.isEqual(nextState, this.state);
   }
 
   render() {
