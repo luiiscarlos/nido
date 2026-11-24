@@ -66,7 +66,9 @@ mailspring-workspace {
       transition: background-color linear 150ms;
       background-color: mix(#ed304b, @background-primary, 75%);
       &::after {
-        transition: left linear 150ms, transform linear 150ms;
+        transition:
+          left linear 150ms,
+          transform linear 150ms;
         content: 'Trash';
         left: 0;
         background-image: url(../static/images/swipe/icon-swipe-trash@2x.png);
@@ -85,7 +87,9 @@ mailspring-workspace {
       transition: background-color linear 150ms;
       background-color: mix(#6cd420, @background-primary, 75%);
       &::after {
-        transition: left linear 150ms, transform linear 150ms;
+        transition:
+          left linear 150ms,
+          transform linear 150ms;
         content: 'Archive';
         left: 0;
         background-image: url(../static/images/swipe/icon-swipe-archive@2x.png);
@@ -103,7 +107,9 @@ mailspring-workspace {
       transition: background-color linear 150ms;
       background-color: mix(#8d6be3, @background-primary, 75%);
       &::after {
-        transition: right linear 150ms, transform linear 150ms;
+        transition:
+          right linear 150ms,
+          transform linear 150ms;
         content: 'Snooze';
         right: 0;
         background-image: url(../static/images/swipe/icon-swipe-snooze@2x.png);
@@ -505,7 +511,6 @@ mailspring-workspace {
       .inverseContent;
     }
   }
-
 }
 body.is-blurred {
   .thread-list.handler-split {
@@ -525,7 +530,7 @@ body.is-blurred {
   height: 100%;
   width: 100%;
   border-top: 1px solid @border-color-divider;
-  .sheet-toolbar { 
+  .sheet-toolbar {
     -webkit-app-region: none;
   }
 }
@@ -687,6 +692,69 @@ body.is-blurred {
     opacity: 1;
     color: @text-color-very-subtle;
   }
+}
+
+// Nido: with the list full width (one panel, two stacked) a row is one line (mockup
+// [data-panes=list|vertical] .row): marks, sender, subject — snippet, labels, time.
+mailspring-workspace {
+  --thread-list-item-height-oneline: 44px;
+}
+:is(.layout-mode-list, .layout-mode-splitVertical) .thread-list-narrow {
+  .list-item .list-column-Item > div {
+    align-items: center !important;
+    height: 100%;
+  }
+  .list-item:not(:has(.thread-avatar)) .icons-column {
+    grid-template-rows: auto;
+    grid-template-columns: 25px 25px;
+    width: 50px;
+    .thread-injected-icons {
+      grid-row: 1;
+    }
+    .mail-important-icon {
+      grid-row: 1;
+      grid-column: 2;
+    }
+  }
+  .thread-info-column {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+  }
+  .participants-wrapper,
+  .snippet-and-labels {
+    display: contents;
+  }
+  // The two-line layout's flex spacers.
+  .participants-wrapper > span:empty,
+  .snippet-and-labels > div:empty {
+    display: none;
+  }
+  .participants {
+    flex: 0 0 auto;
+    width: clamp(120px, 22%, 210px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .thread-injected-timestamp {
+    order: 100;
+    flex: none;
+    margin-right: @scrollbar-margin;
+  }
+}
+
+// Nido: in one panel the list's toolbar only holds the multi-selection actions; with
+// nothing selected it would leave an empty band over the list header.
+.sheet-toolbar.column-toolbar:has(> .toolbar-ThreadList .selection-bar:empty) {
+  display: none;
+}
+
+// Nido: the one-panel list selects through Select and Ctrl/Shift-click, like the
+// mockup; a row's checkbox only shows on hover or once something is picked.
+.layout-mode-list .thread-list:not(:has(.list-item.selected)) .list-item:not(:hover) .checkmark {
+  visibility: hidden;
 }
 
 // Nido: the list's search pill fills its slice (spacers would squeeze it).

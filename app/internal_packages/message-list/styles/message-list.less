@@ -401,8 +401,11 @@ body.platform-win32 {
       position: relative;
       border-top: 1px solid @border-color-divider;
       background-color: darken(@background-primary, 2%);
-      box-shadow: 0 0.5px 0 rgba(0, 0, 0, 0.1), 0 -0.5px 0 rgba(0, 0, 0, 0.1),
-        0.5px 0 0 rgba(0, 0, 0, 0.1), -0.5px 0 0 rgba(0, 0, 0, 0.1);
+      box-shadow:
+        0 0.5px 0 rgba(0, 0, 0, 0.1),
+        0 -0.5px 0 rgba(0, 0, 0, 0.1),
+        0.5px 0 0 rgba(0, 0, 0, 0.1),
+        -0.5px 0 0 rgba(0, 0, 0, 0.1);
     }
   }
 
@@ -448,7 +451,9 @@ body.platform-win32 {
     }
 
     .message-actions-wrap {
-      transition: opacity 100ms, width 150ms;
+      transition:
+        opacity 100ms,
+        width 150ms;
       transition-delay: 50ms, 0ms;
       transition-timing-function: ease-in-out;
       opacity: 1;
@@ -616,7 +621,9 @@ body.platform-win32 {
     z-index: 2;
 
     border: 0;
-    box-shadow: 0 0 0.5px rgba(0, 0, 0, 0.28), 0 1px 1.5px rgba(0, 0, 0, 0.08);
+    box-shadow:
+      0 0 0.5px rgba(0, 0, 0, 0.28),
+      0 1px 1.5px rgba(0, 0, 0, 0.08);
     border-top: 1px dashed @border-color-divider;
     border-radius: 0 0 4px 4px;
     background: @background-primary;
@@ -1001,6 +1008,26 @@ body.platform-win32 {
   }
   .message-item-area {
     padding: 0 40px @spacing-standard;
+  }
+}
+
+// Nido: one panel gives the reader the full width, so the thread is centred at 880px
+// (mockup [data-panes=list] .reader); stacked under the list it is shorter, so the
+// subject is smaller and closer to the toolbar ([data-panes=vertical]).
+.layout-mode-list #message-list {
+  .message-subject-wrap,
+  .message-list-headers,
+  .message-item-area {
+    padding-left: ~'max(40px, calc((100% - 880px) / 2))';
+    padding-right: ~'max(40px, calc((100% - 880px) / 2))';
+  }
+}
+.layout-mode-splitVertical #message-list {
+  .message-subject-wrap {
+    padding-top: 14px;
+  }
+  .message-subject {
+    font-size: 24px;
   }
 }
 

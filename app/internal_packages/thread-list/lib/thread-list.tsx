@@ -25,6 +25,7 @@ import {
   FolderSyncProgressStore,
   Thread,
   TaskFactory,
+  WorkspaceStore,
   localized,
 } from 'mailspring-exports';
 
@@ -100,7 +101,11 @@ class ThreadList extends React.Component<
       itemHeight = DOMUtils.getWorkspaceCssNumberProperty('thread-list-item-height-wide', 36);
     } else {
       columns = ThreadListColumns.Narrow;
-      itemHeight = DOMUtils.getWorkspaceCssNumberProperty('thread-list-item-height-narrow', 85);
+      // Nido: with the list full width (one panel, two stacked) each row is a single line.
+      itemHeight =
+        WorkspaceStore.layoutMode() === 'split'
+          ? DOMUtils.getWorkspaceCssNumberProperty('thread-list-item-height-narrow', 85)
+          : DOMUtils.getWorkspaceCssNumberProperty('thread-list-item-height-oneline', 44);
     }
 
     return (

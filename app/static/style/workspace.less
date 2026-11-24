@@ -170,6 +170,20 @@ body.is-blurred {
 
   .item-back {
     order: -999;
+    // Nido: pill with a soft hover (mockup .back1).
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 30px;
+    padding: 0 10px 0 6px;
+    margin-right: 6px;
+    border-radius: 999px;
+    &:hover {
+      background: @background-hover;
+      .item-back-title {
+        color: @text-color;
+      }
+    }
     img.content-mask {
       background-color: @text-color-heading;
     }
@@ -345,8 +359,10 @@ body.is-blurred {
 @toolbar-btn-fill-darwin: fade(@background-primary, 85%);
 @toolbar-btn-fill-hover-darwin: @background-primary;
 @toolbar-btn-fill-active-darwin: mix(@text-color, @background-primary, 10%);
-@toolbar-btn-edge-darwin: inset 0 1px 0 lighten(@background-primary, 10%),
-  inset 0 -1px 0 lighten(@background-primary, 10%), 0 0 0 0.5px fade(@black, 7%),
+@toolbar-btn-edge-darwin:
+  inset 0 1px 0 lighten(@background-primary, 10%),
+  inset 0 -1px 0 lighten(@background-primary, 10%),
+  0 0 0 0.5px fade(@black, 7%),
   0 1px 4px fade(@black, 5%);
 @toolbar-btn-fill-blurred-darwin: fade(@text-color, 4%);
 @toolbar-btn-edge-blurred-darwin: inset 0 0 0 0.5px fade(@text-color, 12%);
@@ -520,7 +536,6 @@ body.is-blurred {
       }
     }
   }
-
 }
 
 // Kept at the specificity of the generic `body.is-blurred` rule above (which it
