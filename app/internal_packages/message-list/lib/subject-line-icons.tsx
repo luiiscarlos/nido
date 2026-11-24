@@ -2,95 +2,21 @@ import React from 'react';
 import { RetinaImg } from 'mailspring-component-kit';
 import { localized } from 'mailspring-exports';
 
-const EMAIL_RENDER_MODE_KEY = 'core.reading.emailRenderMode';
+export const EMAIL_RENDER_MODE_KEY = 'core.reading.emailRenderMode';
 
 interface SubjectLineIconsProps {
   canCollapse: boolean;
   hasCollapsedItems: boolean;
 
-  onPrint: () => void;
   onPopIn: () => void;
-  onPopOut: () => void;
   onToggleAllExpanded: () => void;
 }
 
-// Nido: as in the mockup, the toggle only shows while the app itself is dark; in a light
-// theme the same option stays in Settings › General › Email body appearance.
-const appIsDark = () =>
+// Nido: as in the mockup, the email dark-mode option only shows while the app itself is dark; in a
+// light theme the same option stays in Settings › General › Email body appearance.
+export const appIsDark = () =>
   AppEnv.themes.getActiveTheme()?.name !== AppEnv.themes.getConfiguredLightThemeName() &&
   AppEnv.themes.getActiveTheme()?.name !== 'ui-light';
-
-class EmailRenderModeToggle extends React.Component<
-  Record<string, never>,
-  { mode: string; appDark: boolean }
-> {
-  _configDisposable?: { dispose: () => void };
-  _themeDisposable?: { dispose: () => void };
-
-  constructor(props: Record<string, never>) {
-    super(props);
-    this.state = { mode: this._mode(), appDark: appIsDark() };
-  }
-
-  componentDidMount() {
-    this._configDisposable = AppEnv.config.onDidChange(EMAIL_RENDER_MODE_KEY, () => {
-      this.setState({ mode: this._mode() });
-    });
-    this._themeDisposable = AppEnv.themes.onDidChangeActiveThemes(() => {
-      this.setState({ appDark: appIsDark() });
-    });
-  }
-
-  componentWillUnmount() {
-    if (this._configDisposable) {
-      this._configDisposable.dispose();
-    }
-    if (this._themeDisposable) {
-      this._themeDisposable.dispose();
-    }
-  }
-
-  _mode = () => (AppEnv.config.get(EMAIL_RENDER_MODE_KEY) === 'dark' ? 'dark' : 'light');
-
-  _isDark = () => this.state.mode === 'dark';
-
-  _onToggle = () => {
-    const nextMode = this._isDark() ? 'light' : 'dark';
-    AppEnv.config.set(EMAIL_RENDER_MODE_KEY, nextMode);
-  };
-
-  render() {
-    if (!this.state.appDark) return null;
-    const isDark = this._isDark();
-    const title = isDark
-      ? localized('Switch email view to light mode')
-      : localized('Switch email view to dark mode');
-    const imageName = isDark ? 'toolbar-bulb-on.png' : 'toolbar-bulb-off.png';
-
-    return (
-      <div
-        role="button"
-        tabIndex={0}
-        aria-label={title}
-        title={title}
-        onClick={this._onToggle}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            this._onToggle();
-          }
-        }}
-      >
-        <RetinaImg
-          name={imageName}
-          mode={RetinaImg.Mode.ContentIsMask}
-          style={{ width: 16, height: 16 }}
-          aria-hidden="true"
-        />
-      </div>
-    );
-  }
-}
 
 export const SubjectLineIcons: React.FunctionComponent<SubjectLineIconsProps> = (props) => (
   <div className="message-icons-wrap">
@@ -115,23 +41,7 @@ export const SubjectLineIcons: React.FunctionComponent<SubjectLineIconsProps> = 
         />
       </div>
     )}
-    <div
-      role="button"
-      tabIndex={0}
-      aria-label={localized('Print Thread')}
-      title={localized('Print Thread')}
-      onClick={props.onPrint}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          props.onPrint();
-        }
-      }}
-    >
-      <RetinaImg name="print.png" mode={RetinaImg.Mode.ContentIsMask} aria-hidden="true" />
-    </div>
-    <EmailRenderModeToggle />
-    {AppEnv.isThreadWindow() ? (
+    {AppEnv.isThreadWindow() && (
       <div
         role="button"
         tabIndex={0}
@@ -146,26 +56,6 @@ export const SubjectLineIcons: React.FunctionComponent<SubjectLineIconsProps> = 
         }}
       >
         <RetinaImg name="thread-popin.png" mode={RetinaImg.Mode.ContentIsMask} aria-hidden="true" />
-      </div>
-    ) : (
-      <div
-        role="button"
-        tabIndex={0}
-        aria-label={localized('Popout thread')}
-        title={localized('Popout thread')}
-        onClick={props.onPopOut}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            props.onPopOut();
-          }
-        }}
-      >
-        <RetinaImg
-          name="thread-popout.png"
-          mode={RetinaImg.Mode.ContentIsMask}
-          aria-hidden="true"
-        />
       </div>
     )}
   </div>

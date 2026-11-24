@@ -14,10 +14,29 @@ import {
   TaskQueue,
   EmlUtils,
 } from 'mailspring-exports';
+import {
+  Archive,
+  Forward,
+  Link,
+  LucideIcon,
+  Mail,
+  MailOpen,
+  Paperclip,
+  Reply,
+  ReplyAll,
+  Save,
+  Search,
+  ShieldAlert,
+  ShieldCheck,
+  Star,
+  StarOff,
+  Trash2,
+} from 'lucide-react';
 
 type TemplateItem =
   | {
       label: string;
+      icon?: LucideIcon;
       click: () => void;
     }
   | { type: 'separator' };
@@ -82,6 +101,7 @@ export default class ThreadListContextMenu {
 
     return {
       label: localized(`Search for`) + ' ' + from.email,
+      icon: Search,
       click: () => {
         Actions.searchQuerySubmitted(`"${from.email.replace('"', '""')}"`);
       },
@@ -99,6 +119,7 @@ export default class ThreadListContextMenu {
         localized(`Search for`) +
         ' ' +
         (subject.length > 35 ? `${subject.substr(0, 35)}...` : subject),
+      icon: Search,
       click: () => {
         Actions.searchQuerySubmitted(`subject:"${subject}"`);
       },
@@ -111,6 +132,7 @@ export default class ThreadListContextMenu {
     }
     return {
       label: localized('Reply'),
+      icon: Reply,
       click: () => {
         Actions.composeReply({
           threadId: this.threadIds[0],
@@ -134,6 +156,7 @@ export default class ThreadListContextMenu {
         if (message && message.canReplyAll()) {
           return {
             label: localized('Reply All'),
+            icon: ReplyAll,
             click: () => {
               Actions.composeReply({
                 threadId: this.threadIds[0],
@@ -154,6 +177,7 @@ export default class ThreadListContextMenu {
     }
     return {
       label: localized('Forward'),
+      icon: Forward,
       click: () => {
         Actions.composeForward({ threadId: this.threadIds[0], popout: true });
       },
@@ -166,6 +190,7 @@ export default class ThreadListContextMenu {
     }
     return {
       label: localized('Forward as Attachment'),
+      icon: Paperclip,
       click: async () => {
         const thread = this.threads[0];
         const staged = await EmlUtils.stageThreadAsEml(thread.id, {
@@ -211,6 +236,7 @@ export default class ThreadListContextMenu {
     }
     return {
       label: localized('Archive'),
+      icon: Archive,
       click: () => {
         const tasks = TaskFactory.tasksForArchiving({
           source: 'Context Menu: Thread List',
@@ -230,6 +256,7 @@ export default class ThreadListContextMenu {
     }
     return {
       label: localized('Trash'),
+      icon: Trash2,
       click: () => {
         const tasks = TaskFactory.tasksForMovingToTrash({
           source: 'Context Menu: Thread List',
@@ -246,6 +273,7 @@ export default class ThreadListContextMenu {
 
     return {
       label: localized(`Mark as %@`, dir),
+      icon: unread ? Mail : MailOpen,
       click: () => {
         Actions.queueTask(
           TaskFactory.taskForInvertingUnread({
@@ -263,6 +291,7 @@ export default class ThreadListContextMenu {
 
     return {
       label: localized(`Mark as %@`, dir),
+      icon: allInSpam ? ShieldCheck : ShieldAlert,
       click: () => {
         Actions.queueTasks(
           allInSpam
@@ -289,6 +318,7 @@ export default class ThreadListContextMenu {
 
     return {
       label: label,
+      icon: starred ? Star : StarOff,
       click: () => {
         Actions.queueTask(
           TaskFactory.taskForInvertingStarred({
@@ -300,13 +330,14 @@ export default class ThreadListContextMenu {
     };
   }
 
-  createMailboxLinkItem() {
-    if (this.threadIds.length !== 1 || !this.threads[0]) {
+  createMailboxLinkItem(): TemplateItem | null {
+    if (!AppEnv.inDevMode() || this.threadIds.length !== 1 || !this.threads[0]) {
       return null;
     }
 
     return {
       label: localized('Copy mailbox permalink'),
+      icon: Link,
       click: async () => {
         const id = this.threadIds[0];
         const thread = await DatabaseStore.findBy<Thread>(Thread, { id }).limit(1);
@@ -316,7 +347,8 @@ export default class ThreadListContextMenu {
     };
   }
 
-  saveAsEmlItem(): TemplateItem {
+  saveAsEmlItem(): TemplateItem | null {
+    if (!AppEnv.inDevMode()) return null;
     const label =
       this.threadIds.length > 1
         ? localized('Save %1$@ threads as .eml...', this.threadIds.length)
@@ -324,6 +356,7 @@ export default class ThreadListContextMenu {
 
     return {
       label,
+      icon: Save,
       click: async () => {
         if (this.threadIds.length === 1) {
           const thread = this.threads[0];

@@ -244,16 +244,6 @@ class MessageList extends React.Component<Record<string, unknown>, MessageListSt
     AppEnv.close();
   };
 
-  _onPopoutThread = () => {
-    if (!this.state.currentThread) {
-      return;
-    }
-    Actions.popoutThread(this.state.currentThread);
-    // This returns the single-pane view to the inbox, and does nothing for
-    // double-pane view because we're at the root sheet.
-    Actions.popSheet();
-  };
-
   _onClickReplyArea = () => {
     if (!this.state.currentThread) {
       return;
@@ -544,9 +534,7 @@ class MessageList extends React.Component<Record<string, unknown>, MessageListSt
         <SubjectLineIcons
           canCollapse={this.state.canCollapse}
           hasCollapsedItems={this.state.hasCollapsedItems}
-          onPrint={this._onPrintThread}
           onPopIn={this._onPopThreadIn}
-          onPopOut={this._onPopoutThread}
           onToggleAllExpanded={this._onToggleAllMessagesExpanded}
         />
       </header>

@@ -10,8 +10,25 @@ import {
   Thread,
   Message,
   ComponentRegistry,
+  FocusedPerspectiveStore,
+  TaskFactory,
 } from 'mailspring-exports';
 import { RetinaImg, ButtonDropdown } from 'mailspring-component-kit';
+import {
+  Bug,
+  Download,
+  FileText,
+  Forward,
+  LucideIcon,
+  Moon,
+  Printer,
+  Reply,
+  ReplyAll,
+  Sun,
+  Terminal,
+  Trash2,
+} from 'lucide-react';
+import { appIsDark, EMAIL_RENDER_MODE_KEY } from './subject-line-icons';
 
 interface MessageControlsProps {
   thread: Thread;
@@ -25,39 +42,36 @@ export default class MessageControls extends React.Component<MessageControlsProp
     const reply = {
       name: localized('Reply'),
       image: 'ic-dropdown-reply.png',
+      icon: Reply,
       select: this._onReply,
     };
     const replyAll = {
       name: localized('Reply All'),
       image: 'ic-dropdown-replyall.png',
+      icon: ReplyAll,
       select: this._onReplyAll,
     };
     const forward = {
       name: localized('Forward'),
       image: 'ic-dropdown-forward.png',
+      icon: Forward,
       select: this._onForward,
     };
 
-    const showOriginal = {
-      name: localized('Show Original'),
-      image: 'ic-dropdown-whitespace.png',
-      select: this._onShowOriginal,
-    };
-
     if (!this.props.message.canReplyAll()) {
-      return [reply, forward, showOriginal];
+      return [reply, forward];
     }
     const defaultReplyType = AppEnv.config.get('core.sending.defaultReplyType');
     return defaultReplyType === 'reply-all'
-      ? [replyAll, reply, forward, showOriginal]
-      : [reply, replyAll, forward, showOriginal];
+      ? [replyAll, reply, forward]
+      : [reply, replyAll, forward];
   }
 
-  _replyMenu(items: Array<{ name: string; select: () => void }>) {
+  _replyMenu(items: Array<{ name: string; icon: LucideIcon; select: () => void }>) {
     const { NidoMenu, NidoMenuItem } = require('mailspring-component-kit');
     const menu = new NidoMenu();
-    items.forEach((item) =>
-      menu.append(new NidoMenuItem({ label: item.name, click: item.select }))
+    items.slice(1).forEach((item) =>
+      menu.append(new NidoMenuItem({ label: item.name, icon: item.icon, click: item.select }))
     );
     return menu;
   }
@@ -115,20 +129,34 @@ export default class MessageControls extends React.Component<MessageControlsProp
     // Todo: refactor this so that message actions are provided
     // dynamically. Waiting to see if this will be used often.
     const menu = new SystemMenu();
-    menu.append(new SystemMenuItem({ label: localized('Log Data'), click: this._onLogData }));
-    menu.append(
-      new SystemMenuItem({ label: localized('Show Original'), click: this._onShowOriginal })
-    );
-    menu.append(
-      new SystemMenuItem({
-        label: localized('Copy Debug Info to Clipboard'),
-        click: this._onCopyToClipboard,
-      })
-    );
-    menu.append(new SystemMenuItem({ type: 'separator' }));
-    menu.append(
-      new SystemMenuItem({ label: localized('Download as .eml'), click: this._onDownloadEml })
-    );
+    const item = (label: string, icon: LucideIcon, click: () => void) =>
+      menu.append(new SystemMenuItem({ label, icon, click }));
+    const separator = () => menu.append(new SystemMenuItem({ type: 'separator' }));
+
+    item(localized('Reply'), Reply, this._onReply);
+    if (this.props.message.canReplyAll()) {
+      item(localized('Reply All'), ReplyAll, this._onReplyAll);
+    }
+    item(localized('Forward'), Forward, this._onForward);
+    separator();
+    item(localized('Download as .eml'), Download, this._onDownloadEml);
+    item(localized('Print'), Printer, this._onPrint);
+    if (appIsDark()) {
+      const emailIsDark = AppEnv.config.get(EMAIL_RENDER_MODE_KEY) === 'dark';
+      item(
+        emailIsDark
+          ? localized('Switch email view to light mode')
+          : localized('Switch email view to dark mode'),
+        emailIsDark ? Sun : Moon,
+        () => AppEnv.config.set(EMAIL_RENDER_MODE_KEY, emailIsDark ? 'light' : 'dark')
+      );
+    }
+    if (AppEnv.inDevMode()) {
+      separator();
+      item(localized('Log Data'), Terminal, this._onLogData);
+      item(localized('Show Original'), FileText, this._onShowOriginal);
+      item(localized('Copy Debug Info to Clipboard'), Bug, this._onCopyToClipboard);
+    }
 
     const actionItems = ComponentRegistry.findComponentsMatching({
       role: 'MessageActionMenuItem',
@@ -138,12 +166,34 @@ export default class MessageControls extends React.Component<MessageControlsProp
     if (actionItems.length > 0) {
       menu.append(new SystemMenuItem({ type: 'separator' }));
       for (const ActionItem of actionItems) {
-        const item = ActionItem.getMenuItem(this.props);
-        menu.append(new SystemMenuItem({ label: item.label, click: item.click }));
+        const action = ActionItem.getMenuItem(this.props);
+        menu.append(new SystemMenuItem({ label: action.label, click: action.click }));
       }
     }
 
+    const { thread } = this.props;
+    if (FocusedPerspectiveStore.current().canMoveThreadsTo([thread], 'trash')) {
+      separator();
+      item(localized('Delete'), Trash2, this._onDelete);
+    }
+
     menu.popup({});
+  };
+
+  _onPrint = () => {
+    // Same markup the old subject-line button printed: the whole message-list root.
+    const root = document.getElementById('message-list')?.parentElement;
+    if (root) Actions.printThread(this.props.thread, root.innerHTML);
+  };
+
+  _onDelete = () => {
+    Actions.queueTasks(
+      TaskFactory.tasksForMovingToTrash({
+        threads: [this.props.thread],
+        source: 'Message Controls',
+      })
+    );
+    Actions.popSheet();
   };
 
   _onShowOriginal = async () => {
@@ -220,7 +270,7 @@ export default class MessageControls extends React.Component<MessageControlsProp
           }
           primaryTitle={items[0].name}
           primaryClick={items[0].select}
-          popupMenu={() => this._replyMenu(items.slice(1))}
+          popupMenu={() => this._replyMenu(items)}
         />
         <div
           className="message-actions-ellipsis"
