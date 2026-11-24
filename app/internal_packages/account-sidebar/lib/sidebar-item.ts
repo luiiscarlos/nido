@@ -33,6 +33,20 @@ const countForItem = function (perspective: MailboxPerspective) {
   return 0;
 };
 
+// Deleting or renaming a folder only lands once the server confirms it, which can take minutes
+// while the account can't sync; until then the row is shown as pending and can't be acted on.
+const isCategoryPending = function (perspective: MailboxPerspective) {
+  const category = perspective.category();
+  if (!category) {
+    return false;
+  }
+  const { accountId, path } = category;
+  return (
+    TaskQueue.findTasks(DestroyCategoryTask, { accountId, path }).length > 0 ||
+    TaskQueue.findTasks(SyncbackCategoryTask, { accountId, existingPath: path }).length > 0
+  );
+};
+
 const isItemSelected = (perspective: MailboxPerspective) =>
   FocusedPerspectiveStore.current().isEqual(perspective);
 
@@ -296,6 +310,7 @@ export default class SidebarItem {
     }
 
     const collapsed = isItemCollapsed(id);
+    const pending = isCategoryPending(perspective);
 
     return Object.assign(
       {
@@ -309,6 +324,8 @@ export default class SidebarItem {
         selected: isItemSelected(perspective),
         collapsed: collapsed != null ? collapsed : true,
         counterStyle,
+        className: pending ? 'pending' : undefined,
+        deleted: pending,
         onDelete: opts.deletable ? onDeleteItem : undefined,
         onEdited: opts.editable ? onEditItem : undefined,
         onExport: opts.exportable ? onExportFolder : undefined,

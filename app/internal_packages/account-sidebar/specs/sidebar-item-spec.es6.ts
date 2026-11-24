@@ -1,4 +1,11 @@
-import { Folder, Actions, DatabaseStore, ChangeUnreadTask } from 'mailspring-exports';
+import {
+  Folder,
+  Actions,
+  DatabaseStore,
+  ChangeUnreadTask,
+  DestroyCategoryTask,
+  TaskQueue,
+} from 'mailspring-exports';
 import SidebarItem from '../lib/sidebar-item';
 
 describe('sidebar-item', function sidebarItemSpec() {
@@ -25,6 +32,22 @@ describe('sidebar-item', function sidebarItemSpec() {
     const { existingPath, path } = task;
     expect(existingPath).toBe('a');
     expect(path).toBe('b');
+  });
+
+  it('marks a folder as pending while its delete or rename is queued', () => {
+    AppEnv.savedState.sidebarKeysCollapsed = {};
+    const categories = [new Folder({ path: 'a', accountId: TEST_ACCOUNT_ID })];
+    expect(SidebarItem.forCategories(categories).className).toBeUndefined();
+
+    const queue = TaskQueue._queue;
+    TaskQueue._queue = [new DestroyCategoryTask({ path: 'a', accountId: TEST_ACCOUNT_ID })];
+    try {
+      const item = SidebarItem.forCategories(categories);
+      expect(item.className).toBe('pending');
+      expect(item.deleted).toBe(true);
+    } finally {
+      TaskQueue._queue = queue;
+    }
   });
 
   describe('onMarkAllAsRead', () => {

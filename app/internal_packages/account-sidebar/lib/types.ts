@@ -11,6 +11,7 @@ export interface ISidebarItem {
   selected: boolean;
   collapsed: boolean;
   counterStyle: string;
+  className?: string;
   onDelete?: () => void;
   onEdited?: (item, name: string) => void;
   onExport?: () => void;
