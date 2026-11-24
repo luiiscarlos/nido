@@ -1,6 +1,6 @@
 import React, { Component } from 'react';
 import ReactDOM from 'react-dom';
-import { Actions, FocusedPerspectiveStore, Thread } from 'mailspring-exports';
+import { localized, Actions, FocusedPerspectiveStore, Thread } from 'mailspring-exports';
 import { RetinaImg, BindGlobalCommands, RovingTabIndexToolbar } from 'mailspring-component-kit';
 import SnoozePopover from './snooze-popover';
 
@@ -51,7 +51,10 @@ class SnoozeButton extends Component<SnoozeButtonProps> {
         onClick={this.onClick}
       >
         {this.props.shouldRenderIconImg ? (
-          <RetinaImg name="toolbar-snooze.png" mode={RetinaImg.Mode.ContentIsMask} />
+          <>
+            <RetinaImg name="toolbar-snooze.png" mode={RetinaImg.Mode.ContentIsMask} />
+            <span className="nido-btn-label">{localized('Snooze')}</span>
+          </>
         ) : null}
       </button>
     );
@@ -103,7 +106,11 @@ export class ToolbarSnooze extends Component<{ items: Thread[] }> {
     return (
       <RovingTabIndexToolbar label="Snooze" className="button-group">
         <BindGlobalCommands commands={{ 'core:snooze-item': () => this._btn.onClick() }}>
-          <SnoozeButton threads={this.props.items} ref={(b) => (this._btn = b)} />
+          <SnoozeButton
+            className="btn btn-toolbar nido-labeled nido-labeled-2"
+            threads={this.props.items}
+            ref={(b) => (this._btn = b)}
+          />
         </BindGlobalCommands>
       </RovingTabIndexToolbar>
     );

@@ -243,6 +243,11 @@ h1, h2, h3 { font-family: var(--disp); margin: 0; text-wrap: balance; font-weigh
 .ibar .sep { width: 1px; height: 18px; background: var(--seam); margin: 0 6px; }
 .ib { width: 32px; height: 32px; border-radius: 999px; border: 0; background: none; color: var(--mut); display: grid; place-items: center; cursor: pointer; flex: none; }
 .ib:hover { background: var(--g2); color: var(--ink); }
+/* Acciones principales del lector: icono + texto; el texto se pliega cuando el lector se estrecha */
+.rh .top { container-type: inline-size; }
+.ib.lbl { width: auto; display: inline-flex; gap: 6px; padding: 0 12px 0 9px; font: inherit; font-size: 13px; font-weight: 500; }
+@container (max-width: 600px) { .ib.lbl.lo { width: 32px; padding: 0; justify-content: center; } .ib.lbl.lo span { display: none; } }
+@container (max-width: 420px) { .ib.lbl { width: 32px; padding: 0; justify-content: center; } .ib.lbl span { display: none; } }
 .ib[aria-pressed="true"] { color: var(--ink); }
 .ib[data-rb="star"][aria-pressed="true"] svg { fill: currentColor; }
 .chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: -4px; }
@@ -1154,10 +1159,10 @@ function readerHTML(inWin = false) {
   const ib = (k, icon, label, extra = "") => `<button class="ib" type="button" data-rb="${k}" data-id="${m.id}" aria-label="${label}" title="${label}" ${extra}>${ico(icon)}</button>`;
   const chips = ["Bandeja de entrada", ...(m.labels || []).map(l => FNAME[l])].map(c => `<span class="lchip">${c}</span>`).join("");
   const head = `<div class="rh"><div class="top">${S.panes === "list" ? `<button class="back1" type="button" data-back1>${ico("chev", "i left")}Entrada</button>` : ""}<div class="ibar main" role="toolbar" aria-label="Acciones del correo">
-      <button class="ib" type="button" data-act="archive" data-id="${m.id}" aria-label="Archivar (E)" title="Archivar (E)">${ico("archive")}</button>${ib("spam", "spam", "Marcar como spam (!)")}<button class="ib" type="button" data-act="trash" data-id="${m.id}" aria-label="Eliminar (Supr)" title="Eliminar (Supr)">${ico("trash")}</button><span class="sep"></span>
+      <button class="ib lbl" type="button" data-act="archive" data-id="${m.id}" aria-label="Archivar (E)" title="Archivar (E)">${ico("archive")}<span>Archivar</span></button>${ib("spam", "spam", "Marcar como spam (!)")}<button class="ib lbl" type="button" data-act="trash" data-id="${m.id}" aria-label="Eliminar (Supr)" title="Eliminar (Supr)">${ico("trash")}<span>Eliminar</span></button><span class="sep"></span>
       ${ib("star", "star", m.starred ? "Quitar destacado (S)" : "Destacar (S)", `aria-pressed="${!!m.starred}"`)}${ib("unread", "unread", "Marcar como no leído (U)")}<span class="sep"></span>
-      ${ib("move", "folder", "Mover a carpeta (V)")}${ib("label", "tag", "Etiquetar (L)")}<span class="sep"></span>
-      <button class="ib" type="button" data-act="snooze" data-id="${m.id}" aria-label="Posponer (H)" title="Posponer (H)">${ico("clock")}</button></div>
+      <button class="ib lbl lo" type="button" data-rb="move" data-id="${m.id}" aria-label="Mover a carpeta (V)" title="Mover a carpeta (V)">${ico("folder")}<span>Mover</span></button>${ib("label", "tag", "Etiquetar (L)")}<span class="sep"></span>
+      <button class="ib lbl lo" type="button" data-act="snooze" data-id="${m.id}" aria-label="Posponer (H)" title="Posponer (H)">${ico("clock")}<span>Posponer</span></button></div>
 </div>${S.find && !inWin ? findbarHTML() : ""}
     <h3>${esc(m.subj)}</h3>
     <div class="minfo"><span class="who-to"><span><b>${esc(m.from)}</b> <span class="addr">&lt;${senderMail(m.from)}&gt;</span>${m.aviso || m.id === 11 ? `<button class="unsub" type="button" data-toast="Baja solicitada a ${esc(m.from)}. Dejarás de recibir estos correos.">Darse de baja</button>` : ""}</span><span class="to">Para: Ana (${ACC[m.acc].mail})</span></span><time class="fdate">${fullDate(m)}</time></div>

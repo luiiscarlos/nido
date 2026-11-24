@@ -42,7 +42,7 @@ export class ArchiveButton extends React.Component<{ items: Thread[] }> {
       <BindGlobalCommands commands={{ 'core:archive-item': () => this._onArchive() }}>
         <button
           tabIndex={-1}
-          className="btn btn-toolbar"
+          className="btn btn-toolbar nido-labeled"
           title={localized('Archive')}
           aria-label={localized('Archive')}
           onClick={this._onArchive}
@@ -52,6 +52,7 @@ export class ArchiveButton extends React.Component<{ items: Thread[] }> {
             mode={RetinaImg.Mode.ContentIsMask}
             aria-hidden="true"
           />
+          <span className="nido-btn-label">{localized('Archive')}</span>
         </button>
       </BindGlobalCommands>
     );
@@ -85,7 +86,7 @@ export class TrashButton extends React.Component<{ items: Thread[] }> {
       <BindGlobalCommands commands={{ 'core:delete-item': () => this._onRemove() }}>
         <button
           tabIndex={-1}
-          className="btn btn-toolbar"
+          className="btn btn-toolbar nido-labeled"
           title={localized('Move to Trash')}
           aria-label={localized('Move to Trash')}
           onClick={this._onRemove}
@@ -95,6 +96,7 @@ export class TrashButton extends React.Component<{ items: Thread[] }> {
             mode={RetinaImg.Mode.ContentIsMask}
             aria-hidden="true"
           />
+          <span className="nido-btn-label">{localized('Delete')}</span>
         </button>
       </BindGlobalCommands>
     );
@@ -232,7 +234,7 @@ export class MarkAsSpamButton extends React.Component<{ items: Thread[] }> {
         >
           <button
             tabIndex={-1}
-            className="btn btn-toolbar"
+            className="btn btn-toolbar nido-labeled nido-labeled-3"
             title={localized('Not Spam')}
             aria-label={localized('Not Spam')}
             onClick={this._onNotSpam}
@@ -242,6 +244,7 @@ export class MarkAsSpamButton extends React.Component<{ items: Thread[] }> {
               mode={RetinaImg.Mode.ContentIsMask}
               aria-hidden="true"
             />
+            <span className="nido-btn-label">{localized('Not Spam')}</span>
           </button>
         </BindGlobalCommands>
       );
@@ -258,7 +261,7 @@ export class MarkAsSpamButton extends React.Component<{ items: Thread[] }> {
       >
         <button
           tabIndex={-1}
-          className="btn btn-toolbar"
+          className="btn btn-toolbar nido-labeled nido-labeled-3"
           title={localized('Mark as Spam')}
           aria-label={localized('Mark as Spam')}
           onClick={this._onMarkAsSpam}
@@ -268,6 +271,7 @@ export class MarkAsSpamButton extends React.Component<{ items: Thread[] }> {
             mode={RetinaImg.Mode.ContentIsMask}
             aria-hidden="true"
           />
+          <span className="nido-btn-label">{localized('Spam')}</span>
         </button>
       </BindGlobalCommands>
     );
@@ -300,12 +304,13 @@ export class ToggleStarredButton extends React.Component<{ items: Thread[] }> {
       <BindGlobalCommands commands={{ 'core:star-item': () => this._onStar() }}>
         <button
           tabIndex={-1}
-          className="btn btn-toolbar"
+          className="btn btn-toolbar nido-labeled nido-labeled-3"
           title={title}
           aria-label={title}
           onClick={this._onStar}
         >
           <RetinaImg name={imageName} mode={RetinaImg.Mode.ContentIsMask} aria-hidden="true" />
+          <span className="nido-btn-label">{title}</span>
         </button>
       </BindGlobalCommands>
     );
@@ -351,7 +356,7 @@ export class ToggleUnreadButton extends React.Component<{ items: Thread[] }> {
       >
         <button
           tabIndex={-1}
-          className="btn btn-toolbar"
+          className="btn btn-toolbar nido-labeled nido-labeled-3"
           title={label}
           aria-label={label}
           onClick={this._onClick}
@@ -361,6 +366,7 @@ export class ToggleUnreadButton extends React.Component<{ items: Thread[] }> {
             mode={RetinaImg.Mode.ContentIsMask}
             aria-hidden="true"
           />
+          <span className="nido-btn-label">{fragment}</span>
         </button>
       </BindGlobalCommands>
     );

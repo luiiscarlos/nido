@@ -900,12 +900,88 @@ body.platform-win32 {
   }
 }
 
-// Nido: reader toolbar slice: actions with the mockup's 1x18 separators between groups.
-.sheet-toolbar .message-toolbar-items .button-group + .button-group,
-.sheet-toolbar .message-toolbar-items > * + .button-group {
-  border-left: 1px solid @border-color-secondary;
-  padding-left: 6px;
-  margin-left: 6px;
+// Nido: the reader's actions sit together at the column's left edge (mockup .ibar), with
+// 1x18 separators between groups; spreading them leaves 150px+ gaps in a wide reader.
+.sheet-toolbar.column-toolbar .toolbar-MessageList {
+  .item-container {
+    padding-left: 12px;
+  }
+  .item-spacer {
+    display: none;
+  }
+  .message-toolbar-items {
+    flex: 1 1 auto;
+    min-width: 0;
+    > div > * {
+      flex: none;
+    }
+    > div > * + .button-group {
+      border-left: 1px solid @border-color-secondary;
+      padding-left: 6px;
+      margin-left: 6px;
+    }
+  }
+}
+
+// Nido: the reader's actions show their name as the column widens, by priority: Archive and
+// Delete first, then Move and Snooze (-2), then the rest (-3). Outside the reader they stay
+// icon-only.
+.nido-btn-label {
+  display: none;
+}
+.toolbar-MessageList {
+  container-type: inline-size;
+}
+.nido-labeled-shown() {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  padding: 0 12px 0 10px;
+  font-size: @font-size-small;
+  font-weight: 500;
+  .nido-btn-label {
+    display: inline;
+  }
+}
+// Icon-only actions are the mockup's 32px round buttons, not Mailspring's 44px toolbar ones.
+.toolbar-MessageList .message-toolbar-items .btn-toolbar {
+  width: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+// Menu buttons (Move to, Apply Label) keep a small chevron after the icon or the label.
+.nido-btn-chevron {
+  display: none;
+}
+.toolbar-MessageList .message-toolbar-items .btn-category-picker {
+  width: auto;
+  padding: 0 6px 0 8px;
+  gap: 2px;
+  .nido-btn-chevron {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+  }
+}
+@container (min-width: 580px) {
+  .toolbar-MessageList
+    .message-toolbar-items
+    .nido-labeled:not(.nido-labeled-2):not(.nido-labeled-3) {
+    .nido-labeled-shown();
+  }
+}
+@container (min-width: 720px) {
+  .toolbar-MessageList .message-toolbar-items .nido-labeled.nido-labeled-2 {
+    .nido-labeled-shown();
+  }
+}
+@container (min-width: 1000px) {
+  .toolbar-MessageList .message-toolbar-items .nido-labeled.nido-labeled-3 {
+    .nido-labeled-shown();
+  }
 }
 
 // Nido: the reader is one surface (mockup .reader/.thread): no darker band behind the
