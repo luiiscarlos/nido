@@ -4,6 +4,9 @@ import { Settings2 } from 'lucide-react';
 import { NidoMenu } from 'mailspring-component-kit';
 import { ipcRenderer } from 'electron';
 import * as AccountCommands from '../account-commands';
+import SidebarStore from '../sidebar-store';
+import { unifiedEntries } from '../sidebar-section';
+import { showMailboxLayoutDialog } from './mailbox-layout-dialog';
 
 export default class AccountSwitcher extends React.Component<{
   accounts: Account[];
@@ -19,6 +22,7 @@ export default class AccountSwitcher extends React.Component<{
       { type: 'separator' },
       { label: `${localized('Add Account')}...`, click: this._onAddAccount },
       { label: `${localized('Manage Accounts')}...`, click: this._onManageAccounts },
+      { label: `${localized('Choose & Reorder Mailboxes')}...`, click: this._onChooseMailboxes },
     ]);
     return template;
   };
@@ -32,6 +36,16 @@ export default class AccountSwitcher extends React.Component<{
   _onManageAccounts = () => {
     Actions.switchPreferencesTab('Accounts');
     Actions.openPreferences();
+  };
+
+  _onChooseMailboxes = () => {
+    const accounts = this.props.sidebarAccountIds
+      .map((id) => this.props.accounts.find((a) => a.id === id))
+      .filter(Boolean);
+    showMailboxLayoutDialog(
+      SidebarStore.mailboxEntries(),
+      unifiedEntries(accounts).map((e) => e.key)
+    );
   };
 
   _onShowMenu = () => {

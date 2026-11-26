@@ -12,7 +12,8 @@ import {
   TaskQueue,
 } from 'mailspring-exports';
 
-import SidebarSection from './sidebar-section';
+import SidebarSection, { accountMailboxes, unifiedEntries } from './sidebar-section';
+import { LAYOUT_KEY, arrange, savedLayout } from './mailbox-layout';
 import * as SidebarActions from './sidebar-actions';
 import * as AccountCommands from './account-commands';
 import { Disposable } from 'event-kit';
@@ -32,6 +33,7 @@ class SidebarStore extends MailspringStore {
     User: [],
   };
   configSubscription: Disposable;
+  layoutSubscription: Disposable;
 
   constructor() {
     super();
@@ -61,6 +63,21 @@ class SidebarStore extends MailspringStore {
     return this._sections.User;
   }
 
+  // Every cross-account mailbox, shown or hidden, in the user's order (for the dialog).
+  mailboxEntries() {
+    const entries = unifiedEntries(this._sidebarAccounts());
+    return arrange(
+      entries.map((e) => e.key),
+      savedLayout()
+    ).map(({ key, visible }) => ({ key, visible, item: entries.find((e) => e.key === key).item }));
+  }
+
+  _sidebarAccounts() {
+    return FocusedPerspectiveStore.sidebarAccountIds()
+      .map((id) => AccountStore.accountForId(id))
+      .filter((a) => !!a);
+  }
+
   _registerListeners() {
     this.listenTo(Actions.setCollapsedSidebarItem, this._onSetCollapsedByName);
     this.listenTo(SidebarActions.setKeyCollapsed, this._onSetCollapsedByKey);
@@ -76,6 +93,7 @@ class SidebarStore extends MailspringStore {
       'core.workspace.showUnreadForAllCategories',
       this._updateSections
     );
+    this.layoutSubscription = AppEnv.config.onDidChange(LAYOUT_KEY, this._updateSections);
   }
 
   _onSetCollapsedByKey = (itemKey: string, collapsed: boolean) => {
@@ -143,23 +161,20 @@ class SidebarStore extends MailspringStore {
   };
 
   _updateSections = () => {
-    const accounts = FocusedPerspectiveStore.sidebarAccountIds()
-      .map((id) => AccountStore.accountForId(id))
-      .filter((a) => !!a);
-
+    const accounts = this._sidebarAccounts();
     if (accounts.length === 0) {
       return;
     }
-    const multiAccount = accounts.length > 1;
 
     this._sections[Sections.Standard] = SidebarSection.standardSectionForAccounts(accounts);
-    this._sections[Sections.User] = accounts.map(function (acc) {
-      const opts: { title?: string; collapsible?: boolean } = {};
-      if (multiAccount) {
-        opts.title = acc.label;
-        opts.collapsible = true;
-      }
-      return SidebarSection.forUserCategories(acc, opts);
+    // Nido: each account folds open under its address with its own mailboxes, then its
+    // labels and folders.
+    this._sections[Sections.User] = accounts.map((acc) => {
+      const section = SidebarSection.forUserCategories(acc, {
+        title: acc.label,
+        collapsible: true,
+      });
+      return { ...section, items: [...accountMailboxes(acc), ...section.items] };
     });
     this.trigger();
   };

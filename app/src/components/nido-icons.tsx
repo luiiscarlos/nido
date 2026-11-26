@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  AtSign,
   Activity,
   Archive,
   ArrowLeft,
@@ -85,6 +86,10 @@ const ICONS: Record<string, React.ComponentType<any>> = {
   label: Tag,
   tag: Tag,
   activity: Activity,
+  // Nido's own cross-account mailboxes (account-sidebar/lib/nido-perspectives.ts)
+  'nido-to-or-cc': AtSign,
+  'nido-attachments': Paperclip,
+  'nido-today': Calendar,
   people: Users,
   person: User,
   // toolbar and reader
