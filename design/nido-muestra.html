@@ -121,6 +121,46 @@ h1, h2, h3 { font-family: var(--disp); margin: 0; text-wrap: balance; font-weigh
 .foot { border-top: 1px solid var(--seam); padding: 8px; display: grid; gap: 1px; }
 .foot .node { color: var(--ink); }
 .devwrap { padding: 0 0 6px; }
+.sec .ib { width: 26px; height: 26px; margin: -6px -6px -6px auto; border-radius: 8px; }
+.sec .ib svg.i { width: 15px; height: 15px; }
+.sec.top { padding-top: 6px; }
+.tree .node > .dot { margin: 0 4px; } /* ocupa lo mismo que un icono: las etiquetas quedan alineadas */
+/* Cabecera de cuenta: misma tipografía que las demás secciones, pero despliega sus carpetas */
+button.sec { width: 100%; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; border-radius: 10px; }
+button.sec:hover { color: var(--ink); }
+button.sec .tw { width: 12px; display: grid; place-items: center; }
+button.sec .tw svg { width: 11px; height: 11px; transition: transform .18s cubic-bezier(.2,.8,.2,1); }
+button.sec.open .tw svg { transform: rotate(90deg); }
+button.sec .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+button.sec:focus-visible { outline: 2px solid var(--sig); outline-offset: -2px; }
+
+/* Elegir y ordenar bandejas: cuadro bloqueante con lista arrastrable */
+.dlg.cust { width: min(460px, calc(100% - 48px)); gap: 10px; }
+.dlg.cust .db { margin: 0; }
+.cu-n { margin: 0; font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.cu-list { list-style: none; margin: 0 -8px; padding: 6px 4px; max-height: min(52vh, 430px); overflow-y: auto; position: relative; display: grid; gap: 2px; border-block: 1px solid var(--seam); scrollbar-width: thin; scrollbar-color: var(--g3) transparent; }
+.cu-list li { display: grid; grid-template-columns: 28px 16px 1fr auto; align-items: center; gap: 10px; height: 38px; padding: 0 10px 0 2px; border-radius: 10px; background: var(--g1); position: relative; transition: transform .18s cubic-bezier(.2,.8,.2,1), box-shadow .18s, background .18s; }
+.cu-list li:hover { background: var(--g2); }
+.cu-list li > svg.i { color: var(--mut); }
+.cu-list li .dot { justify-self: center; }
+.cu-list label { font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.cu-list li.off label, .cu-list li.off > svg.i { color: var(--dim); }
+.cu-list li.off .dot { opacity: .45; }
+.cu-list .grip { width: 28px; height: 30px; border: 0; background: none; color: var(--dim); display: grid; place-items: center; border-radius: 8px; cursor: grab; touch-action: none; }
+.cu-list .grip:hover { color: var(--ink); background: var(--g3); }
+.cu-list li.dragging { z-index: 1; background: var(--g2); box-shadow: 0 1px 2px rgba(0,0,0,.2), 0 14px 30px -12px rgba(0,0,0,.6); transition: box-shadow .18s, background .18s; }
+.cu-list li.dragging .grip { cursor: grabbing; color: var(--ink); }
+/* mismo interruptor que Ajustes (.sw), aquí como checkbox nativo */
+.cu-list input.sw { appearance: none; margin: 0; width: 36px; height: 20px; }
+.cu-list input.sw:checked { background: var(--sig); }
+.cu-list input.sw:checked::after { transform: translateX(16px); background: var(--sig-ink); }
+.sw:disabled { opacity: .5; cursor: not-allowed; }
+.cu-list .grip:focus-visible, .sw:focus-visible { outline: 2px solid var(--sig); outline-offset: 2px; }
+.dlg .pill.ghost { border-color: transparent; background: none; color: var(--mut); }
+.dlg .pill.ghost:hover { background: var(--g2); color: var(--ink); }
+.dlg .da .grow { flex: 1; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .cu-list li { transition: none; } }
 
 /* list */
 .list { display: grid; grid-template-rows: auto 1fr; }
@@ -762,6 +802,10 @@ svg.up { transform: rotate(-90deg); }
   <symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path stroke-width="2.2" d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
   <symbol id="i-share" viewBox="0 0 16 16"><path d="M8 2v8M5 4.5L8 2l3 2.5M3.5 8v5.5h9V8"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 16 16"><path d="M3.5 14V2.5h8.5l-1.6 3 1.6 3H3.5"/></symbol>
+  <symbol id="i-at" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.6"/><path d="M10.6 5.4v3.4a1.9 1.9 0 0 0 3.8 0V8a6.4 6.4 0 1 0-2.5 5"/></symbol>
+  <symbol id="i-set" viewBox="0 0 16 16"><path d="M13.3 4.7H7.3M9.3 11.3H2.7"/><circle cx="11.3" cy="11.3" r="2"/><circle cx="4.7" cy="4.7" r="2"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 16 16"><circle cx="6" cy="4" r=".7"/><circle cx="10" cy="4" r=".7"/><circle cx="6" cy="8" r=".7"/><circle cx="10" cy="8" r=".7"/><circle cx="6" cy="12" r=".7"/><circle cx="10" cy="12" r=".7"/></symbol>
   <symbol id="i-chevd" viewBox="0 0 16 16"><path d="M4.5 6.5L8 10l3.5-3.5"/></symbol>
   <symbol id="l-pen-line" viewBox="0 0 24 24" class="lu"><path d="M12 20h9"/><path d="M16.38 3.62a1 1 0 0 1 3 3L7.37 18.64a2 2 0 0 1-.86.5l-2.87.84a.5.5 0 0 1-.62-.62l.84-2.87a2 2 0 0 1 .5-.85z"/></symbol>
   <symbol id="l-pencil" viewBox="0 0 24 24" class="lu"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></symbol>
@@ -1012,7 +1056,7 @@ const SCREENS = [
   ["vacia", "Bandeja vacía"], ["cuenta", "Añadir cuenta"], ["calendario", "Calendario"], ["contactos", "Contactos"], ["actividad", "Actividad"], ["ajustes", "Ajustes"], ["estados", "Estados"]
 ];
 const NOTES = {
-  bandeja: "<b>Vista principal.</b> A la izquierda, la barra de apps (Correo, Calendario, Contactos, Actividad y Ajustes) sustituye al menú de la app. La bandeja une todas las cuentas; despliégala para ver solo una. Pasa el ratón por un correo para archivar, eliminar o posponer, y haz clic derecho para el resto. Abajo, el estado de sincronización con su botón (F5). Ancla hasta 3 correos con la chincheta del lector o el clic derecho: quedan fijos arriba de Entrada; al anclar un cuarto se desancla el más antiguo.",
+  bandeja: "<b>Vista principal.</b> A la izquierda, la barra de apps (Correo, Calendario, Contactos, Actividad y Ajustes) sustituye al menú de la app. Arriba, las bandejas que unen todas las cuentas; el botón junto a «Todas las cuentas» abre «Elegir y ordenar bandejas» para decidir cuáles ves y en qué orden (arrastrando). Debajo, cada cuenta se despliega con sus carpetas y etiquetas. Pasa el ratón por un correo para archivar, eliminar o posponer, y haz clic derecho para el resto. Abajo, el estado de sincronización con su botón (F5). Ancla hasta 3 correos con la chincheta del lector o el clic derecho: quedan fijos arriba de Entrada; al anclar un cuarto se desancla el más antiguo.",
   hilo: "<b>Hilo abierto.</b> Arriba, las acciones; debajo, el asunto en grande y, bajo él, remitente, destinatario y etiquetas. Los mensajes anteriores aparecen plegados en una línea. <b>Ctrl F</b> busca dentro del hilo. Abre también Banco Ejemplo (aviso de suplantación), Boletín Dev (imágenes bloqueadas y darse de baja) y Hacienda del Olivar (invitación de calendario).",
   ventana: "<b>Hilo en ventana.</b> «Abrir en ventana nueva» saca el hilo a su propia ventana, con la misma barra mínima. Ciérrala con su botón de cerrar.",
   agrupado: "<b>Avisos agrupados.</b> Los remitentes automáticos (App Store Connect, GitHub) ocupan una sola fila. Al abrirla ves la lista compacta y puedes archivarlos todos de una vez.",
@@ -1026,7 +1070,7 @@ const NOTES = {
   contactos: "<b>Contactos.</b> Desde la barra de apps. Lista alfabética con buscador que filtra al escribir; la ficha muestra datos y conversaciones con esa persona (se abren en la bandeja). «Nuevo» y «Editar» usan el mismo formulario con validación."
 };
 
-const S = { pins: [3], panes: "split", reading: false, route: "bandeja", folder: "inbox", acc: "all", sel: 1, open: { inbox: true, unread: false, more: false }, gone: new Set(), snoozed: new Set(), q: "", flt: { unread: false, att: false, people: false }, set: "general", step: 1, prov: "Gmail", contact: 0, threadAll: false, state: "ok", mailMode: null, icons: true, sigAcc: "est", sigSel: 0, picked: new Set(), listIds: [], find: false, fq: "", fi: 0, syncing: false, synced: "hace 1 min", calView: "Semana", cals: new Set(["est", "per", "fest"]), tplSel: 0, rsvp: null, imgs: false, cc: false, csig: "Por defecto" };
+const S = { pins: [3], panes: "split", reading: false, route: "bandeja", folder: "inbox", acc: "all", sel: 1, open: { est: true, per: false }, uni: null, gone: new Set(), snoozed: new Set(), q: "", flt: { unread: false, att: false, people: false }, set: "general", step: 1, prov: "Gmail", contact: 0, threadAll: false, state: "ok", mailMode: null, icons: true, sigAcc: "est", sigSel: 0, picked: new Set(), listIds: [], find: false, fq: "", fi: 0, syncing: false, synced: "hace 1 min", calView: "Semana", cals: new Set(["est", "per", "fest"]), tplSel: 0, rsvp: null, imgs: false, cc: false, csig: "Por defecto" };
 const STATES = [["loading", "Cargando"], ["offline", "Sin conexión"], ["autherr", "Error de cuenta"], ["senderr", "Error al enviar"]];
 const statesNote = () => `<b>Estados.</b> Cómo se ven la carga, la falta de conexión, una cuenta que ha dejado de sincronizar y un envío fallido, más los cuatro tonos de las cards de aviso y los cuadros de confirmación propios (bloqueantes).<br><span class="seg" style="margin-top:8px"><button type="button" data-dlg="confirm">Confirmar</button><button type="button" data-dlg="danger">Destructiva</button><button type="button" data-dlg="error">Aviso de error</button></span> Los estados vacíos están en «Bandeja vacía», en la búsqueda sin resultados y en carpetas vacías como Facturas.<br><span class="seg" style="margin-top:8px">${STATES.map(([k, l]) => `<button type="button" data-state="${k}" aria-pressed="${S.state === k}">${l}</button>`).join("")}</span><div class="alerts" aria-label="Cards de aviso"><div class="alert"><svg class="i"><use href="#i-spam"/></svg><span class="at">Información</span><p class="ad">Estás en modo desarrollo; la app puede ir más lenta.</p></div><div class="alert ok"><svg class="i"><use href="#i-check"/></svg><span class="at">Hecho</span><p class="ad">Cuenta añadida y sincronizada.</p></div><div class="alert warn"><svg class="i"><use href="#i-spam"/></svg><span class="at">Atención</span><p class="ad">Sin conexión. Lo que hagas se enviará al reconectar.</p><span class="aa"><button class="pill" type="button">Reintentar</button></span></div><div class="alert bad"><svg class="i"><use href="#i-block"/></svg><span class="at">Error</span><p class="ad">No se pudo enviar: el servidor SMTP no responde.</p><span class="aa"><button class="pill" type="button">Reintentar</button></span></div></div>`;
 
@@ -1037,16 +1081,19 @@ function inFolder(m, f = S.folder, a = S.acc) {
   if (f === "unread") return m.unread && !S.snoozed.has(m.id);
   if (f === "starred") return m.starred;
   if (f === "snoozed") return S.snoozed.has(m.id);
+  if (f === "att") return !!m.att;
+  if (f === "today") return m.t.includes(":") && !S.snoozed.has(m.id);
+  if (f === "tocc") return m.from in PEOPLE;
   if (f === "clientes" || f === "viajes" || f === "facturas" || f === "notas") return (m.labels || []).includes(f);
   return false;
 }
 const unreadIn = (f, a = "all") => S.route === "vacia" ? 0 : visible().filter(m => inFolder(m, f, a) && m.unread).length;
-const FNAME = { inbox: "Entrada", unread: "No leídos", starred: "Destacados", snoozed: "Pospuestos", sent: "Enviados", drafts: "Borradores", clientes: "Clientes", facturas: "Facturas", viajes: "Viajes", notas: "Notas", important: "Importantes", all: "Todos", spam: "Spam", trash: "Papelera" };
+const FNAME = { inbox: "Entrada", unread: "No leídos", starred: "Destacados", snoozed: "Pospuestos", sent: "Enviados", drafts: "Borradores", clientes: "Clientes", facturas: "Facturas", viajes: "Viajes", notas: "Notas", important: "Importantes", all: "Todos los correos", tocc: "Para mí o en copia", att: "Con adjuntos", today: "Hoy", archive: "Archivados", spam: "Spam", trash: "Papelera" };
 
-function node({ key, label, icon, count, child, acc, toggle, on, unread }) {
+function node({ key, label, icon, count, child, acc, a, toggle, on, unread }) {
   const tw = toggle ? `<span class="tw" data-tog="${toggle}">${ico("chev")}</span>` : `<span class="tw"></span>`;
   const lead = acc ? `<span class="dot" style="background:${ACC[acc].color}"></span>` : icon ? ico(icon) : "";
-  return `<button type="button" class="node${child ? " child" : ""}${on ? " on" : ""}${toggle && S.open[toggle] ? " open" : ""}${unread ? " has-unread" : ""}" data-f="${key}" data-a="${acc || "all"}">${child ? "" : tw}${lead}<span class="lbl">${label}</span>${count ? `<span class="ct">${count}</span>` : ""}</button>`;
+  return `<button type="button" class="node${child ? " child" : ""}${on ? " on" : ""}${toggle && S.open[toggle] ? " open" : ""}${unread ? " has-unread" : ""}" data-f="${key}" data-a="${a || acc || "all"}">${child ? "" : tw}${lead}<span class="lbl">${label}</span>${count ? `<span class="ct">${count}</span>` : ""}</button>`;
 }
 const RAIL = [["mail", "unread", "Correo"], ["calendario", "cal", "Calendario"], ["contactos", "people", "Contactos"], ["actividad", "pulse", "Actividad"]];
 const appOf = r => ["calendario", "contactos", "actividad", "ajustes"].includes(r) ? r : "mail";
@@ -1067,27 +1114,40 @@ function syncNow() {
   S.syncing = true; renderTree();
   setTimeout(() => { S.syncing = false; S.synced = "ahora mismo"; if (S.state === "offline") S.state = "ok"; renderTree(); }, 1400);
 }
+/* Bandejas de «Todas las cuentas»: orden por defecto el de la petición; visibles por defecto solo las habituales */
+const UNI = {
+  inbox: () => ["Bandeja de entrada", "inbox", "inbox", "all"], unread: () => ["No leídos", "unread", "unread", "all"],
+  starred: () => ["Destacados", "star", "starred", "all"], snoozed: () => ["Pospuestos", "clock", "snoozed", "all"],
+  sent: () => ["Enviados", "send", "sent", "all"], trash: () => ["Papelera", "trash", "trash", "all"],
+  important: () => ["Importantes", "flag", "important", "all"], tocc: () => ["Para mí o en copia", "at", "tocc", "all"],
+  att: () => ["Con adjuntos", "clip", "att", "all"], today: () => ["Hoy", "cal", "today", "all"],
+  archive: () => ["Archivados", "archive", "archive", "all"], drafts: () => ["Borradores", "draft", "drafts", "all"],
+  spam: () => ["Spam", "spam", "spam", "all"],
+  "inbox:est": () => [ACC.est.mail, null, "inbox", "est"], "inbox:per": () => [ACC.per.mail, null, "inbox", "per"]
+};
+const UNI_ON = ["inbox", "unread", "starred", "snoozed", "sent", "drafts", "inbox:est", "inbox:per"];
+const uniDefault = () => ({ order: Object.keys(UNI), on: new Set(UNI_ON) });
+const uniState = () => S.uni || (S.uni = uniDefault());
+const ACC_FOLDERS = [["inbox", "Entrada", "inbox"], ["drafts", "Borradores", "draft"], ["sent", "Enviados", "send"], ["spam", "Spam", "spam"], ["trash", "Papelera", "trash"], ["all", "Todos los correos", "archive"]];
+const LABELS = { est: ["clientes", "facturas"], per: ["viajes", "notas"] };
 function renderTree() {
   const mailRoute = ["bandeja", "hilo", "ventana", "agrupado", "buscar", "vacia", "redactar", "estados"].includes(S.route);
   const isOn = (f, a = "all") => mailRoute && S.folder === f && S.acc === a;
-  const t = [];
-  const u = unreadIn("inbox");
-  t.push(node({ key: "inbox", label: "Bandeja de entrada", icon: "inbox", count: u || "", toggle: "inbox", on: isOn("inbox"), unread: u }));
-  if (S.open.inbox) for (const a in ACC) { const n = unreadIn("inbox", a); t.push(node({ key: "inbox", label: ACC[a].mail + (S.state === "autherr" && a === "est" ? '<span class="warnmark">· sin sincronizar</span>' : ""), acc: a, child: true, count: n || "", on: isOn("inbox", a), unread: n })); }
-  const uu = unreadIn("unread");
-  t.push(node({ key: "unread", label: "No leídos", icon: "unread", count: uu || "", on: isOn("unread"), unread: uu }));
-  t.push(node({ key: "starred", label: "Destacados", icon: "star", on: isOn("starred") }));
-  t.push(node({ key: "snoozed", label: "Pospuestos", icon: "clock", count: S.snoozed.size || "", on: isOn("snoozed") }));
-  t.push(node({ key: "sent", label: "Enviados", icon: "send", on: isOn("sent") }));
-  t.push(node({ key: "drafts", label: "Borradores", icon: "draft", count: 1, on: isOn("drafts") }));
-  t.push(node({ key: "more", label: "Más", icon: "more", toggle: "more" }).replace('data-f="more"', 'data-f="more" data-tog-row="more"'));
-  if (S.open.more) ["important", "all", "spam", "trash"].forEach(k => t.push(node({ key: k, label: FNAME[k], child: true, on: isOn(k) })));
-  t.push(`<div class="sec"><span class="dot" style="background:var(--est)"></span>${ACC.est.mail}</div>`);
-  t.push(node({ key: "clientes", label: "Clientes", icon: "tag", count: unreadIn("clientes") || "", on: isOn("clientes"), unread: unreadIn("clientes") }));
-  t.push(node({ key: "facturas", label: "Facturas", icon: "tag", on: isOn("facturas") }));
-  t.push(`<div class="sec"><span class="dot" style="background:var(--per)"></span>${ACC.per.mail}</div>`);
-  t.push(node({ key: "viajes", label: "Viajes", icon: "tag", count: unreadIn("viajes") || "", on: isOn("viajes"), unread: unreadIn("viajes") }));
-  t.push(node({ key: "notas", label: "Notas", icon: "tag", on: isOn("notas") }));
+  const t = [`<div class="sec top">Todas las cuentas<button class="ib" type="button" data-accmenu aria-haspopup="menu" aria-label="Cuentas y bandejas" title="Cuentas y bandejas">${ico("set")}</button></div>`];
+  for (const k of uniState().order) {
+    if (!S.uni.on.has(k)) continue;
+    const [label, icon, f, a] = UNI[k](), n = ["inbox", "unread"].includes(f) ? unreadIn(f, a) : 0;
+    const count = n || (f === "snoozed" ? S.snoozed.size : f === "drafts" ? 1 : 0) || "";
+    const warn = S.state === "autherr" && a === "est" ? '<span class="warnmark">· sin sincronizar</span>' : "";
+    t.push(node({ key: f, label: label + warn, icon, acc: a === "all" ? undefined : a, count, on: isOn(f, a), unread: n }));
+  }
+  for (const a in ACC) {
+    const open = S.open[a];
+    t.push(`<button type="button" class="sec${open ? " open" : ""}" data-tog-acc="${a}" aria-expanded="${open}"><span class="tw">${ico("chev")}</span><span class="dot" style="background:${ACC[a].color}"></span><span class="lbl">${ACC[a].mail}</span></button>`);
+    if (!open) continue;
+    for (const [f, label, icon] of ACC_FOLDERS) { const n = f === "inbox" ? unreadIn(f, a) : 0; t.push(node({ key: f, label, icon, a, count: n || "", on: isOn(f, a), unread: n })); }
+    for (const f of LABELS[a]) { const n = unreadIn(f, a); t.push(node({ key: f, label: FNAME[f], icon: "tag", a, count: n || "", on: isOn(f, a), unread: n })); }
+  }
   $("#tree").innerHTML = t.join("");
   $("#foot").innerHTML = footHTML();
   $("#rail").innerHTML = railHTML();
@@ -1129,6 +1189,8 @@ function folderEmpty(title) {
   if (f === "sent") return ["send", "Nada enviado todavía", "Los correos que envíes desde esta vista aparecerán aquí.", compose];
   if (f === "drafts") return ["draft", "Sin borradores", "Lo que empieces a escribir y no envíes se guarda aquí.", compose];
   if (["clientes", "facturas", "viajes", "notas"].includes(f)) return ["tag", `Nada en ${title}`, `Los correos con la etiqueta ${title} aparecerán aquí. Etiqueta uno con L.`];
+  if (f === "important") return ["flag", "Nada importante", "Marca un correo como importante con + y lo tendrás aquí."];
+  if (f === "archive" || f === "all") return ["archive", "Nada archivado", "Lo que archives con E sale de la entrada y se guarda aquí."];
   if (["spam", "trash"].includes(f)) return [f === "spam" ? "spam" : "trash", `${title} vacía`, "No hay nada aquí. Se vacía sola a los 30 días."];
   return ["inbox", "Todo al día", `No queda nada en ${title}.`, compose];
 }
@@ -1568,6 +1630,58 @@ function closeDialog(accept) {
   if (accept && fn) fn();
   return true;
 }
+function openCustomize() {
+  const scrim = $("#dlg"), st = uniState();
+  dlgReturn = document.activeElement;
+  const li = (k, on) => { const [l, ic, , a] = UNI[k](), id = "cu-" + k.replace(":", "-");
+    return `<li data-k="${k}"${on ? "" : ' class="off"'}><button type="button" class="grip" aria-label="Mover ${esc(l)} (flechas arriba y abajo)" title="Arrastra para ordenar">${ico("grip")}</button>${a === "all" ? ico(ic) : `<span class="dot" style="background:${ACC[a].color}"></span>`}<label for="${id}">${esc(l)}</label><input type="checkbox" class="sw" id="${id}"${on ? " checked" : ""}></li>`; };
+  scrim.innerHTML = `<div class="dlg cust" role="dialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-b"><div class="dt" id="dlg-t">${ico("set")}Elegir y ordenar bandejas</div><p class="db" id="dlg-b">Marca las que quieres ver en «Todas las cuentas» y arrástralas para cambiar el orden. Las carpetas de cada cuenta no cambian.</p><p class="cu-n"></p><ul class="cu-list" aria-label="Bandejas"></ul><span class="vh" aria-live="polite"></span><div class="da"><button class="pill ghost" type="button" data-cu-reset>Restablecer</button><span class="grow"></span><button class="pill" type="button" data-dlg-no>Cancelar</button><button class="pill pri" type="button" data-dlg-ok>Guardar</button></div></div>`;
+  const list = scrim.querySelector(".cu-list"), live = scrim.querySelector(".vh");
+  const fill = ({ order, on }) => { list.innerHTML = order.map(k => li(k, on.has(k))).join(""); count(); };
+  function count() {
+    const boxes = [...list.querySelectorAll(".sw")], n = boxes.filter(b => b.checked).length;
+    boxes.forEach(b => { b.disabled = b.checked && n === 1; b.closest("li").classList.toggle("off", !b.checked); });
+    scrim.querySelector(".cu-n").textContent = n === 1 ? `1 de ${boxes.length} visible · deja al menos una` : `${n} de ${boxes.length} visibles`;
+  }
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function flip(mutate, skip) {
+    const items = [...list.children], y0 = new Map(items.map(x => [x, x.getBoundingClientRect().top]));
+    mutate();
+    if (!reduce) items.forEach(x => { const d = y0.get(x) - x.getBoundingClientRect().top; if (x !== skip && d && x.isConnected) x.animate([{ transform: `translateY(${d}px)` }, { transform: "none" }], { duration: 180, easing: "cubic-bezier(.2,.8,.2,1)" }); });
+  }
+  const say = x => { live.textContent = `${x.querySelector("label").textContent}: posición ${[...list.children].indexOf(x) + 1} de ${list.children.length}`; };
+  let drag = null;
+  list.addEventListener("pointerdown", e => {
+    const g = e.target.closest(".grip"); if (!g || e.button) return;
+    e.preventDefault(); g.focus(); g.setPointerCapture(e.pointerId);
+    const x = g.closest("li"); drag = { x, y0: e.clientY, top0: x.offsetTop }; x.classList.add("dragging");
+  });
+  list.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const { x } = drag, next = [...list.children].find(o => o !== x && e.clientY < o.getBoundingClientRect().top + o.offsetHeight / 2) || null;
+    if (next !== x.nextElementSibling) flip(() => list.insertBefore(x, next), x);
+    x.style.transform = `translateY(${e.clientY - drag.y0 - (x.offsetTop - drag.top0)}px)`;
+  });
+  const drop = () => { if (!drag) return; const { x } = drag; drag = null; x.classList.remove("dragging"); x.style.transform = ""; say(x); };
+  list.addEventListener("pointerup", drop); list.addEventListener("pointercancel", drop);
+  list.addEventListener("keydown", e => {
+    const g = e.target.closest(".grip"); if (!g || !["ArrowUp", "ArrowDown"].includes(e.key)) return;
+    e.preventDefault(); e.stopPropagation();
+    const x = g.closest("li"), up = e.key === "ArrowUp";
+    if (up ? !x.previousElementSibling : !x.nextElementSibling) return;
+    flip(() => list.insertBefore(x, up ? x.previousElementSibling : x.nextElementSibling.nextElementSibling));
+    g.focus(); say(x);
+  });
+  list.addEventListener("change", count);
+  scrim.querySelector("[data-cu-reset]").addEventListener("click", () => { fill(uniDefault()); live.textContent = "Orden y bandejas por defecto"; });
+  fill(st);
+  scrim.hidden = false;
+  scrim._ok = () => {
+    S.uni = { order: [...list.children].map(x => x.dataset.k), on: new Set([...list.querySelectorAll(".sw:checked")].map(b => b.closest("li").dataset.k)) };
+    renderTree(); toast("Barra lateral actualizada");
+  };
+  list.querySelector(".grip").focus();
+}
 const DIALOGS = {
   confirm: { title: "¿Enviar sin asunto?", body: "El mensaje no tiene asunto. Puedes enviarlo así o volver para añadirlo.", ok: "Enviar", cancel: "Volver" },
   danger: { title: "¿Descartar este borrador?", body: "Se eliminará el borrador y no podrás recuperarlo.", ok: "Descartar", cancel: "Cancelar", kind: "danger" },
@@ -1583,7 +1697,7 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => {
   const scrim = $("#dlg"); if (scrim.hidden) return;
   if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); closeDialog(false); }
-  else if (e.key === "Tab") { const f = [...scrim.querySelectorAll("button")]; const i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
+  else if (e.key === "Tab") { const f = [...scrim.querySelectorAll("button:not(:disabled), input:not(:disabled)")]; const i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
 }, true);
 
 let toastTimer, undo;
@@ -1676,8 +1790,9 @@ document.addEventListener("click", e => {
   const sgm = t.closest("[data-sigmenu]"); if (sgm) { const r = sgm.getBoundingClientRect(); openMenu(r.left, r.top - 130, [...SIGS.est.map(x => ["pen", x.name]), ["x", "Sin firma"], ["gear", "Editar firmas…"]], l => { if (l === "Editar firmas…") { S.set = "firmas"; return go("ajustes"); } S.csig = l; render(); }); return; }
   const mr = t.closest("[data-markread]"); if (mr) { const m = MAILS.find(x => x.id === +mr.dataset.markread); m.unread = false; render(); toast(m.group ? `${m.group} avisos marcados como leídos` : "Marcado como leído", () => { m.unread = true; }); return; }
   const ck = t.closest("[data-chk]"); if (ck) { e.stopPropagation(); const id = +ck.dataset.chk; S.picked.has(id) ? S.picked.delete(id) : S.picked.add(id); render(); return; }
+  const am = t.closest("[data-accmenu]"); if (am) { const r = am.getBoundingClientRect(); openMenu(r.left, r.bottom + 6, [["inbox", "Todas las cuentas"], ...Object.values(ACC).map(a => ["people", a.mail]), ["plus", "Añadir cuenta…"], ["gear", "Gestionar cuentas…"], ["set", "Elegir y ordenar bandejas…"]], x => x.startsWith("Elegir") ? openCustomize() : x.startsWith("Añadir") ? go("cuenta") : x.startsWith("Gestionar") ? (S.set = "cuentas", go("ajustes")) : toast(x === "Todas las cuentas" ? "Mostrando todas las cuentas" : `Mostrando solo ${x}`)); return; }
+  const ta = t.closest("[data-tog-acc]"); if (ta) { S.open[ta.dataset.togAcc] = !S.open[ta.dataset.togAcc]; renderTree(); return; }
   const tog = t.closest("[data-tog]"); if (tog) { S.open[tog.dataset.tog] = !S.open[tog.dataset.tog]; renderTree(); return; }
-  const togRow = t.closest("[data-tog-row]"); if (togRow) { S.open.more = !S.open.more; renderTree(); return; }
   const scr = t.closest("[data-screen]"); if (scr) return go(scr.dataset.screen);
   if (t.closest("[data-reply]")) { S.replying = true; render(); return; }
   if (t.closest("[data-discard]")) return dialog({ ...DIALOGS.danger, onOk: () => { S.replying = false; go("bandeja"); toast("Borrador descartado"); } });
