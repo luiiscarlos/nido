@@ -10,6 +10,7 @@ import {
   FocusedPerspectiveStore,
   CategoryStore,
   TaskQueue,
+  MailboxPerspective,
 } from 'mailspring-exports';
 
 import SidebarSection, { accountMailboxes, unifiedEntries } from './sidebar-section';
@@ -45,6 +46,7 @@ class SidebarStore extends MailspringStore {
     this._registerMenuItems();
     this._registerListeners();
     this._updateSections();
+    this._scheduleMidnight();
   }
 
   accounts() {
@@ -95,6 +97,21 @@ class SidebarStore extends MailspringStore {
     );
     this.layoutSubscription = AppEnv.config.onDidChange(LAYOUT_KEY, this._updateSections);
   }
+
+  // Nido: "Today" starts a new day at midnight. The open Today list is refocused on the new day
+  // and the sidebar rebuilt so its item matches.
+  _scheduleMidnight = () => {
+    const next = new Date();
+    next.setHours(24, 0, 1, 0);
+    setTimeout(() => {
+      const current = FocusedPerspectiveStore.current() as MailboxPerspective & { kind?: string };
+      if (current.kind === 'today') {
+        Actions.focusMailboxPerspective(MailboxPerspective.forNido('today', current.accountIds));
+      }
+      this._updateSections();
+      this._scheduleMidnight();
+    }, next.getTime() - Date.now());
+  };
 
   _onSetCollapsedByKey = (itemKey: string, collapsed: boolean) => {
     const currentValue = AppEnv.savedState.sidebarKeysCollapsed[itemKey];

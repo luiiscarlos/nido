@@ -20,6 +20,7 @@ import { Folder } from './flux/models/folder';
 import { Task } from './flux/tasks/task';
 import * as Actions from './flux/actions';
 import { QuerySubscription } from 'mailspring-exports';
+import { SearchQueryParser } from './services/search/search-query-parser';
 
 let WorkspaceStore = null;
 let ChangeStarredTask = null;
@@ -67,8 +68,22 @@ export class MailboxPerspective {
     return this.forStandardCategories(accountsOrIds, 'inbox');
   }
 
-  static fromJSON(json: { type: string; serializedCategories?: string; accountIds: string[] }) {
+  // Nido: the cross-account mailboxes Mailspring has no folder for (sidebar "To or CC",
+  // "Attachments", "Today").
+  static forNido(kind: NidoKind, accountsOrIds: string[]) {
+    return new NidoQueryPerspective(accountsOrIds, kind);
+  }
+
+  static fromJSON(json: {
+    type: string;
+    serializedCategories?: string;
+    accountIds: string[];
+    kind?: NidoKind;
+  }) {
     try {
+      if (json.type === NidoQueryPerspective.name && NIDO_KINDS.includes(json.kind)) {
+        return this.forNido(json.kind, json.accountIds);
+      }
       if (json.type === CategoryMailboxPerspective.name) {
         const categories = JSON.parse(json.serializedCategories).map(Utils.convertToModel);
         return this.forCategories(categories);
@@ -344,6 +359,97 @@ class EmptyMailboxPerspective extends MailboxPerspective {
       .where({ lastMessageReceivedTimestamp: -1 })
       .limit(0);
     return new MutableQuerySubscription<Thread>(query, {
+      emitResultSet: true,
+      updateOnSeparateThread: true,
+    });
+  }
+
+  canReceiveThreadsFromAccountIds() {
+    return false;
+  }
+}
+
+type NidoKind = 'to-or-cc' | 'attachments' | 'today';
+const NIDO_KINDS: NidoKind[] = ['to-or-cc', 'attachments', 'today'];
+
+// Search matchers can't be evaluated in JS and accept every model (StructuredSearchMatcher in
+// matcher.ts), so applying change records in place would let any changed thread into the list.
+// This subscription asks SQL again instead.
+class RefetchingQuerySubscription extends MutableQuerySubscription<Thread> {
+  _processChangeRecords = () => {
+    if (this._queuedChangeRecords.length === 0) {
+      return;
+    }
+    this._queuedChangeRecords = [];
+    this.update({ mustRefetchEntireRange: true });
+  };
+}
+
+const emailOf = (address: string) => (address.match(/<([^>]+)>/) || [null, address])[1].trim();
+
+// Nido: To or CC, Attachments and Today. Each looks at every folder except Trash and Spam
+// (`inAllMail`), like Starred. To or CC and Attachments use the local search index (its `to_`
+// column holds To and Cc); Today keeps the day it was created for, and the sidebar refocuses a
+// fresh one at midnight.
+class NidoQueryPerspective extends MailboxPerspective {
+  kind: NidoKind;
+  since: Date;
+
+  constructor(accountIds: string[], kind: NidoKind) {
+    super(accountIds);
+    this.kind = kind;
+    this.name = {
+      'to-or-cc': localized('To or CC'),
+      attachments: localized('Attachments'),
+      today: localized('Today'),
+    }[kind];
+    this.iconName = `nido-${kind}.png`;
+    this.since = new Date();
+    this.since.setHours(0, 0, 0, 0);
+  }
+
+  toJSON() {
+    return { ...super.toJSON(), kind: this.kind };
+  }
+
+  isEqual(other: MailboxPerspective) {
+    return (
+      super.isEqual(other) &&
+      (other as NidoQueryPerspective).kind === this.kind &&
+      (other as NidoQueryPerspective).since.getTime() === this.since.getTime()
+    );
+  }
+
+  _searchQuery() {
+    if (this.kind === 'attachments') {
+      return 'has:attachment';
+    }
+    const addresses = this.accountIds
+      .map((id) => AccountStore.accountForId(id))
+      .filter(Boolean)
+      .flatMap((a) => [a.emailAddress, ...(a.aliases || []).map(emailOf)]);
+    return _.uniq(addresses.map((e) => e.toLowerCase()))
+      .map((e) => `to:"${e}"`)
+      .join(' OR ');
+  }
+
+  threads() {
+    const query = DatabaseStore.findAll<Thread>(Thread)
+      .where([Thread.attributes.inAllMail.equal(true)])
+      .limit(0);
+    // An "accountId IN (…)" clause over every account forces a full table scan.
+    if (this.accountIds.length < AccountStore.accounts().length) {
+      query.where(Thread.attributes.accountId.in(this.accountIds));
+    }
+    if (this.kind === 'today') {
+      query.where(Thread.attributes.lastMessageReceivedTimestamp.greaterThan(this.since));
+      return new MutableQuerySubscription<Thread>(query, {
+        emitResultSet: true,
+        updateOnSeparateThread: true,
+      });
+    }
+    query.structuredSearch(SearchQueryParser.parse(this._searchQuery()));
+    return new RefetchingQuerySubscription(query, {
       emitResultSet: true,
       updateOnSeparateThread: true,
     });

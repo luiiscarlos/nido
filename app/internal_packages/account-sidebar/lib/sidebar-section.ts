@@ -18,7 +18,6 @@ import {
 import SidebarItem, { createCategory } from './sidebar-item';
 import * as SidebarActions from './sidebar-actions';
 import { ISidebarSection, ISidebarItem } from './types';
-import { forAttachments, forToOrCc, forToday } from './nido-perspectives';
 import { DEFAULT_ORDER, arrange, savedLayout } from './mailbox-layout';
 
 function isSectionCollapsed(title: string) {
@@ -60,9 +59,12 @@ export function unifiedEntries(accounts: Account[]): { key: string; item: ISideb
   add('sent', byRoles(localized('All Sent'), 'sent'));
   add('trash', byRoles(localized('All Trash'), 'trash'));
   add('important', byRoles(localized('Important'), 'important'));
-  add('to-or-cc', SidebarItem.forPerspective('nido-to-or-cc', forToOrCc(accountIds)));
-  add('attachments', SidebarItem.forPerspective('nido-attachments', forAttachments(accountIds)));
-  add('today', SidebarItem.forPerspective('nido-today', forToday(accountIds)));
+  (['to-or-cc', 'attachments', 'today'] as const).forEach((kind) =>
+    add(
+      kind,
+      SidebarItem.forPerspective(`nido-${kind}`, MailboxPerspective.forNido(kind, accountIds))
+    )
+  );
   add('archive', byRoles(localized('All Archive'), 'archive', 'all'));
   add(
     'drafts',
