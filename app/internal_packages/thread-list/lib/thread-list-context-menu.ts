@@ -22,6 +22,8 @@ import {
   Mail,
   MailOpen,
   Paperclip,
+  Pin,
+  PinOff,
   Reply,
   ReplyAll,
   Save,
@@ -32,6 +34,7 @@ import {
   StarOff,
   Trash2,
 } from 'lucide-react';
+import { isInInbox, isPinned, togglePinned } from './pinned-threads';
 
 type TemplateItem =
   | {
@@ -68,6 +71,7 @@ export default class ThreadListContextMenu {
           this.archiveItem(),
           this.markAsReadItem(),
           this.starItem(),
+          this.pinItem(),
           { type: 'separator' },
           this.trashItem(),
           this.markAsSpamItem(),
@@ -305,6 +309,19 @@ export default class ThreadListContextMenu {
               })
         );
       },
+    };
+  }
+
+  pinItem(): TemplateItem | null {
+    const thread = this.threadIds.length === 1 && this.threads[0];
+    if (!thread || !isInInbox(thread)) {
+      return null;
+    }
+    const pinned = isPinned(thread.id);
+    return {
+      label: pinned ? localized('Unpin') : localized('Pin to Top'),
+      icon: pinned ? PinOff : Pin,
+      click: () => togglePinned(thread.id),
     };
   }
 

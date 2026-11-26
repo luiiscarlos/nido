@@ -12,7 +12,9 @@ import {
   FocusedPerspectiveStore,
 } from 'mailspring-exports';
 
+import { Pin } from 'lucide-react';
 import ThreadListStore from './thread-list-store';
+import { isInInbox, isPinned, onPinnedChange, togglePinned } from './pinned-threads';
 
 export class ArchiveButton extends React.Component<{ items: Thread[] }> {
   static displayName = 'ArchiveButton';
@@ -373,6 +375,48 @@ export class ToggleUnreadButton extends React.Component<{ items: Thread[] }> {
   }
 }
 
+export class TogglePinnedButton extends React.Component<{ items: Thread[] }> {
+  static displayName = 'TogglePinnedButton';
+  static containerRequired = false;
+
+  _sub?: { dispose: () => void };
+
+  componentDidMount() {
+    this._sub = onPinnedChange(() => this.forceUpdate());
+  }
+
+  componentWillUnmount() {
+    this._sub.dispose();
+  }
+
+  _onClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    togglePinned(this.props.items[0].id);
+    event.stopPropagation();
+  };
+
+  render() {
+    const { items } = this.props;
+    if (items.length !== 1 || !isInInbox(items[0])) {
+      return null;
+    }
+    const pinned = isPinned(items[0].id);
+    const title = pinned ? localized('Unpin') : localized('Pin to Top');
+    return (
+      <button
+        tabIndex={-1}
+        className="btn btn-toolbar nido-labeled nido-labeled-3"
+        title={title}
+        aria-label={title}
+        aria-pressed={pinned}
+        onClick={this._onClick}
+      >
+        <Pin size={16} strokeWidth={1.6} aria-hidden="true" />
+        <span className="nido-btn-label">{pinned ? localized('Unpin') : localized('Pin')}</span>
+      </button>
+    );
+  }
+}
+
 interface ThreadArrowButtonState {
   disabled: boolean;
 }
@@ -461,6 +505,7 @@ export const FlagButtons = (props: { items: Thread[] }) => (
     <ToggleStarredButton {...props} />
     <HiddenToggleImportantButton {...props} />
     <ToggleUnreadButton {...props} />
+    <TogglePinnedButton {...props} />
   </RovingTabIndexToolbar>
 );
 FlagButtons.displayName = 'FlagButtons';

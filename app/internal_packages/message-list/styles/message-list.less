@@ -959,6 +959,13 @@ body.platform-win32 {
   align-items: center;
   justify-content: center;
 }
+// Pinned thread: the pin is filled while the button is pressed (like the starred star).
+.toolbar-MessageList .message-toolbar-items .btn-toolbar[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+.toolbar-MessageList .message-toolbar-items .btn-toolbar > svg {
+  flex: none;
+}
 // Menu buttons (Move to, Apply Label) keep a small chevron after the icon or the label.
 .nido-btn-chevron {
   display: none;

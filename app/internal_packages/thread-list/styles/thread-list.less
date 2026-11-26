@@ -824,3 +824,35 @@ mailspring-workspace {
   transform: translateY(-50%);
   place-items: center start;
 }
+
+// Nido: pinned block above the Inbox (mockup .pins): up to three rows under a small header,
+// separated from the list by a seam. Rows reuse the list's own row styles.
+// It borrows .list-tabular for the row styles but sizes to its rows, not to the column.
+.thread-list.thread-list-pinned {
+  flex: none;
+  height: auto;
+  order: -1;
+  border-bottom: 1px solid @list-border;
+  .list-item {
+    display: flex;
+    position: relative;
+    cursor: default;
+    &:focus-visible {
+      outline: 2px solid @accent-primary;
+      outline-offset: -2px;
+    }
+  }
+}
+.thread-list-pinned-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 18px 2px;
+  font-size: 11.5px;
+  color: @text-color-subtle;
+  span {
+    margin-left: auto;
+    color: @text-color-very-subtle;
+    font-variant-numeric: tabular-nums;
+  }
+}

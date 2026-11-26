@@ -6,6 +6,7 @@ import ThreadListVertical from './thread-list-vertical';
 import ThreadListEmptyFolderBar from './thread-list-empty-folder-bar';
 import ThreadListTools from './thread-list-tools';
 import ThreadListHeader from './thread-list-header';
+import ThreadListPinned from './thread-list-pinned';
 import MessageListToolbar from './message-list-toolbar';
 import SelectedItemsStack from './selected-items-stack';
 import * as ThreadPermalinkHandler from './thread-permalink-handler';
@@ -24,6 +25,10 @@ export function activate() {
   });
 
   ComponentRegistry.register(ThreadListTools, {
+    location: WorkspaceStore.Location.ThreadList,
+  });
+
+  ComponentRegistry.register(ThreadListPinned, {
     location: WorkspaceStore.Location.ThreadList,
   });
 
@@ -74,6 +79,7 @@ export function activate() {
 
 export function deactivate() {
   ComponentRegistry.unregister(ThreadList);
+  ComponentRegistry.unregister(ThreadListPinned);
   ComponentRegistry.unregister(SelectedItemsStack);
   ComponentRegistry.unregister(ThreadListToolbar);
   ComponentRegistry.unregister(MessageListToolbar);
