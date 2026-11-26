@@ -122,3 +122,9 @@ Decisiones y peticiones confirmadas. Se aplican en la maqueta (`design/nido-mues
 
 - Grises: se implementan los de la maqueta y se ajustan en la app real.
 - «Seleccionar» y «Filtrar» bajo el buscador entran en la fase 5 (Filtrar es funcionalidad nueva aprobada).
+
+## Decidido (2026-11-26)
+
+- Barra lateral: arriba, bandejas de todas las cuentas sin desplegar; el usuario elige cuáles ve y su orden en «Choose & Reorder Mailboxes…» (menú de cuentas, cuadro bloqueante, arrastrar o flechas). Visibles por defecto: All Inboxes, Unread, Starred, Snoozed, All Sent, All Drafts y la entrada de cada cuenta. Debajo, cada cuenta se despliega con Inbox, Drafts, Sent, Spam, Trash, All Mail y sus etiquetas/carpetas. Guardado local en `nido.sidebar.mailboxes`.
+- «Flagged» = Important: en Mailspring Starred y Flagged son el mismo flag de IMAP.
+- To or CC, Attachments y Today son vistas nuevas sobre la búsqueda local (fuera de Papelera y Spam); To or CC solo mira la dirección principal de cada cuenta, no los alias.

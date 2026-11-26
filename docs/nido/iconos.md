@@ -26,5 +26,8 @@ usa siempre el mismo icono; los bitmaps de Mailspring solo quedan para ilustraci
 | Añadir | Plus |
 | Buscar · Sincronizar | Search · RefreshCw |
 | Bandejas | Inbox, Send, FilePen, Mails, Folder, Tag |
+| To or CC · Attachments · Today | AtSign · Paperclip · Calendar |
+| Anclar · Desanclar | Pin (relleno = anclado) · PinOff |
+| Ordenar (asa) · Elegir bandejas | GripVertical · Settings2 |
 
 Al añadir un icono: primero mira si la acción ya tiene uno en esta tabla.
