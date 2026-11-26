@@ -1038,6 +1038,12 @@ body.platform-win32 {
   }
 }
 
+// Nido: a new message fills the detail column (mockup .cpane), so the reader's toolbar, which
+// has no thread to act on, gives up its row instead of leaving an empty band above the title.
+.column-MessageList div:has(> div > .nido-new-message) > .column-toolbar {
+  display: none;
+}
+
 // Nido: empty reader (mockup .blank).
 .nido-new-message {
   display: flex;
