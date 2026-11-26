@@ -34,7 +34,7 @@ import {
   StarOff,
   Trash2,
 } from 'lucide-react';
-import { isInInbox, isPinned, togglePinned } from './pinned-threads';
+import { isInInbox, isPinned, pinOrUnpin } from './pinned-threads';
 
 type TemplateItem =
   | {
@@ -321,7 +321,7 @@ export default class ThreadListContextMenu {
     return {
       label: pinned ? localized('Unpin') : localized('Pin to Top'),
       icon: pinned ? PinOff : Pin,
-      click: () => togglePinned(thread.id),
+      click: () => pinOrUnpin(thread.id),
     };
   }
 

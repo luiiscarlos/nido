@@ -856,3 +856,11 @@ mailspring-workspace {
     font-variant-numeric: tabular-nums;
   }
 }
+// Nido: pin beside the time of a pinned thread (components/pin-mark.tsx); the timestamp sits at
+// order 100, so the mark goes just before it.
+.thread-list .thread-pinmark {
+  order: 99;
+  flex: none;
+  margin-right: 5px;
+  color: @text-color-subtle;
+}

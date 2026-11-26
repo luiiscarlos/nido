@@ -1,4 +1,4 @@
-import { Thread } from 'mailspring-exports';
+import { DatabaseStore, Thread, UndoRedoStore, localized } from 'mailspring-exports';
 
 // Nido: up to three threads pinned above the Inbox. They live in the local config (never
 // synced); the first id is the one pinned longest, so it is dropped when a fourth is pinned.
@@ -32,3 +32,24 @@ export function unpin(threadIds: string[]) {
 
 export const onPinnedChange = (callback: () => void): { dispose: () => void } =>
   AppEnv.config.onDidChange(PINNED_KEY, callback);
+
+// What the pin button and the context menu do: toggle, then say so in the undo toast,
+// naming the thread that was let go when a fourth pin pushed the oldest out.
+export async function pinOrUnpin(threadId: string) {
+  const before = pinnedIds();
+  togglePinned(threadId);
+  const after = pinnedIds();
+  const dropped = before.find((id) => id !== threadId && !after.includes(id));
+  let description = before.includes(threadId) ? localized('Unpinned') : localized('Pinned');
+  if (dropped) {
+    const thread = await DatabaseStore.find<Thread>(Thread, dropped);
+    const subject = (thread && thread.subject) || localized('(No Subject)');
+    description = localized('Pinned. Unpinned “%@” (limit %@)', subject, PIN_MAX);
+  }
+  UndoRedoStore._onQueueBlock({
+    tasks: [],
+    description,
+    do: () => AppEnv.config.set(PINNED_KEY, after),
+    undo: () => AppEnv.config.set(PINNED_KEY, before),
+  });
+}

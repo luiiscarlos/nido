@@ -14,7 +14,7 @@ import {
 
 import { Pin } from 'lucide-react';
 import ThreadListStore from './thread-list-store';
-import { isInInbox, isPinned, onPinnedChange, togglePinned } from './pinned-threads';
+import { isInInbox, isPinned, onPinnedChange, pinOrUnpin } from './pinned-threads';
 
 export class ArchiveButton extends React.Component<{ items: Thread[] }> {
   static displayName = 'ArchiveButton';
@@ -390,7 +390,7 @@ export class TogglePinnedButton extends React.Component<{ items: Thread[] }> {
   }
 
   _onClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-    togglePinned(this.props.items[0].id);
+    pinOrUnpin(this.props.items[0].id);
     event.stopPropagation();
   };
 
