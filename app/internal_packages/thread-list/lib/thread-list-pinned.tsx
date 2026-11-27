@@ -48,9 +48,12 @@ export default function ThreadListPinned() {
       return undefined;
     }
     let cancelled = false;
+    // Each emission fetches messages on its own; only the latest may set the rows.
+    let latest = 0;
     const sub = Rx.Observable.fromQuery(
       DatabaseStore.findAll<Thread>(Thread).where(Thread.attributes.id.in(ids))
     ).subscribe(async (found: Thread[]) => {
+      const run = ++latest;
       const live = ids.map((id) => found.find((t) => t.id === id)).filter((t) => t && isInInbox(t));
       unpin(ids.filter((id) => !live.some((t) => t.id === id)));
       // The row columns read `__messages` (participants, draft and attachment icons), which
@@ -58,7 +61,7 @@ export default function ThreadListPinned() {
       const messages = await DatabaseStore.findAll<Message>(Message, {
         threadId: live.map((t) => t.id),
       });
-      if (cancelled) return;
+      if (cancelled || run !== latest) return;
       setThreads(
         live.map((t) =>
           Object.assign(t.clone(), { __messages: messages.filter((m) => m.threadId === t.id) })
