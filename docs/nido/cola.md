@@ -144,3 +144,9 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-26 · Barra lateral 2, completar: To or CC con los alias de cada cuenta; comprobar que incluye Cc; recuperar To or CC, Attachments y Today al reiniciar; comprobar que se actualizan solas con correo nuevo; Today cambia de día a medianoche · Cc comprobado en el índice con 13 correos reales; verificado en la app: reinicio real, cambio que no cuela hilos, medianoche simulada · commit d54daf7
 - [x] 2026-11-26 · Anclar correo, completar como la maqueta: aviso al anclar (y al soltar el más antiguo) con Deshacer; chincheta junto a la hora en la fila anclada de la lista · verificado en la app: 4 anclajes desde el lector, aviso con el correo soltado, Undo, chinchetas · commit 76ebea7
 - [x] 2026-11-26 · Redactar en el detalle: quitar el espacio vacío grande de arriba del panel · era la barra del lector (52 px) sin hilo; se oculta solo con Redactar abierto, verificado en la app · commit 2011eea
+- [ ] 2026-11-27 · Auditoría: el aviso de «registro detallado» no se ve porque la app reinicia sin esperar al diálogo (mailsync-bridge)
+- [ ] 2026-11-27 · Auditoría: la limpieza de la firma de serie de Mailspring borra también firmas editadas (signature-store)
+- [ ] 2026-11-27 · Auditoría: descartar un borrador con destinatario o asunto pero sin cuerpo no pide confirmación (draft-store)
+- [ ] 2026-11-27 · Auditoría: borrar `app/internal_packages_disabled/` (no lo carga nada)
+- [ ] 2026-11-27 · Auditoría: quitar `AppEnv.showDialog` (duplica `showNidoDialog`) y el parámetro muerto `showInMainWindow`
+- [ ] 2026-11-27 · Auditoría: el bloque de anclados puede pintar un resultado viejo si dos consultas se cruzan
