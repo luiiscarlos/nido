@@ -9,6 +9,7 @@ import {
 } from 'mailspring-exports';
 import ThreadListStore from './thread-list-store';
 import ThreadRow, { useStore } from './thread-row';
+import ThreadListPinned from './thread-list-pinned';
 import { SORT_KEY, sortFor } from './thread-list-sort';
 
 // shortcut: draws about the newest LIMIT threads (the range adds some padding) without
@@ -76,6 +77,7 @@ export default function ThreadListByLabel() {
   }
   return (
     <ScrollRegion className="thread-list thread-list-narrow list-tabular list-container thread-list-by-label">
+      <ThreadListPinned />
       {sectionsByLabel(threads || [], dir).map((section) => (
         <div key={section.name} role="group" aria-label={section.name}>
           <div className="thread-list-section-header" role="heading" aria-level={3}>

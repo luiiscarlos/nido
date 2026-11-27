@@ -101,6 +101,8 @@ body.platform-win32 {
 
 .list-container {
   .list-rows {
+    // Rows are placed absolutely by index; anchoring them here keeps them below a header.
+    position: relative;
     // Note: This fills empty / unrendered space with the dividers.
     // background-size needs to be provided.
     background: linear-gradient(to top, @list-border 0px, @list-bg 1px) repeat;

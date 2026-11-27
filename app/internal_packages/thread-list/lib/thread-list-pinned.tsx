@@ -11,8 +11,8 @@ import {
 import ThreadRow, { useStore, withMessages } from './thread-row';
 import { PIN_MAX, isInInbox, onPinnedChange, pinnedIds, unpin } from './pinned-threads';
 
-// Nido: the pinned block above the Inbox list. Pinned threads also stay in their place by
-// date in the list below; a thread that leaves the Inbox is unpinned here.
+// Nido: the pinned block at the top of the Inbox list, scrolling with its rows. Pinned threads
+// also stay in their place by date below; a thread that leaves the Inbox is unpinned here.
 export default function ThreadListPinned() {
   const ids = useStore(pinnedIds, (cb) => {
     const d = onPinnedChange(cb);

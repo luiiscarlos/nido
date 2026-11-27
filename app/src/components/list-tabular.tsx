@@ -109,6 +109,8 @@ export const ListTabularRows: React.FC<ListTabularRowsProps> = React.memo(
 ListTabularRows.displayName = 'ListTabularRows';
 
 export interface ListTabularProps extends ScrollRegionProps {
+  // Scrolls with the rows, above them (Nido: the pinned threads).
+  header?: React.ReactNode;
   footer?: React.ReactNode;
   draggable?: boolean;
   className?: string;
@@ -164,6 +166,7 @@ export class ListTabular extends Component<ListTabularProps, ListTabularState> {
   _cleanupAnimationTimeout?: number;
   _onWindowResize?: any;
   _scrollRegion: ScrollRegion;
+  _headerEl: HTMLDivElement | null = null;
   _listRowsEl: HTMLElement | null = null;
 
   _setListRowsEl = (el: HTMLElement | null) => {
@@ -307,7 +310,8 @@ export class ListTabular extends Component<ListTabularProps, ListTabularState> {
     if (!this._scrollRegion) {
       return;
     }
-    const { scrollTop } = this._scrollRegion;
+    const headerHeight = this._headerEl ? this._headerEl.offsetHeight : 0;
+    const scrollTop = Math.max(0, this._scrollRegion.scrollTop - headerHeight);
     const { itemHeight } = this.props;
 
     // Determine the exact range of rows we want onscreen
@@ -402,6 +406,7 @@ export class ListTabular extends Component<ListTabularProps, ListTabularState> {
 
   render() {
     const {
+      header,
       footer,
       columns,
       className,
@@ -433,6 +438,11 @@ export class ListTabular extends Component<ListTabularProps, ListTabularState> {
           tabIndex={-1}
           scrollTooltipComponent={scrollTooltipComponent}
         >
+          {header && (
+            <div className="header" ref={(el) => (this._headerEl = el)}>
+              {header}
+            </div>
+          )}
           <ListTabularRows
             rows={rows}
             columns={columns}

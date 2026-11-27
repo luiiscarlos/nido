@@ -35,6 +35,7 @@ import ThreadListStore from './thread-list-store';
 import ThreadListContextMenu from './thread-list-context-menu';
 import { threadAriaLabel } from './thread-list-aria-utils';
 import ThreadListByLabel from './thread-list-by-label';
+import ThreadListPinned from './thread-list-pinned';
 import { sortFor, sortKey } from './thread-list-sort';
 
 type ThreadListState = { style: string; syncing: boolean; byLabel: boolean };
@@ -143,6 +144,7 @@ class ThreadList extends React.Component<Record<string, unknown>, ThreadListStat
         <FocusContainer collection="thread">
           <MultiselectList
             ref="list"
+            header={<ThreadListPinned />}
             footer={this._getFooter()}
             draggable
             columns={columns}
