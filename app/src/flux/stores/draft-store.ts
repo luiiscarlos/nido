@@ -155,7 +155,7 @@ class DraftStore extends MailspringStore {
 
   // Asks before throwing away a draft that has something in it.
   async confirmAndDestroyDraft(draft: Message) {
-    if (!draft.pristine && !draft.hasEmptyBody()) {
+    if (!draft.pristine) {
       const { showNidoDialog } = require('../../components/nido-dialog');
       const answer = await showNidoDialog({
         kind: 'danger',
