@@ -918,10 +918,7 @@ export default class AppEnvConstructor {
     return require('mailspring-component-kit').showNidoDialog(options);
   }
 
-  async showErrorDialog(
-    messageData,
-    { detail }: { showInMainWindow?: boolean; detail?: string } = {}
-  ) {
+  async showErrorDialog(messageData, { detail }: { detail?: string } = {}) {
     let message;
     let title;
     if (_.isString(messageData) || _.isNumber(messageData)) {
@@ -934,8 +931,7 @@ export default class AppEnvConstructor {
       throw new Error(`Must pass a valid message to show dialog: ${message}`);
     }
 
-    // Nido: the app's own blocking dialog; the message box of the main window is not needed
-    // since the dialog covers whichever window raised it.
+    // Nido: the app's own blocking dialog, shown over whichever window raised it.
     const result = await this.showDialog({
       type: 'error',
       message: title,
