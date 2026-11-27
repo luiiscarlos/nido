@@ -583,14 +583,29 @@ body.is-blurred {
   display: grid;
   place-items: center;
 }
-.thread-list-tools-filter {
+.thread-list-tools-dir {
   margin-left: auto;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+}
+.thread-list-tools-sort,
+.thread-list-tools-filter {
   display: flex;
   align-items: center;
   gap: 6px;
   height: 28px;
   padding: 0 12px;
   border: 1px solid @border-color-primary !important;
+}
+// The order's name may be long in other languages; the button shrinks before the filter does.
+.thread-list-tools-sort {
+  min-width: 0;
+  white-space: nowrap;
+  svg:last-child {
+    opacity: 0.7;
+  }
 }
 .thread-list-tools-count {
   min-width: 16px;
@@ -863,4 +878,54 @@ mailspring-workspace {
   flex: none;
   margin-right: 5px;
   color: @text-color-subtle;
+}
+// Nido: attachment size beside the time while sorting by size (size-mark.tsx), "2.4 MB · 9:42".
+.thread-list .thread-sizemark {
+  order: 99;
+  flex: none;
+  color: @text-color-very-subtle;
+  font-variant-numeric: tabular-nums;
+  &::after {
+    content: ' ·';
+    margin-right: 4px;
+  }
+}
+// Nido: the list sorted by label (thread-list-by-label.tsx): a header before each section.
+.thread-list-by-label {
+  flex: 1;
+  min-height: 0;
+}
+.thread-list-section-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 18px 4px;
+  border-top: 1px solid @border-color-secondary;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: @text-color-subtle;
+  span {
+    margin-left: auto;
+    font-weight: normal;
+    color: @text-color-very-subtle;
+    font-variant-numeric: tabular-nums;
+  }
+}
+[role='group']:first-child > .thread-list-section-header {
+  border-top: 0;
+}
+.thread-list-by-label-limit {
+  padding: 12px 18px;
+  font-size: 11.5px;
+  color: @text-color-very-subtle;
+  text-align: center;
+}
+.thread-list.thread-list-by-label .list-item {
+  display: flex;
+  position: relative;
+  cursor: default;
+  &:focus-visible {
+    outline: 2px solid @accent-primary;
+    outline-offset: -2px;
+  }
 }

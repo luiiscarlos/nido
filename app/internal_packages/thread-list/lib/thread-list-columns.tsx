@@ -17,6 +17,7 @@ import {
 } from './thread-list-quick-actions';
 import ThreadListParticipants from './thread-list-participants';
 import PinMark from './pin-mark';
+import SizeMark from './size-mark';
 import ThreadListIcon from './thread-list-icon';
 import { highlight } from './search-highlight';
 import { ThreadWithMessagesMetadata } from './types';
@@ -226,6 +227,7 @@ const cNarrow = new ListTabular.Column({
             <span style={{ flex: 1 }} />
             {attachment}
             <PinMark threadId={thread.id} />
+            <SizeMark thread={thread} />
             <InjectedComponent
               key="thread-injected-timestamp"
               className="thread-injected-timestamp"

@@ -34,11 +34,14 @@ import ThreadListScrollTooltip from './thread-list-scroll-tooltip';
 import ThreadListStore from './thread-list-store';
 import ThreadListContextMenu from './thread-list-context-menu';
 import { threadAriaLabel } from './thread-list-aria-utils';
+import ThreadListByLabel from './thread-list-by-label';
+import { sortFor, sortKey } from './thread-list-sort';
 
-class ThreadList extends React.Component<
-  Record<string, unknown>,
-  { style: string; syncing: boolean }
-> {
+type ThreadListState = { style: string; syncing: boolean; byLabel: boolean };
+
+const sortedByLabel = () => sortFor(FocusedPerspectiveStore.current()).by === 'label';
+
+class ThreadList extends React.Component<Record<string, unknown>, ThreadListState> {
   static displayName = 'ThreadList';
 
   static containerStyles = {
@@ -51,12 +54,16 @@ class ThreadList extends React.Component<
   };
 
   unsub?: () => void;
+  unsubSort?: () => void;
+  // The label view draws its own rows and menus; only the regular list takes this handler.
+  _contextMenuNode?: Element | Text;
 
   constructor(props) {
     super(props);
     this.state = {
       style: 'unknown',
       syncing: false,
+      byLabel: sortedByLabel(),
     };
   }
 
@@ -66,22 +73,37 @@ class ThreadList extends React.Component<
         syncing: FocusedPerspectiveStore.current().hasSyncingCategories(),
       })
     );
+    this.unsubSort = ThreadListStore.listen(() => this.setState({ byLabel: sortedByLabel() }));
     window.addEventListener('resize', this._onResize, true);
-    ReactDOM.findDOMNode(this).addEventListener('contextmenu', this._onShowContextMenu);
+    this._attachContextMenu();
     this._onResize();
   }
 
-  shouldComponentUpdate(
-    nextProps: Record<string, unknown>,
-    nextState: { style: string; syncing: boolean }
-  ) {
+  componentDidUpdate(prevProps: Record<string, unknown>, prevState: ThreadListState) {
+    if (prevState.byLabel !== this.state.byLabel) this._attachContextMenu();
+  }
+
+  _attachContextMenu() {
+    if (this._contextMenuNode) {
+      this._contextMenuNode.removeEventListener('contextmenu', this._onShowContextMenu);
+    }
+    this._contextMenuNode = this.state.byLabel ? null : ReactDOM.findDOMNode(this);
+    if (this._contextMenuNode) {
+      this._contextMenuNode.addEventListener('contextmenu', this._onShowContextMenu);
+    }
+  }
+
+  shouldComponentUpdate(nextProps: Record<string, unknown>, nextState: ThreadListState) {
     return !Utils.isEqualReact(this.props, nextProps) || !Utils.isEqualReact(this.state, nextState);
   }
 
   componentWillUnmount() {
     this.unsub();
+    this.unsubSort();
     window.removeEventListener('resize', this._onResize, true);
-    ReactDOM.findDOMNode(this).removeEventListener('contextmenu', this._onShowContextMenu);
+    if (this._contextMenuNode) {
+      this._contextMenuNode.removeEventListener('contextmenu', this._onShowContextMenu);
+    }
   }
 
   _getFooter() {
@@ -95,6 +117,9 @@ class ThreadList extends React.Component<
   }
 
   render() {
+    if (this.state.byLabel) {
+      return <ThreadListByLabel key={sortKey(FocusedPerspectiveStore.current())} />;
+    }
     let columns, itemHeight;
     if (this.state.style === 'wide') {
       columns = ThreadListColumns.Wide;

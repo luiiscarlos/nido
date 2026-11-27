@@ -1,9 +1,22 @@
 import React from 'react';
-import { ChevronDown, ListFilter } from 'lucide-react';
-import { Actions, Thread, TaskFactory, localized } from 'mailspring-exports';
+import {
+  ArrowDownWideNarrow,
+  ArrowUpDown,
+  ArrowUpNarrowWide,
+  ChevronDown,
+  ListFilter,
+} from 'lucide-react';
+import {
+  Actions,
+  FocusedPerspectiveStore,
+  Thread,
+  TaskFactory,
+  localized,
+} from 'mailspring-exports';
 import ThreadListStore from './thread-list-store';
+import { SORTS, SortBy, setSort, sortFor } from './thread-list-sort';
 
-// Nido: "Select" (left) and "Filter" (right) under the search field. Selection reuses the
+// Nido: "Select" (left), the order and "Filter" (right) under the search field. Selection reuses the
 // list's own selection model; filters are search tokens the search engine already parses.
 const SearchStore = () => require('../../thread-search/lib/search-store').default;
 
@@ -65,6 +78,10 @@ export default function ThreadListTools() {
   const picked = dataSource ? dataSource.selection.count() : 0;
   const query: string = SearchStore().query() || '';
   const active = FILTERS.filter(([token]) => query.includes(token)).length;
+  const perspective = FocusedPerspectiveStore.current();
+  const sort = sortFor(perspective);
+  const order = SORTS[sort.by];
+  const DirIcon = sort.dir === order.asc ? ArrowUpNarrowWide : ArrowDownWideNarrow;
 
   return (
     <div className="thread-list-tools">
@@ -99,6 +116,42 @@ export default function ThreadListTools() {
           <ChevronDown size={14} strokeWidth={1.6} aria-hidden="true" />
         </button>
       )}
+      <button
+        type="button"
+        className="thread-list-tools-dir"
+        aria-label={`${order.dirs[sort.dir]}. ${localized('Change to %@', order.dirs[1 - sort.dir])}`}
+        title={order.dirs[sort.dir]}
+        onClick={() => setSort(perspective, { by: sort.by, dir: sort.dir ? 0 : 1 })}
+      >
+        <DirIcon size={14} strokeWidth={1.6} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        className="thread-list-tools-sort"
+        aria-haspopup="menu"
+        aria-label={localized('Sort by %@', order.name)}
+        onClick={() =>
+          popup([
+            ...(Object.keys(SORTS) as SortBy[]).map((by) => ({
+              label: SORTS[by].menu,
+              type: 'radio' as const,
+              checked: by === sort.by,
+              click: () => setSort(perspective, { by, dir: by === sort.by ? sort.dir : 0 }),
+            })),
+            { type: 'separator' as const },
+            ...order.dirs.map((label, dir: 0 | 1) => ({
+              label,
+              type: 'radio' as const,
+              checked: dir === sort.dir,
+              click: () => setSort(perspective, { by: sort.by, dir }),
+            })),
+          ])
+        }
+      >
+        <ArrowUpDown size={14} strokeWidth={1.6} aria-hidden="true" />
+        {order.name}
+        <ChevronDown size={12} strokeWidth={1.6} aria-hidden="true" />
+      </button>
       <button
         type="button"
         className="thread-list-tools-filter"
