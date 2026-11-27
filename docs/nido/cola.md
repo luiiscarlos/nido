@@ -150,3 +150,5 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-27 · Auditoría: borrar `app/internal_packages_disabled/` (no lo carga nada) · commit 340c6c5
 - [x] 2026-11-27 · Auditoría: quitar `AppEnv.showDialog` (duplica `showNidoDialog`) y el parámetro muerto `showInMainWindow` · `showDialog` se queda: el spec de eventos recurrentes lo sustituye por un falso; quitado solo `showInMainWindow` · commit c089965
 - [x] 2026-11-27 · Auditoría: el bloque de anclados puede pintar un resultado viejo si dos consultas se cruzan · commit bdcb18c
+- [x ] 2026-11-27 · Probar en la app el descarte del borrador (Redactar en el detalle): vacío sin aviso, con asunto/destinatario pide confirmación · verificado con clics reales: vacío se borra sin aviso; con asunto pregunta, Cancel lo conserva, Discard lo borra
+- [ ] 2026-11-27 · Ordenar la lista (funcionalidad nueva): botón «Ordenar» a la izquierda de «Filter» con menú Fecha / Etiqueta / Estado del marcador / Tamaño / Asunto y, tras un separador, opciones como ascendente/descendente; a su izquierda, botón que alterna ascendente/descendente y cambia de icono · pendiente de discutir
