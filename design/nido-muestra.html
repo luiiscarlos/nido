@@ -322,7 +322,16 @@ svg.down { transform: rotate(90deg); }
 input[type="checkbox"] { accent-color: var(--sig); width: 15px; height: 15px; margin: 0; cursor: pointer; }
 .bulk { display: flex; gap: 0; }
 .bulk .ib { width: 28px; height: 28px; }
-.ltools .filt { margin-left: auto; height: 28px; }
+.ltools .filt { height: 28px; }
+/* ordenar: alternador de sentido + menú del criterio, a la izquierda de Filtrar */
+.ltools .sortdir { margin-left: auto; width: 28px; height: 28px; }
+.ltools .sortby { height: 28px; }
+.ltools .sortby svg.cv { width: 12px; height: 12px; margin: 0 -2px 0 -2px; opacity: .7; }
+.sec-h { display: flex; align-items: center; gap: 6px; padding: 12px 18px 4px; font-size: 11.5px; font-weight: 600; color: var(--mut); border-top: 1px solid var(--g3); }
+.sec-h:first-child { border-top: 0; }
+.sec-h svg.i { width: 13px; height: 13px; }
+.sec-h span { margin-left: auto; font-weight: 400; color: var(--dim); }
+.row .t .kb { color: var(--dim); }
 .cnt { font-size: 11px; font-weight: 650; background: var(--sig); color: var(--sig-ink); border-radius: 999px; padding: 0 6px; line-height: 16px; }
 .rchk { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); display: none; z-index: 1; }
 .rows .row:hover .rchk, .rows.selecting .rchk { display: block; }
@@ -789,6 +798,9 @@ svg.up { transform: rotate(-90deg); }
   <symbol id="i-bell" viewBox="0 0 16 16"><path d="M4 11V7a4 4 0 018 0v4l1.5 1.5h-11zM6.5 14h3"/></symbol>
   <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7"/></symbol>
   <symbol id="i-filter" viewBox="0 0 16 16"><path d="M2 3.5h12M4.5 8h7M7 12.5h2"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 16 16"><path d="M5 13V3M2.5 5.5L5 3l2.5 2.5M11 3v10M8.5 10.5L11 13l2.5-2.5"/></symbol>
+  <symbol id="i-sortdesc" viewBox="0 0 16 16"><path d="M4 3v10M1.5 10.5L4 13l2.5-2.5M8.5 4h6M8.5 8h4M8.5 12h2"/></symbol>
+  <symbol id="i-sortasc" viewBox="0 0 16 16"><path d="M4 13V3M1.5 5.5L4 3l2.5 2.5M8.5 4h2M8.5 8h4M8.5 12h6"/></symbol>
   <symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></symbol>
   <symbol id="i-moon" viewBox="0 0 16 16"><path d="M13.5 9.5A5.5 5.5 0 016.5 2.5a5.5 5.5 0 107 7z"/></symbol>
   <symbol id="i-popout" viewBox="0 0 16 16"><path d="M9 2.5h4.5V7M13.5 2.5L8 8M12 9.5v4H2.5V4h4"/></symbol>
@@ -1039,7 +1051,7 @@ const ACCENTS = [["cobalto", "Cobalto"], ["pino", "Pino"], ["ciruela", "Ciruela"
 const accentPicker = (cs = getComputedStyle($("#win"))) => `<span class="accs">${ACCENTS.map(([k, n]) => `<button class="acc" type="button" data-accent-set="${k}" aria-pressed="${M.accent === k}" aria-label="${n}" title="${n}" style="background:${cs.getPropertyValue("--a-" + k).trim()}"></button>`).join("")}</span>`;
 const AV = ["#82a7cc", "#97b682", "#d4a373", "#c7a4d6", "#e0b04a", "#8fc0b5"];
 const MAILS = [
-  { id: 1, acc: "est", from: "Laura Méndez", subj: "Presupuesto del salón para el 14 de marzo", ex: "Te adjunto el presupuesto revisado para 120 invitados…", t: "9:42", unread: true, thread: 4, att: true, labels: ["clientes"] },
+  { id: 1, acc: "est", from: "Laura Méndez", subj: "Presupuesto del salón para el 14 de marzo", ex: "Te adjunto el presupuesto revisado para 120 invitados…", t: "9:42", unread: true, thread: 4, att: true, labels: ["clientes"], kb: 2400 },
   { id: 2, acc: "est", from: "Hacienda del Olivar", subj: "¿Podemos mover la entrega de la app al viernes?", ex: "Nos han cambiado la fecha de la presentación y…", t: "9:15", unread: true, labels: ["clientes"] },
   { id: 3, acc: "est", from: "App Store Connect", group: 14, subj: "14 avisos de compilación", t: "8:31", unread: true, aviso: true },
   { id: 4, acc: "per", from: "Pedro Ruiz", subj: "Fotos del sábado", ex: "Te paso el enlace con todas, hay algunas muy buenas", t: "8:05" },
@@ -1047,8 +1059,8 @@ const MAILS = [
   { id: 6, acc: "est", from: "Marta Gil", subj: "Re: Propuesta de logotipo, versión 3", ex: "Me encaja mucho más esta, solo ajustaría el verde", t: "Ayer", starred: true, labels: ["clientes"] },
   { id: 7, acc: "est", from: "Catering Robles", subj: "Menú degustación y número de invitados", ex: "Para cerrar el menú necesitamos el número final", t: "Lun", unread: true, labels: ["clientes"] },
   { id: 8, acc: "per", from: "Banco Ejemplo", subj: "Tu extracto de noviembre está disponible", ex: "Ya puedes consultar tu extracto en la app", t: "Lun" },
-  { id: 9, acc: "est", from: "Finca Las Encinas", subj: "Contrato firmado y calendario de pagos", ex: "Adjuntamos el contrato firmado por ambas partes", t: "Dom", att: true, starred: true, labels: ["clientes"] },
-  { id: 10, acc: "per", from: "Viajes Sur", subj: "Confirmación de reserva: Sevilla, 6–8 dic", ex: "Tu localizador es KX42P. Te esperamos el día 6", t: "Dom", unread: true, labels: ["viajes"] },
+  { id: 9, acc: "est", from: "Finca Las Encinas", subj: "Contrato firmado y calendario de pagos", ex: "Adjuntamos el contrato firmado por ambas partes", t: "Dom", att: true, starred: true, labels: ["clientes"], kb: 860 },
+  { id: 10, acc: "per", from: "Viajes Sur", subj: "Confirmación de reserva: Sevilla, 6–8 dic", ex: "Tu localizador es KX42P. Te esperamos el día 6", t: "Dom", unread: true, att: true, labels: ["viajes"], kb: 310 },
   { id: 11, acc: "per", from: "Boletín Dev", subj: "Novedades de Electron este mes", ex: "Cambios en el empaquetado para Windows y…", t: "Sáb" }
 ];
 const SCREENS = [
@@ -1061,7 +1073,7 @@ const NOTES = {
   ventana: "<b>Hilo en ventana.</b> «Abrir en ventana nueva» saca el hilo a su propia ventana, con la misma barra mínima. Ciérrala con su botón de cerrar.",
   agrupado: "<b>Avisos agrupados.</b> Los remitentes automáticos (App Store Connect, GitHub) ocupan una sola fila. Al abrirla ves la lista compacta y puedes archivarlos todos de una vez.",
   redactar: "<b>Redactar.</b> Ya no es una ventana aparte: «Redactar» abre el mensaje nuevo en la columna del detalle, con la lista a la izquierda. Para <b>responder</b>, pulsa «Responder» o la franja bajo el hilo (pruébalo en «Hilo abierto»): el borrador se abre bajo el último mensaje, con el mensaje original siempre visible. Enviar tiene un desplegable (más tarde, enviar y archivar); la barra inferior reúne adjuntos, plantillas, firma y seguimiento.",
-  buscar: "<b>Búsqueda.</b> Escribe en el campo de la lista (Ctrl K). Debajo del buscador están siempre «Seleccionar» (con su menú: leídos, no leídos, destacados, marcar todo como leído) y «Filtrar»; los mismos filtros sirven para la bandeja y para la búsqueda.",
+  buscar: "<b>Búsqueda.</b> Escribe en el campo de la lista (Ctrl K). Debajo del buscador están siempre «Seleccionar» (con su menú: leídos, no leídos, destacados, marcar todo como leído), el orden (la flecha cambia el sentido; el botón elige Fecha, Etiqueta, Estado del marcador, Tamaño de los adjuntos o Asunto, cada uno con sus dos sentidos; se recuerda por buzón) y «Filtrar»; los mismos filtros sirven para la bandeja y para la búsqueda.",
   vacia: "<b>Bandeja vacía.</b> Un único estado que ocupa la lista y el lector. «Entrada» en su peso más fino es el protagonista: sin no leídos, la letra se queda en lo mínimo. Los contadores de la barra lateral también se ponen a cero.",
   cuenta: "<b>Añadir cuenta.</b> En el pie de la barra lateral y en Ajustes › Cuentas. Tres pasos: proveedor, acceso y sincronización. IMAP / SMTP pide además los servidores.",
   calendario: "<b>Calendario.</b> El «Calendar Preview» de Mailspring, ahora en la barra de apps. Día, semana o mes; los calendarios de cada cuenta se activan a la izquierda. Pulsa un evento para ver sus datos. La reunión rayada del viernes es una invitación pendiente de respuesta.",
@@ -1070,7 +1082,7 @@ const NOTES = {
   contactos: "<b>Contactos.</b> Desde la barra de apps. Lista alfabética con buscador que filtra al escribir; la ficha muestra datos y conversaciones con esa persona (se abren en la bandeja). «Nuevo» y «Editar» usan el mismo formulario con validación."
 };
 
-const S = { pins: [3], panes: "split", reading: false, route: "bandeja", folder: "inbox", acc: "all", sel: 1, open: { est: true, per: false }, uni: null, gone: new Set(), snoozed: new Set(), q: "", flt: { unread: false, att: false, people: false }, set: "general", step: 1, prov: "Gmail", contact: 0, threadAll: false, state: "ok", mailMode: null, icons: true, sigAcc: "est", sigSel: 0, picked: new Set(), listIds: [], find: false, fq: "", fi: 0, syncing: false, synced: "hace 1 min", calView: "Semana", cals: new Set(["est", "per", "fest"]), tplSel: 0, rsvp: null, imgs: false, cc: false, csig: "Por defecto" };
+const S = { pins: [3], panes: "split", reading: false, route: "bandeja", folder: "inbox", acc: "all", sel: 1, open: { est: true, per: false }, uni: null, gone: new Set(), snoozed: new Set(), q: "", flt: { unread: false, att: false, people: false }, sort: {}, set: "general", step: 1, prov: "Gmail", contact: 0, threadAll: false, state: "ok", mailMode: null, icons: true, sigAcc: "est", sigSel: 0, picked: new Set(), listIds: [], find: false, fq: "", fi: 0, syncing: false, synced: "hace 1 min", calView: "Semana", cals: new Set(["est", "per", "fest"]), tplSel: 0, rsvp: null, imgs: false, cc: false, csig: "Por defecto" };
 const STATES = [["loading", "Cargando"], ["offline", "Sin conexión"], ["autherr", "Error de cuenta"], ["senderr", "Error al enviar"]];
 const statesNote = () => `<b>Estados.</b> Cómo se ven la carga, la falta de conexión, una cuenta que ha dejado de sincronizar y un envío fallido, más los cuatro tonos de las cards de aviso y los cuadros de confirmación propios (bloqueantes).<br><span class="seg" style="margin-top:8px"><button type="button" data-dlg="confirm">Confirmar</button><button type="button" data-dlg="danger">Destructiva</button><button type="button" data-dlg="error">Aviso de error</button></span> Los estados vacíos están en «Bandeja vacía», en la búsqueda sin resultados y en carpetas vacías como Facturas.<br><span class="seg" style="margin-top:8px">${STATES.map(([k, l]) => `<button type="button" data-state="${k}" aria-pressed="${S.state === k}">${l}</button>`).join("")}</span><div class="alerts" aria-label="Cards de aviso"><div class="alert"><svg class="i"><use href="#i-spam"/></svg><span class="at">Información</span><p class="ad">Estás en modo desarrollo; la app puede ir más lenta.</p></div><div class="alert ok"><svg class="i"><use href="#i-check"/></svg><span class="at">Hecho</span><p class="ad">Cuenta añadida y sincronizada.</p></div><div class="alert warn"><svg class="i"><use href="#i-spam"/></svg><span class="at">Atención</span><p class="ad">Sin conexión. Lo que hagas se enviará al reconectar.</p><span class="aa"><button class="pill" type="button">Reintentar</button></span></div><div class="alert bad"><svg class="i"><use href="#i-block"/></svg><span class="at">Error</span><p class="ad">No se pudo enviar: el servidor SMTP no responde.</p><span class="aa"><button class="pill" type="button">Reintentar</button></span></div></div>`;
 
@@ -1171,6 +1183,42 @@ function bannerHTML() {
   if (S.state === "autherr") return `<div class="banner bad" role="alert">${ico("spam")}<span>${ACC.est.mail} ha dejado de sincronizar: Google pide iniciar sesión de nuevo.</span><button class="pill" type="button" data-reconnect>Reconectar</button></div>`;
   return "";
 }
+// Ordenar: criterio y sentido por buzón. Cada criterio nombra sus dos sentidos; `asc` dice cuál
+// de los dos es ascendente, para el icono del alternador. MAILS va de más reciente a más antiguo.
+const SORTS = {
+  fecha: { name: "Fecha", menu: "Fecha", dirs: ["Más recientes primero", "Más antiguos primero"], asc: 1 },
+  etiqueta: { name: "Etiqueta", menu: "Etiqueta", dirs: ["A–Z", "Z–A"], asc: 0 },
+  marcador: { name: "Marcador", menu: "Estado del marcador", dirs: ["Destacados primero", "Sin destacar primero"], asc: 1 },
+  tamano: { name: "Tamaño", menu: "Tamaño de los adjuntos", dirs: ["Más grandes primero", "Más pequeños primero"], asc: 1 },
+  asunto: { name: "Asunto", menu: "Asunto", dirs: ["A–Z", "Z–A"], asc: 0 },
+};
+const sortKey = () => (S.route === "buscar" ? "buscar" : S.folder);
+const sortOf = () => S.sort[sortKey()] || { by: "fecha", dir: 0 };
+const recency = m => MAILS.indexOf(m);
+const bySubj = (a, b) => a.subj.localeCompare(b.subj, "es") || recency(a) - recency(b);
+const kbText = kb => (kb >= 1000 ? `${(kb / 1000).toFixed(1).replace(".", ",")} MB` : `${kb} KB`);
+// Devuelve la lista ordenada o, por etiqueta, secciones [{ name, items }]: cada sección va por su
+// correo más reciente, dentro los correos por asunto, y «Sin etiqueta» al final. Un correo con
+// varias etiquetas sale en cada una.
+function sortItems(items) {
+  const { by, dir } = sortOf(), flip = (cmp) => (a, b) => (dir ? -cmp(a, b) : cmp(a, b));
+  if (by === "etiqueta") {
+    const names = [...new Set(items.flatMap(m => m.labels || []))];
+    const secs = names.map(l => ({ name: FNAME[l], items: items.filter(m => (m.labels || []).includes(l)) }))
+      .sort((a, b) => Math.min(...a.items.map(recency)) - Math.min(...b.items.map(recency)));
+    const none = items.filter(m => !(m.labels || []).length);
+    if (none.length) secs.push({ name: "Sin etiqueta", items: none, none: true });
+    secs.forEach(sec => sec.items.sort(flip(bySubj)));
+    return secs;
+  }
+  const cmp = {
+    fecha: (a, b) => recency(a) - recency(b),
+    asunto: bySubj,
+    marcador: (a, b) => (b.starred ? 1 : 0) - (a.starred ? 1 : 0) || recency(a) - recency(b),
+    tamano: (a, b) => (b.kb || 0) - (a.kb || 0) || recency(a) - recency(b),
+  }[by];
+  return [...items].sort(flip(cmp));
+}
 function rowHTML(m) {
   const dot = S.acc === "all" ? `<span class="dot" style="background:${ACC[m.acc].color}"></span>` : "";
   const sic = senderIcon(m.from);
@@ -1178,7 +1226,7 @@ function rowHTML(m) {
   const chk = `<input type="checkbox" class="rchk" data-chk="${m.id}" aria-label="Seleccionar correo de ${esc(m.from)}"${S.picked.has(m.id) ? " checked" : ""}>`;
   const cls = `${m.unread ? " unread" : ""}${S.sel === m.id ? " sel" : ""}${S.picked.has(m.id) ? " picked" : ""}`;
   if (m.group) return `<div class="row group${cls}" data-id="${m.id}">${chk}<span class="u"></span>${sic}<span class="who">${dot}${hl(m.from)} <span class="n">${m.group}</span></span><span class="t">${m.t}</span>${hov}</div>`;
-  return `<div class="row${cls}" data-id="${m.id}">${chk}<span class="u"></span>${sic}<span class="who">${dot}${hl(m.from)}${m.thread ? ` <span class="n">${m.thread}</span>` : ""}</span><span class="t">${S.pins.includes(m.id) ? ico("pin", "i pinmark") : ""}${m.t}</span><span class="s">${m.att ? ico("clip") : ""}<span>${hl(m.subj)}</span><span class="ex">— ${hl(m.ex || "")}</span></span>${hov}</div>`;
+  return `<div class="row${cls}" data-id="${m.id}">${chk}<span class="u"></span>${sic}<span class="who">${dot}${hl(m.from)}${m.thread ? ` <span class="n">${m.thread}</span>` : ""}</span><span class="t">${S.pins.includes(m.id) ? ico("pin", "i pinmark") : ""}${sortOf().by === "tamano" && m.kb ? `<span class="kb">${kbText(m.kb)} · </span>` : ""}${m.t}</span><span class="s">${m.att ? ico("clip") : ""}<span>${hl(m.subj)}</span><span class="ex">— ${hl(m.ex || "")}</span></span>${hov}</div>`;
 }
 const es = (icon, title, text, action = "", left = false) => `<div class="es${left ? " left" : ""}"><span class="ic">${ico(icon)}</span><h3>${title}</h3><p>${text}</p>${action}</div>`;
 function folderEmpty(title) {
@@ -1209,12 +1257,17 @@ function listHTML() {
   scope = S.acc === "all" ? "Todas las cuentas" : `<span class="dot" style="background:${ACC[S.acc].color}"></span>${ACC[S.acc].mail}`;
   const w = 300 + Math.min(unread, 10) * 45;
   const nf = Object.values(S.flt).filter(Boolean).length, np = S.picked.size, all = np && np === items.length;
+  const st = sortOf(), so = SORTS[st.by], sorted = sortItems(items);
   const tools = `<div class="ltools"><label class="chk"><input type="checkbox" id="selall" data-selall${all ? " checked" : ""}${!items.length ? " disabled" : ""}><span>${np ? `${np} seleccionado${np > 1 ? "s" : ""}` : "Seleccionar"}</span></label><button class="ib selmenu" type="button" data-selmenu aria-haspopup="menu" aria-label="Opciones de selección" title="Seleccionar leídos, no leídos…"${!items.length ? " disabled" : ""}>${ico("chev", "i down")}</button>
     ${np ? `<span class="bulk"><button class="ib" type="button" data-bulk="archive" aria-label="Archivar seleccionados" title="Archivar">${ico("archive")}</button><button class="ib" type="button" data-bulk="trash" aria-label="Eliminar seleccionados" title="Eliminar">${ico("trash")}</button><button class="ib" type="button" data-bulk="read" aria-label="Marcar seleccionados como leídos" title="Marcar como leído">${ico("unread")}</button></span>` : ""}
+    <button class="ib sortdir" type="button" data-sortdir aria-label="${so.dirs[st.dir]}. Cambiar a ${so.dirs[1 - st.dir]}" title="${so.dirs[st.dir]} (clic: ${so.dirs[1 - st.dir].toLowerCase()})"${!items.length ? " disabled" : ""}>${ico(st.dir === so.asc ? "sortasc" : "sortdesc")}</button>
+    <button class="pill sortby" type="button" data-sortmenu aria-haspopup="menu" aria-label="Ordenar por ${so.name.toLowerCase()}" title="Ordenar por…">${ico("sort")}${so.name}${ico("chevd", "i cv")}</button>
     <button class="pill filt" type="button" data-filtmenu aria-haspopup="menu">${ico("filter")}Filtrar${nf ? ` <span class="cnt">${nf}</span>` : ""}</button></div>`;
   let body;
   if (S.state === "loading") body = `<p class="loadline" role="status">Cargando ${esc(title.toLowerCase())}… 1.240 de 3.812 mensajes</p>${SKEL}`;
-  else if (items.length) body = items.map(rowHTML).join("");
+  else if (items.length) body = st.by === "etiqueta"
+    ? sorted.map(sec => `<div class="sec-h" role="heading" aria-level="3">${ico(sec.none ? "none" : "tag")}${esc(sec.name)}<span>${sec.items.length}</span></div>${sec.items.map(rowHTML).join("")}`).join("")
+    : sorted.map(rowHTML).join("");
   else if (nf) body = es("filter", "Sin coincidencias", `Ningún correo${S.route === "buscar" ? ` con «${esc(S.q)}»` : ""} cumple los filtros activos.`, `<button class="pill" type="button" data-clearflt>Quitar filtros</button>`);
   else if (S.route === "buscar") body = es("search", "Sin resultados", `Nada coincide con «${esc(S.q)}» en tus dos cuentas. Prueba con el remitente o una palabra del asunto.`, `<button class="pill" type="button" data-clearq>Limpiar búsqueda</button>`);
   else { const [ic, h, txt, act] = folderEmpty(title); body = es(ic, h, txt, act); }
@@ -1736,7 +1789,7 @@ function openMenu(x, y, items, onPick) {
   closeCtx();
   const win = $("#win").getBoundingClientRect();
   const menu = document.createElement("div"); menu.className = "ctx-menu"; menu.setAttribute("role", "menu");
-  menu.innerHTML = items.map(([icon, label]) => `<button type="button" role="menuitem" data-l="${esc(label)}">${ico(icon)}${esc(label)}</button>`).join("");
+  menu.innerHTML = items.map(it => it ? `<button type="button" role="menuitem" data-l="${esc(it[1])}">${ico(it[0])}${esc(it[1])}</button>` : "<hr>").join("");
   $("#win").appendChild(menu);
   menu.style.left = Math.max(8, Math.min(x - win.left, win.width - menu.offsetWidth - 8)) + "px";
   menu.style.top = Math.min(y - win.top, win.height - menu.offsetHeight - 8) + "px";
@@ -1811,6 +1864,12 @@ document.addEventListener("click", e => {
     else { ids.forEach(id => { S.gone.add(id); unpin(id); }); if (ids.includes(S.sel)) S.sel = visible().find(x => inFolder(x))?.id; render(); toast(`${ids.length} ${k === "trash" ? "movidos a la papelera" : "archivados"}`, () => ids.forEach(id => S.gone.delete(id))); }
     return;
   }
+  if (t.closest("[data-sortdir]")) { const st = sortOf(); S.sort[sortKey()] = { by: st.by, dir: 1 - st.dir }; render(); return; }
+  const sm = t.closest("[data-sortmenu]"); if (sm) { const r = sm.getBoundingClientRect(), st = sortOf(), so = SORTS[st.by];
+    openMenu(r.left - 40, r.bottom + 6, [...Object.values(SORTS).map(x => [x === so ? "check" : "none", x.menu]), null, ...so.dirs.map((d, i) => [i === st.dir ? "check" : "none", d])], l => {
+      const by = Object.keys(SORTS).find(k => SORTS[k].menu === l);
+      S.sort[sortKey()] = by ? { by, dir: by === st.by ? st.dir : 0 } : { by: st.by, dir: so.dirs.indexOf(l) };
+      render(); }); return; }
   const fm = t.closest("[data-filtmenu]"); if (fm) { const r = fm.getBoundingClientRect(); const F = [["unread", "No leídos"], ["att", "Con adjuntos"], ["people", "Solo personas (sin avisos automáticos)"]];
     openMenu(r.right - 280, r.bottom + 6, [...F.map(([k, l]) => [S.flt[k] ? "check" : "none", l]), ["trash", "Quitar filtros"]], l => { const f = F.find(x => x[1] === l); if (f) S.flt[f[0]] = !S.flt[f[0]]; else S.flt = { unread: false, att: false, people: false }; render(); }); return; }
   if (t.closest("[data-clearq]")) { S.q = ""; go("bandeja"); return; }
