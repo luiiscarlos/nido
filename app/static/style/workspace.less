@@ -575,10 +575,6 @@ body.platform-win32.window-type-default {
 // LINUX
 
 body.platform-linux {
-  .item-compose {
-    order: -101;
-  }
-
   .toolbar-menu-control {
     .btn-toolbar {
       padding: 0 12px;
@@ -664,10 +660,6 @@ body.platform-linux {
 // WINDOWS (Nido keeps the mockup's rounded buttons instead of squaring them)
 
 body.platform-win32 {
-  .item-compose {
-    order: -101;
-  }
-
   .toolbar-window-controls {
     display: none;
   }
@@ -801,13 +793,50 @@ body {
   }
 }
 
-// Nido: Compose is the accent pill at the top of the sidebar (mockup), not a bare icon.
-.sheet-toolbar .toolbar-RootSidebar .item-spacer {
-  display: none;
+// Nido: the mail views' controls are one band across the window (sheet.tsx): sidebar toggle
+// first, then the actions, and Compose as the accent pill at the right end (mockup .band).
+.sheet-toolbar.column-toolbar:has(> .toolbar-Band) {
+  border-bottom: 1px solid @border-color-secondary;
+  background: @background-primary;
+  .item-container {
+    padding: 0 12px 0 8px;
+  }
 }
-.sheet-toolbar .toolbar-RootSidebar .btn.btn-toolbar.item-compose {
-  flex: 1;
-  margin: 8px 14px 0;
+// Back (one-panel reader) looks like the labeled actions beside it.
+.sheet-toolbar .toolbar-Band .item-back {
+  height: 32px;
+  gap: 6px;
+  padding: 0 12px 0 10px;
+  color: @text-color-subtle;
+  &:hover {
+    color: @text-color;
+  }
+  img.content-mask {
+    background-color: currentColor;
+  }
+  .item-back-title,
+  &:hover .item-back-title {
+    color: inherit;
+    font-size: @font-size-small;
+    font-weight: 500;
+  }
+}
+// Order: the reader's actions carry 200 (message-list.less), so Compose needs more.
+.sheet-toolbar .toolbar-Band .btn.btn-toolbar.item-sidebar-toggle {
+  order: -100;
+  width: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  > svg {
+    flex: none;
+  }
+}
+.sheet-toolbar .toolbar-Band .btn.btn-toolbar.item-compose {
+  order: 300;
+  flex: none;
+  margin: 0 0 0 auto;
   height: 34px;
   border-radius: 999px;
   display: flex;
@@ -837,7 +866,7 @@ body {
     color: @text-color;
   }
 }
-.sheet-toolbar .toolbar-RootSidebar .btn.btn-toolbar.item-compose {
+.sheet-toolbar .toolbar-Band .btn.btn-toolbar.item-compose {
   color: @text-color-inverse;
 }
 

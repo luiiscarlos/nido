@@ -770,21 +770,10 @@ mailspring-workspace {
   }
 }
 
-// Nido: in one panel the list's toolbar only holds the multi-selection actions; with
-// nothing selected it would leave an empty band over the list header.
-.sheet-toolbar.column-toolbar:has(> .toolbar-ThreadList .selection-bar:empty) {
-  display: none;
-}
-
 // Nido: the one-panel list selects through Select and Ctrl/Shift-click, like the
 // mockup; a row's checkbox only shows on hover or once something is picked.
 .layout-mode-list .thread-list:not(:has(.list-item.selected)) .list-item:not(:hover) .checkmark {
   visibility: hidden;
-}
-
-// Nido: the list's search pill fills its slice (spacers would squeeze it).
-.sheet-toolbar .toolbar-ThreadList .item-spacer {
-  display: none;
 }
 
 // Nido: every row shares the panel color; read vs unread is told by weight alone (mockup

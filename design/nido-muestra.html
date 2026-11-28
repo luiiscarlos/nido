@@ -92,8 +92,8 @@ h1, h2, h3 { font-family: var(--disp); margin: 0; text-wrap: balance; font-weigh
 .app.sbhide.full { grid-template-columns: 56px 1fr; }
 .app.sbhide > .side { display: none; }
 .band { grid-column: 2 / -1; grid-row: 1; display: flex; align-items: center; gap: 2px; flex-wrap: nowrap; padding: 0 12px 0 8px; overflow: hidden; container: band / inline-size; }
-/* Destino de las acciones: ancho fijo para que nada se mueva al seleccionar */
-.band .slot { width: 156px; flex: none; display: flex; align-items: center; padding-left: 8px; font-size: 12.5px; color: var(--dim); white-space: nowrap; overflow: hidden; }
+/* Con correos marcados, las acciones dicen cuántos: «N seleccionados ✕» */
+.band .slot { flex: none; display: flex; align-items: center; padding-left: 4px; font-size: 12.5px; white-space: nowrap; }
 .band .tgt { display: inline-flex; align-items: center; gap: 2px; height: 28px; padding: 0 2px 0 12px; border-radius: 999px; background: var(--g3); color: var(--ink); font-weight: 600; }
 .band .tgt .ib { width: 24px; height: 24px; }
 .band .grow { flex: 1; }
@@ -1106,7 +1106,7 @@ const SCREENS = [
   ["vacia", "Bandeja vacía"], ["cuenta", "Añadir cuenta"], ["calendario", "Calendario"], ["contactos", "Contactos"], ["actividad", "Actividad"], ["ajustes", "Ajustes"], ["estados", "Estados"]
 ];
 const NOTES = {
-  bandeja: "<b>Vista principal.</b> A la izquierda, la barra de apps (Correo, Calendario, Contactos, Actividad y Ajustes) sustituye al menú de la app. Encima de todo, la franja de acciones: el botón para plegar la barra lateral (Ctrl B); a qué afectan las acciones, «Esta conversación» o «N seleccionados ✕» (Esc quita la selección); las acciones, que muestran texto cuando hay sitio; y Redactar, siempre a la derecha. En la barra lateral, arriba, las bandejas que unen todas las cuentas; el botón junto a «Todas las cuentas» abre «Elegir y ordenar bandejas» para decidir cuáles ves y en qué orden (arrastrando). Debajo, cada cuenta se despliega con sus carpetas y etiquetas. Pasa el ratón por un correo para archivar, eliminar o posponer, y haz clic derecho para el resto. Abajo, el estado de sincronización con su botón (F5). Ancla hasta 3 correos con la chincheta del lector o el clic derecho: quedan fijos arriba de Entrada; al anclar un cuarto se desancla el más antiguo.",
+  bandeja: "<b>Vista principal.</b> A la izquierda, la barra de apps (Correo, Calendario, Contactos, Actividad y Ajustes) sustituye al menú de la app. Encima de todo, la franja de acciones: el botón para plegar la barra lateral (Ctrl B); con correos marcados, «N seleccionados ✕» (Esc quita la selección); las acciones, que actúan sobre lo marcado o, si no hay nada, sobre el correo abierto, que muestran texto cuando hay sitio; y Redactar, siempre a la derecha. En la barra lateral, arriba, las bandejas que unen todas las cuentas; el botón junto a «Todas las cuentas» abre «Elegir y ordenar bandejas» para decidir cuáles ves y en qué orden (arrastrando). Debajo, cada cuenta se despliega con sus carpetas y etiquetas. Pasa el ratón por un correo para archivar, eliminar o posponer, y haz clic derecho para el resto. Abajo, el estado de sincronización con su botón (F5). Ancla hasta 3 correos con la chincheta del lector o el clic derecho: quedan fijos arriba de Entrada; al anclar un cuarto se desancla el más antiguo.",
   hilo: "<b>Hilo abierto.</b> Arriba, las acciones; debajo, el asunto en grande y, bajo él, remitente, destinatario y etiquetas. Los mensajes anteriores aparecen plegados en una línea. <b>Ctrl F</b> busca dentro del hilo. Abre también Banco Ejemplo (aviso de suplantación), Boletín Dev (imágenes bloqueadas y darse de baja) y Hacienda del Olivar (invitación de calendario).",
   ventana: "<b>Hilo en ventana.</b> «Abrir en ventana nueva» saca el hilo a su propia ventana, con la misma barra mínima. Ciérrala con su botón de cerrar.",
   agrupado: "<b>Avisos agrupados.</b> Los remitentes automáticos (App Store Connect, GitHub) ocupan una sola fila. Al abrirla ves la lista compacta y puedes archivarlos todos de una vez.",
@@ -1681,17 +1681,17 @@ function zeroHTML() {
     <p class="meta">Sincronizado hace 1 min · estudio@example.com · personal@example.com</p></section>`;
 }
 
-// Franja de acciones: plegar · destino · acciones · … · Redactar. Con filas marcadas actúa sobre ellas; si no, sobre el correo abierto.
+// Franja de acciones: plegar · [N seleccionados] · acciones · … · Redactar. Con filas marcadas actúa sobre ellas; si no, sobre el correo abierto.
 function bandHTML() {
   const n = S.picked.size;
   const m = n ? null : MAILS.find(x => x.id === S.sel && !S.gone.has(x.id));
   const off = !n && (!m || isComposing() || !S.listIds.length || ["vacia", "cuenta"].includes(S.route));
   const lb = (k, icon, name, label, cls, { attr = "rb", single = false, extra = "" } = {}) => `<button class="ib lbl ${cls}" type="button" data-${n ? "bulk" : attr}="${k}"${m ? ` data-id="${m.id}"` : ""} aria-label="${label}" title="${label}"${off || (n && single) ? " disabled" : ""} ${extra}>${ico(icon)}<span>${name}</span>${cls.includes("mnu") ? ico("chevd", "i cv") : ""}</button>`;
-  const slot = n ? `<span class="tgt">${n} seleccionado${n > 1 ? "s" : ""}<button class="ib" type="button" data-clearsel aria-label="Quitar selección" title="Quitar selección (Esc)">${ico("x")}</button></span>` : `<span>${off ? "Nada abierto" : "Esta conversación"}</span>`;
+  const slot = n ? `<span class="slot" aria-live="polite"><span class="tgt">${n} seleccionado${n > 1 ? "s" : ""}<button class="ib" type="button" data-clearsel aria-label="Quitar selección" title="Quitar selección (Esc)">${ico("x")}</button></span></span><span class="sep"></span>` : "";
   const starred = m && m.starred, pinned = m && S.pins.includes(m.id);
   const tip = `${S.sbHide ? "Mostrar" : "Ocultar"} la barra lateral (Ctrl B)`;
   return `<button class="ib" type="button" data-sbtoggle aria-expanded="${!S.sbHide}" aria-controls="side" aria-label="${tip}" title="${tip}">${ico("panel")}</button><span class="sep"></span>
-    <span class="slot" aria-live="polite">${slot}</span><span class="sep"></span>
+    ${slot}
     ${lb("archive", "archive", "Archivar", "Archivar (E)", "l1", { attr: "act" })}${lb("spam", "spam", "Spam", "Marcar como spam (!)", "l3")}${lb("trash", "trash", "Eliminar", "Eliminar (Supr)", "l1", { attr: "act" })}<span class="sep"></span>
     ${lb("star", "star", starred ? "Quitar destacado" : "Destacar", starred ? "Quitar destacado (S)" : "Destacar (S)", "l3", { extra: `aria-pressed="${!!starred}"` })}${lb(n ? "read" : "unread", "unread", n ? "Leído" : "No leído", n ? "Marcar como leído" : "Marcar como no leído (U)", "l3")}${lb("pin", "pin", pinned ? "Desanclar" : "Anclar", pinned ? "Desanclar" : "Anclar arriba de la bandeja", "l3", { single: true, extra: `aria-pressed="${!!pinned}"` })}<span class="sep"></span>
     ${lb("move", "folder", "Mover a", "Mover a carpeta (V)", "l2 mnu")}${lb("label", "tag", "Etiquetar", "Etiquetar (L)", "l3 mnu")}${lb("share", "share", "Compartir", "Compartir", "l3", { single: true, extra: `data-toast="Enlace para compartir copiado"` })}<span class="sep"></span>

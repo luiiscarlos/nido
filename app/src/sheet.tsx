@@ -9,6 +9,9 @@ import { SheetDepthContext } from './sheet-context';
 import { ColumnToolbar } from './sheet-toolbar';
 
 const FLEX = 10000;
+// Nido: the mail views draw one band of controls across the window instead of a row per
+// column, so the actions can use the full width and Compose sits at its right end.
+const BAND_SHEETS = ['Threads', 'Drafts', 'Thread'];
 const NIDO_COLUMN_WIDTHS: Record<string, number> = {
   RootSidebar: 236,
   ThreadList: 380,
@@ -91,17 +94,36 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
     this.unlisteners = [];
   }
 
-  // Nido: each column carries its own row of controls above its content (no toolbar band).
+  _bandLocations() {
+    const { data } = this.props;
+    if (!BAND_SHEETS.includes(data.id)) return null;
+    // At runtime every location's Toolbar has an id; SheetLocations' typing leaves it out.
+    const Location = WorkspaceStore.Location as unknown as Record<
+      string,
+      { id: string; Toolbar: { id: string } }
+    >;
+    const locations = [...(data.columns[this.state.mode] || [])];
+    // Compose lives in the sidebar's toolbar; the band keeps it while the sidebar is hidden
+    // and in the one-panel reader, which has no sidebar.
+    if (!locations.includes(Location.RootSidebar)) locations.unshift(Location.RootSidebar);
+    // The stacked layout draws the reader inside the list column, not as a column.
+    if (this.state.mode === 'splitVertical') locations.push(Location.MessageList);
+    return locations;
+  }
+
+  // Nido: outside the mail views each column carries its own row of controls.
   _columnContent(location, idx: number) {
     return (
       <Flexbox direction="column" style={{ height: '100%' }}>
-        <ColumnToolbar
-          data={this.props.data}
-          depth={this.props.depth}
-          location={location}
-          first={idx === 0}
-          last={idx === this.state.columns.length - 1}
-        />
+        {!this._bandLocations() && (
+          <ColumnToolbar
+            data={this.props.data}
+            depth={this.props.depth}
+            locations={[location]}
+            first={idx === 0}
+            last={idx === this.state.columns.length - 1}
+          />
+        )}
         <InjectedComponentSet
           direction="column"
           style={{ flex: 1, minHeight: 0 }}
@@ -181,7 +203,7 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
     const data = props.data;
 
     if (data && data.columns[state.mode]) {
-      data.columns[state.mode].forEach((location, idx) => {
+      data.columns[state.mode].forEach((location) => {
         if (WorkspaceStore.isLocationHidden(location)) {
           return;
         }
@@ -219,7 +241,8 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
 
         if (maxWidth > widestWidth) {
           widestWidth = maxWidth;
-          widest = idx;
+          // Index into the visible columns: hidden locations are skipped above.
+          widest = state.columns.length - 1;
         }
       });
     }
@@ -256,6 +279,7 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
     // so z-indexes inside the sheet are relative to each other, but something in
     // one sheet cannot be on top of something in another sheet.
     // http://philipwalton.com/articles/what-no-one-told-you-about-z-index/
+    const band = this._bandLocations();
 
     return (
       <SheetDepthContext.Provider value={this.props.depth}>
@@ -265,8 +289,20 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
           className={`sheet mode-${this.state.mode}`}
           data-id={this.props.data.id}
         >
-          <Flexbox direction="row" style={{ overflow: 'hidden' }}>
-            {this._columnFlexboxElements()}
+          <Flexbox direction="column">
+            {band && (
+              <ColumnToolbar
+                data={this.props.data}
+                depth={this.props.depth}
+                locations={band}
+                first
+                last
+                band
+              />
+            )}
+            <Flexbox direction="row" style={{ overflow: 'hidden', flex: 1, minHeight: 0 }}>
+              {this._columnFlexboxElements()}
+            </Flexbox>
           </Flexbox>
         </div>
       </SheetDepthContext.Provider>

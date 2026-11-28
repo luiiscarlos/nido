@@ -128,3 +128,8 @@ Decisiones y peticiones confirmadas. Se aplican en la maqueta (`design/nido-mues
 - Barra lateral: arriba, bandejas de todas las cuentas sin desplegar; el usuario elige cuáles ve y su orden en «Choose & Reorder Mailboxes…» (menú de cuentas, cuadro bloqueante, arrastrar o flechas). Visibles por defecto: All Inboxes, Unread, Starred, Snoozed, All Sent, All Drafts y la entrada de cada cuenta. Debajo, cada cuenta se despliega con Inbox, Drafts, Sent, Spam, Trash, All Mail y sus etiquetas/carpetas. Guardado local en `nido.sidebar.mailboxes`.
 - «Flagged» = Important: en Mailspring Starred y Flagged son el mismo flag de IMAP.
 - To or CC, Attachments y Today son vistas nuevas (fuera de Papelera y Spam), en el núcleo (`NidoQueryPerspective` en `mailbox-perspective.ts`) para que se restauren al reiniciar. To or CC busca la dirección principal y los alias de cada cuenta en el índice local, cuya columna de destinatarios incluye Cc (comprobado con correos reales). To or CC y Attachments vuelven a consultar SQL ante cada cambio, porque el filtro de búsqueda no se puede evaluar en JS. Today cambia de día a medianoche.
+
+## Decidido (2026-11-29)
+
+- Franja de acciones (sustituye a «la toolbar desaparece» y a la barra superior del lector): en Correo, una fila sobre barra lateral, lista y lector. A la izquierda, plegar la barra lateral (Ctrl+B; Ctrl+Shift+B es CCO en Redactar) y, con hilos marcados, «N selected ✕»; después las acciones, justificadas a la izquierda y con texto según el ancho; Redactar, siempre a la derecha. Sin texto de destino cuando no hay selección («Esta conversación» se sobreentiende). Elegida entre seis propuestas (concepto 1).
+- Con hilos marcados, las acciones actúan sobre ellos aunque haya un hilo abierto.
