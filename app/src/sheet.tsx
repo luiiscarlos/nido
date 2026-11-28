@@ -143,7 +143,9 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
       if (minWidth !== maxWidth && maxWidth < FLEX) {
         return (
           <ResizableRegion
-            key={idx}
+            // By location, not position: hiding a column must not hand its DOM node (and any
+            // inline styles on it) to the column that slides into its place.
+            key={location.id}
             name={`${this.props.data.id}:${idx}`}
             className={`column-${location.id}`}
             style={{ height: '100%' }}
@@ -173,7 +175,7 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
       }
       return (
         <div
-          key={idx}
+          key={location.id}
           className={`column-${location.id}`}
           data-column={idx}
           style={style}
