@@ -910,5 +910,16 @@
   "then": "entonces",
   "these instructions": "estas instrucciones",
   "threads": "hilos",
-  "week": "semana"
+  "week": "semana",
+  "Jump to": "Saltar a",
+  "Larger than 10 MB": "Más de 10 MB",
+  "1 to 10 MB": "De 1 a 10 MB",
+  "Smaller than 1 MB": "Menos de 1 MB",
+  "No attachments": "Sin adjuntos",
+  "Other": "Otros",
+  "Yesterday": "Ayer",
+  "This week": "Esta semana",
+  "Last week": "La semana pasada",
+  "This month": "Este mes",
+  "Older": "Más antiguos"
 }

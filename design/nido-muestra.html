@@ -322,8 +322,9 @@ svg.down { transform: rotate(90deg); }
 input[type="checkbox"] { accent-color: var(--sig); width: 15px; height: 15px; margin: 0; cursor: pointer; }
 .bulk { display: flex; gap: 0; }
 .bulk .ib { width: 28px; height: 28px; }
-/* Filtrar (solo icono), alternador de sentido y menú del criterio, a la derecha */
-.ltools .filt { margin-left: auto; position: relative; width: 28px; height: 28px; }
+/* Saltar a y Filtrar (solo icono), alternador de sentido y menú del criterio, a la derecha */
+.ltools .jump { margin-left: auto; width: 28px; height: 28px; }
+.ltools .filt { position: relative; width: 28px; height: 28px; }
 .ltools .filt .cnt { position: absolute; top: -3px; right: -3px; }
 .ltools .sortdir { width: 28px; height: 28px; }
 .ltools .sortby { height: 28px; }
@@ -341,6 +342,9 @@ input[type="checkbox"] { accent-color: var(--sig); width: 15px; height: 15px; ma
 .collapsible > * { min-height: 0; overflow: hidden; }
 .collapsible.closed { grid-template-rows: 0fr; }
 .ctx-menu .mh { padding: 6px 10px 2px; font-size: 11.5px; color: var(--dim); }
+/* Saltar a: lista larga (las iniciales del asunto) con altura máxima; el rótulo se queda arriba */
+.ctx-menu.capped { max-height: 360px; overflow-y: auto; }
+.ctx-menu.capped > .mh:first-child { position: sticky; top: -5px; z-index: 1; margin: -5px -5px 0; padding: 11px 15px 2px; background: var(--g1); }
 @media (prefers-reduced-motion: reduce) { .sec-h svg.fold, .collapsible { transition: none; } }
 .row .t .kb { color: var(--dim); }
 .cnt { font-size: 11px; font-weight: 650; background: var(--sig); color: var(--sig-ink); border-radius: 999px; padding: 0 6px; line-height: 16px; }
@@ -809,6 +813,7 @@ svg.up { transform: rotate(-90deg); }
   <symbol id="i-bell" viewBox="0 0 16 16"><path d="M4 11V7a4 4 0 018 0v4l1.5 1.5h-11zM6.5 14h3"/></symbol>
   <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7"/></symbol>
   <symbol id="i-filter" viewBox="0 0 16 16"><path d="M2 3.5h12M4.5 8h7M7 12.5h2"/></symbol>
+  <symbol id="i-jump" viewBox="0 0 16 16"><path d="M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10"/></symbol>
   <symbol id="i-sort" viewBox="0 0 16 16"><path d="M5 13V3M2.5 5.5L5 3l2.5 2.5M11 3v10M8.5 10.5L11 13l2.5-2.5"/></symbol>
   <symbol id="i-sortdesc" viewBox="0 0 16 16"><path d="M4 3v10M1.5 10.5L4 13l2.5-2.5M8.5 4h6M8.5 8h4M8.5 12h2"/></symbol>
   <symbol id="i-sortasc" viewBox="0 0 16 16"><path d="M4 13V3M1.5 5.5L4 3l2.5 2.5M8.5 4h2M8.5 8h4M8.5 12h6"/></symbol>
@@ -1235,6 +1240,17 @@ function sortItems(items) {
   }[by];
   return [...items].sort(flip(cmp));
 }
+// Saltar a: los grupos del orden actual en el orden de la lista, cada uno con su primera fila
+// (o la cabecera de su sección). Solo desplaza la lista; no oculta nada.
+function jumpTargets() {
+  if ($("#rows .lsec")) return [...document.querySelectorAll("#rows .sec-h")].map(h => [h.querySelector("b").textContent, h]);
+  const by = sortOf().by, out = new Map();
+  const group = m => by === "fecha" ? (/\d:/.test(m.t) ? "Hoy" : m.t === "Ayer" ? "Ayer" : "Esta semana")
+    : by === "tamano" ? (!m.kb ? "Sin adjuntos" : m.kb >= 10000 ? "Más de 10 MB" : m.kb >= 1000 ? "De 1 a 10 MB" : "Menos de 1 MB")
+    : (/^[a-z]/i.test(m.subj.normalize("NFD")) ? m.subj.normalize("NFD")[0].toUpperCase() : "#");
+  document.querySelectorAll("#rows .row[data-id]").forEach(row => { const g = group(MAILS.find(m => m.id === +row.dataset.id)); if (!out.has(g)) out.set(g, row); });
+  return [...out];
+}
 function rowHTML(m) {
   const dot = S.acc === "all" ? `<span class="dot" style="background:${ACC[m.acc].color}"></span>` : "";
   const sic = senderIcon(m.from);
@@ -1276,6 +1292,7 @@ function listHTML() {
   const st = sortOf(), so = SORTS[st.by], sorted = sortItems(items);
   const tools = `<div class="ltools"><label class="chk"><input type="checkbox" id="selall" data-selall${all ? " checked" : ""}${!items.length ? " disabled" : ""}><span>${np ? `${np} seleccionado${np > 1 ? "s" : ""}` : "Seleccionar"}</span></label><button class="ib selmenu" type="button" data-selmenu aria-haspopup="menu" aria-label="Opciones de selección" title="Seleccionar leídos, no leídos…"${!items.length ? " disabled" : ""}>${ico("chev", "i down")}</button>
     ${np ? `<span class="bulk"><button class="ib" type="button" data-bulk="archive" aria-label="Archivar seleccionados" title="Archivar">${ico("archive")}</button><button class="ib" type="button" data-bulk="trash" aria-label="Eliminar seleccionados" title="Eliminar">${ico("trash")}</button><button class="ib" type="button" data-bulk="read" aria-label="Marcar seleccionados como leídos" title="Marcar como leído">${ico("unread")}</button></span>` : ""}
+    <button class="ib jump" type="button" data-jumpmenu aria-haspopup="menu" aria-label="Saltar a" title="Saltar a"${!items.length ? " disabled" : ""}>${ico("jump")}</button>
     <button class="ib filt" type="button" data-filtmenu aria-haspopup="menu" aria-label="Filtrar" title="Filtrar">${ico("filter")}${nf ? `<span class="cnt">${nf}</span>` : ""}</button>
     <button class="ib sortdir" type="button" data-sortdir aria-label="${so.dirs[st.dir]}. Cambiar a ${so.dirs[1 - st.dir]}" title="${so.dirs[st.dir]} (clic: ${so.dirs[1 - st.dir].toLowerCase()})"${!items.length ? " disabled" : ""}>${ico(st.dir === so.asc ? "sortasc" : "sortdesc")}</button>
     <button class="pill sortby" type="button" data-sortmenu aria-haspopup="menu" aria-label="Ordenar por ${so.name.toLowerCase()}" title="Ordenar por…">${ico("sort")}${so.name}${ico("chevd", "i cv")}</button>
@@ -1803,10 +1820,10 @@ function act(kind, id, when = "mañana a las 8:00") {
 function closeCtx() { document.querySelectorAll("#win .ctx-menu, .evpop").forEach(e => e.remove()); }
 const SNOOZE = [["Esta tarde · 18:00", "esta tarde a las 18:00"], ["Mañana · 8:00", "mañana a las 8:00"], ["Este fin de semana · sáb 9:00", "el sábado a las 9:00"], ["La próxima semana · lun 8:00", "el lunes 23 a las 8:00"], ["Elegir fecha y hora…", "el jueves 26 a las 9:00"]];
 const snoozeMenu = (id, x, y) => openMenu(x, y, SNOOZE.map(([l], i) => [i === 4 ? "cal" : "clock", l]), l => act("snooze", id, SNOOZE.find(s => s[0] === l)[1]));
-function openMenu(x, y, items, onPick) {
+function openMenu(x, y, items, onPick, capped) {
   closeCtx();
   const win = $("#win").getBoundingClientRect();
-  const menu = document.createElement("div"); menu.className = "ctx-menu"; menu.setAttribute("role", "menu");
+  const menu = document.createElement("div"); menu.className = "ctx-menu" + (capped ? " capped" : ""); menu.setAttribute("role", "menu");
   menu.innerHTML = items.map(it => !it ? "<hr>" : typeof it === "string" ? `<div class="mh">${esc(it)}</div>` : `<button type="button" role="menuitem" data-l="${esc(it[1])}">${ico(it[0])}${esc(it[1])}</button>`).join("");
   $("#win").appendChild(menu);
   menu.style.left = Math.max(8, Math.min(x - win.left, win.width - menu.offsetWidth - 8)) + "px";
@@ -1892,6 +1909,9 @@ document.addEventListener("click", e => {
       const by = Object.keys(SORTS).find(k => SORTS[k].name === l);
       S.sort[sortKey()] = by ? { by, dir: by === st.by ? st.dir : 0 } : { by: st.by, dir: so.dirs.indexOf(l) };
       render(); }); return; }
+  const jm = t.closest("[data-jumpmenu]"); if (jm) { const r = jm.getBoundingClientRect(), targets = jumpTargets();
+    openMenu(r.right - 232, r.bottom + 6, ["Saltar a", ...targets.map(([name]) => ["none", name])], l => {
+      targets.find(([name]) => name === l)[1].scrollIntoView({ block: "start" }); }, true); return; }
   const fm = t.closest("[data-filtmenu]"); if (fm) { const r = fm.getBoundingClientRect(); const F = [["unread", "No leídos"], ["att", "Con adjuntos"], ["people", "Solo personas (sin avisos automáticos)"]];
     openMenu(r.right - 280, r.bottom + 6, [...F.map(([k, l]) => [S.flt[k] ? "check" : "none", l]), ["trash", "Quitar filtros"]], l => { const f = F.find(x => x[1] === l); if (f) S.flt[f[0]] = !S.flt[f[0]]; else S.flt = { unread: false, att: false, people: false }; render(); }); return; }
   if (t.closest("[data-clearq]")) { S.q = ""; go("bandeja"); return; }

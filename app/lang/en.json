@@ -1009,5 +1009,16 @@
   "then": "then",
   "these instructions": "these instructions",
   "threads": "threads",
-  "week": "week"
+  "week": "week",
+  "Jump to": "Jump to",
+  "Larger than 10 MB": "Larger than 10 MB",
+  "1 to 10 MB": "1 to 10 MB",
+  "Smaller than 1 MB": "Smaller than 1 MB",
+  "No attachments": "No attachments",
+  "Other": "Other",
+  "Yesterday": "Yesterday",
+  "This week": "This week",
+  "Last week": "Last week",
+  "This month": "This month",
+  "Older": "Older"
 }

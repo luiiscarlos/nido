@@ -78,6 +78,7 @@ interface MenuViewProps {
   autoFocus?: boolean;
   search?: SearchOptions;
   refresh?: () => Template[];
+  maxHeight?: number;
 }
 
 function MenuView({
@@ -90,6 +91,7 @@ function MenuView({
   autoFocus = depth === 0,
   search,
   refresh,
+  maxHeight,
 }: MenuViewProps) {
   const ref = React.useRef<HTMLDivElement>(null);
   const [items, setItems] = React.useState(initialItems);
@@ -175,7 +177,7 @@ function MenuView({
       ref={ref}
       className="nido-menu"
       role="menu"
-      style={{ left: pos.left, top: pos.top }}
+      style={{ left: pos.left, top: pos.top, maxHeight }}
       onKeyDown={onKeyDown}
       onContextMenu={(e) => e.preventDefault()}
     >
@@ -299,6 +301,8 @@ interface PopupOptions {
   anchorRight?: number;
   search?: SearchOptions;
   refresh?: () => Template[];
+  // A long list scrolls under its sticky heading past this height.
+  maxHeight?: number;
 }
 
 // The button whose press just closed its own menu; its click must not open the menu again.
@@ -381,6 +385,7 @@ function showMenu(items: Template[], at?: PopupOptions) {
       onDone={closeMenu}
       search={at?.search}
       refresh={at?.refresh}
+      maxHeight={at?.maxHeight}
     />,
     host
   );
@@ -397,6 +402,13 @@ export class NidoMenu {
 
   append(item: Item) {
     this.items.push(item as Template);
+  }
+
+  // For a menu built after an await: true when this press closed the button's own menu, so
+  // its click must not open it again (showMenu's own check is reset once the click ends).
+  static pressClosedMenu() {
+    const opener = lastPress.target?.closest?.('button, [role=button], .btn');
+    return !!opener && opener === closedBy;
   }
 
   popup(options: PopupOptions = {}) {

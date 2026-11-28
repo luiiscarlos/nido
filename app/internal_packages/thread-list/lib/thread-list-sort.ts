@@ -102,15 +102,20 @@ class SqlSortOrder extends Attributes.SortOrder {
 // The attachments of a thread live only in each message's JSON. Its `id` attribute keeps the
 // query off ModelQuery's ThreadCategory subselect and never reads as a changed sort value; a
 // new message moves the thread through the date tie-break instead.
-const sizeExpression =
+export const sizeExpression =
   "(SELECT IFNULL(SUM(json_extract(f.value, '$.size')), 0) FROM `Message` m, " +
   "json_each(m.data, '$.files') f WHERE m.threadId = `Thread`.`id`)";
 
-// The SQL order for a sort. Sorts in sections group the list's own date order.
-export function sortOrders(perspective: MailboxPerspective, { by, dir }: Sort) {
-  const dateAttr = perspective.isSent()
+export const subjectExpression = 'LTRIM(`Thread`.`subject`, char(32, 9, 10, 13)) COLLATE NOCASE';
+
+export const dateAttribute = (perspective: MailboxPerspective) =>
+  perspective.isSent()
     ? Thread.attributes.lastMessageSentTimestamp
     : Thread.attributes.lastMessageReceivedTimestamp;
+
+// The SQL order for a sort. Sorts in sections group the list's own date order.
+export function sortOrders(perspective: MailboxPerspective, { by, dir }: Sort) {
+  const dateAttr = dateAttribute(perspective);
   const newest = dateAttr.descending();
   // The first direction is "largest first" for size and A to Z for subject.
   const most = dir === 0 ? 'DESC' : 'ASC';
@@ -119,14 +124,7 @@ export function sortOrders(perspective: MailboxPerspective, { by, dir }: Sort) {
     case 'size':
       return [new SqlSortOrder(Thread.attributes.id, most, sizeExpression), newest];
     case 'subject':
-      return [
-        new SqlSortOrder(
-          Thread.attributes.subject,
-          aToZ,
-          'LTRIM(`Thread`.`subject`, char(32, 9, 10, 13)) COLLATE NOCASE'
-        ),
-        newest,
-      ];
+      return [new SqlSortOrder(Thread.attributes.subject, aToZ, subjectExpression), newest];
     case 'date':
       return [dir === 0 ? newest : dateAttr.ascending()];
     default:

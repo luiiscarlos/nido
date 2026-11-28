@@ -84,7 +84,7 @@ export function sectionsByFlag(newestFirst: Thread[], dir: 0 | 1): Section[] {
   return dir === 0 ? sections : sections.reverse();
 }
 
-const sectionsFor = (threads: Thread[], sort: Sort) =>
+export const sectionsFor = (threads: Thread[], sort: Sort) =>
   sort.by === 'flag' ? sectionsByFlag(threads, sort.dir) : sectionsByLabel(threads, sort.dir);
 
 const onConfigChange = (key: string) => (cb: () => void) => {

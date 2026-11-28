@@ -146,6 +146,15 @@
   white-space: nowrap;
   cursor: default;
 }
+// The menu's own title stays in view while a long menu scrolls, covering its top padding.
+.nido-menu > .nido-menu-heading:first-child {
+  position: sticky;
+  top: -5px;
+  z-index: 1;
+  margin: -5px -5px 0;
+  padding: 11px 15px 2px;
+  background: @background-primary;
+}
 .nido-menu-separator {
   height: 1px;
   margin: 4px 6px;

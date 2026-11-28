@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  ArrowDownToLine,
   ArrowDownWideNarrow,
   ArrowUpDown,
   ArrowUpNarrowWide,
@@ -16,6 +17,7 @@ import {
 } from 'mailspring-exports';
 import ThreadListStore from './thread-list-store';
 import { SORTS, SortBy, setSort, sortFor } from './thread-list-sort';
+import { jumpTargets, jumpTo } from './thread-list-jump';
 
 // Nido: "Select" (left), the order and "Filter" (right) under the search field. Selection reuses the
 // list's own selection model; filters are search tokens the search engine already parses.
@@ -31,8 +33,11 @@ const inView = (match: (t: Thread) => boolean = () => true) => {
   return dataSource ? (dataSource.itemsCurrentlyInViewMatching(match) as Thread[]) : [];
 };
 
-const popup = (template: (Electron.MenuItemConstructorOptions & { heading?: boolean })[]) => {
-  require('mailspring-component-kit').NidoMenu.buildFromTemplate(template).popup();
+const popup = (
+  template: (Electron.MenuItemConstructorOptions & { heading?: boolean })[],
+  options = {}
+) => {
+  require('mailspring-component-kit').NidoMenu.buildFromTemplate(template).popup(options);
 };
 
 // The order menu stays open while choosing, so it is rebuilt from the saved sort after each pick.
@@ -58,6 +63,9 @@ const sortMenu = (perspective: MailboxPerspective) => {
     })),
   ];
 };
+
+// About ten rows; the letters of the subject order would otherwise fill the window.
+const JUMP_MENU_HEIGHT = 360;
 
 const select = (match: (t: Thread) => boolean) =>
   ThreadListStore.dataSource().selection.set(inView(match));
@@ -141,6 +149,28 @@ export default function ThreadListTools() {
           <ChevronDown size={14} strokeWidth={1.6} aria-hidden="true" />
         </button>
       )}
+      <button
+        type="button"
+        className="thread-list-tools-jump"
+        aria-haspopup="menu"
+        aria-label={localized('Jump to')}
+        title={localized('Jump to')}
+        disabled={total === 0}
+        onClick={async () => {
+          const NidoMenu = require('mailspring-component-kit').NidoMenu;
+          if (NidoMenu.pressClosedMenu()) return;
+          const targets = await jumpTargets(perspective, sort);
+          popup(
+            [
+              { label: localized('Jump to'), heading: true },
+              ...targets.map((target) => ({ label: target.name, click: () => jumpTo(target) })),
+            ],
+            { maxHeight: JUMP_MENU_HEIGHT }
+          );
+        }}
+      >
+        <ArrowDownToLine size={14} strokeWidth={1.6} aria-hidden="true" />
+      </button>
       <button
         type="button"
         className="thread-list-tools-filter"
