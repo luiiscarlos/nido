@@ -1835,7 +1835,7 @@ function openCtx(id, x, y) {
   closeCtx();
   const win = $("#win").getBoundingClientRect();
   const menu = document.createElement("div"); menu.className = "ctx-menu"; menu.setAttribute("role", "menu");
-  const items = [["reply", "Responder", "R"], ["reply", "Responder a todos", "A"], ["fwd", "Reenviar", "F"], ["fwd", "Reenviar como adjunto", ""], null, ["archive", "Archivar", "E", "archive"], ["trash", "Eliminar", "Supr", "trash"], ["clock", "Posponer…", "H", "snooze"], null, ["spam", "Marcar como spam", "!"], ["star", "Destacar", "S"], ["unread", "Marcar como no leído", "U"], ["pin", S.pins.includes(id) ? "Desanclar" : "Anclar", "", "pin"], ["check", "Marcar como importante", "+"], ["folder", "Mover a carpeta…", "V"], ["tag", "Etiquetar…", "L"], null, ["popout", "Abrir en ventana nueva", "", "popout"], ["link", "Copiar enlace al correo", ""], ["people", "Compartir hilo…", ""], ["down", "Guardar como .eml…", ""], ["print", "Imprimir", "Ctrl P"]];
+  const items = [["check", S.picked.has(id) ? "Deseleccionar" : "Seleccionar", "", "select"], null, ["reply", "Responder", "R"], ["reply", "Responder a todos", "A"], ["fwd", "Reenviar", "F"], ["fwd", "Reenviar como adjunto", ""], null, ["archive", "Archivar", "E", "archive"], ["trash", "Eliminar", "Supr", "trash"], ["clock", "Posponer…", "H", "snooze"], null, ["spam", "Marcar como spam", "!"], ["star", "Destacar", "S"], ["unread", "Marcar como no leído", "U"], ["pin", S.pins.includes(id) ? "Desanclar" : "Anclar", "", "pin"], ["check", "Marcar como importante", "+"], ["folder", "Mover a carpeta…", "V"], ["tag", "Etiquetar…", "L"], null, ["popout", "Abrir en ventana nueva", "", "popout"], ["link", "Copiar enlace al correo", ""], ["people", "Compartir hilo…", ""], ["down", "Guardar como .eml…", ""], ["print", "Imprimir", "Ctrl P"]];
   menu.innerHTML = items.map(it => it ? `<button type="button" role="menuitem" data-m="${it[3] || it[1]}">${ico(it[0])}${it[1]}${it[2] ? `<kbd>${it[2]}</kbd>` : ""}</button>` : "<hr>").join("");
   $("#win").appendChild(menu);
   const left = Math.min(x - win.left, win.width - 240), top = Math.min(y - win.top, win.height - menu.offsetHeight - 8);
@@ -1844,6 +1844,7 @@ function openCtx(id, x, y) {
     if (["archive", "trash"].includes(k)) act(k, id);
     else if (k === "snooze") snoozeMenu(id, x, y);
     else if (k === "pin") togglePin(id);
+    else if (k === "select") { S.picked.has(id) ? S.picked.delete(id) : S.picked.add(id); render(); }
     else if (k === "popout") { S.sel = id; go("ventana"); }
     else if (/^Responder|^Reenviar/.test(k)) { S.replying = true; render(); toast("Borrador creado"); }
     else toast(`${k.replace("…", "")}: hecho`); });

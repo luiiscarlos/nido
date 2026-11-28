@@ -1020,5 +1020,7 @@
   "This week": "This week",
   "Last week": "Last week",
   "This month": "This month",
-  "Older": "Older"
+  "Older": "Older",
+  "Select": "Select",
+  "Deselect": "Deselect"
 }

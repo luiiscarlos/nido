@@ -30,11 +30,14 @@ import {
   Search,
   ShieldAlert,
   ShieldCheck,
+  SquareCheck,
+  SquareMinus,
   Star,
   StarOff,
   Trash2,
 } from 'lucide-react';
 import { isInInbox, isPinned, pinOrUnpin } from './pinned-threads';
+import ThreadListStore from './thread-list-store';
 
 type TemplateItem =
   | {
@@ -60,6 +63,8 @@ export default class ThreadListContextMenu {
         this.threads = threads;
 
         return Promise.all<TemplateItem>([
+          this.selectItem(),
+          { type: 'separator' },
           this.findWithFrom(),
           this.findWithSubject(),
           { type: 'separator' },
@@ -91,6 +96,21 @@ export default class ThreadListContextMenu {
           return true;
         });
       });
+  }
+
+  // Adds the threads to the list's selection (as the row checkbox does), or takes them out
+  // when they are all in it already.
+  selectItem(): TemplateItem | null {
+    const selection = ThreadListStore.dataSource()?.selection;
+    if (!selection) return null;
+    const ids = selection.ids();
+    const selected = this.threads.every((t) => ids.includes(t.id));
+    return {
+      label: selected ? localized('Deselect') : localized('Select'),
+      icon: selected ? SquareMinus : SquareCheck,
+      click: () =>
+        selected ? selection.remove(this.threads) : this.threads.forEach((t) => selection.add(t)),
+    };
   }
 
   findWithFrom(): TemplateItem | null {
