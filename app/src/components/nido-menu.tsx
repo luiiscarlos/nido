@@ -8,13 +8,16 @@ import { localized, Utils } from 'mailspring-exports';
 // checked, enabled, visible, accelerator, role, submenu) and mirrors its small API
 // (buildFromTemplate, append, popup), so a call site only swaps the class. On top of
 // Electron's: a leading `icon`, `mixed` for a checkbox that is only partly on, `heading` for
-// a small label over a group of rows, and an optional search field (`popup({ search })`).
+// a small label over a group of rows, `keepOpen` for a row that applies without closing the menu
+// (it redraws from `popup({ refresh })`), and an optional search field (`popup({ search })`).
+// Pressing the button that opened a menu closes it.
 
 type Template = Omit<Electron.MenuItemConstructorOptions, 'icon'> & {
   icon?: LucideIcon | React.ComponentType<any>;
   mixed?: boolean;
   // Not a row: names the group below it. Keyboard navigation skips it.
   heading?: boolean;
+  keepOpen?: boolean;
 };
 type Item = Template | NidoMenuItem;
 
@@ -74,10 +77,11 @@ interface MenuViewProps {
   depth?: number;
   autoFocus?: boolean;
   search?: SearchOptions;
+  refresh?: () => Template[];
 }
 
 function MenuView({
-  items,
+  items: initialItems,
   x,
   y,
   anchorRight,
@@ -85,8 +89,10 @@ function MenuView({
   depth = 0,
   autoFocus = depth === 0,
   search,
+  refresh,
 }: MenuViewProps) {
   const ref = React.useRef<HTMLDivElement>(null);
+  const [items, setItems] = React.useState(initialItems);
   const [pos, setPos] = React.useState({ left: x, top: y });
   const [openSub, setOpenSub] = React.useState<{
     index: number;
@@ -126,6 +132,11 @@ function MenuView({
   const run = (item: Template) => {
     if (item.enabled === false || item.type === 'separator' || item.heading) return;
     if (item.submenu) return;
+    if (item.keepOpen) {
+      item.click?.(item as any, require('@electron/remote').getCurrentWindow(), {} as any);
+      if (refresh) setItems(refresh());
+      return;
+    }
     onDone();
     if (item.click) {
       item.click(item as any, require('@electron/remote').getCurrentWindow(), {} as any);
@@ -287,20 +298,28 @@ interface PopupOptions {
   y?: number;
   anchorRight?: number;
   search?: SearchOptions;
+  refresh?: () => Template[];
 }
+
+// The button whose press just closed its own menu; its click must not open the menu again.
+let closedBy: Element | null = null;
 
 function showMenu(items: Template[], at?: PopupOptions) {
   closeMenu();
   if (visibleItems(items).length === 0 && !at?.search) return;
+  const opener = lastPress.target?.closest?.('button, [role=button], .btn') || null;
+  if (opener && opener === closedBy) {
+    closedBy = null;
+    return;
+  }
 
   // Button menus hang under the pressed button; context menus open at the pointer.
   let x = at?.x;
   let y = at?.y;
   let anchorRight = at?.anchorRight;
   if (x === undefined || y === undefined) {
-    const button = lastPress.target?.closest?.('button, [role=button], .btn');
-    if (button && document.contains(button)) {
-      const r = button.getBoundingClientRect();
+    if (opener && document.contains(opener)) {
+      const r = opener.getBoundingClientRect();
       x = r.left;
       y = r.bottom + 4;
       anchorRight = r.right;
@@ -316,7 +335,13 @@ function showMenu(items: Template[], at?: PopupOptions) {
   document.body.appendChild(host);
 
   const onOutside = (e: MouseEvent) => {
-    if (!host?.contains(e.target as Node)) closeMenu();
+    if (host?.contains(e.target as Node)) return;
+    if (e.type === 'mousedown' && opener && opener.contains(e.target as Node)) {
+      closedBy = opener;
+      // Forget it after this click, whether or not the button reopens anything.
+      window.addEventListener('click', () => (closedBy = null), { once: true });
+    }
+    closeMenu();
   };
   const onClose = (e: Event) => {
     if (!host?.contains(e.target as Node)) closeMenu();
@@ -355,6 +380,7 @@ function showMenu(items: Template[], at?: PopupOptions) {
       anchorRight={anchorRight}
       onDone={closeMenu}
       search={at?.search}
+      refresh={at?.refresh}
     />,
     host
   );

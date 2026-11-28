@@ -9,6 +9,7 @@ import {
 import {
   Actions,
   FocusedPerspectiveStore,
+  MailboxPerspective,
   Thread,
   TaskFactory,
   localized,
@@ -32,6 +33,30 @@ const inView = (match: (t: Thread) => boolean = () => true) => {
 
 const popup = (template: (Electron.MenuItemConstructorOptions & { heading?: boolean })[]) => {
   require('mailspring-component-kit').NidoMenu.buildFromTemplate(template).popup();
+};
+
+// The order menu stays open while choosing, so it is rebuilt from the saved sort after each pick.
+const sortMenu = (perspective: MailboxPerspective) => {
+  const sort = sortFor(perspective);
+  return [
+    { label: localized('Sort by'), heading: true },
+    ...(Object.keys(SORTS) as SortBy[]).map((by) => ({
+      label: SORTS[by].name,
+      type: 'radio' as const,
+      checked: by === sort.by,
+      keepOpen: true,
+      click: () => setSort(perspective, { by, dir: by === sort.by ? sort.dir : 0 }),
+    })),
+    { type: 'separator' as const },
+    { label: localized('Order'), heading: true },
+    ...SORTS[sort.by].dirs.map((label, dir: 0 | 1) => ({
+      label,
+      type: 'radio' as const,
+      checked: dir === sort.dir,
+      keepOpen: true,
+      click: () => setSort(perspective, { by: sort.by, dir }),
+    })),
+  ];
 };
 
 const select = (match: (t: Thread) => boolean) =>
@@ -131,23 +156,9 @@ export default function ThreadListTools() {
         aria-haspopup="menu"
         aria-label={localized('Sort by %@', order.name)}
         onClick={() =>
-          popup([
-            { label: localized('Sort by'), heading: true },
-            ...(Object.keys(SORTS) as SortBy[]).map((by) => ({
-              label: SORTS[by].name,
-              type: 'radio' as const,
-              checked: by === sort.by,
-              click: () => setSort(perspective, { by, dir: by === sort.by ? sort.dir : 0 }),
-            })),
-            { type: 'separator' as const },
-            { label: localized('Order'), heading: true },
-            ...order.dirs.map((label, dir: 0 | 1) => ({
-              label,
-              type: 'radio' as const,
-              checked: dir === sort.dir,
-              click: () => setSort(perspective, { by: sort.by, dir }),
-            })),
-          ])
+          require('mailspring-component-kit')
+            .NidoMenu.buildFromTemplate(sortMenu(perspective))
+            .popup({ refresh: () => sortMenu(perspective) })
         }
       >
         <ArrowUpDown size={14} strokeWidth={1.6} aria-hidden="true" />
