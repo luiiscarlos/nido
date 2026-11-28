@@ -678,7 +678,7 @@ body.is-blurred {
     line-height: 1;
     letter-spacing: -0.025em;
     color: @text-color;
-    transition: font-weight 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: font-weight 0.4s @ease-nido;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -921,7 +921,7 @@ mailspring-workspace {
 }
 .thread-list-section-chevron {
   flex: none;
-  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform @duration-base @ease-nido;
   .open > & {
     transform: rotate(90deg);
   }

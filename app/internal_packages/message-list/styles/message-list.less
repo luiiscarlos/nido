@@ -563,7 +563,7 @@ body.platform-win32 {
     svg {
       flex-shrink: 0;
       color: @text-color-very-subtle;
-      transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      transition: transform @duration-base @ease-nido;
     }
     &.open svg {
       transform: rotate(90deg);
@@ -590,7 +590,7 @@ body.platform-win32 {
   }
   .from-email {
     color: @text-color-very-subtle;
-    animation: header-details-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: header-details-in @duration-base @ease-nido;
     @media (prefers-reduced-motion: reduce) {
       animation: none;
     }
@@ -600,7 +600,7 @@ body.platform-win32 {
   // put so it does not blink when it opens.
   .to-participants .expanded-participants,
   .header-row {
-    animation: header-details-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: header-details-in @duration-base @ease-nido;
     @media (prefers-reduced-motion: reduce) {
       animation: none;
     }

@@ -2,7 +2,7 @@ import React from 'react';
 import { localized, Actions, WorkspaceStore } from 'mailspring-exports';
 import { PanelLeft } from 'lucide-react';
 
-// The sections' fold timing (thread-list.less), so every fold in the app feels the same.
+// Mirrors @duration-base and @ease-nido (ui-variables.less), so every fold feels the same.
 const DURATION = 200;
 const EASING = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
 

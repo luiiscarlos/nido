@@ -253,3 +253,9 @@
 
 // Nido: native controls (checkboxes, scrollbars, select popups) follow the theme.
 @color-scheme: light;
+
+// Nido: one curve and two durations for every motion; TS animations mirror them
+// (sidebar-toggle.tsx, mailbox-layout-dialog.tsx).
+@ease-nido: cubic-bezier(0.2, 0.8, 0.2, 1);
+@duration-fast: 120ms; // menus, popovers, dialogs appearing
+@duration-base: 200ms; // folds, toggles, reveals

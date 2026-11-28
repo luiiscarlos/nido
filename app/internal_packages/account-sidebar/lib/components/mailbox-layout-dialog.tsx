@@ -58,7 +58,7 @@ function MailboxLayoutDialog({ rows: initial, defaults, items, onDone }: Props) 
       const delta = (tops.current[key] ?? li.offsetTop) - li.offsetTop;
       if (delta && key !== drag.current?.key && !reduceMotion()) {
         li.animate([{ transform: `translateY(${delta}px)` }, { transform: 'none' }], {
-          duration: 180,
+          duration: 200,
           easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
         });
       }
