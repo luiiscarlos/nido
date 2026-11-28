@@ -122,11 +122,14 @@ function MenuView({
     const top =
       y + height > window.innerHeight - 8 ? Math.max(8, window.innerHeight - height - 8) : y;
     setPos({ left, top });
+    // Focus starts on the checked option, as in a native select; the focus ring would
+    // otherwise mark the first row as if it were the current choice.
     if (autoFocus) {
+      const enabled = '[role=menuitem]:not([aria-disabled=true])';
       (
-        el.querySelector(
-          ':scope > .nido-menu-search, [role=menuitem]:not([aria-disabled=true])'
-        ) as HTMLElement
+        (el.querySelector(':scope > .nido-menu-search') ||
+          el.querySelector(`${enabled}[aria-checked=true]`) ||
+          el.querySelector(enabled)) as HTMLElement
       )?.focus();
     }
   }, [x, y, anchorRight, autoFocus]);
