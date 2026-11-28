@@ -82,6 +82,18 @@ class ThreadListStore extends MailspringStore {
     previous,
     next,
   }: { previous?: QueryResultSet<Thread>; next?: QueryResultSet<Thread> } = {}) => {
+    // Every way of marking threads (row Ctrl+click, context menu, Select all) lands here:
+    // in split mode a multi-selection replaces the open thread, as the list's own handler does.
+    const selection = this._dataSource && this._dataSource.selection;
+    if (
+      WorkspaceStore.layoutMode() === 'split' &&
+      selection &&
+      selection.count() > 1 &&
+      FocusedContentStore.focused('thread')
+    ) {
+      Actions.setFocus({ collection: 'thread', item: null });
+    }
+
     // This code keeps the focus and keyboard cursor in sync with the thread list.
     // When the thread list changes, it looks to see if the focused thread is gone,
     // or no longer matches the query criteria and advances the focus to the next

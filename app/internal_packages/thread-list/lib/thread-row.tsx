@@ -4,6 +4,7 @@ import {
   Actions,
   DatabaseStore,
   DOMUtils,
+  FocusedContentStore,
   Message,
   Thread,
   WorkspaceStore,
@@ -63,6 +64,9 @@ export default function ThreadRow({
       onClick={(e) => {
         const dataSource = ThreadListStore.dataSource();
         if ((e.ctrlKey || e.metaKey) && dataSource) {
+          // The open thread joins the selection, as Ctrl+click in the plain list does.
+          const opened = FocusedContentStore.focused('thread');
+          if (opened && dataSource.selection.count() === 0) dataSource.selection.add(opened);
           dataSource.selection.toggle(thread);
         } else {
           open();
