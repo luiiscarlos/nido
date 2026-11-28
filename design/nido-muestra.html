@@ -82,6 +82,26 @@ h1, h2, h3 { font-family: var(--disp); margin: 0; text-wrap: balance; font-weigh
 .app > * { background: var(--g1); min-height: 0; min-width: 0; }
 .app.full { grid-template-columns: 56px 236px 1fr; }
 .app.nosb { grid-template-columns: 56px 1fr; }
+/* Franja de acciones: una fila sobre barra lateral, lista y lector (solo en Correo) */
+.app { grid-template-rows: 48px minmax(0, 1fr); }
+.app > .rail { grid-row: 1 / -1; }
+.app > .side, #main > * { grid-row: 2; }
+.app.nosb { grid-template-rows: 0 minmax(0, 1fr); row-gap: 0; }
+.app.nosb > .band { display: none; }
+.app.sbhide { grid-template-columns: 56px 380px 1fr; }
+.app.sbhide.full { grid-template-columns: 56px 1fr; }
+.app.sbhide > .side { display: none; }
+.band { grid-column: 2 / -1; grid-row: 1; display: flex; align-items: center; gap: 2px; flex-wrap: nowrap; padding: 0 12px 0 8px; overflow: hidden; container: band / inline-size; }
+/* Destino de las acciones: ancho fijo para que nada se mueva al seleccionar */
+.band .slot { width: 156px; flex: none; display: flex; align-items: center; padding-left: 8px; font-size: 12.5px; color: var(--dim); white-space: nowrap; overflow: hidden; }
+.band .tgt { display: inline-flex; align-items: center; gap: 2px; height: 28px; padding: 0 2px 0 12px; border-radius: 999px; background: var(--g3); color: var(--ink); font-weight: 600; }
+.band .tgt .ib { width: 24px; height: 24px; }
+.band .grow { flex: 1; }
+.band .compose { margin: 0; height: 34px; padding: 0 14px; flex: none; }
+.band .ib:disabled { opacity: .4; cursor: default; background: none; }
+@container band (min-width: 920px) { .band .ib.lbl.l1 { width: auto; padding: 0 12px 0 9px; } .band .ib.lbl.l1 > span { display: inline; } }
+@container band (min-width: 1060px) { .band .ib.lbl.l2 { width: auto; padding: 0 12px 0 9px; } .band .ib.lbl.l2 > span { display: inline; } .band .ib.mnu.l2 { padding-right: 8px; } }
+@container band (min-width: 1460px) { .band .ib.lbl.l3 { width: auto; padding: 0 12px 0 9px; } .band .ib.lbl.l3 > span { display: inline; } .band .ib.mnu.l3 { padding-right: 8px; } }
 /* app rail: Outlook-style switch between mail, calendar, contacts, activity and settings; replaces the app menu */
 .rail { background: var(--g0); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0; }
 .rail .gap { flex: 1; }
@@ -95,7 +115,7 @@ h1, h2, h3 { font-family: var(--disp); margin: 0; text-wrap: balance; font-weigh
 .app.nosb > .side { display: none; }
 
 /* sidebar */
-.side { display: grid; grid-template-rows: auto 1fr auto; }
+.side { display: grid; grid-template-rows: 1fr auto; padding-top: 10px; }
 .sync { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 2px 0 12px; font-size: 12px; color: var(--dim); }
 .sync .st { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .sync .st b { font-weight: 600; color: var(--bad); }
@@ -298,9 +318,9 @@ button.sec:focus-visible { outline: 2px solid var(--sig); outline-offset: -2px; 
 .ib.mnu { width: auto; padding: 0 6px 0 8px; gap: 2px; }
 .ib .cv { width: 12px; height: 12px; }
 /* El nombre aparece por prioridad según el ancho, como en la app: Archivar y Eliminar, luego Mover a y Posponer, luego el resto */
-@container (min-width: 580px) { .ib.lbl.l1 { width: auto; padding: 0 12px 0 9px; } .ib.lbl.l1 > span { display: inline; } }
-@container (min-width: 720px) { .ib.lbl.l2 { width: auto; padding: 0 12px 0 9px; } .ib.lbl.l2 > span { display: inline; } .ib.mnu.l2 { padding-right: 8px; } }
-@container (min-width: 1000px) { .ib.lbl.l3 { width: auto; padding: 0 12px 0 9px; } .ib.lbl.l3 > span { display: inline; } .ib.mnu.l3 { padding-right: 8px; } }
+@container (min-width: 580px) { .rh .ib.lbl.l1 { width: auto; padding: 0 12px 0 9px; } .rh .ib.lbl.l1 > span { display: inline; } }
+@container (min-width: 720px) { .rh .ib.lbl.l2 { width: auto; padding: 0 12px 0 9px; } .rh .ib.lbl.l2 > span { display: inline; } .rh .ib.mnu.l2 { padding-right: 8px; } }
+@container (min-width: 1000px) { .rh .ib.lbl.l3 { width: auto; padding: 0 12px 0 9px; } .rh .ib.lbl.l3 > span { display: inline; } .rh .ib.mnu.l3 { padding-right: 8px; } }
 .ib[aria-pressed="true"] { color: var(--ink); }
 .ib[data-rb="star"][aria-pressed="true"] svg { fill: currentColor; }
 .chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: -4px; }
@@ -323,6 +343,7 @@ input[type="checkbox"] { accent-color: var(--sig); width: 15px; height: 15px; ma
 .bulk { display: flex; gap: 0; }
 .bulk .ib { width: 28px; height: 28px; }
 /* Saltar a y Filtrar (solo icono), alternador de sentido y menú del criterio, a la derecha */
+.ltools .chk { white-space: nowrap; }
 .ltools .jump { margin-left: auto; width: 28px; height: 28px; }
 .ltools .filt { position: relative; width: 28px; height: 28px; }
 .ltools .filt .cnt { position: absolute; top: -3px; right: -3px; }
@@ -797,6 +818,7 @@ svg.up { transform: rotate(-90deg); }
   <symbol id="i-plus" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 5v6M5 8h6"/></symbol>
   <symbol id="i-gear" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/></symbol>
   <symbol id="i-pen" viewBox="0 0 16 16"><path d="M11 2l3 3-8 8H3v-3z"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M6 2.5v11"/></symbol>
   <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></symbol>
   <symbol id="i-archive" viewBox="0 0 16 16"><path d="M2 3h12v3H2zM3 6v7h10V6M6.5 9h3"/></symbol>
   <symbol id="i-trash" viewBox="0 0 16 16"><path d="M3 4h10M6 4V2.5h4V4M4.5 4l.8 9.5h5.4l.8-9.5"/></symbol>
@@ -861,8 +883,8 @@ svg.up { transform: rotate(-90deg); }
       <div class="tb"><span class="appic" role="img" aria-label="Icono de Nido"></span><span class="nm">Nido</span><div class="wc" aria-hidden="true"><span>&#8211;</span><span>&#9633;</span><span>&#10005;</span></div></div>
       <div class="app" id="app">
         <nav class="rail" id="rail" aria-label="Aplicaciones"></nav>
-        <aside class="side">
-          <button class="compose" type="button" data-go="redactar"><svg class="i"><use href="#i-pen"/></svg>Redactar</button>
+        <div class="band" id="band" role="toolbar" aria-label="Acciones del correo"></div>
+        <aside class="side" id="side">
           <nav class="tree" id="tree" aria-label="Carpetas"></nav>
           <div class="foot" id="foot"></div>
         </aside>
@@ -1084,7 +1106,7 @@ const SCREENS = [
   ["vacia", "Bandeja vacía"], ["cuenta", "Añadir cuenta"], ["calendario", "Calendario"], ["contactos", "Contactos"], ["actividad", "Actividad"], ["ajustes", "Ajustes"], ["estados", "Estados"]
 ];
 const NOTES = {
-  bandeja: "<b>Vista principal.</b> A la izquierda, la barra de apps (Correo, Calendario, Contactos, Actividad y Ajustes) sustituye al menú de la app. Arriba, las bandejas que unen todas las cuentas; el botón junto a «Todas las cuentas» abre «Elegir y ordenar bandejas» para decidir cuáles ves y en qué orden (arrastrando). Debajo, cada cuenta se despliega con sus carpetas y etiquetas. Pasa el ratón por un correo para archivar, eliminar o posponer, y haz clic derecho para el resto. Abajo, el estado de sincronización con su botón (F5). Ancla hasta 3 correos con la chincheta del lector o el clic derecho: quedan fijos arriba de Entrada; al anclar un cuarto se desancla el más antiguo.",
+  bandeja: "<b>Vista principal.</b> A la izquierda, la barra de apps (Correo, Calendario, Contactos, Actividad y Ajustes) sustituye al menú de la app. Encima de todo, la franja de acciones: el botón para plegar la barra lateral (Ctrl B); a qué afectan las acciones, «Esta conversación» o «N seleccionados ✕» (Esc quita la selección); las acciones, que muestran texto cuando hay sitio; y Redactar, siempre a la derecha. En la barra lateral, arriba, las bandejas que unen todas las cuentas; el botón junto a «Todas las cuentas» abre «Elegir y ordenar bandejas» para decidir cuáles ves y en qué orden (arrastrando). Debajo, cada cuenta se despliega con sus carpetas y etiquetas. Pasa el ratón por un correo para archivar, eliminar o posponer, y haz clic derecho para el resto. Abajo, el estado de sincronización con su botón (F5). Ancla hasta 3 correos con la chincheta del lector o el clic derecho: quedan fijos arriba de Entrada; al anclar un cuarto se desancla el más antiguo.",
   hilo: "<b>Hilo abierto.</b> Arriba, las acciones; debajo, el asunto en grande y, bajo él, remitente, destinatario y etiquetas. Los mensajes anteriores aparecen plegados en una línea. <b>Ctrl F</b> busca dentro del hilo. Abre también Banco Ejemplo (aviso de suplantación), Boletín Dev (imágenes bloqueadas y darse de baja) y Hacienda del Olivar (invitación de calendario).",
   ventana: "<b>Hilo en ventana.</b> «Abrir en ventana nueva» saca el hilo a su propia ventana, con la misma barra mínima. Ciérrala con su botón de cerrar.",
   agrupado: "<b>Avisos agrupados.</b> Los remitentes automáticos (App Store Connect, GitHub) ocupan una sola fila. Al abrirla ves la lista compacta y puedes archivarlos todos de una vez.",
@@ -1291,7 +1313,6 @@ function listHTML() {
   const nf = Object.values(S.flt).filter(Boolean).length, np = S.picked.size, all = np && np === items.length;
   const st = sortOf(), so = SORTS[st.by], sorted = sortItems(items);
   const tools = `<div class="ltools"><label class="chk"><input type="checkbox" id="selall" data-selall${all ? " checked" : ""}${!items.length ? " disabled" : ""}><span>${np ? `${np} seleccionado${np > 1 ? "s" : ""}` : "Seleccionar"}</span></label><button class="ib selmenu" type="button" data-selmenu aria-haspopup="menu" aria-label="Opciones de selección" title="Seleccionar leídos, no leídos…"${!items.length ? " disabled" : ""}>${ico("chev", "i down")}</button>
-    ${np ? `<span class="bulk"><button class="ib" type="button" data-bulk="archive" aria-label="Archivar seleccionados" title="Archivar">${ico("archive")}</button><button class="ib" type="button" data-bulk="trash" aria-label="Eliminar seleccionados" title="Eliminar">${ico("trash")}</button><button class="ib" type="button" data-bulk="read" aria-label="Marcar seleccionados como leídos" title="Marcar como leído">${ico("unread")}</button></span>` : ""}
     <button class="ib jump" type="button" data-jumpmenu aria-haspopup="menu" aria-label="Saltar a" title="Saltar a"${!items.length ? " disabled" : ""}>${ico("jump")}</button>
     <button class="ib filt" type="button" data-filtmenu aria-haspopup="menu" aria-label="Filtrar" title="Filtrar">${ico("filter")}${nf ? `<span class="cnt">${nf}</span>` : ""}</button>
     <button class="ib sortdir" type="button" data-sortdir aria-label="${so.dirs[st.dir]}. Cambiar a ${so.dirs[1 - st.dir]}" title="${so.dirs[st.dir]} (clic: ${so.dirs[1 - st.dir].toLowerCase()})"${!items.length ? " disabled" : ""}>${ico(st.dir === so.asc ? "sortasc" : "sortdesc")}</button>
@@ -1328,12 +1349,13 @@ function readerHTML(inWin = false) {
   // Botón de la barra con nombre que aparece según el ancho (l1, l2, l3); "mnu" añade el chevron de menú.
   const lb = (k, icon, name, label, cls, attr = "rb", extra = "") => `<button class="ib lbl ${cls}" type="button" data-${attr}="${k}" data-id="${m.id}" aria-label="${label}" title="${label}" ${extra}>${ico(icon)}<span>${name}</span>${cls.includes("mnu") ? ico("chevd", "i cv") : ""}</button>`;
   const chips = ["Bandeja de entrada", ...(m.labels || []).map(l => FNAME[l])].map(c => `<span class="lchip">${c}</span>`).join("");
-  const head = `<div class="rh"><div class="top">${S.panes === "list" ? `<button class="back1" type="button" data-back1>${ico("chev", "i left")}Entrada</button>` : ""}<div class="ibar main" role="toolbar" aria-label="Acciones del correo">
+  const back = S.panes === "list" ? `<button class="back1" type="button" data-back1>${ico("chev", "i left")}Entrada</button>` : "";
+  const bar = `<div class="ibar main" role="toolbar" aria-label="Acciones del correo">
       ${lb("archive", "archive", "Archivar", "Archivar (E)", "l1", "act")}${lb("spam", "spam", "Spam", "Marcar como spam (!)", "l3")}${lb("trash", "trash", "Eliminar", "Eliminar (Supr)", "l1", "act")}<span class="sep"></span>
       ${lb("star", "star", m.starred ? "Quitar destacado" : "Destacar", m.starred ? "Quitar destacado (S)" : "Destacar (S)", "l3", "rb", `aria-pressed="${!!m.starred}"`)}${lb("unread", "unread", "No leído", "Marcar como no leído (U)", "l3")}${lb("pin", "pin", S.pins.includes(m.id) ? "Desanclar" : "Anclar", S.pins.includes(m.id) ? "Desanclar" : "Anclar arriba de la bandeja", "l3", "rb", `aria-pressed="${S.pins.includes(m.id)}"`)}<span class="sep"></span>
       ${lb("move", "folder", "Mover a", "Mover a carpeta (V)", "l2 mnu")}${lb("label", "tag", "Etiquetar", "Etiquetar (L)", "l3 mnu")}${lb("share", "share", "Compartir", "Compartir", "l3", "rb", `data-toast="Enlace para compartir copiado"`)}<span class="sep"></span>
-      ${lb("snooze", "clock", "Posponer", "Posponer (H)", "l2", "act")}</div>
-</div>${S.find && !inWin ? findbarHTML() : ""}
+      ${lb("snooze", "clock", "Posponer", "Posponer (H)", "l2", "act")}</div>`;
+  const head = `<div class="rh">${back || inWin ? `<div class="top">${back}${inWin ? bar : ""}</div>` : ""}${S.find && !inWin ? findbarHTML() : ""}
     <h3>${esc(m.subj)}</h3>
     <div class="minfo"><span class="who-to"><span><b>${esc(m.from)}</b> <span class="addr">&lt;${senderMail(m.from)}&gt;</span>${m.aviso || m.id === 11 ? `<button class="unsub" type="button" data-toast="Baja solicitada a ${esc(m.from)}. Dejarás de recibir estos correos.">Darse de baja</button>` : ""}</span><span class="to">Para: Ana (${ACC[m.acc].mail})</span></span><time class="fdate">${fullDate(m)}</time></div>
     <div class="chips">${chips}
@@ -1659,12 +1681,30 @@ function zeroHTML() {
     <p class="meta">Sincronizado hace 1 min · estudio@example.com · personal@example.com</p></section>`;
 }
 
+// Franja de acciones: plegar · destino · acciones · … · Redactar. Con filas marcadas actúa sobre ellas; si no, sobre el correo abierto.
+function bandHTML() {
+  const n = S.picked.size;
+  const m = n ? null : MAILS.find(x => x.id === S.sel && !S.gone.has(x.id));
+  const off = !n && (!m || isComposing() || !S.listIds.length || ["vacia", "cuenta"].includes(S.route));
+  const lb = (k, icon, name, label, cls, { attr = "rb", single = false, extra = "" } = {}) => `<button class="ib lbl ${cls}" type="button" data-${n ? "bulk" : attr}="${k}"${m ? ` data-id="${m.id}"` : ""} aria-label="${label}" title="${label}"${off || (n && single) ? " disabled" : ""} ${extra}>${ico(icon)}<span>${name}</span>${cls.includes("mnu") ? ico("chevd", "i cv") : ""}</button>`;
+  const slot = n ? `<span class="tgt">${n} seleccionado${n > 1 ? "s" : ""}<button class="ib" type="button" data-clearsel aria-label="Quitar selección" title="Quitar selección (Esc)">${ico("x")}</button></span>` : `<span>${off ? "Nada abierto" : "Esta conversación"}</span>`;
+  const starred = m && m.starred, pinned = m && S.pins.includes(m.id);
+  const tip = `${S.sbHide ? "Mostrar" : "Ocultar"} la barra lateral (Ctrl B)`;
+  return `<button class="ib" type="button" data-sbtoggle aria-expanded="${!S.sbHide}" aria-controls="side" aria-label="${tip}" title="${tip}">${ico("panel")}</button><span class="sep"></span>
+    <span class="slot" aria-live="polite">${slot}</span><span class="sep"></span>
+    ${lb("archive", "archive", "Archivar", "Archivar (E)", "l1", { attr: "act" })}${lb("spam", "spam", "Spam", "Marcar como spam (!)", "l3")}${lb("trash", "trash", "Eliminar", "Eliminar (Supr)", "l1", { attr: "act" })}<span class="sep"></span>
+    ${lb("star", "star", starred ? "Quitar destacado" : "Destacar", starred ? "Quitar destacado (S)" : "Destacar (S)", "l3", { extra: `aria-pressed="${!!starred}"` })}${lb(n ? "read" : "unread", "unread", n ? "Leído" : "No leído", n ? "Marcar como leído" : "Marcar como no leído (U)", "l3")}${lb("pin", "pin", pinned ? "Desanclar" : "Anclar", pinned ? "Desanclar" : "Anclar arriba de la bandeja", "l3", { single: true, extra: `aria-pressed="${!!pinned}"` })}<span class="sep"></span>
+    ${lb("move", "folder", "Mover a", "Mover a carpeta (V)", "l2 mnu")}${lb("label", "tag", "Etiquetar", "Etiquetar (L)", "l3 mnu")}${lb("share", "share", "Compartir", "Compartir", "l3", { single: true, extra: `data-toast="Enlace para compartir copiado"` })}<span class="sep"></span>
+    ${lb("snooze", "clock", "Posponer", "Posponer (H)", "l2", { attr: "act" })}
+    <span class="grow"></span><button class="compose" type="button" data-go="redactar">${ico("pen")}Redactar</button>`;
+}
 function render() {
   const app = $("#app"), main = $("#main");
   const nosb = ["ajustes", "actividad", "contactos", "calendario"].includes(S.route);
   app.classList.toggle("full", nosb || ["cuenta", "vacia"].includes(S.route) || S.panes !== "split");
   app.dataset.panes = S.panes;
   app.classList.toggle("nosb", nosb);
+  app.classList.toggle("sbhide", !!S.sbHide);
   closeCtx();
   if (S.route === "ajustes") main.innerHTML = settingsHTML();
   else if (S.route === "calendario") main.innerHTML = calendarHTML();
@@ -1675,6 +1715,7 @@ function render() {
   else main.innerHTML = (S.panes === "vertical" ? `<div class="stack">${listHTML()}${RD()}</div>` : S.panes === "list" ? (S.reading || isComposing() ? RD() : listHTML()) : listHTML() + RD()) + (S.route === "ventana" ? popHTML() : "");
   $("#win").classList.toggle("noicons", !S.icons);
   renderTree();
+  if (!nosb) $("#band").innerHTML = bandHTML();
   const sa = $("#selall"); if (sa) sa.indeterminate = S.picked.size > 0 && S.picked.size < S.listIds.length;
   $("#screens").innerHTML = SCREENS.map(([k, l]) => `<button type="button" data-screen="${k}" aria-current="${S.route === k}">${l}</button>`).join("");
   $("#note").innerHTML = S.route === "estados" ? statesNote() : NOTES[S.route];
@@ -1894,10 +1935,16 @@ document.addEventListener("click", e => {
   const flt = t.closest("[data-flt]"); if (flt) { S.flt[flt.dataset.flt] = !S.flt[flt.dataset.flt]; render(); return; }
   const st = t.closest("[data-set]"); if (st) { S.set = st.dataset.set; render(); return; }
   if (t.closest("[data-selall]")) { const all = S.picked.size && S.picked.size === S.listIds.length; S.picked = new Set(all ? [] : S.listIds); render(); return; }
+  if (t.closest("[data-clearsel]")) { S.picked.clear(); render(); return; }
+  if (t.closest("[data-sbtoggle]")) { S.sbHide = !S.sbHide; render(); return; }
   const bk = t.closest("[data-bulk]"); if (bk) {
-    const ids = [...S.picked], k = bk.dataset.bulk; S.picked.clear();
+    const ids = [...S.picked], k = bk.dataset.bulk, n = ids.length, r = bk.getBoundingClientRect();
+    if (k === "move" || k === "label") return openMenu(r.left, r.bottom + 6, (k === "move" ? ["Bandeja de entrada", "Clientes", "Facturas", "Viajes", "Notas", "Papelera"] : ["Clientes", "Facturas", "Viajes", "Notas", "Nueva etiqueta…"]).map(x => [k === "move" ? "folder" : "tag", x]), x => { S.picked.clear(); render(); toast(k === "move" ? `${n} movidos a ${x}` : `Etiqueta «${x}» en ${n} correos`); });
+    if (k === "star") { const was = ids.filter(id => !MAILS.find(m => m.id === id).starred); was.forEach(id => MAILS.find(m => m.id === id).starred = true); S.picked.clear(); render(); return toast(`${n} destacados`, () => was.forEach(id => MAILS.find(m => m.id === id).starred = false)); }
+    if (k === "snooze") { ids.forEach(id => S.snoozed.add(id)); S.picked.clear(); render(); return toast(`${n} pospuestos hasta mañana a las 8:00`, () => ids.forEach(id => S.snoozed.delete(id))); }
+    S.picked.clear();
     if (k === "read") { const was = ids.filter(id => MAILS.find(m => m.id === id).unread); was.forEach(id => MAILS.find(m => m.id === id).unread = false); render(); toast(`${ids.length} marcados como leídos`, () => was.forEach(id => MAILS.find(m => m.id === id).unread = true)); }
-    else { ids.forEach(id => { S.gone.add(id); unpin(id); }); if (ids.includes(S.sel)) S.sel = visible().find(x => inFolder(x))?.id; render(); toast(`${ids.length} ${k === "trash" ? "movidos a la papelera" : "archivados"}`, () => ids.forEach(id => S.gone.delete(id))); }
+    else { ids.forEach(id => { S.gone.add(id); unpin(id); }); if (ids.includes(S.sel)) S.sel = visible().find(x => inFolder(x))?.id; render(); toast(`${ids.length} ${k === "trash" ? "movidos a la papelera" : k === "spam" ? "movidos a Spam" : "archivados"}`, () => ids.forEach(id => S.gone.delete(id))); }
     return;
   }
   const fo = t.closest("[data-fold]"); if (fo) { const k = sortKey(), f = S.folded[k] || [], key = fo.dataset.fold;
@@ -1966,12 +2013,14 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("contextmenu", e => { const row = e.target.closest(".rows .row"); if (!row || !$("#win").contains(row)) return; e.preventDefault(); openCtx(+row.dataset.id, e.clientX, e.clientY); });
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") { closeCtx(); if (S.find) { S.find = false; S.fq = ""; render(); } return; }
+  if (e.key === "Escape") { closeCtx(); if (S.find) { S.find = false; S.fq = ""; render(); } else if (S.picked.size && !e.target.closest("input, textarea, [contenteditable]")) { S.picked.clear(); render(); } return; }
   const inWin = $("#win").matches(":hover") || $("#win").contains(document.activeElement);
   if (!inWin) return;
   const k = e.key.toLowerCase();
   if (e.ctrlKey && k === "f" && document.querySelector("#main > .reader .thread")) { e.preventDefault(); openFind(); }
   else if (e.ctrlKey && k === "k" && $("#q")) { e.preventDefault(); $("#q").focus(); }
+  // Ctrl B pliega la barra lateral; dentro de un campo de texto es negrita y no se toca.
+  else if (e.ctrlKey && !e.shiftKey && k === "b" && $("#band").offsetParent && !e.target.closest("input, textarea, [contenteditable]")) { e.preventDefault(); S.sbHide = !S.sbHide; render(); }
   else if (e.key === "F5") { e.preventDefault(); syncNow(); }
   else if (e.key === "Enter" && e.target.id === "fq") { e.preventDefault(); S.fi += e.shiftKey ? -1 : 1; render(); const f = $("#fq"); f.focus(); }
 });
