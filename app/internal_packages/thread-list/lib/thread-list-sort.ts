@@ -13,39 +13,33 @@ export const SORT_KEY = 'nido.threadListSort';
 export const COLLAPSED_KEY = 'nido.threadListCollapsed';
 const DEFAULT: Sort = { by: 'date', dir: 0 };
 
-export const SORTS: { [by in SortBy]: { name: string; menu: string; dirs: string[]; asc: 0 | 1 } } =
-  {
-    date: {
-      name: localized('Date'),
-      menu: localized('Date received'),
-      dirs: [localized('Newest first'), localized('Oldest first')],
-      asc: 1,
-    },
-    label: {
-      name: localized('Label'),
-      menu: localized('Label, in sections'),
-      dirs: [localized('Subjects A to Z'), localized('Subjects Z to A')],
-      asc: 0,
-    },
-    flag: {
-      name: localized('Flag'),
-      menu: localized('Flag, in sections'),
-      dirs: [localized('Flagged on top'), localized('Flagged at the bottom')],
-      asc: 1,
-    },
-    size: {
-      name: localized('Size'),
-      menu: localized('Attachment size'),
-      dirs: [localized('Largest first'), localized('Smallest first')],
-      asc: 1,
-    },
-    subject: {
-      name: localized('Subject'),
-      menu: localized('Subject, alphabetical'),
-      dirs: [localized('A to Z'), localized('Z to A')],
-      asc: 0,
-    },
-  };
+export const SORTS: { [by in SortBy]: { name: string; dirs: string[]; asc: 0 | 1 } } = {
+  date: {
+    name: localized('Date'),
+    dirs: [localized('Newest first'), localized('Oldest first')],
+    asc: 1,
+  },
+  label: {
+    name: localized('Label'),
+    dirs: [localized('From A to Z'), localized('From Z to A')],
+    asc: 0,
+  },
+  flag: {
+    name: localized('Flag'),
+    dirs: [localized('Flagged on top'), localized('Flagged at the bottom')],
+    asc: 1,
+  },
+  size: {
+    name: localized('Size'),
+    dirs: [localized('Largest first'), localized('Smallest first')],
+    asc: 1,
+  },
+  subject: {
+    name: localized('Subject'),
+    dirs: [localized('From A to Z'), localized('From Z to A')],
+    asc: 0,
+  },
+};
 
 export const inSections = (sort: Sort) => sort.by === 'label' || sort.by === 'flag';
 

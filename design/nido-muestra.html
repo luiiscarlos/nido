@@ -1083,7 +1083,7 @@ const NOTES = {
   ventana: "<b>Hilo en ventana.</b> «Abrir en ventana nueva» saca el hilo a su propia ventana, con la misma barra mínima. Ciérrala con su botón de cerrar.",
   agrupado: "<b>Avisos agrupados.</b> Los remitentes automáticos (App Store Connect, GitHub) ocupan una sola fila. Al abrirla ves la lista compacta y puedes archivarlos todos de una vez.",
   redactar: "<b>Redactar.</b> Ya no es una ventana aparte: «Redactar» abre el mensaje nuevo en la columna del detalle, con la lista a la izquierda. Para <b>responder</b>, pulsa «Responder» o la franja bajo el hilo (pruébalo en «Hilo abierto»): el borrador se abre bajo el último mensaje, con el mensaje original siempre visible. Enviar tiene un desplegable (más tarde, enviar y archivar); la barra inferior reúne adjuntos, plantillas, firma y seguimiento.",
-  buscar: "<b>Búsqueda.</b> Escribe en el campo de la lista (Ctrl K). Debajo del buscador están siempre «Seleccionar» (con su menú: leídos, no leídos, destacados, marcar todo como leído), el orden (la flecha cambia el sentido; el botón elige Fecha, Etiqueta, Estado del marcador, Tamaño de los adjuntos o Asunto, cada uno con sus dos sentidos; se recuerda por buzón) y «Filtrar»; los mismos filtros sirven para la bandeja y para la búsqueda.",
+  buscar: "<b>Búsqueda.</b> Escribe en el campo de la lista (Ctrl K). Debajo del buscador están siempre «Seleccionar» (con su menú: leídos, no leídos, destacados, marcar todo como leído), el orden (la flecha cambia el sentido; el botón elige Fecha, Etiqueta, Marca, Tamaño o Asunto, cada uno con sus dos sentidos; por etiqueta y por marca la lista se parte en secciones plegables; se recuerda por buzón) y «Filtrar»; los mismos filtros sirven para la bandeja y para la búsqueda.",
   vacia: "<b>Bandeja vacía.</b> Un único estado que ocupa la lista y el lector. «Entrada» en su peso más fino es el protagonista: sin no leídos, la letra se queda en lo mínimo. Los contadores de la barra lateral también se ponen a cero.",
   cuenta: "<b>Añadir cuenta.</b> En el pie de la barra lateral y en Ajustes › Cuentas. Tres pasos: proveedor, acceso y sincronización. IMAP / SMTP pide además los servidores.",
   calendario: "<b>Calendario.</b> El «Calendar Preview» de Mailspring, ahora en la barra de apps. Día, semana o mes; los calendarios de cada cuenta se activan a la izquierda. Pulsa un evento para ver sus datos. La reunión rayada del viernes es una invitación pendiente de respuesta.",
@@ -1196,11 +1196,11 @@ function bannerHTML() {
 // Ordenar: criterio y sentido por buzón. Cada criterio nombra sus dos sentidos; `asc` dice cuál
 // de los dos es ascendente, para el icono del alternador. MAILS va de más reciente a más antiguo.
 const SORTS = {
-  fecha: { name: "Fecha", menu: "Fecha de recepción", dirs: ["Más recientes primero", "Más antiguos primero"], asc: 1 },
-  etiqueta: { name: "Etiqueta", menu: "Etiqueta, por secciones", dirs: ["Asuntos de la A a la Z", "Asuntos de la Z a la A"], asc: 0 },
-  marca: { name: "Marca", menu: "Marca, por secciones", dirs: ["Marcados arriba", "Marcados abajo"], asc: 1 },
-  tamano: { name: "Tamaño", menu: "Tamaño de los adjuntos", dirs: ["Más grandes primero", "Más pequeños primero"], asc: 1 },
-  asunto: { name: "Asunto", menu: "Asunto, alfabético", dirs: ["De la A a la Z", "De la Z a la A"], asc: 0 },
+  fecha: { name: "Fecha", dirs: ["Más recientes primero", "Más antiguos primero"], asc: 1 },
+  etiqueta: { name: "Etiqueta", dirs: ["De la A a la Z", "De la Z a la A"], asc: 0 },
+  marca: { name: "Marca", dirs: ["Marcados arriba", "Marcados abajo"], asc: 1 },
+  tamano: { name: "Tamaño", dirs: ["Más grandes primero", "Más pequeños primero"], asc: 1 },
+  asunto: { name: "Asunto", dirs: ["De la A a la Z", "De la Z a la A"], asc: 0 },
 };
 const sortKey = () => (S.route === "buscar" ? "buscar" : S.folder);
 const sortOf = () => S.sort[sortKey()] || { by: "fecha", dir: 0 };
@@ -1886,8 +1886,8 @@ document.addEventListener("click", e => {
     const c = fo.nextElementSibling; c.classList.toggle("closed", !open); c.firstElementChild.toggleAttribute("inert", !open); return; }
   if (t.closest("[data-sortdir]")) { const st = sortOf(); S.sort[sortKey()] = { by: st.by, dir: 1 - st.dir }; render(); return; }
   const sm = t.closest("[data-sortmenu]"); if (sm) { const r = sm.getBoundingClientRect(), st = sortOf(), so = SORTS[st.by];
-    openMenu(r.left - 40, r.bottom + 6, ["Ordenar por", ...Object.values(SORTS).map(x => [x === so ? "check" : "none", x === SORTS.fecha && S.folder === "sent" ? "Fecha de envío" : x.menu]), null, "Sentido", ...so.dirs.map((d, i) => [i === st.dir ? "check" : "none", d])], l => {
-      const by = l === "Fecha de envío" ? "fecha" : Object.keys(SORTS).find(k => SORTS[k].menu === l);
+    openMenu(r.left - 40, r.bottom + 6, ["Ordenar por", ...Object.values(SORTS).map(x => [x === so ? "check" : "none", x.name]), null, "Sentido", ...so.dirs.map((d, i) => [i === st.dir ? "check" : "none", d])], l => {
+      const by = Object.keys(SORTS).find(k => SORTS[k].name === l);
       S.sort[sortKey()] = by ? { by, dir: by === st.by ? st.dir : 0 } : { by: st.by, dir: so.dirs.indexOf(l) };
       render(); }); return; }
   const fm = t.closest("[data-filtmenu]"); if (fm) { const r = fm.getBoundingClientRect(); const F = [["unread", "No leídos"], ["att", "Con adjuntos"], ["people", "Solo personas (sin avisos automáticos)"]];
