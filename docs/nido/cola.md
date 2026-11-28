@@ -157,3 +157,6 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x ] 2026-11-28 · Maqueta al día con los ajustes de ordenar: Marca en secciones, secciones plegables con chevron, rótulos y textos nuevos del menú · commit 8177f43
 - [x] 2026-11-28 · Menú Ordenar: quitar el texto aclaratorio de los criterios (', in sections', ', alphabetical', 'received'…) y dejar los sentidos más personales («From A to Z») · app y maqueta; verificado en la app · commit 49ef6db
 - [x] 2026-11-28 · Menú Ordenar: elegir un orden o sentido no cierra el menú; se cierra con clic fuera o en el botón otra vez · keepOpen + refresh en NidoMenu; el botón que abre un NidoMenu ahora lo cierra (todos los menús de botón); verificado en la app · commit 196fd99
+- [x] 2026-11-28 · Filtrar pasa a ser solo un botón de icono, a la izquierda del botón del criterio de ordenación · orden: Filtrar · sentido · criterio; contador en la esquina del icono; app y maqueta; verificado en la app · commit 9a60c05
+- [ ] 2026-11-28 · Botón «Saltar a» (funcionalidad nueva) a la izquierda de Filtrar, con opciones según el orden: por etiqueta, todas las etiquetas; por fecha, Hoy, Semana pasada…
+- [ ] 2026-11-28 · Menú contextual de una fila de la lista: añadir la opción «Seleccionar»
