@@ -168,3 +168,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [ ] 2026-11-29 · Librería de animación (pedido del usuario, si facilita las cosas): inventariar todas las animaciones de la app (LESS y TS) y migrarlas a la librería elegida; incluye el plegado de la barra lateral
 - [ ] 2026-11-29 · Con un hilo abierto y otros marcados, el lector muestra a la vez el hilo y la pila «N Selected Messages» (visto al probar la franja; ¿ya pasaba antes?)
 - [ ] 2026-11-29 · Con varios hilos marcados, la franja no muestra Move to, Label as, Pin ni Share; comprobar si es por mezclar cuentas o por ser varios (Move to y Label as deberían valer para varios de la misma cuenta)
+- [x] 2026-11-29 · Franja: sin hilo abierto ni marcado, las acciones siguen visibles y desactivadas (como en la maqueta) · réplica desactivada con las mismas clases (los botones reales necesitan un hilo); verificado en la app: al abrir un hilo los reales caen en el mismo sitio (±4 px)

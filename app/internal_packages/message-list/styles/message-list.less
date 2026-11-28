@@ -1024,6 +1024,16 @@ body.platform-win32 {
 .nido-band-level(@inReader; @l1; 850px);
 .nido-band-level(@inReader; @l2; 960px);
 .nido-band-level(@inReader; @l3; 1240px);
+// Nothing open or checked: the actions stay in place, disabled (message-list-toolbar.tsx).
+.nido-idle-actions {
+  display: flex;
+  align-items: center;
+  .btn-toolbar:disabled {
+    opacity: 0.4;
+    cursor: default;
+    background: none;
+  }
+}
 // Checked rows: the actions apply to them, so the band says how many (mockup .tgt).
 .nido-selection-count {
   display: inline-flex;
