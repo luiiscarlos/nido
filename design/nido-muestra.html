@@ -327,10 +327,20 @@ input[type="checkbox"] { accent-color: var(--sig); width: 15px; height: 15px; ma
 .ltools .sortdir { margin-left: auto; width: 28px; height: 28px; }
 .ltools .sortby { height: 28px; }
 .ltools .sortby svg.cv { width: 12px; height: 12px; margin: 0 -2px 0 -2px; opacity: .7; }
-.sec-h { display: flex; align-items: center; gap: 6px; padding: 12px 18px 4px; font-size: 11.5px; font-weight: 600; color: var(--mut); border-top: 1px solid var(--g3); }
-.sec-h:first-child { border-top: 0; }
+/* secciones plegables (ordenar por etiqueta o por marca): cabecera = botón con chevron que gira */
+.lsec + .lsec { border-top: 1px solid var(--g3); }
+.sec-h { display: flex; align-items: center; gap: 6px; width: 100%; padding: 12px 18px 6px 12px; border: 0; background: none; font: inherit; font-size: 11.5px; color: var(--mut); text-align: left; cursor: pointer; }
+.sec-h:hover { background: var(--g2); color: var(--ink); }
+.sec-h b { font-weight: 600; }
 .sec-h svg.i { width: 13px; height: 13px; }
-.sec-h span { margin-left: auto; font-weight: 400; color: var(--dim); }
+.sec-h svg.fold { width: 14px; height: 14px; transition: transform 180ms cubic-bezier(.2,.8,.2,1); }
+.sec-h.open svg.fold { transform: rotate(90deg); }
+.sec-h span { margin-left: auto; color: var(--dim); }
+.collapsible { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 200ms cubic-bezier(.2,.8,.2,1); }
+.collapsible > * { min-height: 0; overflow: hidden; }
+.collapsible.closed { grid-template-rows: 0fr; }
+.ctx-menu .mh { padding: 6px 10px 2px; font-size: 11.5px; color: var(--dim); }
+@media (prefers-reduced-motion: reduce) { .sec-h svg.fold, .collapsible { transition: none; } }
 .row .t .kb { color: var(--dim); }
 .cnt { font-size: 11px; font-weight: 650; background: var(--sig); color: var(--sig-ink); border-radius: 999px; padding: 0 6px; line-height: 16px; }
 .rchk { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); display: none; z-index: 1; }
@@ -1082,7 +1092,7 @@ const NOTES = {
   contactos: "<b>Contactos.</b> Desde la barra de apps. Lista alfabética con buscador que filtra al escribir; la ficha muestra datos y conversaciones con esa persona (se abren en la bandeja). «Nuevo» y «Editar» usan el mismo formulario con validación."
 };
 
-const S = { pins: [3], panes: "split", reading: false, route: "bandeja", folder: "inbox", acc: "all", sel: 1, open: { est: true, per: false }, uni: null, gone: new Set(), snoozed: new Set(), q: "", flt: { unread: false, att: false, people: false }, sort: {}, set: "general", step: 1, prov: "Gmail", contact: 0, threadAll: false, state: "ok", mailMode: null, icons: true, sigAcc: "est", sigSel: 0, picked: new Set(), listIds: [], find: false, fq: "", fi: 0, syncing: false, synced: "hace 1 min", calView: "Semana", cals: new Set(["est", "per", "fest"]), tplSel: 0, rsvp: null, imgs: false, cc: false, csig: "Por defecto" };
+const S = { pins: [3], panes: "split", reading: false, route: "bandeja", folder: "inbox", acc: "all", sel: 1, open: { est: true, per: false }, uni: null, gone: new Set(), snoozed: new Set(), q: "", flt: { unread: false, att: false, people: false }, sort: {}, folded: {}, set: "general", step: 1, prov: "Gmail", contact: 0, threadAll: false, state: "ok", mailMode: null, icons: true, sigAcc: "est", sigSel: 0, picked: new Set(), listIds: [], find: false, fq: "", fi: 0, syncing: false, synced: "hace 1 min", calView: "Semana", cals: new Set(["est", "per", "fest"]), tplSel: 0, rsvp: null, imgs: false, cc: false, csig: "Por defecto" };
 const STATES = [["loading", "Cargando"], ["offline", "Sin conexión"], ["autherr", "Error de cuenta"], ["senderr", "Error al enviar"]];
 const statesNote = () => `<b>Estados.</b> Cómo se ven la carga, la falta de conexión, una cuenta que ha dejado de sincronizar y un envío fallido, más los cuatro tonos de las cards de aviso y los cuadros de confirmación propios (bloqueantes).<br><span class="seg" style="margin-top:8px"><button type="button" data-dlg="confirm">Confirmar</button><button type="button" data-dlg="danger">Destructiva</button><button type="button" data-dlg="error">Aviso de error</button></span> Los estados vacíos están en «Bandeja vacía», en la búsqueda sin resultados y en carpetas vacías como Facturas.<br><span class="seg" style="margin-top:8px">${STATES.map(([k, l]) => `<button type="button" data-state="${k}" aria-pressed="${S.state === k}">${l}</button>`).join("")}</span><div class="alerts" aria-label="Cards de aviso"><div class="alert"><svg class="i"><use href="#i-spam"/></svg><span class="at">Información</span><p class="ad">Estás en modo desarrollo; la app puede ir más lenta.</p></div><div class="alert ok"><svg class="i"><use href="#i-check"/></svg><span class="at">Hecho</span><p class="ad">Cuenta añadida y sincronizada.</p></div><div class="alert warn"><svg class="i"><use href="#i-spam"/></svg><span class="at">Atención</span><p class="ad">Sin conexión. Lo que hagas se enviará al reconectar.</p><span class="aa"><button class="pill" type="button">Reintentar</button></span></div><div class="alert bad"><svg class="i"><use href="#i-block"/></svg><span class="at">Error</span><p class="ad">No se pudo enviar: el servidor SMTP no responde.</p><span class="aa"><button class="pill" type="button">Reintentar</button></span></div></div>`;
 
@@ -1186,35 +1196,40 @@ function bannerHTML() {
 // Ordenar: criterio y sentido por buzón. Cada criterio nombra sus dos sentidos; `asc` dice cuál
 // de los dos es ascendente, para el icono del alternador. MAILS va de más reciente a más antiguo.
 const SORTS = {
-  fecha: { name: "Fecha", menu: "Fecha", dirs: ["Más recientes primero", "Más antiguos primero"], asc: 1 },
-  etiqueta: { name: "Etiqueta", menu: "Etiqueta", dirs: ["A–Z", "Z–A"], asc: 0 },
-  marcador: { name: "Marcador", menu: "Estado del marcador", dirs: ["Destacados primero", "Sin destacar primero"], asc: 1 },
+  fecha: { name: "Fecha", menu: "Fecha de recepción", dirs: ["Más recientes primero", "Más antiguos primero"], asc: 1 },
+  etiqueta: { name: "Etiqueta", menu: "Etiqueta, por secciones", dirs: ["Asuntos de la A a la Z", "Asuntos de la Z a la A"], asc: 0 },
+  marca: { name: "Marca", menu: "Marca, por secciones", dirs: ["Marcados arriba", "Marcados abajo"], asc: 1 },
   tamano: { name: "Tamaño", menu: "Tamaño de los adjuntos", dirs: ["Más grandes primero", "Más pequeños primero"], asc: 1 },
-  asunto: { name: "Asunto", menu: "Asunto", dirs: ["A–Z", "Z–A"], asc: 0 },
+  asunto: { name: "Asunto", menu: "Asunto, alfabético", dirs: ["De la A a la Z", "De la Z a la A"], asc: 0 },
 };
 const sortKey = () => (S.route === "buscar" ? "buscar" : S.folder);
 const sortOf = () => S.sort[sortKey()] || { by: "fecha", dir: 0 };
 const recency = m => MAILS.indexOf(m);
 const bySubj = (a, b) => a.subj.localeCompare(b.subj, "es") || recency(a) - recency(b);
 const kbText = kb => (kb >= 1000 ? `${(kb / 1000).toFixed(1).replace(".", ",")} MB` : `${kb} KB`);
-// Devuelve la lista ordenada o, por etiqueta, secciones [{ name, items }]: cada sección va por su
-// correo más reciente, dentro los correos por asunto, y «Sin etiqueta» al final. Un correo con
-// varias etiquetas sale en cada una.
+// Devuelve la lista ordenada o, por etiqueta y por marca, secciones [{ key, name, items }]. Por
+// etiqueta, cada sección va por su correo más reciente, dentro los correos por asunto, y «Sin
+// etiqueta» al final; un correo con varias etiquetas sale en cada una. Por marca (destacado e
+// importante son la misma marca IMAP), «Marcados» arriba o abajo y dentro lo más reciente primero.
 function sortItems(items) {
   const { by, dir } = sortOf(), flip = (cmp) => (a, b) => (dir ? -cmp(a, b) : cmp(a, b));
   if (by === "etiqueta") {
     const names = [...new Set(items.flatMap(m => m.labels || []))];
-    const secs = names.map(l => ({ name: FNAME[l], items: items.filter(m => (m.labels || []).includes(l)) }))
+    const secs = names.map(l => ({ key: l, icon: "tag", name: FNAME[l], items: items.filter(m => (m.labels || []).includes(l)) }))
       .sort((a, b) => Math.min(...a.items.map(recency)) - Math.min(...b.items.map(recency)));
     const none = items.filter(m => !(m.labels || []).length);
-    if (none.length) secs.push({ name: "Sin etiqueta", items: none, none: true });
+    if (none.length) secs.push({ key: "sin-etiqueta", icon: "tag", name: "Sin etiqueta", items: none });
     secs.forEach(sec => sec.items.sort(flip(bySubj)));
     return secs;
+  }
+  if (by === "marca") {
+    const secs = [{ key: "marcados", icon: "flag", name: "Marcados", items: items.filter(m => m.starred) },
+      { key: "sin-marcar", icon: "flag", name: "Sin marcar", items: items.filter(m => !m.starred) }].filter(sec => sec.items.length);
+    return dir ? secs.reverse() : secs;
   }
   const cmp = {
     fecha: (a, b) => recency(a) - recency(b),
     asunto: bySubj,
-    marcador: (a, b) => (b.starred ? 1 : 0) - (a.starred ? 1 : 0) || recency(a) - recency(b),
     tamano: (a, b) => (b.kb || 0) - (a.kb || 0) || recency(a) - recency(b),
   }[by];
   return [...items].sort(flip(cmp));
@@ -1265,8 +1280,9 @@ function listHTML() {
     <button class="pill filt" type="button" data-filtmenu aria-haspopup="menu">${ico("filter")}Filtrar${nf ? ` <span class="cnt">${nf}</span>` : ""}</button></div>`;
   let body;
   if (S.state === "loading") body = `<p class="loadline" role="status">Cargando ${esc(title.toLowerCase())}… 1.240 de 3.812 mensajes</p>${SKEL}`;
-  else if (items.length) body = st.by === "etiqueta"
-    ? sorted.map(sec => `<div class="sec-h" role="heading" aria-level="3">${ico(sec.none ? "none" : "tag")}${esc(sec.name)}<span>${sec.items.length}</span></div>${sec.items.map(rowHTML).join("")}`).join("")
+  else if (items.length) body = ["etiqueta", "marca"].includes(st.by)
+    ? sorted.map(sec => { const open = !(S.folded[sortKey()] || []).includes(sec.key);
+      return `<div class="lsec"><button class="sec-h${open ? " open" : ""}" type="button" data-fold="${sec.key}" aria-expanded="${open}">${ico("chev", "i fold")}${ico(sec.icon)}<b>${esc(sec.name)}</b><span>${sec.items.length}</span></button><div class="collapsible${open ? "" : " closed"}"><div${open ? "" : " inert"}>${sec.items.map(rowHTML).join("")}</div></div></div>`; }).join("")
     : sorted.map(rowHTML).join("");
   else if (nf) body = es("filter", "Sin coincidencias", `Ningún correo${S.route === "buscar" ? ` con «${esc(S.q)}»` : ""} cumple los filtros activos.`, `<button class="pill" type="button" data-clearflt>Quitar filtros</button>`);
   else if (S.route === "buscar") body = es("search", "Sin resultados", `Nada coincide con «${esc(S.q)}» en tus dos cuentas. Prueba con el remitente o una palabra del asunto.`, `<button class="pill" type="button" data-clearq>Limpiar búsqueda</button>`);
@@ -1789,7 +1805,7 @@ function openMenu(x, y, items, onPick) {
   closeCtx();
   const win = $("#win").getBoundingClientRect();
   const menu = document.createElement("div"); menu.className = "ctx-menu"; menu.setAttribute("role", "menu");
-  menu.innerHTML = items.map(it => it ? `<button type="button" role="menuitem" data-l="${esc(it[1])}">${ico(it[0])}${esc(it[1])}</button>` : "<hr>").join("");
+  menu.innerHTML = items.map(it => !it ? "<hr>" : typeof it === "string" ? `<div class="mh">${esc(it)}</div>` : `<button type="button" role="menuitem" data-l="${esc(it[1])}">${ico(it[0])}${esc(it[1])}</button>`).join("");
   $("#win").appendChild(menu);
   menu.style.left = Math.max(8, Math.min(x - win.left, win.width - menu.offsetWidth - 8)) + "px";
   menu.style.top = Math.min(y - win.top, win.height - menu.offsetHeight - 8) + "px";
@@ -1864,10 +1880,14 @@ document.addEventListener("click", e => {
     else { ids.forEach(id => { S.gone.add(id); unpin(id); }); if (ids.includes(S.sel)) S.sel = visible().find(x => inFolder(x))?.id; render(); toast(`${ids.length} ${k === "trash" ? "movidos a la papelera" : "archivados"}`, () => ids.forEach(id => S.gone.delete(id))); }
     return;
   }
+  const fo = t.closest("[data-fold]"); if (fo) { const k = sortKey(), f = S.folded[k] || [], key = fo.dataset.fold;
+    S.folded[k] = f.includes(key) ? f.filter(x => x !== key) : [...f, key];
+    const open = !S.folded[k].includes(key); fo.classList.toggle("open", open); fo.setAttribute("aria-expanded", open);
+    const c = fo.nextElementSibling; c.classList.toggle("closed", !open); c.firstElementChild.toggleAttribute("inert", !open); return; }
   if (t.closest("[data-sortdir]")) { const st = sortOf(); S.sort[sortKey()] = { by: st.by, dir: 1 - st.dir }; render(); return; }
   const sm = t.closest("[data-sortmenu]"); if (sm) { const r = sm.getBoundingClientRect(), st = sortOf(), so = SORTS[st.by];
-    openMenu(r.left - 40, r.bottom + 6, [...Object.values(SORTS).map(x => [x === so ? "check" : "none", x.menu]), null, ...so.dirs.map((d, i) => [i === st.dir ? "check" : "none", d])], l => {
-      const by = Object.keys(SORTS).find(k => SORTS[k].menu === l);
+    openMenu(r.left - 40, r.bottom + 6, ["Ordenar por", ...Object.values(SORTS).map(x => [x === so ? "check" : "none", x === SORTS.fecha && S.folder === "sent" ? "Fecha de envío" : x.menu]), null, "Sentido", ...so.dirs.map((d, i) => [i === st.dir ? "check" : "none", d])], l => {
+      const by = l === "Fecha de envío" ? "fecha" : Object.keys(SORTS).find(k => SORTS[k].menu === l);
       S.sort[sortKey()] = by ? { by, dir: by === st.by ? st.dir : 0 } : { by: st.by, dir: so.dirs.indexOf(l) };
       render(); }); return; }
   const fm = t.closest("[data-filtmenu]"); if (fm) { const r = fm.getBoundingClientRect(); const F = [["unread", "No leídos"], ["att", "Con adjuntos"], ["people", "Solo personas (sin avisos automáticos)"]];
