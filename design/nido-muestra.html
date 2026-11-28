@@ -316,15 +316,16 @@ button.sec:focus-visible { outline: 2px solid var(--sig); outline-offset: -2px; 
 .msg.open .mtools { display: flex; }
 .mtools .ib { width: 28px; height: 28px; }
 svg.down { transform: rotate(90deg); }
-/* list tools: select (left) + filter (right) under search */
+/* list tools: select (left) + filter and order (right) under search */
 .ltools { display: flex; align-items: center; gap: 8px; min-height: 30px; margin-bottom: -2px; }
 .chk { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--mut); cursor: pointer; }
 input[type="checkbox"] { accent-color: var(--sig); width: 15px; height: 15px; margin: 0; cursor: pointer; }
 .bulk { display: flex; gap: 0; }
 .bulk .ib { width: 28px; height: 28px; }
-.ltools .filt { height: 28px; }
-/* ordenar: alternador de sentido + menú del criterio, a la izquierda de Filtrar */
-.ltools .sortdir { margin-left: auto; width: 28px; height: 28px; }
+/* Filtrar (solo icono), alternador de sentido y menú del criterio, a la derecha */
+.ltools .filt { margin-left: auto; position: relative; width: 28px; height: 28px; }
+.ltools .filt .cnt { position: absolute; top: -3px; right: -3px; }
+.ltools .sortdir { width: 28px; height: 28px; }
 .ltools .sortby { height: 28px; }
 .ltools .sortby svg.cv { width: 12px; height: 12px; margin: 0 -2px 0 -2px; opacity: .7; }
 /* secciones plegables (ordenar por etiqueta o por marca): cabecera = botón con chevron que gira */
@@ -1083,7 +1084,7 @@ const NOTES = {
   ventana: "<b>Hilo en ventana.</b> «Abrir en ventana nueva» saca el hilo a su propia ventana, con la misma barra mínima. Ciérrala con su botón de cerrar.",
   agrupado: "<b>Avisos agrupados.</b> Los remitentes automáticos (App Store Connect, GitHub) ocupan una sola fila. Al abrirla ves la lista compacta y puedes archivarlos todos de una vez.",
   redactar: "<b>Redactar.</b> Ya no es una ventana aparte: «Redactar» abre el mensaje nuevo en la columna del detalle, con la lista a la izquierda. Para <b>responder</b>, pulsa «Responder» o la franja bajo el hilo (pruébalo en «Hilo abierto»): el borrador se abre bajo el último mensaje, con el mensaje original siempre visible. Enviar tiene un desplegable (más tarde, enviar y archivar); la barra inferior reúne adjuntos, plantillas, firma y seguimiento.",
-  buscar: "<b>Búsqueda.</b> Escribe en el campo de la lista (Ctrl K). Debajo del buscador están siempre «Seleccionar» (con su menú: leídos, no leídos, destacados, marcar todo como leído), el orden (la flecha cambia el sentido; el botón elige Fecha, Etiqueta, Marca, Tamaño o Asunto, cada uno con sus dos sentidos; por etiqueta y por marca la lista se parte en secciones plegables; se recuerda por buzón) y «Filtrar»; los mismos filtros sirven para la bandeja y para la búsqueda.",
+  buscar: "<b>Búsqueda.</b> Escribe en el campo de la lista (Ctrl K). Debajo del buscador están siempre «Seleccionar» (con su menú: leídos, no leídos, destacados, marcar todo como leído), «Filtrar» (el embudo) y el orden (la flecha cambia el sentido; el botón elige Fecha, Etiqueta, Marca, Tamaño o Asunto, cada uno con sus dos sentidos; por etiqueta y por marca la lista se parte en secciones plegables; se recuerda por buzón); los mismos filtros sirven para la bandeja y para la búsqueda.",
   vacia: "<b>Bandeja vacía.</b> Un único estado que ocupa la lista y el lector. «Entrada» en su peso más fino es el protagonista: sin no leídos, la letra se queda en lo mínimo. Los contadores de la barra lateral también se ponen a cero.",
   cuenta: "<b>Añadir cuenta.</b> En el pie de la barra lateral y en Ajustes › Cuentas. Tres pasos: proveedor, acceso y sincronización. IMAP / SMTP pide además los servidores.",
   calendario: "<b>Calendario.</b> El «Calendar Preview» de Mailspring, ahora en la barra de apps. Día, semana o mes; los calendarios de cada cuenta se activan a la izquierda. Pulsa un evento para ver sus datos. La reunión rayada del viernes es una invitación pendiente de respuesta.",
@@ -1275,9 +1276,10 @@ function listHTML() {
   const st = sortOf(), so = SORTS[st.by], sorted = sortItems(items);
   const tools = `<div class="ltools"><label class="chk"><input type="checkbox" id="selall" data-selall${all ? " checked" : ""}${!items.length ? " disabled" : ""}><span>${np ? `${np} seleccionado${np > 1 ? "s" : ""}` : "Seleccionar"}</span></label><button class="ib selmenu" type="button" data-selmenu aria-haspopup="menu" aria-label="Opciones de selección" title="Seleccionar leídos, no leídos…"${!items.length ? " disabled" : ""}>${ico("chev", "i down")}</button>
     ${np ? `<span class="bulk"><button class="ib" type="button" data-bulk="archive" aria-label="Archivar seleccionados" title="Archivar">${ico("archive")}</button><button class="ib" type="button" data-bulk="trash" aria-label="Eliminar seleccionados" title="Eliminar">${ico("trash")}</button><button class="ib" type="button" data-bulk="read" aria-label="Marcar seleccionados como leídos" title="Marcar como leído">${ico("unread")}</button></span>` : ""}
+    <button class="ib filt" type="button" data-filtmenu aria-haspopup="menu" aria-label="Filtrar" title="Filtrar">${ico("filter")}${nf ? `<span class="cnt">${nf}</span>` : ""}</button>
     <button class="ib sortdir" type="button" data-sortdir aria-label="${so.dirs[st.dir]}. Cambiar a ${so.dirs[1 - st.dir]}" title="${so.dirs[st.dir]} (clic: ${so.dirs[1 - st.dir].toLowerCase()})"${!items.length ? " disabled" : ""}>${ico(st.dir === so.asc ? "sortasc" : "sortdesc")}</button>
     <button class="pill sortby" type="button" data-sortmenu aria-haspopup="menu" aria-label="Ordenar por ${so.name.toLowerCase()}" title="Ordenar por…">${ico("sort")}${so.name}${ico("chevd", "i cv")}</button>
-    <button class="pill filt" type="button" data-filtmenu aria-haspopup="menu">${ico("filter")}Filtrar${nf ? ` <span class="cnt">${nf}</span>` : ""}</button></div>`;
+    </div>`;
   let body;
   if (S.state === "loading") body = `<p class="loadline" role="status">Cargando ${esc(title.toLowerCase())}… 1.240 de 3.812 mensajes</p>${SKEL}`;
   else if (items.length) body = ["etiqueta", "marca"].includes(st.by)

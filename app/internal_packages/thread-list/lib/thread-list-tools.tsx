@@ -143,6 +143,26 @@ export default function ThreadListTools() {
       )}
       <button
         type="button"
+        className="thread-list-tools-filter"
+        aria-haspopup="menu"
+        aria-label={localized('Filter')}
+        title={localized('Filter')}
+        onClick={() =>
+          popup(
+            FILTERS.map(([token, label]) => ({
+              label,
+              type: 'checkbox',
+              checked: query.includes(token),
+              click: () => toggleFilter(token),
+            }))
+          )
+        }
+      >
+        <ListFilter size={14} strokeWidth={1.6} aria-hidden="true" />
+        {active > 0 && <span className="thread-list-tools-count">{active}</span>}
+      </button>
+      <button
+        type="button"
         className="thread-list-tools-dir"
         aria-label={`${order.dirs[sort.dir]}. ${localized('Change to %@', order.dirs[1 - sort.dir])}`}
         title={order.dirs[sort.dir]}
@@ -164,25 +184,6 @@ export default function ThreadListTools() {
         <ArrowUpDown size={14} strokeWidth={1.6} aria-hidden="true" />
         {order.name}
         <ChevronDown size={12} strokeWidth={1.6} aria-hidden="true" />
-      </button>
-      <button
-        type="button"
-        className="thread-list-tools-filter"
-        aria-haspopup="menu"
-        onClick={() =>
-          popup(
-            FILTERS.map(([token, label]) => ({
-              label,
-              type: 'checkbox',
-              checked: query.includes(token),
-              click: () => toggleFilter(token),
-            }))
-          )
-        }
-      >
-        <ListFilter size={14} strokeWidth={1.6} aria-hidden="true" />
-        {localized('Filter')}
-        {active > 0 && <span className="thread-list-tools-count">{active}</span>}
       </button>
     </div>
   );
