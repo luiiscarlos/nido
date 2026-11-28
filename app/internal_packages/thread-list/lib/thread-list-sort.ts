@@ -2,33 +2,35 @@ import { Attributes, MailboxPerspective, Thread, localized } from 'mailspring-ex
 
 // Nido: how the thread list is ordered, remembered per mailbox in the local config. Each order
 // names its two directions; `asc` is the index of the ascending one (for the toggle's icon).
-export type SortBy = 'date' | 'label' | 'starred' | 'size' | 'subject';
+// Label and flag orders draw the list in sections (thread-list-sections.tsx).
+export type SortBy = 'date' | 'label' | 'flag' | 'size' | 'subject';
 export interface Sort {
   by: SortBy;
   dir: 0 | 1;
 }
 
 export const SORT_KEY = 'nido.threadListSort';
+export const COLLAPSED_KEY = 'nido.threadListCollapsed';
 const DEFAULT: Sort = { by: 'date', dir: 0 };
 
 export const SORTS: { [by in SortBy]: { name: string; menu: string; dirs: string[]; asc: 0 | 1 } } =
   {
     date: {
       name: localized('Date'),
-      menu: localized('Date'),
+      menu: localized('Date received'),
       dirs: [localized('Newest first'), localized('Oldest first')],
       asc: 1,
     },
     label: {
       name: localized('Label'),
-      menu: localized('Label'),
-      dirs: ['A–Z', 'Z–A'],
+      menu: localized('Label, in sections'),
+      dirs: [localized('Subjects A to Z'), localized('Subjects Z to A')],
       asc: 0,
     },
-    starred: {
-      name: localized('Starred'),
-      menu: localized('Starred status'),
-      dirs: [localized('Starred first'), localized('Unstarred first')],
+    flag: {
+      name: localized('Flag'),
+      menu: localized('Flag, in sections'),
+      dirs: [localized('Flagged on top'), localized('Flagged at the bottom')],
       asc: 1,
     },
     size: {
@@ -39,11 +41,13 @@ export const SORTS: { [by in SortBy]: { name: string; menu: string; dirs: string
     },
     subject: {
       name: localized('Subject'),
-      menu: localized('Subject'),
-      dirs: ['A–Z', 'Z–A'],
+      menu: localized('Subject, alphabetical'),
+      dirs: [localized('A to Z'), localized('Z to A')],
       asc: 0,
     },
   };
+
+export const inSections = (sort: Sort) => sort.by === 'label' || sort.by === 'flag';
 
 // One key per mailbox; every search shares one.
 export function sortKey(perspective: MailboxPerspective) {
@@ -73,6 +77,21 @@ export function setSort(perspective: MailboxPerspective, sort: Sort) {
   });
 }
 
+// The sections folded shut in a mailbox, by section key.
+export function collapsedSections(perspective: MailboxPerspective): string[] {
+  return (AppEnv.config.get(COLLAPSED_KEY) || {})[sortKey(perspective)] || [];
+}
+
+export function toggleSection(perspective: MailboxPerspective, section: string) {
+  const collapsed = collapsedSections(perspective);
+  AppEnv.config.set(COLLAPSED_KEY, {
+    ...(AppEnv.config.get(COLLAPSED_KEY) || {}),
+    [sortKey(perspective)]: collapsed.includes(section)
+      ? collapsed.filter((s) => s !== section)
+      : [...collapsed, section],
+  });
+}
+
 class SqlSortOrder extends Attributes.SortOrder {
   expression: string;
 
@@ -93,18 +112,16 @@ const sizeExpression =
   "(SELECT IFNULL(SUM(json_extract(f.value, '$.size')), 0) FROM `Message` m, " +
   "json_each(m.data, '$.files') f WHERE m.threadId = `Thread`.`id`)";
 
-// The SQL order for a sort. Label sorting draws its own grouped list over the date order.
+// The SQL order for a sort. Sorts in sections group the list's own date order.
 export function sortOrders(perspective: MailboxPerspective, { by, dir }: Sort) {
   const dateAttr = perspective.isSent()
     ? Thread.attributes.lastMessageSentTimestamp
     : Thread.attributes.lastMessageReceivedTimestamp;
   const newest = dateAttr.descending();
-  // The first direction is "most first" for starred and size, and A–Z for subject.
+  // The first direction is "largest first" for size and A to Z for subject.
   const most = dir === 0 ? 'DESC' : 'ASC';
   const aToZ = dir === 0 ? 'ASC' : 'DESC';
   switch (by) {
-    case 'starred':
-      return [new Attributes.SortOrder(Thread.attributes.starred, most), newest];
     case 'size':
       return [new SqlSortOrder(Thread.attributes.id, most, sizeExpression), newest];
     case 'subject':

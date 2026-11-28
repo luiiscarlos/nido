@@ -7,12 +7,14 @@ import { localized, Utils } from 'mailspring-exports';
 // native Windows menu. It takes the same templates as Electron's Menu (label, click, type,
 // checked, enabled, visible, accelerator, role, submenu) and mirrors its small API
 // (buildFromTemplate, append, popup), so a call site only swaps the class. On top of
-// Electron's: a leading `icon`, `mixed` for a checkbox that is only partly on, and an
-// optional search field (`popup({ search })`).
+// Electron's: a leading `icon`, `mixed` for a checkbox that is only partly on, `heading` for
+// a small label over a group of rows, and an optional search field (`popup({ search })`).
 
 type Template = Omit<Electron.MenuItemConstructorOptions, 'icon'> & {
   icon?: LucideIcon | React.ComponentType<any>;
   mixed?: boolean;
+  // Not a row: names the group below it. Keyboard navigation skips it.
+  heading?: boolean;
 };
 type Item = Template | NidoMenuItem;
 
@@ -122,7 +124,7 @@ function MenuView({
   }, [x, y, anchorRight, autoFocus]);
 
   const run = (item: Template) => {
-    if (item.enabled === false || item.type === 'separator') return;
+    if (item.enabled === false || item.type === 'separator' || item.heading) return;
     if (item.submenu) return;
     onDone();
     if (item.click) {
@@ -148,7 +150,9 @@ function MenuView({
     else if (e.key === 'End' && !inField) focus(buttons.length - 1);
     else if (e.key === 'Escape') onDone();
     else if (e.key === 'Enter' && inField) {
-      const first = shown.find((i) => i.type !== 'separator' && i.enabled !== false && !i.submenu);
+      const first = shown.find(
+        (i) => i.type !== 'separator' && !i.heading && i.enabled !== false && !i.submenu
+      );
       if (first) run(first);
     } else return;
     e.preventDefault();
@@ -182,6 +186,13 @@ function MenuView({
           if (index === 0 || index === shown.length - 1 || !prev || prev.type === 'separator')
             return null;
           return <div key={index} className="nido-menu-separator" role="separator" />;
+        }
+        if (item.heading) {
+          return (
+            <div key={index} className="nido-menu-heading" role="presentation">
+              {item.label}
+            </div>
+          );
         }
         const disabled = item.enabled === false;
         const label = (item.label || localized(ROLE_LABELS[item.role] || '')).replace(/&/g, '');

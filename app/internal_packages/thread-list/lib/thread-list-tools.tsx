@@ -30,7 +30,7 @@ const inView = (match: (t: Thread) => boolean = () => true) => {
   return dataSource ? (dataSource.itemsCurrentlyInViewMatching(match) as Thread[]) : [];
 };
 
-const popup = (template: Electron.MenuItemConstructorOptions[]) => {
+const popup = (template: (Electron.MenuItemConstructorOptions & { heading?: boolean })[]) => {
   require('mailspring-component-kit').NidoMenu.buildFromTemplate(template).popup();
 };
 
@@ -132,13 +132,16 @@ export default function ThreadListTools() {
         aria-label={localized('Sort by %@', order.name)}
         onClick={() =>
           popup([
+            { label: localized('Sort by'), heading: true },
             ...(Object.keys(SORTS) as SortBy[]).map((by) => ({
-              label: SORTS[by].menu,
+              label:
+                by === 'date' && perspective.isSent() ? localized('Date sent') : SORTS[by].menu,
               type: 'radio' as const,
               checked: by === sort.by,
               click: () => setSort(perspective, { by, dir: by === sort.by ? sort.dir : 0 }),
             })),
             { type: 'separator' as const },
+            { label: localized('Order'), heading: true },
             ...order.dirs.map((label, dir: 0 | 1) => ({
               label,
               type: 'radio' as const,

@@ -5,7 +5,7 @@ import {
   MutableQuerySubscription,
   Thread,
 } from 'mailspring-exports';
-import { sectionsByLabel } from '../lib/thread-list-by-label';
+import { sectionsByFlag, sectionsByLabel } from '../lib/thread-list-sections';
 import { sortOrders } from '../lib/thread-list-sort';
 
 const label = (name: string, role?: string) => new Label({ id: name, path: name, role });
@@ -40,6 +40,27 @@ describe('thread list sort', function threadListSortSpec() {
     });
   });
 
+  describe('sectionsByFlag', () => {
+    const important = label('Important', 'important');
+    const threads = [
+      thread('1', 'Newest', []),
+      thread('2', 'Flagged newer', [important]),
+      thread('3', 'Older', []),
+      thread('4', 'Flagged older', [important]),
+    ];
+
+    it('keeps each section newest first and moves the flagged one with the direction', () => {
+      const top = sectionsByFlag(threads, 0);
+      expect(top.map((s) => s.key)).toEqual(['flagged', 'not-flagged']);
+      expect(top[0].threads.map((t) => t.id)).toEqual(['2', '4']);
+      expect(sectionsByFlag(threads, 1).map((s) => s.key)).toEqual(['not-flagged', 'flagged']);
+    });
+
+    it('leaves out a section with no threads', () => {
+      expect(sectionsByFlag([threads[0]], 0).map((s) => s.key)).toEqual(['not-flagged']);
+    });
+  });
+
   describe('sortOrders', () => {
     const inbox = { isSent: () => false } as MailboxPerspective;
 
@@ -55,10 +76,10 @@ describe('thread list sort', function threadListSortSpec() {
       const subscription = new MutableQuerySubscription<Thread>(
         DatabaseStore.findAll<Thread>(Thread).limit(0)
       );
-      subscription.setSortOrders(sortOrders(inbox, { by: 'starred', dir: 0 }));
+      subscription.setSortOrders(sortOrders(inbox, { by: 'date', dir: 1 }));
       subscription.replaceRange({ start: 0, end: 50 });
       expect(subscription.query().sql()).toContain(
-        'ORDER BY `Thread`.`starred` DESC, `Thread`.`lastMessageReceivedTimestamp` DESC'
+        'ORDER BY `Thread`.`lastMessageReceivedTimestamp` ASC'
       );
     });
   });
