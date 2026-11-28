@@ -41,15 +41,21 @@ const MovePicker: React.FC<{ items: Thread[] }> & { containerRequired?: boolean 
     showLabelMenu(items, account);
   }, [items, account, sheetDepth]);
 
-  if (!account) {
+  // Threads from several accounts: folders and labels belong to one account, so the buttons
+  // stay visible but disabled.
+  const mixed = !account && items.length > 1;
+  if (!account && !mixed) {
     return <span />;
   }
+  const usesLabels = mixed
+    ? AccountStore.accountsForItems(items).some((a) => a.usesLabels())
+    : account.usesLabels();
+  const mixedTitle = localized('Threads from different accounts');
 
-  const handlers: Record<string, () => void> = {
-    'core:change-folders': onOpenMovePopover,
-  };
-  if (account.usesLabels()) {
-    handlers['core:change-labels'] = onOpenLabelsPopover;
+  const handlers: Record<string, () => void> = {};
+  if (!mixed) {
+    handlers['core:change-folders'] = onOpenMovePopover;
+    if (usesLabels) handlers['core:change-labels'] = onOpenLabelsPopover;
   }
 
   return (
@@ -61,7 +67,8 @@ const MovePicker: React.FC<{ items: Thread[] }> & { containerRequired?: boolean 
       <KeyCommandsRegion globalHandlers={handlers}>
         <button
           tabIndex={-1}
-          title={localized('Move to Folder')}
+          disabled={mixed}
+          title={mixed ? mixedTitle : localized('Move to Folder')}
           aria-label={localized('Move to Folder')}
           onClick={onOpenMovePopover}
           className={'btn btn-toolbar btn-category-picker nido-labeled nido-labeled-2'}
@@ -74,10 +81,11 @@ const MovePicker: React.FC<{ items: Thread[] }> & { containerRequired?: boolean 
           <span className="nido-btn-label">{localized('Move to')}</span>
           {menuChevron}
         </button>
-        {account.usesLabels() && (
+        {usesLabels && (
           <button
             tabIndex={-1}
-            title={localized('Apply Label')}
+            disabled={mixed}
+            title={mixed ? mixedTitle : localized('Apply Label')}
             aria-label={localized('Apply Label')}
             onClick={onOpenLabelsPopover}
             className={'btn btn-toolbar btn-category-picker nido-labeled nido-labeled-3'}

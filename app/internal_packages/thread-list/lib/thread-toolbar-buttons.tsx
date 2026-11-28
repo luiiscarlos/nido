@@ -396,14 +396,20 @@ export class TogglePinnedButton extends React.Component<{ items: Thread[] }> {
 
   render() {
     const { items } = this.props;
-    if (items.length !== 1 || !isInInbox(items[0])) {
+    if (!items.length || !isInInbox(items[0])) {
       return null;
     }
-    const pinned = isPinned(items[0].id);
-    const title = pinned ? localized('Unpin') : localized('Pin to Top');
+    const several = items.length > 1;
+    const pinned = !several && isPinned(items[0].id);
+    const title = several
+      ? localized('Only for one thread')
+      : pinned
+        ? localized('Unpin')
+        : localized('Pin to Top');
     return (
       <button
         tabIndex={-1}
+        disabled={several}
         className="btn btn-toolbar nido-labeled nido-labeled-3"
         title={title}
         aria-label={title}

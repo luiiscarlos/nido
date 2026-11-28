@@ -1028,11 +1028,12 @@ body.platform-win32 {
 .nido-idle-actions {
   display: flex;
   align-items: center;
-  .btn-toolbar:disabled {
-    opacity: 0.4;
-    cursor: default;
-    background: none;
-  }
+}
+// Also actions that don't apply to the checked threads (one thread only, mixed accounts).
+.message-toolbar-items .btn-toolbar:disabled {
+  opacity: 0.4;
+  cursor: default;
+  background: none;
 }
 // Checked rows: the actions apply to them, so the band says how many (mockup .tgt).
 .nido-selection-count {
