@@ -129,8 +129,9 @@
     line-height: @line-height-large;
     clear: both;
     height: 30px;
-    // Nido: rounded rows with a soft hover, like the mockup's tree.
-    margin-right: 8px;
+    // Nido: rounded rows with a soft hover, inset 8px from both edges and 2px apart so
+    // the hover and selected pills of neighbouring rows never touch.
+    margin: 0 8px 2px;
     padding-left: 6px;
     border-radius: 999px;
     &:hover {
