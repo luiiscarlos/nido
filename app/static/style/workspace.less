@@ -821,7 +821,7 @@ body {
     font-weight: 500;
   }
 }
-// Order: the reader's actions carry 200 (message-list.less), so Compose needs more.
+// Order: sidebar toggle, then Compose, then the reader's actions (200, message-list.less).
 .sheet-toolbar .toolbar-Band .btn.btn-toolbar.item-sidebar-toggle {
   order: -100;
   width: 32px;
@@ -834,9 +834,9 @@ body {
   }
 }
 .sheet-toolbar .toolbar-Band .btn.btn-toolbar.item-compose {
-  order: 300;
+  order: -99;
   flex: none;
-  margin: 0 0 0 auto;
+  margin: 0 8px 0 4px;
   height: 34px;
   border-radius: 999px;
   display: flex;
