@@ -32,6 +32,10 @@
     background: @background-selected;
     color: @text-color;
   }
+  // Windows toolbar buttons darken on hover and press (workspace.less, platform-win32).
+  body.platform-win32 &:hover {
+    background: darken(@list-hover-bg, 5%);
+  }
 }
 
 // Nido: sync status line at the sidebar foot (mockup .foot): 12px, metadata grey, ↻ button.
