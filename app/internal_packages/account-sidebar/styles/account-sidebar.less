@@ -9,28 +9,27 @@
   .item.deleted {
     opacity: 0.5;
   }
-
-  .outline-view:first-child {
-    .heading span {
-      margin-right: 30px;
-    }
-  }
 }
 
+// Nido: its own row where the unified section's heading was (34px), right-aligned, with
+// the size and states of the round toolbar buttons (workspace.less .btn-toolbar).
 .account-switcher {
-  position: absolute;
-  top: 2px;
-  right: 12px;
-  z-index: 3;
-  // Nido: a 24px target (it was 13x21) with the soft hover of the other icon buttons.
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
+  margin: 2px 8px 0 auto;
+  padding: 0;
+  border: 0;
   border-radius: 999px;
-  color: @text-color-very-subtle;
+  background: none;
+  color: @text-color-subtle;
   &:hover {
     background: @background-hover;
+    color: @text-color;
+  }
+  &:active {
+    background: @background-selected;
     color: @text-color;
   }
 }
