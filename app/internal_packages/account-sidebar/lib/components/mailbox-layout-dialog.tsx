@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom';
-import { GripVertical, Settings2 } from 'lucide-react';
+import { GripVertical } from 'lucide-react';
 import { AccountStore, localized } from 'mailspring-exports';
 import { RetinaImg } from 'mailspring-component-kit';
 import { ISidebarItem } from '../types';
@@ -168,7 +168,6 @@ function MailboxLayoutDialog({ rows: initial, defaults, items, onDone }: Props) 
         aria-describedby="nido-mailbox-dialog-body"
       >
         <div className="nido-dialog-title" id="nido-mailbox-dialog-title">
-          <Settings2 size={18} strokeWidth={1.6} aria-hidden="true" />
           {localized('Choose & Reorder Mailboxes')}
         </div>
         <p className="nido-dialog-body" id="nido-mailbox-dialog-body">
