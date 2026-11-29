@@ -370,7 +370,11 @@ export class OutlineView extends Component<OutlineViewProps, OutlineViewState> {
 
     return (
       <div className="outline-view nylas-outline-view">
-        {this._renderHeading(allowCreate, collapsed, collapsible)}
+        {/* Nido: a fixed section (the unified mailboxes) has nothing to toggle or create,
+            so it goes without a heading; its title still labels the tree. */}
+        {collapsible || allowCreate
+          ? this._renderHeading(allowCreate, collapsed, collapsible)
+          : null}
         {this._renderOutline(allowCreate, collapsed)}
       </div>
     );
