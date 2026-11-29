@@ -173,3 +173,6 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-29 · Quitar el texto «All Accounts» de encima de la barra lateral plegable · OutlineView no dibuja encabezado en secciones sin plegar ni crear; verificado en la app · commit c906297
 - [x] 2026-11-29 · Sin «All Accounts», mantener el hueco arriba con el botón de ajustes a la derecha, como botón normal (mismo estilo y tamaño que los de la franja) · fila de 34 px, <button> de 32 px con icono de 16 y estados de .btn-toolbar; medido en la app · commit e7590bd
 - [x] 2026-11-29 · Bandejas de la barra lateral: filas más juntas de lo normal y píldora redondeada que toca el borde izquierdo; examinar y rediseñar (/ui-ux-pro-max) · no seguían la maqueta (sin margen izquierdo, sin hueco); decidido 8 px a cada lado y 2 px entre filas; medido en la app · commit 1f19768
+- [x] 2026-11-29 · Modal «Choose & Reorder Mailboxes»: quitar el icono de color del título y usar la barra de desplazamiento de la app · scrollbar de components/menu.less; verificado en la app · commit cf92409
+- [ ] 2026-11-29 · Modal «Choose & Reorder Mailboxes»: cerrarlo al pulsar fuera
+- [ ] 2026-11-29 · Franja: mover Redactar a la izquierda, justo a la derecha del botón de plegar la barra lateral

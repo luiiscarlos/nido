@@ -158,6 +158,8 @@ function MailboxLayoutDialog({ rows: initial, defaults, items, onDone }: Props) 
     <div
       className="nido-dialog-scrim"
       onKeyDown={onKeyDown}
+      // A press that starts on the scrim cancels, like Escape; a drag released outside doesn't.
+      onMouseDown={(e) => e.target === e.currentTarget && onDone()}
       onContextMenu={(e) => e.preventDefault()}
     >
       <div
