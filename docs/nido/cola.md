@@ -180,3 +180,6 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-29 · Redactar: botón un poco más ancho y icono de lápiz simple (sin trazo) · padding 16→20 px, PenLine→Pencil; sin verificar en la app · commit 3cef540
 - [x] 2026-11-29 · Rediseñar la ventana de imprimir (/impeccable): proponer diseño en maqueta antes de tocar la app · descartado: el usuario prefiere quitar la ventana (siguiente tarea)
 - [x] 2026-11-29 · Imprimir: quitar la ventana intermedia y abrir directamente el diálogo de impresión del sistema · ventana oculta + webContents.print(); verificado en la app (sale el diálogo de Windows 11 y al cancelar se destruye la ventana) · commit d985347
+- [x] 2026-11-29 · Imprimir: que la vista previa del diálogo se vea correctamente · el diálogo de Windows 11 no puede dar vista previa en Electron; resuelto con la tarea del PDF · commit a22c71a
+- [ ] 2026-11-29 · Franja de acciones: añadir botón de Imprimir
+- [x] 2026-11-29 · Imprimir: generar un PDF y abrirlo en el visor del sistema para tener vista previa, sin ventana intermedia · PDF A4 en ventana oculta + shell.openPath; papel limpio en tema oscuro; verificado en la app (se abre en el visor predeterminado con el asunto como título) · commit a22c71a
