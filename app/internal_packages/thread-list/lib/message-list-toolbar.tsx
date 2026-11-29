@@ -1,6 +1,6 @@
 import React from 'react';
 import { CSSTransition, TransitionGroup } from 'react-transition-group';
-import { Pin, X } from 'lucide-react';
+import { Pin, Printer, X } from 'lucide-react';
 import { localized, Rx, FocusedContentStore, Thread } from 'mailspring-exports';
 import { RetinaImg } from 'mailspring-component-kit';
 import ThreadListStore from './thread-list-store';
@@ -19,7 +19,7 @@ function getObservable() {
 }
 
 // Nothing open or checked: the same actions (thread-toolbar-buttons, category-picker,
-// thread-sharing, thread-snooze), disabled, so the band keeps its shape. The real buttons
+// thread-sharing, thread-snooze, print), disabled, so the band keeps its shape. The real buttons
 // need a thread to render.
 const IDLE_GROUPS: [icon: string, label: string, level: string, menu?: boolean][][] = [
   [
@@ -38,6 +38,7 @@ const IDLE_GROUPS: [icon: string, label: string, level: string, menu?: boolean][
     ['ic-toolbar-native-share.png', 'Share', '3'],
   ],
   [['toolbar-snooze.png', 'Snooze', '2']],
+  [['printer', 'Print', '3']],
 ];
 
 const IdleActions = () => (
@@ -57,6 +58,8 @@ const IdleActions = () => (
           >
             {icon === 'pin' ? (
               <Pin size={16} strokeWidth={1.6} aria-hidden="true" />
+            ) : icon === 'printer' ? (
+              <Printer size={16} strokeWidth={1.6} aria-hidden="true" />
             ) : (
               <RetinaImg name={icon} mode={RetinaImg.Mode.ContentIsMask} aria-hidden="true" />
             )}

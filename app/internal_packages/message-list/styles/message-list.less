@@ -926,6 +926,10 @@ body.platform-win32 {
     > div > * {
       flex: none;
     }
+    // Print loads after Move/Label but goes last, as in the idle row (message-list-toolbar.tsx).
+    > div > .nido-print-group {
+      order: 1;
+    }
     > div > * + .button-group {
       border-left: 1px solid @border-color-secondary;
       padding-left: 6px;
