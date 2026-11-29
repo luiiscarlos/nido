@@ -1,6 +1,6 @@
 import React from 'react';
 import { localized, Actions } from 'mailspring-exports';
-import { PenLine } from 'lucide-react';
+import { Pencil } from 'lucide-react';
 
 export default class ComposeButton extends React.Component {
   static displayName = 'ComposeButton';
@@ -17,7 +17,7 @@ export default class ComposeButton extends React.Component {
         aria-label={localized('Compose new message')}
         onClick={this._onNewCompose}
       >
-        <PenLine size={16} strokeWidth={1.6} aria-hidden="true" />
+        <Pencil size={16} strokeWidth={1.6} aria-hidden="true" />
         <span className="item-compose-label">{localized('Compose')}</span>
       </button>
     );
