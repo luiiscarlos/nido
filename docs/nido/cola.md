@@ -178,3 +178,5 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-29 · Franja: mover Redactar a la izquierda, justo a la derecha del botón de plegar la barra lateral · order -99 tras plegar; verificado en la app con y sin hilo abierto · commit 03c6d5d
 - [x] 2026-11-29 · Botón de ajustes de bandejas: el hover aclara el fondo en vez de oscurecerlo como los botones de acción · en Windows la franja usa darken(@list-hover-bg, 5%); sin verificar en la app · commit a207a21
 - [x] 2026-11-29 · Redactar: botón un poco más ancho y icono de lápiz simple (sin trazo) · padding 16→20 px, PenLine→Pencil; sin verificar en la app · commit 3cef540
+- [x] 2026-11-29 · Rediseñar la ventana de imprimir (/impeccable): proponer diseño en maqueta antes de tocar la app · descartado: el usuario prefiere quitar la ventana (siguiente tarea)
+- [x] 2026-11-29 · Imprimir: quitar la ventana intermedia y abrir directamente el diálogo de impresión del sistema · ventana oculta + webContents.print(); verificado en la app (sale el diálogo de Windows 11 y al cancelar se destruye la ventana) · commit d985347
