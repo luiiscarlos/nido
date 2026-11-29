@@ -175,4 +175,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-11-29 · Bandejas de la barra lateral: filas más juntas de lo normal y píldora redondeada que toca el borde izquierdo; examinar y rediseñar (/ui-ux-pro-max) · no seguían la maqueta (sin margen izquierdo, sin hueco); decidido 8 px a cada lado y 2 px entre filas; medido en la app · commit 1f19768
 - [x] 2026-11-29 · Modal «Choose & Reorder Mailboxes»: quitar el icono de color del título y usar la barra de desplazamiento de la app · scrollbar de components/menu.less; verificado en la app · commit cf92409
 - [x] 2026-11-29 · Modal «Choose & Reorder Mailboxes»: cerrarlo al pulsar fuera · cancela como Escape; verificado en la app (dentro no cierra, fuera sí) · commit 362f208
-- [ ] 2026-11-29 · Franja: mover Redactar a la izquierda, justo a la derecha del botón de plegar la barra lateral
+- [x] 2026-11-29 · Franja: mover Redactar a la izquierda, justo a la derecha del botón de plegar la barra lateral · order -99 tras plegar; verificado en la app con y sin hilo abierto · commit 03c6d5d
