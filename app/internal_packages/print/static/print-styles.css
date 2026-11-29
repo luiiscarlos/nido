@@ -1,3 +1,9 @@
+/* Paper is white whatever the app theme is. */
+html,
+body {
+  color-scheme: light !important;
+  background: white !important;
+}
 body {
   overflow: auto !important;
   filter: none !important;
@@ -14,13 +20,21 @@ h1,
 }
 
 .print-subject {
-  margin-left: 15px;
-  font-size: 1.5em !important;
-  font-family: 'Nylas-Pro', 'Helvetica', 'Lucidia Grande', sans-serif !important;
+  margin: 0 0 6px;
+  font: 560 24px/1.2 'Bricolage Grotesque', 'Inter', sans-serif !important;
+}
+.print-participants ul {
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: #57534b;
 }
 .print-participants .participant {
-  font-size: 0.7em;
-  font-family: 'Nylas-Pro', 'Helvetica', 'Lucidia Grande', sans-serif !important;
+  display: inline;
+}
+.print-participants .participant + .participant::before {
+  content: ', ';
 }
 
 /* Elements to hide */
@@ -34,8 +48,25 @@ h1,
 .header-toggle-control {
   display: none !important;
 }
-.message-actions-wrap {
-  display: none;
+.message-actions-wrap,
+.message-header-status,
+.pending-spinner,
+.participants-toggle svg {
+  display: none !important;
+}
+.participants-toggle {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+.message-header-right {
+  float: right;
+  width: auto !important;
+}
+/* The email wrapper carries the app theme's text colour (ivory in dark mode);
+   paper is always white, so reset only the inherited base colour. */
+.message-item-area > span > * {
+  color: #1d1c19 !important;
 }
 .collapsed.message-item-wrap,
 .draft.message-item-wrap {
@@ -49,7 +80,7 @@ h1,
   display: none;
 }
 .message-item-white-wrap {
-  box-shadow: 0 0 0.5px rgba(0, 0, 0, 0.28), 0 1px 1.5px rgba(0, 0, 0, 0.08) !important;
+  box-shadow: none !important;
 }
 
 #inbox-html-wrapper,

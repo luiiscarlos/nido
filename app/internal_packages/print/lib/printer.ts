@@ -18,6 +18,13 @@ class Printer {
     const messagesHtml = [].slice.call(iframes).map((iframe) => {
       const root = iframe.contentDocument.documentElement.cloneNode(true) as HTMLElement;
       root.querySelectorAll('style[data-email-render-mode]').forEach((el) => el.remove());
+      // prepareEmailColors repaints the sender's black text in the theme colour,
+      // which is ivory in dark mode; on paper it must go back to inheriting.
+      const wrapper = iframe.contentDocument.getElementById('inbox-html-wrapper');
+      const themeColor = wrapper && iframe.contentWindow.getComputedStyle(wrapper).color;
+      root.querySelectorAll<HTMLElement>('[style]').forEach((el) => {
+        if (themeColor && el.style.color === themeColor) el.style.color = '';
+      });
       return root.innerHTML;
     });
 
