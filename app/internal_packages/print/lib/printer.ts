@@ -1,4 +1,4 @@
-import { AccountStore, Actions, Thread } from 'mailspring-exports';
+import { Actions, Thread } from 'mailspring-exports';
 import PrintWindow from './print-window';
 
 class Printer {
@@ -6,7 +6,6 @@ class Printer {
 
   _printThread(thread: Thread, htmlContent: string) {
     if (!thread) throw new Error('Printing: No thread active!');
-    const account = AccountStore.accountForId(thread.accountId);
 
     // Get the <mailspring-styles> tag present in the document
     const styleTag = document.getElementsByTagName('managed-styles')[0];
@@ -24,10 +23,6 @@ class Printer {
 
     const win = new PrintWindow({
       subject: thread.subject,
-      account: {
-        name: account.name,
-        email: account.emailAddress,
-      },
       participants: thread.participants,
       styleTags: styleTag.innerHTML,
       htmlContent,

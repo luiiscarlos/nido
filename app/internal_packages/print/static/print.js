@@ -36,25 +36,4 @@
   removeScrollClasses();
   rebuildMessages(messageNodes, window.printMessages);
   replaceRelativeDates();
-
-  document.getElementById('print-button').addEventListener('click', () => {
-    setTimeout(function() {
-      window.print();
-    }, 0);
-  });
-  document.getElementById('print-pdf-button').addEventListener('click', () => {
-    setTimeout(function() {
-      window.printToPDF();
-    }, 0);
-  });
-  document.getElementById('close-button').addEventListener('click', () => {
-    window.close();
-  });
-
-  const note = document.getElementById('print-note');
-  const spacing = document.getElementById('print-header-spacing');
-  if (document.querySelector('.message-item-wrap.collapsed')) {
-    note.style.display = 'block';
-    spacing.style.height = '90px';
-  }
 })();
