@@ -1,3 +1,4 @@
+import { Bell } from 'lucide-react';
 import React from 'react';
 import { localized } from 'mailspring-exports';
 import { EventPropertyRow } from './event-property-row';
@@ -34,7 +35,7 @@ const ALERT_OPTIONS: { value: AlertTiming; label: string }[] = [
 
 export const AlertSelector: React.FC<AlertSelectorProps> = ({ value, onChange }) => {
   return (
-    <EventPropertyRow label={localized('alert:')}>
+    <EventPropertyRow label={localized('alert:')} icon={<Bell size={16} strokeWidth={1.6} />}>
       <select
         className="alert-select"
         value={value}

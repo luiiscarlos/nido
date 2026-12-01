@@ -313,6 +313,7 @@ export class MailspringCalendar extends React.Component<
       <CalendarEventPopover
         event={eventModel}
         isCalendarReadOnly={this._isCalendarReadOnly(eventModel.calendarId)}
+        calendarName={this.state.calendars.find((c) => c.id === eventModel.calendarId)?.name}
       />,
       {
         originRect: eventEl.getBoundingClientRect(),

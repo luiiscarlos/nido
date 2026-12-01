@@ -1,3 +1,4 @@
+import { Eye } from 'lucide-react';
 import React from 'react';
 import { localized } from 'mailspring-exports';
 import { EventPropertyRow } from './event-property-row';
@@ -17,7 +18,7 @@ interface ShowAsSelectorProps {
 
 export const ShowAsSelector: React.FC<ShowAsSelectorProps> = ({ value, onChange }) => {
   return (
-    <EventPropertyRow label={localized('show as:')}>
+    <EventPropertyRow label={localized('show as:')} icon={<Eye size={16} strokeWidth={1.6} />}>
       <select
         className="show-as-select"
         value={value}

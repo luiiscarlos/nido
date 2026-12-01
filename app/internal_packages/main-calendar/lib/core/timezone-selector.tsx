@@ -1,3 +1,4 @@
+import { Globe } from 'lucide-react';
 import React from 'react';
 import { localized, DateUtils } from 'mailspring-exports';
 import { EventPropertyRow } from './event-property-row';
@@ -55,7 +56,7 @@ export const TimeZoneSelector: React.FC<TimeZoneSelectorProps> = ({ value, onCha
     : [value, ...COMMON_TIMEZONES];
 
   return (
-    <EventPropertyRow label={localized('time zone:')}>
+    <EventPropertyRow label={localized('time zone:')} icon={<Globe size={16} strokeWidth={1.6} />}>
       <select className="timezone-select" value={value} onChange={(e) => onChange(e.target.value)}>
         {timezones.map((tz) => (
           <option key={tz} value={tz}>

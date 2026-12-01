@@ -1,3 +1,4 @@
+import { MapPin } from 'lucide-react';
 import React from 'react';
 import { RetinaImg } from 'mailspring-component-kit';
 import { localized } from 'mailspring-exports';
@@ -25,6 +26,7 @@ export const LocationVideoInput: React.FC<LocationVideoInputProps> = ({
 
   return (
     <div className="location-video-input">
+      <MapPin className="row-icon" size={16} strokeWidth={1.6} aria-hidden="true" />
       <input
         type="text"
         className="location-input"

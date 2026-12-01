@@ -1,3 +1,4 @@
+import { Repeat } from 'lucide-react';
 import React from 'react';
 import { localized } from 'mailspring-exports';
 import { EventPropertyRow } from './event-property-row';
@@ -19,7 +20,7 @@ const REPEAT_OPTIONS: { value: RepeatOption; label: string }[] = [
 
 export const RepeatSelector: React.FC<RepeatSelectorProps> = ({ value, onChange }) => {
   return (
-    <EventPropertyRow label={localized('repeat:')}>
+    <EventPropertyRow label={localized('repeat:')} icon={<Repeat size={16} strokeWidth={1.6} />}>
       <select
         className="repeat-select"
         value={value}

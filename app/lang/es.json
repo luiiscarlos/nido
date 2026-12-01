@@ -953,5 +953,17 @@
   "Coffee with Ana on Friday at 9": "Café con Ana el viernes a las 9",
   "Coffee next Monday at 9AM": "Café el lunes a las 9",
   "What and when": "Qué y cuándo",
-  "create": "crear"
+  "create": "crear",
+  "Starts": "Empieza",
+  "Ends": "Termina",
+  "yes": "sí",
+  "maybe": "quizá",
+  "no": "no",
+  "no reply": "sin responder",
+  "%@ invitees": "%@ invitados",
+  "Accepted": "Asiste",
+  "Declined": "No asiste",
+  "No reply": "Sin responder",
+  "Read only": "Solo lectura",
+  "Close": "Cerrar"
 }
