@@ -160,8 +160,14 @@ const MessageListToolbar = ({
       <TransitionGroup className="message-toolbar-items" component="div">
         {picked > 0 && (
           <CSSTransition key="picked" classNames="opacity-125ms" timeout={125}>
-            <span className="nido-selection-count" aria-live="polite">
-              {localized('%@ selected', picked)}
+            {/* Just the number: the full label didn't fit beside the centred actions. */}
+            <span
+              className="nido-selection-count"
+              aria-live="polite"
+              title={localized('%@ selected', picked)}
+            >
+              <span aria-hidden="true">{picked}</span>
+              <span className="sr-only">{localized('%@ selected', picked)}</span>
               <button
                 type="button"
                 className="btn btn-toolbar"
