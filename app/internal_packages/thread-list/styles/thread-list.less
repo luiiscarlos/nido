@@ -698,7 +698,9 @@ body.is-blurred {
 }
 
 // Nido: list header (mockup .lh): big folder title and scope, filters and counts below.
+// Title, count and scope only, nothing to click: it drags the window (no title bar).
 .thread-list-header {
+  -webkit-app-region: drag;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;

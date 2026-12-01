@@ -68,8 +68,12 @@ export default class AccountSidebar extends React.Component<
 
     return (
       <Flexbox direction="column" style={{ order: 0, flexShrink: 1, flex: 1 }}>
-        <ScrollRegion className="account-sidebar" style={{ order: 2 }}>
+        {/* Nido: a fixed 52px row, as tall as the list's title and the actions band; its
+            empty space drags the window (no title bar). */}
+        <div className="account-sidebar-head" style={{ order: 1 }}>
           <AccountSwitcher accounts={accounts} sidebarAccountIds={sidebarAccountIds} />
+        </div>
+        <ScrollRegion className="account-sidebar" style={{ order: 2 }}>
           <nav className="account-sidebar-sections" aria-label={localized('Mailboxes')}>
             <OutlineView {...standardSection} />
             {this._renderUserSections(userSections)}

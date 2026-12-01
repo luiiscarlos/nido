@@ -11,15 +11,26 @@
   }
 }
 
-// Nido: its own row where the unified section's heading was (34px), right-aligned, with
-// the size and states of the round toolbar buttons (workspace.less .btn-toolbar).
+.account-sidebar-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 52px;
+  padding-right: 8px;
+  background-color: @source-list-bg;
+  -webkit-app-region: drag;
+}
+
+// Nido: right-aligned in the sidebar's head row, with the size and states of the round
+// toolbar buttons (workspace.less .btn-toolbar).
 .account-switcher {
   display: grid;
   place-items: center;
   width: 32px;
   height: 32px;
-  margin: 2px 8px 0 auto;
   padding: 0;
+  -webkit-app-region: no-drag;
   border: 0;
   border-radius: 999px;
   background: none;
