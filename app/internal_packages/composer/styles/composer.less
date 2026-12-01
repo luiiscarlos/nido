@@ -901,16 +901,19 @@ body.platform-win32 {
     padding-top: 11px;
     vertical-align: -webkit-baseline-middle;
 
+    // Nido: a borderless pill like the action band's dropdowns (Move to, Date).
     .primary-item,
     .only-item {
       line-height: 2em;
-    }
-
-    &:hover {
-      .primary-item,
-      .only-item {
-        border-radius: @border-radius-base;
+      border-radius: 999px;
+      box-shadow: none;
+      background: none;
+      &:hover {
+        background: @background-hover;
       }
+    }
+    &.open .only-item {
+      background: @background-selected;
     }
 
     .secondary-items {
