@@ -32,7 +32,9 @@ export class QuickEventPopover extends React.Component<
     if (value.length > 0 && ['Enter', 'Return'].includes(key)) {
       // This prevents onInputChange from being fired
       event.stopPropagation();
-      this.createEvent(DateUtils.parseDateString(value));
+      const parsed = DateUtils.parseDateString(value);
+      if (!parsed.found) return;
+      this.createEvent(parsed);
       Actions.closePopover();
     }
   };
