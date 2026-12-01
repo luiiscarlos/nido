@@ -12,7 +12,6 @@ import {
   FocusedPerspectiveStore,
   MailboxPerspective,
   Thread,
-  TaskFactory,
   localized,
 } from 'mailspring-exports';
 import ThreadListStore from './thread-list-store';
@@ -70,14 +69,6 @@ const JUMP_MENU_HEIGHT = 360;
 const select = (match: (t: Thread) => boolean) =>
   ThreadListStore.dataSource().selection.set(inView(match));
 
-const markAllRead = () => {
-  const threads = inView((t) => t.unread);
-  if (threads.length === 0) return;
-  Actions.queueTask(
-    TaskFactory.taskForSettingUnread({ threads, unread: false, source: 'Thread List Tools' })
-  );
-};
-
 const toggleFilter = (token: string) => {
   const query: string = SearchStore().query() || '';
   const next = query.includes(token)
@@ -128,27 +119,6 @@ export default function ThreadListTools() {
         />
         {picked > 1 ? localized('%@ selected', picked) : localized('Select')}
       </label>
-      {/* The selection menu only makes sense once something is selected. */}
-      {picked > 0 && (
-        <button
-          type="button"
-          className="thread-list-tools-more"
-          aria-label={localized('Selection options')}
-          onClick={() =>
-            popup([
-              { label: localized('Read'), click: () => select((t) => !t.unread) },
-              { label: localized('Unread'), click: () => select((t) => t.unread) },
-              { label: localized('Starred'), click: () => select((t) => t.starred) },
-              { label: localized('Unstarred'), click: () => select((t) => !t.starred) },
-              { type: 'separator' },
-              { label: localized('Mark All as %@', localized('Read')), click: markAllRead },
-              { label: localized('Clear Selection'), click: () => dataSource.selection.clear() },
-            ])
-          }
-        >
-          <ChevronDown size={14} strokeWidth={1.6} aria-hidden="true" />
-        </button>
-      )}
       <button
         type="button"
         className="thread-list-tools-jump"
