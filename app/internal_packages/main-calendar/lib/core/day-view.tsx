@@ -1,6 +1,5 @@
 /* eslint react/jsx-no-bind: 0 */
 import moment, { Moment } from 'moment-timezone';
-import classnames from 'classnames';
 import React from 'react';
 import { ScrollRegion, InjectedComponentSet } from 'mailspring-component-kit';
 import { EventOccurrence } from './calendar-data-source';
@@ -11,7 +10,7 @@ import { WeekViewAllDayEvents } from './week-view-all-day-events';
 import { CalendarEventContainer } from './calendar-event-container';
 import { CurrentTimeIndicator } from './current-time-indicator';
 import { Disposable } from 'rx-core';
-import { CalendarView } from './calendar-constants';
+import { DayStrip, STRIP_DAYS } from './day-strip';
 import {
   overlapForEvents,
   maxConcurrentEvents,
@@ -23,7 +22,8 @@ import {
 import { MailspringCalendarViewProps } from './mailspring-calendar';
 import { getEventsWithDragPreview } from './calendar-drag-utils';
 
-const BUFFER_DAYS = 1; // Buffer one day on each side for smooth navigation
+// The day strip above browses other days; the grid shows only this one.
+const BUFFER_DAYS = 0;
 const DAYS_IN_VIEW = 1;
 const MIN_INTERVAL_HEIGHT = 21;
 const DAY_PORTION_SHOWN_VERTICALLY = 11 / 24;
@@ -99,8 +99,9 @@ export class DayView extends React.Component<
     this._sub = this.props.dataSource
       .buildObservable({
         disabledCalendars: this.props.disabledCalendars,
-        startUnix: bufferedStart.unix(),
-        endUnix: bufferedEnd.unix(),
+        // Wide enough for the strip's event indicators.
+        startUnix: moment(bufferedStart).subtract(STRIP_DAYS, 'days').unix(),
+        endUnix: moment(bufferedEnd).add(STRIP_DAYS, 'days').unix(),
       })
       .subscribe((state) => {
         this.setState(state);
@@ -127,20 +128,6 @@ export class DayView extends React.Component<
       bufferedEnd: moment(end).add(BUFFER_DAYS, 'days').subtract(1, 'millisecond'),
     };
   }
-
-  _renderDateLabel = (day: Moment, idx: number) => {
-    const className = classnames({
-      'day-label-wrap': true,
-      'is-today': this._isToday(day),
-      'is-hard-stop': day.weekday() === 1, // Monday - consistent with WeekView styling
-    });
-    return (
-      <div className={className} key={idx}>
-        <span className="date-label">{day.format('D')}</span>
-        <span className="weekday-label">{day.format('ddd')}</span>
-      </div>
-    );
-  };
 
   _isToday(day) {
     const todayYear = this._now().year();
@@ -219,8 +206,6 @@ export class DayView extends React.Component<
 
     const range = this._calculateMomentRange();
 
-    // Format: "Wednesday, January 15, 2025"
-
     const allDayOverlap = overlapForEvents(eventsByDay.allDay);
     const allDayBarHeight = eventsByDay.allDay.length
       ? maxConcurrentEvents(allDayOverlap) * MIN_INTERVAL_HEIGHT + 1
@@ -228,6 +213,12 @@ export class DayView extends React.Component<
 
     return (
       <div className="calendar-view week-view day-view">
+        <DayStrip
+          focusedMoment={this.props.focusedMoment}
+          events={this.state.events}
+          isToday={(day) => this._isToday(day)}
+          onPick={this.props.onChangeFocusedMoment}
+        />
         <CalendarEventContainer
           onCalendarMouseUp={this.props.onCalendarMouseUp}
           onCalendarMouseDown={this.props.onCalendarMouseDown}
@@ -242,7 +233,7 @@ export class DayView extends React.Component<
 
           <div className="calendar-body-wrap">
             <div className="calendar-legend">
-              <div className="date-label-legend" style={{ height: allDayBarHeight + 75 + 1 }}>
+              <div className="date-label-legend" style={{ height: allDayBarHeight + 1 }}>
                 <span className="legend-text">All Day</span>
               </div>
               <div className="event-grid-legend-wrap" ref={this._legendWrapEl}>
@@ -258,8 +249,6 @@ export class DayView extends React.Component<
               onScroll={this._onScrollCalendarArea}
             >
               <div className="week-header" style={{ width: `${this._bufferRatio() * 100}%` }}>
-                <div className="date-labels">{days.map(this._renderDateLabel)}</div>
-
                 <WeekViewAllDayEvents
                   minorDim={MIN_INTERVAL_HEIGHT}
                   height={allDayBarHeight}

@@ -11,7 +11,8 @@ import { WeekViewAllDayEvents } from './week-view-all-day-events';
 import { CalendarEventContainer } from './calendar-event-container';
 import { CurrentTimeIndicator } from './current-time-indicator';
 import { Disposable } from 'rx-core';
-import { CalendarView } from './calendar-constants';
+import { DAY_HEADING_HEIGHT } from './calendar-constants';
+import { DayChip, dayMark } from './day-chip';
 import {
   overlapForEvents,
   maxConcurrentEvents,
@@ -35,6 +36,7 @@ export class WeekView extends React.Component<
   static displayName = 'WeekView';
 
   _waitingForShift = 0;
+  _settleTimer?: ReturnType<typeof setTimeout>;
   _mounted = false;
   _pendingInitialCenter = false;
   _scrollbar = React.createRef<any>();
@@ -82,6 +84,7 @@ export class WeekView extends React.Component<
 
   componentWillUnmount() {
     this._mounted = false;
+    clearTimeout(this._settleTimer);
     this._sub && this._sub.dispose();
   }
 
@@ -129,16 +132,19 @@ export class WeekView extends React.Component<
     };
   }
 
+  // Scrolling snaps at each week's first day; a heading opens its day in the day view.
   _renderDateLabel = (day: Moment, idx: number) => {
-    const className = classnames({
-      'day-label-wrap': true,
-      'is-today': this._isToday(day),
-      'is-hard-stop': day.weekday() == 1,
+    const className = classnames('day-label-wrap', {
+      'is-week-start': idx % DAYS_IN_VIEW === 0,
     });
     return (
       <div className={className} key={idx}>
-        <span className="date-label">{day.format('D')}</span>
-        <span className="weekday-label">{day.format('ddd')}</span>
+        <DayChip
+          day={day}
+          today={this._isToday(day)}
+          mark={dayMark(this.state.events, day)}
+          onClick={this.props.onOpenDay}
+        />
       </div>
     );
   };
@@ -189,8 +195,21 @@ export class WeekView extends React.Component<
     );
   };
 
+  // Three weeks are drawn (previous, this, next). Once a sideways scroll settles on another
+  // week, that week becomes the focused one and the scroll shifts back to the middle third
+  // (componentDidUpdate applies _waitingForShift), so the scroll never runs out.
   _onScrollCalendarArea = (_event: React.UIEvent) => {
-    // Placeholder for scroll handling - infinite scroll disabled for now
+    clearTimeout(this._settleTimer);
+    this._settleTimer = setTimeout(this._onScrollSettled, 150);
+  };
+
+  _onScrollSettled = () => {
+    const wrap = this._calendarWrapEl.current;
+    if (!wrap || !this._mounted) return;
+    const weeks = Math.round(wrap.scrollLeft / wrap.clientWidth) - 1;
+    if (!weeks) return;
+    this._waitingForShift = -weeks * wrap.clientWidth;
+    this.props.onChangeFocusedMoment(moment(this.props.focusedMoment).add(weeks, 'weeks'));
   };
 
   _renderEventGridLabels() {
@@ -239,7 +258,10 @@ export class WeekView extends React.Component<
 
           <div className="calendar-body-wrap">
             <div className="calendar-legend">
-              <div className="date-label-legend" style={{ height: allDayBarHeight + 75 + 1 }}>
+              <div
+                className="date-label-legend"
+                style={{ height: allDayBarHeight + DAY_HEADING_HEIGHT + 1 }}
+              >
                 <span className="legend-text">All Day</span>
               </div>
               <div className="event-grid-legend-wrap" ref={this._legendWrapEl}>
