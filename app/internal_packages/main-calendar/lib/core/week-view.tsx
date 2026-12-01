@@ -23,6 +23,7 @@ import {
 } from './week-view-helpers';
 import { MailspringCalendarViewProps } from './mailspring-calendar';
 import { getEventsWithDragPreview } from './calendar-drag-utils';
+import { SwipePager } from './swipe-pager';
 
 const BUFFER_DAYS = 7; // in each direction
 const DAYS_IN_VIEW = 7;
@@ -35,8 +36,6 @@ export class WeekView extends React.Component<
 > {
   static displayName = 'WeekView';
 
-  _waitingForShift = 0;
-  _settleTimer?: ReturnType<typeof setTimeout>;
   _mounted = false;
   _pendingInitialCenter = false;
   _scrollbar = React.createRef<any>();
@@ -45,6 +44,11 @@ export class WeekView extends React.Component<
   _legendWrapEl = React.createRef<HTMLDivElement>();
   _calendarWrapEl = React.createRef<HTMLDivElement>();
   _gridScrollRegion = React.createRef<ScrollRegion>();
+  // The headings and the grid slide together; the hours legend stays put.
+  _pager = new SwipePager(
+    () => Array.from(this._calendarWrapEl.current?.children || []) as HTMLElement[],
+    (dir) => this.props.onChangeFocusedMoment(moment(this.props.focusedMoment).add(dir, 'week'))
+  );
 
   constructor(props) {
     super(props);
@@ -69,10 +73,8 @@ export class WeekView extends React.Component<
   }
 
   componentDidUpdate(prevProps: MailspringCalendarViewProps) {
-    if (this._waitingForShift) {
-      const wrap = this._calendarWrapEl.current;
-      wrap.scrollLeft += this._waitingForShift;
-      this._waitingForShift = 0;
+    if (prevProps.focusedMoment !== this.props.focusedMoment) {
+      this._pager.enterIfPending();
     }
     if (
       prevProps.focusedMoment !== this.props.focusedMoment ||
@@ -84,7 +86,7 @@ export class WeekView extends React.Component<
 
   componentWillUnmount() {
     this._mounted = false;
-    clearTimeout(this._settleTimer);
+    this._pager.dispose();
     this._sub && this._sub.dispose();
   }
 
@@ -132,7 +134,7 @@ export class WeekView extends React.Component<
     };
   }
 
-  // Scrolling snaps at each week's first day; a heading opens its day in the day view.
+  // A heading opens its day in the day view.
   _renderDateLabel = (day: Moment, idx: number) => {
     const className = classnames('day-label-wrap', {
       'is-week-start': idx % DAYS_IN_VIEW === 0,
@@ -195,21 +197,9 @@ export class WeekView extends React.Component<
     );
   };
 
-  // Three weeks are drawn (previous, this, next). Once a sideways scroll settles on another
-  // week, that week becomes the focused one and the scroll shifts back to the middle third
-  // (componentDidUpdate applies _waitingForShift), so the scroll never runs out.
-  _onScrollCalendarArea = (_event: React.UIEvent) => {
-    clearTimeout(this._settleTimer);
-    this._settleTimer = setTimeout(this._onScrollSettled, 150);
-  };
-
-  _onScrollSettled = () => {
-    const wrap = this._calendarWrapEl.current;
-    if (!wrap || !this._mounted) return;
-    const weeks = Math.round(wrap.scrollLeft / wrap.clientWidth) - 1;
-    if (!weeks) return;
-    this._waitingForShift = -weeks * wrap.clientWidth;
-    this.props.onChangeFocusedMoment(moment(this.props.focusedMoment).add(weeks, 'weeks'));
+  // Only sideways gestures turn the week; vertical ones scroll the hours.
+  _onWheel = (e: React.WheelEvent) => {
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) this._pager.onWheel(e.deltaX);
   };
 
   _renderEventGridLabels() {
@@ -272,11 +262,7 @@ export class WeekView extends React.Component<
               </div>
             </div>
 
-            <div
-              className="calendar-area-wrap"
-              ref={this._calendarWrapEl}
-              onScroll={this._onScrollCalendarArea}
-            >
+            <div className="calendar-area-wrap" ref={this._calendarWrapEl} onWheel={this._onWheel}>
               <div className="week-header" style={{ width: `${this._bufferRatio() * 100}%` }}>
                 <div className="date-labels">{days.map(this._renderDateLabel)}</div>
 

@@ -983,6 +983,30 @@ body.platform-win32 {
       scroll-snap-align: start;
     }
   }
+  // The grid scrolls sideways across three days (BUFFER_DAYS in day-view.tsx); the strip,
+  // one viewport wide, stays put while it does. Sticky puts it back in the flow, so it takes
+  // the place of the header's padding instead of sitting absolutely on top of it.
+  .day-view .week-header {
+    padding-top: 0;
+  }
+  .day-view .day-strip {
+    position: sticky;
+    left: 0;
+    width: ~'calc(100% / 3)';
+  }
+  .day-snaps {
+    display: flex;
+    height: 0;
+    span {
+      flex: 1;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+    }
+  }
+  // The week turns with SwipePager, not by scrolling; snapping still re-aligns it on resize.
+  .week-view:not(.day-view) .calendar-area-wrap {
+    overflow-x: hidden;
+  }
 }
 
 // Nido: with no title bar, the calendar draws its own top row. The calendar list opens with

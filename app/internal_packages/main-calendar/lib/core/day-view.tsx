@@ -23,8 +23,8 @@ import {
 import { MailspringCalendarViewProps } from './mailspring-calendar';
 import { getEventsWithDragPreview } from './calendar-drag-utils';
 
-// The day strip above browses other days; the grid shows only this one.
-const BUFFER_DAYS = 0;
+// One day drawn on each side, so the grid scrolls sideways to the next day and snaps to it.
+const BUFFER_DAYS = 1;
 const DAYS_IN_VIEW = 1;
 const MIN_INTERVAL_HEIGHT = 21;
 const DAY_PORTION_SHOWN_VERTICALLY = 11 / 24;
@@ -36,6 +36,7 @@ export class DayView extends React.Component<
   static displayName = 'DayView';
 
   _waitingForShift = 0;
+  _settleTimer?: ReturnType<typeof setTimeout>;
   _mounted = false;
   _pendingInitialCenter = false;
   _scrollbar = React.createRef<any>();
@@ -85,6 +86,7 @@ export class DayView extends React.Component<
 
   componentWillUnmount() {
     this._mounted = false;
+    clearTimeout(this._settleTimer);
     this._sub && this._sub.dispose();
   }
 
@@ -177,8 +179,20 @@ export class DayView extends React.Component<
     );
   };
 
+  // Once a sideways scroll settles on a neighbouring day, that day becomes the focused one and
+  // the scroll shifts back to the middle (componentDidUpdate applies _waitingForShift).
   _onScrollCalendarArea = (_event: React.UIEvent) => {
-    // Placeholder for scroll handling - infinite scroll disabled for now
+    clearTimeout(this._settleTimer);
+    this._settleTimer = setTimeout(this._onScrollSettled, 150);
+  };
+
+  _onScrollSettled = () => {
+    const wrap = this._calendarWrapEl.current;
+    if (!wrap || !this._mounted) return;
+    const days = Math.round(wrap.scrollLeft / wrap.clientWidth) - BUFFER_DAYS;
+    if (!days) return;
+    this._waitingForShift = -days * wrap.clientWidth;
+    this.props.onChangeFocusedMoment(moment(this.props.focusedMoment).add(days, 'days'));
   };
 
   _renderEventGridLabels() {
@@ -260,6 +274,14 @@ export class DayView extends React.Component<
                   isToday={(day) => this._isToday(day)}
                   onPick={this.props.onChangeFocusedMoment}
                 />
+                {/* Snap points for the grid's sideways scroll, one per drawn day. Keyed by
+                    position: Chrome re-snaps to the same element after a re-render, so a
+                    date key would carry the scroll along with the day that moved. */}
+                <div className="day-snaps">
+                  {days.map((_day, i) => (
+                    <span key={i} />
+                  ))}
+                </div>
                 <WeekViewAllDayEvents
                   minorDim={MIN_INTERVAL_HEIGHT}
                   height={allDayBarHeight}
