@@ -10,9 +10,11 @@ function nonDraftMessages(thread: ThreadWithMessagesMetadata) {
   return msgs.filter((m) => m.id && !m.draft);
 }
 
+// The thread's state beside the sender: unread dot, replied or forwarded. Starring has its own
+// button (ThreadListStar) below it.
 function iconClassNames(thread: ThreadWithMessagesMetadata) {
   if (!thread) {
-    return 'thread-icon-star-on-hover';
+    return 'thread-icon-none';
   }
 
   const extensionIconClassNames = ExtensionRegistry.ThreadList.extensions()
@@ -23,28 +25,27 @@ function iconClassNames(thread: ThreadWithMessagesMetadata) {
     return extensionIconClassNames;
   }
 
-  if (thread.starred) {
-    return 'thread-icon-star';
-  }
   if (thread.unread) {
-    return 'thread-icon-unread thread-icon-star-on-hover';
+    return 'thread-icon-unread';
   }
 
   const msgs = nonDraftMessages(thread);
   const last = msgs[msgs.length - 1];
 
   if (msgs.length > 1 && (last.from[0] != null ? last.from[0].isMe() : undefined)) {
-    if (last.isForwarded()) {
-      return 'thread-icon-forwarded thread-icon-star-on-hover';
-    } else {
-      return 'thread-icon-replied thread-icon-star-on-hover';
-    }
+    return last.isForwarded() ? 'thread-icon-forwarded' : 'thread-icon-replied';
   }
 
-  return 'thread-icon-none thread-icon-star-on-hover';
+  return 'thread-icon-none';
 }
 
 const ThreadListIcon: React.FC<{ thread: ThreadWithMessagesMetadata }> = React.memo(
+  ({ thread }) => <div className={`thread-icon ${iconClassNames(thread)}`} />,
+  (prev, next) => prev.thread === next.thread
+);
+ThreadListIcon.displayName = 'ThreadListIcon';
+
+export const ThreadListStar: React.FC<{ thread: ThreadWithMessagesMetadata }> = React.memo(
   ({ thread }) => {
     const starred = thread && thread.starred;
     const ariaLabel = starred ? localized('Unstar') : localized('Star');
@@ -68,7 +69,7 @@ const ThreadListIcon: React.FC<{ thread: ThreadWithMessagesMetadata }> = React.m
 
     return (
       <div
-        className={`thread-icon ${iconClassNames(thread)}`}
+        className={`thread-list-star${starred ? ' active' : ''}`}
         role="button"
         tabIndex={-1}
         aria-label={ariaLabel}
@@ -81,6 +82,6 @@ const ThreadListIcon: React.FC<{ thread: ThreadWithMessagesMetadata }> = React.m
   },
   (prev, next) => prev.thread === next.thread
 );
-ThreadListIcon.displayName = 'ThreadListIcon';
+ThreadListStar.displayName = 'ThreadListStar';
 
 export default ThreadListIcon;

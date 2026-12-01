@@ -21,10 +21,10 @@
   }
 }
 
-// Always the two-line layout (sender/time, subject, snippet), whatever the width.
+// Always the narrow layout (sender/time, subject, two lines of snippet), whatever the width.
 mailspring-workspace {
   --thread-list-narrow-style-width: 100000px;
-  --thread-list-item-height-narrow: 64px; // two lines + the mockup's 12px padding
+  --thread-list-item-height-narrow: 104px; // 24 + 21 + 2 × 18 of text + the mockup's padding
 }
 
 // STYLES
@@ -286,9 +286,6 @@ mailspring-workspace {
     &.thread-icon-forwarded {
       .nido-mask-icon(@icon-forward; 14px; @text-color-very-subtle);
     }
-    &.thread-icon-star {
-      .nido-mask-icon(@icon-star-filled; 15px; @text-color-subtle);
-    }
   }
   .star-button {
     font-size: 16px;
@@ -409,22 +406,27 @@ mailspring-workspace {
   }
 }
 
-// stars
+// stars: a set star always shows; an empty one only on the row's hover, like the flag.
 
-.thread-list .thread-icon-star:hover {
-  background-color: @text-color;
-}
-.thread-list .list-item:hover .thread-icon-none {
+.thread-list .thread-list-star {
+  width: 25px;
+  height: 21px;
+  flex-shrink: 0;
+  cursor: default;
   .nido-mask-icon(@icon-star; 15px; @text-color-very-subtle);
+  &:not(.active) {
+    visibility: hidden;
+  }
+  &.active {
+    .nido-mask-icon(@icon-star-filled; 15px; @text-color-subtle);
+  }
+  &:hover {
+    background-color: @text-color;
+  }
 }
-.thread-list .list-item:hover .thread-icon-none:hover {
-  background-color: @text-color;
-}
+.thread-list .list-item:hover .thread-list-star,
 .thread-list .list-item:hover .mail-important-icon.enabled {
   visibility: inherit;
-}
-.thread-list .thread-icon-star-on-hover:hover {
-  .nido-mask-icon(@icon-star; 15px; @text-color);
 }
 
 .thread-list-narrow {
@@ -495,7 +497,6 @@ mailspring-workspace {
       text-overflow: ellipsis;
       opacity: 0.7;
       text-align: left;
-      min-height: 21px;
       margin-right: 4px;
     }
   }
@@ -634,26 +635,32 @@ body.is-blurred {
 .thread-list-narrow .list-item .icons-column {
   bottom: 0; // the plugin pins it to the top; full height lets the dot center
 }
-// Without a sender icon the column is two cells lined up with the row's two text lines:
-// the dot (or star) beside the sender, the important flag beside the subject.
+// Without a sender icon the column is three cells lined up with the row's text: the state
+// (unread dot, replied…) beside the sender, the star beside the subject and the important
+// flag beside the snippet's first line.
 .thread-list-narrow .list-item:not(:has(.thread-avatar)) .icons-column {
   align-self: center;
   display: grid;
-  grid-template-rows: 24px 21px;
+  grid-template-rows: 24px 21px 36px;
   justify-items: center;
   align-items: center;
   .thread-icon {
     grid-row: 1;
     grid-column: 1;
   }
+  .thread-list-star {
+    grid-row: 2;
+    grid-column: 1;
+  }
   .thread-injected-icons {
-    grid-row: 1 / span 2;
+    grid-row: 1 / span 3;
     grid-column: 1;
     pointer-events: none;
   }
   .mail-important-icon {
-    grid-row: 2;
+    grid-row: 3;
     grid-column: 1;
+    align-self: start;
     float: none;
     width: 25px;
     height: 21px;
@@ -701,22 +708,57 @@ body.is-blurred {
   white-space: nowrap;
 }
 
-// Nido: second line of a row = subject (shrinks last) + snippet (fills, muted).
+// Nido: under the sender, the subject (labels at its end) and up to two lines of snippet.
 .thread-list-narrow .snippet-and-labels {
   overflow: visible; // the sender-icon plugin pins its avatar from inside this line
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  > div:empty {
+    display: none;
+  }
   .subject {
-    flex: 0 1 auto;
+    grid-row: 1;
     min-width: 0;
     margin: 0 6px 0 0; // the line itself already carries the plugin's indent
     white-space: nowrap;
   }
   .snippet {
-    flex: 1 1 0;
-    min-width: 40px;
-    white-space: nowrap;
+    grid-row: 2;
+    grid-column: ~'1 / -1';
+    min-width: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    line-height: 18px;
+    height: 36px;
     opacity: 1;
     color: @text-color-very-subtle;
   }
+}
+// Mailbox and account before the time (thread-list-columns.tsx). When the line is short the
+// source gives way first, then the sender; the time never does.
+.thread-list-narrow .participants-wrapper {
+  .participants {
+    flex: 0 1 auto;
+    min-width: 35%;
+  }
+  .thread-injected-timestamp {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin-left: 8px;
+  }
+  .timestamp {
+    display: flex;
+    white-space: nowrap;
+  }
+}
+.thread-list .thread-source {
+  min-width: 0;
+  margin-right: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 // Nido: with the list full width (one panel, two stacked) a row is one line (mockup
@@ -731,14 +773,18 @@ mailspring-workspace {
   }
   .list-item:not(:has(.thread-avatar)) .icons-column {
     grid-template-rows: auto;
-    grid-template-columns: 25px 25px;
-    width: 50px;
+    grid-template-columns: 25px 25px 25px;
+    width: 75px;
     .thread-injected-icons {
       grid-row: 1;
     }
-    .mail-important-icon {
+    .thread-list-star {
       grid-row: 1;
       grid-column: 2;
+    }
+    .mail-important-icon {
+      grid-row: 1;
+      grid-column: 3;
     }
   }
   .thread-info-column {
@@ -750,6 +796,11 @@ mailspring-workspace {
   .participants-wrapper,
   .snippet-and-labels {
     display: contents;
+  }
+  .snippet {
+    display: block;
+    height: auto;
+    white-space: nowrap;
   }
   // The two-line layout's flex spacers.
   .participants-wrapper > span:empty,

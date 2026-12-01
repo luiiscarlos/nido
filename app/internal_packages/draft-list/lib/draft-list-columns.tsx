@@ -71,8 +71,8 @@ const StatusColumn = new ListTabular.Column({
   },
 });
 
-// Nido: the same two-line row as the mail list (thread-list-columns.tsx): recipients and time on
-// the first line, "subject — snippet" on the second.
+// Nido: the same row as the mail list (thread-list-columns.tsx): recipients and time, then the
+// subject, then up to two lines of snippet.
 const NarrowColumn = new ListTabular.Column({
   name: 'Item',
   flex: 1,
@@ -104,7 +104,7 @@ const NarrowColumn = new ListTabular.Column({
             {subject(draft.subject)}
           </div>
           <div className="snippet" dir="auto">
-            — {snippet(draft.body)}&nbsp;
+            {snippet(draft.body)}
           </div>
         </div>
       </div>

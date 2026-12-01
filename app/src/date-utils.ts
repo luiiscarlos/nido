@@ -402,8 +402,8 @@ const DateUtils = {
       // Time if less than 1 day old
       opts.hour = 'numeric';
       opts.minute = '2-digit';
-    } else if (diff < 5 && !isSameDay) {
-      // Weekday with time if up to 2 days ago
+    } else if (diff < 7 && !isSameDay) {
+      // Weekday with time within the last week; older than that the weekday would be ambiguous
       //opts.month = 'short';
       //opts.day = 'numeric';
       opts.weekday = 'short';
