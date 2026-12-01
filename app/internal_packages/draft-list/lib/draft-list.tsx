@@ -9,19 +9,9 @@ import {
 import DraftListStore from './draft-list-store';
 import * as DraftListColumns from './draft-list-columns';
 
-// A draft opens in its own window, which takes a moment to load: its row shows it is opening.
-const OPENING_FEEDBACK_MS = 4000;
-
-class DraftList extends React.Component<Record<string, never>, { opening: string | null }> {
+class DraftList extends React.Component<Record<string, never>> {
   static displayName = 'DraftList';
   static containerRequired = false;
-
-  state = { opening: null };
-  _openingTimer: ReturnType<typeof setTimeout>;
-
-  componentWillUnmount() {
-    clearTimeout(this._openingTimer);
-  }
 
   render() {
     return (
@@ -35,7 +25,6 @@ class DraftList extends React.Component<Record<string, never>, { opening: string
           <MultiselectList
             className="thread-list thread-list-narrow draft-list"
             columns={DraftListColumns.Narrow}
-            onDoubleClick={this._onDoubleClick}
             EmptyComponent={EmptyListState}
             keymapHandlers={this._keymapHandlers()}
             itemPropsProvider={this._itemPropsProvider}
@@ -52,8 +41,6 @@ class DraftList extends React.Component<Record<string, never>, { opening: string
     const props: any = {};
     if ((draft as any).uploadTaskId) {
       props.className = 'sending';
-    } else if (draft.headerMessageId === this.state.opening) {
-      props.className = 'opening';
     }
     return props;
   };
@@ -64,15 +51,6 @@ class DraftList extends React.Component<Record<string, never>, { opening: string
       'core:gmail-remove-from-view': this._onRemoveFromView,
       'core:remove-from-view': this._onRemoveFromView,
     };
-  };
-
-  _onDoubleClick = (draft: Message) => {
-    if (!(draft as any).uploadTaskId) {
-      this.setState({ opening: draft.headerMessageId });
-      clearTimeout(this._openingTimer);
-      this._openingTimer = setTimeout(() => this.setState({ opening: null }), OPENING_FEEDBACK_MS);
-      Actions.composePopoutDraft(draft.headerMessageId);
-    }
   };
 
   _onRemoveFromView = () => {

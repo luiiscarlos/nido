@@ -21,6 +21,7 @@ interface SheetSet {
   Preferences: SheetDeclaration;
   Activity: SheetDeclaration;
   Drafts: SheetDeclaration;
+  Draft: SheetDeclaration;
   Main: SheetDeclaration;
   Threads: SheetDeclaration;
   Global: SheetDeclaration;
@@ -178,6 +179,17 @@ class WorkspaceStore extends MailspringStore {
           this.pushSheet(Sheet.Thread);
         }
         if (!item && this.topSheet() === Sheet.Thread) {
+          this.popSheet();
+        }
+      }
+    }
+
+    if (collection === 'draft' && Sheet.Draft) {
+      if (this.layoutMode() === 'list') {
+        if (item && this.topSheet() !== Sheet.Draft) {
+          this.pushSheet(Sheet.Draft);
+        }
+        if (!item && this.topSheet() === Sheet.Draft) {
           this.popSheet();
         }
       }
@@ -370,6 +382,9 @@ class WorkspaceStore extends MailspringStore {
 
     if (Sheet.Thread && sheet === Sheet.Thread) {
       Actions.setFocus({ collection: 'thread', item: null });
+    }
+    if (Sheet.Draft && sheet === Sheet.Draft) {
+      Actions.setFocus({ collection: 'draft', item: null });
     }
   };
 

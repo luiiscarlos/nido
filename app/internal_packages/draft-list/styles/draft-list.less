@@ -1,12 +1,6 @@
 @import 'ui-variables';
 @import 'ui-mixins';
 
-@keyframes draft-opening-pulse {
-  to {
-    opacity: 0.8;
-  }
-}
-
 @keyframes sending-progress-move {
   0% {
     background-position: 0 0;
@@ -19,17 +13,6 @@
 .draft-list {
   .no-recipients {
     color: @text-color-very-subtle;
-  }
-  // The draft's window is loading.
-  .opening {
-    opacity: 0.55;
-    cursor: progress;
-    animation: draft-opening-pulse 900ms ease-in-out infinite alternate;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .opening {
-      animation: none;
-    }
   }
   .sending {
     background-color: @background-primary;
