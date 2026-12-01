@@ -269,3 +269,5 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-01 · Calendario: en la vista de mes, scroll lateral sobre la rejilla grande que encaja en el mes siguiente/anterior con animación (umbral, un mes por gesto; ver /motion-patterns y /ui-ux-pro-max) · también la rueda vertical del ratón (una muesca = un mes); probado en la app con eventos sintéticos · commit 9c83f72
 - [ ] 2026-12-01 · Calendario: el resaltado de la búsqueda (<mark>, padding 2.6px) parte la palabra en dos («Navi dad»)
 - [ ] 2026-12-01 · Calendario: el popup de «Nuevo evento» se abre desplazado a la izquierda del botón, encima de la columna de calendarios
+- [x] 2026-12-01 · Calendario: al cambiar de mes con el scroll, la rejilla no se mueve y los eventos tardan en aparecer; hace falta un estado de carga · barra fina tras 150 ms, fundido de eventos, animación tras pintar; probado con eventos sintéticos (carga 50–160 ms) · commit 5095de7
+- [ ] 2026-12-02 · Calendario: el mismo efecto de animación del scroll lateral del mes al cambiar de semana y de día
