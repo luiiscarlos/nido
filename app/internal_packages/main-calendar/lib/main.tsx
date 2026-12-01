@@ -41,10 +41,6 @@ function adjustMenus() {
         label: localized('By Month'),
         command: 'calendar:view-month',
       },
-      {
-        label: localized('Agenda'),
-        command: 'calendar:view-agenda',
-      },
       { type: 'separator' },
       {
         label: localized('Go to Today'),

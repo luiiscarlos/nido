@@ -30,7 +30,6 @@ import { DayIndicator, dayMark } from './day-chip';
 import { DayView } from './day-view';
 import { WeekView } from './week-view';
 import { MonthView } from './month-view';
-import { AgendaView } from './agenda-view';
 import { CalendarSourceList } from './calendar-source-list';
 import {
   CalendarDataSource,
@@ -80,7 +79,6 @@ const VIEWS = {
   [CalendarView.DAY]: DayView,
   [CalendarView.WEEK]: WeekView,
   [CalendarView.MONTH]: MonthView,
-  [CalendarView.AGENDA]: AgendaView,
 };
 
 export interface EventRendererProps {
@@ -170,7 +168,10 @@ export class MailspringCalendar extends React.Component<
       calendarsLoaded: false,
       focusedEvent: null,
       selectedEvents: [],
-      view: AppEnv.config.get(CALENDAR_VIEW) || CalendarView.WEEK,
+      // A view saved before Agenda was removed falls back to the week.
+      view: VIEWS[AppEnv.config.get(CALENDAR_VIEW)]
+        ? AppEnv.config.get(CALENDAR_VIEW)
+        : CalendarView.WEEK,
       focusedMoment: moment(),
       disabledCalendars: AppEnv.config.get(DISABLED_CALENDARS) || [],
       dragState: null,
@@ -931,9 +932,6 @@ export class MailspringCalendar extends React.Component<
       case CalendarView.MONTH:
         newMoment = moment(focusedMoment).add(1, 'month');
         break;
-      case CalendarView.AGENDA:
-        newMoment = moment(focusedMoment).add(14, 'days');
-        break;
       default:
         return;
     }
@@ -955,9 +953,6 @@ export class MailspringCalendar extends React.Component<
         break;
       case CalendarView.MONTH:
         newMoment = moment(focusedMoment).subtract(1, 'month');
-        break;
-      case CalendarView.AGENDA:
-        newMoment = moment(focusedMoment).subtract(14, 'days');
         break;
       default:
         return;
@@ -1055,18 +1050,16 @@ export class MailspringCalendar extends React.Component<
         <EventSearchBar onMatchesChange={this._onSearchMatchesChange} />
         <span className="calendar-toolbar-gap" />
         <div className="calendar-view-tabs" role="tablist" aria-label={localized('View')}>
-          {[CalendarView.DAY, CalendarView.WEEK, CalendarView.MONTH, CalendarView.AGENDA].map(
-            (v) => (
-              <button
-                key={v}
-                role="tab"
-                aria-selected={v === view}
-                onClick={() => this.onChangeView(v)}
-              >
-                {localized(v)}
-              </button>
-            )
-          )}
+          {[CalendarView.DAY, CalendarView.WEEK, CalendarView.MONTH].map((v) => (
+            <button
+              key={v}
+              role="tab"
+              aria-selected={v === view}
+              onClick={() => this.onChangeView(v)}
+            >
+              {localized(v)}
+            </button>
+          ))}
         </div>
       </div>
     );
