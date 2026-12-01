@@ -12,6 +12,12 @@ import { getEventsWithDragPreview } from './calendar-drag-utils';
 
 const DAYS_IN_WEEK = 7;
 const MAX_VISIBLE_EVENTS = 5;
+// Wheel distance that flips the month: one mouse-wheel notch (~100px) or a short trackpad swipe.
+const SWIPE_THRESHOLD = 80;
+// A pause this long ends the gesture, so trackpad inertia can't flip a second month.
+const GESTURE_END_MS = 160;
+const SWIPE_FOLLOW = 0.3;
+const ENTER_OFFSET = 40;
 
 interface MonthViewState {
   events: EventOccurrence[];
@@ -22,6 +28,11 @@ export class MonthView extends React.Component<MailspringCalendarViewProps, Mont
 
   _mounted = false;
   _sub?: Disposable;
+  _grid = React.createRef<HTMLDivElement>();
+  _swipe = 0;
+  _swipeLocked = false;
+  _swipeEnd?: number;
+  _anim?: Animation;
 
   constructor(props: MailspringCalendarViewProps) {
     super(props);
@@ -46,6 +57,8 @@ export class MonthView extends React.Component<MailspringCalendarViewProps, Mont
 
   componentWillUnmount() {
     this._mounted = false;
+    window.clearTimeout(this._swipeEnd);
+    this._anim?.cancel();
     this._sub && this._sub.dispose();
   }
 
@@ -116,6 +129,59 @@ export class MonthView extends React.Component<MailspringCalendarViewProps, Mont
     this.props.onChangeView(CalendarView.WEEK);
   };
 
+  _onWheel = (e: React.WheelEvent) => {
+    const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    window.clearTimeout(this._swipeEnd);
+    this._swipeEnd = window.setTimeout(this._onSwipeEnd, GESTURE_END_MS);
+    if (this._swipeLocked) return;
+
+    this._swipe += delta;
+    if (Math.abs(this._swipe) < SWIPE_THRESHOLD) {
+      this._setOffset(-this._swipe * SWIPE_FOLLOW);
+      return;
+    }
+    const dir = Math.sign(this._swipe);
+    this._swipeLocked = true;
+    this._swipe = 0;
+    this.props.onChangeFocusedMoment(moment(this.props.focusedMoment).add(dir, 'month'));
+    this._animate(dir * ENTER_OFFSET, 0.4, 220);
+  };
+
+  _onSwipeEnd = () => {
+    if (!this._swipeLocked && this._swipe !== 0) {
+      this._animate(-this._swipe * SWIPE_FOLLOW, 1, 150);
+    }
+    this._swipe = 0;
+    this._swipeLocked = false;
+  };
+
+  _reducedMotion() {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  _setOffset(x: number) {
+    const el = this._grid.current;
+    if (!el || this._reducedMotion()) return;
+    this._anim?.cancel();
+    el.style.transform = `translateX(${x}px)`;
+  }
+
+  // Slides the grid from offset `x` back to rest; the month itself has already changed.
+  _animate(x: number, opacity: number, duration: number) {
+    const el = this._grid.current;
+    if (!el) return;
+    el.style.transform = '';
+    this._anim?.cancel();
+    if (this._reducedMotion()) return;
+    this._anim = el.animate(
+      [
+        { transform: `translateX(${x}px)`, opacity },
+        { transform: 'none', opacity: 1 },
+      ],
+      { duration, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
+    );
+  }
+
   _renderWeekdayHeaders() {
     const weekdays = moment.weekdaysShort();
     return (
@@ -176,7 +242,7 @@ export class MonthView extends React.Component<MailspringCalendarViewProps, Mont
 
           <div className="month-view-grid-container">
             {this._renderWeekdayHeaders()}
-            <div className="month-view-grid">
+            <div className="month-view-grid" ref={this._grid} onWheel={this._onWheel}>
               {weeks.map((week, idx) => this._renderWeek(week, idx))}
             </div>
           </div>
