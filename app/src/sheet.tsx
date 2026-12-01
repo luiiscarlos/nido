@@ -15,6 +15,7 @@ const BAND_SHEETS = ['Threads', 'Drafts', 'Thread'];
 const NIDO_COLUMN_WIDTHS: Record<string, number> = {
   RootSidebar: 236,
   ThreadList: 380,
+  DraftList: 380,
   ContactsList: 320,
 };
 

@@ -12,6 +12,11 @@ import * as DraftListColumns from './draft-list-columns';
 class DraftList extends React.Component<Record<string, never>> {
   static displayName = 'DraftList';
   static containerRequired = false;
+  // Same bounds as the thread list, so the reader column is the one that grows.
+  static containerStyles = {
+    minWidth: DOMUtils.getWorkspaceCssNumberProperty('thread-list-min-width', 100),
+    maxWidth: DOMUtils.getWorkspaceCssNumberProperty('thread-list-max-width', 3000),
+  };
 
   render() {
     return (
