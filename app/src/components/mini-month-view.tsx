@@ -6,6 +6,8 @@ import { localized } from '../intl';
 interface MiniMonthViewProps {
   value: Moment;
   onChange: (moment: Moment) => void;
+  /** Extra classes for a day cell, e.g. to dim days without search matches. */
+  dayClassName?: (day: Moment) => string | undefined;
 }
 
 interface MiniMonthViewState {
@@ -86,7 +88,7 @@ export class MiniMonthView extends React.Component<MiniMonthViewProps, MiniMonth
       const dayEls = [];
       for (let weekday = 0; weekday < 7; weekday++) {
         const dayStr = dayIter.format('D');
-        const className = classnames({
+        const className = classnames(this.props.dayClassName?.(dayIter.clone()), {
           day: true,
           today: this._isSameDay(dayIter, this.state.today),
           'cur-day': this._isSameDay(dayIter, this.props.value),

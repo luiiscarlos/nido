@@ -8,6 +8,7 @@ import {
   occurrenceStartUnix,
   occurrenceEndUnix,
 } from './calendar-data-source';
+import { SearchMatchContext } from './search-match-context';
 import { calcEventColors, extractMeetingDomain, formatEventTimeRange } from './calendar-helpers';
 import { HitZone, ViewDirection } from './calendar-drag-types';
 import { detectHitZone, canMoveEvent, formatDragPreviewTime } from './calendar-drag-utils';
@@ -54,6 +55,8 @@ interface CalendarEventState {
 
 export class CalendarEvent extends React.Component<CalendarEventProps, CalendarEventState> {
   static displayName = 'CalendarEvent';
+  static contextType = SearchMatchContext;
+  declare context: React.ContextType<typeof SearchMatchContext>;
 
   static defaultProps = {
     order: 1,
@@ -366,6 +369,7 @@ export class CalendarEvent extends React.Component<CalendarEventProps, CalendarE
       isDragging && 'dragging',
       this._canDrag() && 'draggable',
       event.isDragPreview && 'drag-preview',
+      this.context?.has(event.id) && 'search-match',
     ]
       .filter(Boolean)
       .join(' ');

@@ -935,5 +935,10 @@
   "Day": "Día",
   "Week": "Semana",
   "Month": "Mes",
-  "Agenda": "Agenda"
+  "Agenda": "Agenda",
+  "%@ of %@": "%@ de %@",
+  "No results": "Sin resultados",
+  "Clear search": "Borrar la búsqueda",
+  "Previous result": "Resultado anterior",
+  "Next result": "Resultado siguiente"
 }

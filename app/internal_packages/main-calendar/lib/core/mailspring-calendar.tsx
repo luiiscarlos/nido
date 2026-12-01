@@ -25,6 +25,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { CalendarMenuCommands } from '../calendar-menu-commands';
 import { QuickEventButton } from '../quick-event-button';
 import { EventSearchBar } from './event-search-bar';
+import { SearchMatchContext } from './search-match-context';
 import { DayView } from './day-view';
 import { WeekView } from './week-view';
 import { MonthView } from './month-view';
@@ -35,6 +36,7 @@ import {
   EventOccurrence,
   FocusedEventInfo,
   coveredDates,
+  eventCoversDate,
   occurrenceStartUnix,
   occurrenceEndUnix,
 } from './calendar-data-source';
@@ -133,6 +135,8 @@ interface MailspringCalendarState {
   calendarListVisible: boolean;
   readOnlyCalendarIds: Set<string>;
   themeVersion: number;
+  searchMatches: EventOccurrence[] | null;
+  searchMatchIds: Set<string> | null;
 }
 
 export class MailspringCalendar extends React.Component<
@@ -167,6 +171,8 @@ export class MailspringCalendar extends React.Component<
       calendarListVisible: AppEnv.config.get(CALENDAR_LIST_VISIBLE) !== false,
       readOnlyCalendarIds: new Set<string>(),
       themeVersion: 0,
+      searchMatches: null,
+      searchMatchIds: null,
     };
   }
 
@@ -934,6 +940,21 @@ export class MailspringCalendar extends React.Component<
     return this.state.calendarsLoaded && this.state.calendars.length === 0;
   }
 
+  _onSearchMatchesChange = (matches: EventOccurrence[] | null) => {
+    this.setState({
+      searchMatches: matches,
+      searchMatchIds: matches ? new Set(matches.map((m) => m.id)) : null,
+    });
+  };
+
+  // While searching, the mini month dims the days without a match.
+  _miniDayClassName = (day: Moment) => {
+    const { searchMatches } = this.state;
+    if (!searchMatches) return undefined;
+    const date = CalendarDateUtils.calendarDateFromParts(day.year(), day.month() + 1, day.date());
+    return searchMatches.some((m) => eventCoversDate(m, date)) ? undefined : 'search-miss';
+  };
+
   _onGoToToday = () => {
     this.onChangeFocusedMoment(moment());
   };
@@ -980,7 +1001,7 @@ export class MailspringCalendar extends React.Component<
         {!calendarListVisible && this._renderDateHeader()}
         <QuickEventButton />
         <span className="calendar-toolbar-gap" />
-        <EventSearchBar />
+        <EventSearchBar onMatchesChange={this._onSearchMatchesChange} />
         <span className="calendar-toolbar-gap" />
         <div className="calendar-view-tabs" role="tablist" aria-label={localized('View')}>
           {[CalendarView.DAY, CalendarView.WEEK, CalendarView.MONTH, CalendarView.AGENDA].map(
@@ -1047,7 +1068,7 @@ export class MailspringCalendar extends React.Component<
         hasSelectedEvents={this.state.selectedEvents.length > 0}
       >
         <KeyCommandsRegion
-          className="mailspring-calendar"
+          className={`mailspring-calendar${this.state.searchMatches ? ' is-searching' : ''}`}
           localHandlers={{
             'core:remove-from-view': this._onDeleteSelectedEvents,
             'calendar:move-event-up': () => this._onMoveSelectedEvent('up', false),
@@ -1081,11 +1102,14 @@ export class MailspringCalendar extends React.Component<
                 <MiniMonthView
                   value={this.state.focusedMoment}
                   onChange={this.onChangeFocusedMoment}
+                  dayClassName={this._miniDayClassName}
                 />
               </div>
             </ResizableRegion>
           )}
-          {this._renderMainContent()}
+          <SearchMatchContext.Provider value={this.state.searchMatchIds}>
+            {this._renderMainContent()}
+          </SearchMatchContext.Provider>
         </KeyCommandsRegion>
       </CalendarMenuCommands>
     );
