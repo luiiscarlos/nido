@@ -15,9 +15,11 @@ const BAND_SHEETS = ['Threads', 'Drafts', 'Thread'];
 const NIDO_COLUMN_WIDTHS: Record<string, number> = {
   RootSidebar: 236,
   ThreadList: 380,
-  DraftList: 380,
   ContactsList: 320,
 };
+
+// The drafts list is the mail list for drafts: both keep one shared width.
+const widthKey = (id: string) => (id === 'DraftList' ? 'ThreadList' : id);
 
 const COLUMN_META: Record<string, { role: string; label: () => string }> = {
   RootSidebar: { role: 'complementary', label: () => localized('Account sidebar') },
@@ -212,7 +214,7 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
   }
 
   _onColumnResize = (column: SheetColumn, width: number) => {
-    AppEnv.storeColumnWidth({ id: column.location.id, width: width });
+    AppEnv.storeColumnWidth({ id: widthKey(column.location.id), width: width });
     this.props.onColumnSizeChanged(this);
   };
 
@@ -260,7 +262,8 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
         }, 0);
 
         // Nido: the mockup's column widths until the user resizes one.
-        const width = AppEnv.getColumnWidth(location.id) ?? NIDO_COLUMN_WIDTHS[location.id];
+        const width =
+          AppEnv.getColumnWidth(widthKey(location.id)) ?? NIDO_COLUMN_WIDTHS[widthKey(location.id)];
         const col = { maxWidth, minWidth, location, width };
         state.columns.push(col);
 
