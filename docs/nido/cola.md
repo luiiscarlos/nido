@@ -219,7 +219,7 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-01 · Composer: revisar su diseño frente al de la app (/ui-ux-pro-max, /impeccable) · hallazgos pasados a tareas nuevas (From, Cc/Bcc, barra de formato)
 - [x] 2026-12-01 · Composer: el menú de firmas se abre con un clic pero no se cierra bien al volver a hacer clic en el botón · role=button en el only-item de ButtonDropdown; verificado con clics reales (abre/cierra/abre/cierra) · commit 2ed3577
 - [x] 2026-12-01 · Composer: el desplegable From en píldora (sin borde de 1 px ni radio de 3 px), hover en @background-hover · verificado en la app (oscuro), menú abre/cierra · commit d437cbd
-- [ ] 2026-12-01 · Composer: Cc, Bcc y Reply-To sin el azul de enlace al pasar el ratón; hover de botón de texto monocromo
+- [x] 2026-12-01 · Composer: Cc, Bcc y Reply-To sin el azul de enlace al pasar el ratón; hover de botón de texto monocromo · píldoras de 28 px alineadas con From; verificado en la app (oscuro) · commit fbd0383
 - [ ] 2026-12-01 · Composer: barra de formato (selector de color invisible en oscuro, hueco tras «Sans Serif», separadores irregulares)
 - [ ] 2026-12-01 · Composer: menús de Remind me y Send later con título pequeño y campo arriba, uniendo el menú con título y el de búsqueda que ya existen (/ui-ux-pro-max)
 - [ ] 2026-12-01 · Drafts: al hacer popout, vaciar la columna derecha («No draft open»); el borrador queda solo en su ventana
