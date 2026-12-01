@@ -107,9 +107,18 @@ export class ButtonDropdown extends React.Component<ButtonDropdownProps, ButtonD
           style={this.props.style}
         >
           <div
+            role="button"
+            tabIndex={0}
+            aria-haspopup="menu"
             className="only-item"
             title={this.props.primaryTitle || ''}
             onClick={this.toggleDropdown}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                this.toggleDropdown();
+              }
+            }}
           >
             {this.props.primaryItem}
             <RetinaImg
