@@ -1,7 +1,5 @@
 @import 'ui-variables';
 
-@blurred-primary-color: mix(@background-primary, #ffbb00, 96%);
-
 // Styles for Preferences Signatures
 .preferences-signatures-container {
   max-width: 800px;
@@ -257,10 +255,28 @@
       float: right;
 
       .signature-button-dropdown {
+        // Nido: a ghost round icon button, like the reader's header actions.
         .only-item {
-          background: @blurred-primary-color;
+          display: inline-flex;
+          align-items: center;
+          height: 28px;
+          padding: 0 6px 0 8px;
+          border-radius: 999px;
+          background: none;
           box-shadow: none;
-          padding-right: 0;
+          color: @text-color-subtle;
+          // ButtonDropdown puts an inline 12px margin on the chevron.
+          svg + svg {
+            margin-left: 2px !important;
+          }
+          &:hover {
+            background: @background-hover;
+            color: @text-color;
+          }
+        }
+        .button-dropdown.open .only-item {
+          background: @background-selected;
+          color: @text-color;
         }
 
         img.content-mask {
@@ -304,23 +320,5 @@
         }
       }
     }
-  }
-  &.focused {
-    .composer-participant-field {
-      .dropdown-component {
-        .only-item {
-          background: @background-primary;
-        }
-      }
-    }
-  }
-}
-.composer-full-window {
-  .message-item-white-wrap.composer-outer-wrap
-    .composer-participant-field
-    .dropdown-component
-    .signature-button-dropdown
-    .only-item {
-    background: @background-primary;
   }
 }
