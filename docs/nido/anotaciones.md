@@ -10,9 +10,10 @@ Decisiones y peticiones confirmadas. Se aplican en la maqueta (`design/nido-mues
 
 ## Barra de título de Windows
 
-- Icono de la app a la **izquierda**, nombre **"Mailspring" centrado**, minimizar / maximizar / cerrar a la **derecha**.
-- **Nada más** en la barra (ni asunto del correo, ni cuenta, ni menús).
-- Las ventanas secundarias (Redactar) usan la misma barra mínima.
+- **No hay barra de título** (decidido 2026-12-01, sustituye a la barra con icono y nombre): ni icono ni nombre.
+- Los botones nativos minimizar / maximizar / cerrar (con Snap Layouts) quedan **siempre arriba a la derecha**, sobre la primera fila de la columna derecha de cada vista, que les deja su hueco; miden lo mismo que esa fila (52 px) y su borde inferior pasa también por debajo de ellos.
+- La ventana se arrastra desde las filas de cabecera (zonas vacías de la franja de acciones) y desde el hueco del rail.
+- Las ventanas secundarias siguen la misma regla; Redactar en ventana lleva arriba su título («New Message»), que es la zona de arrastre.
 
 ## Toolbar y acciones
 

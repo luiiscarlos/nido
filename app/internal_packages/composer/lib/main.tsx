@@ -16,7 +16,7 @@ const ComposerViewForDraftClientId = InflatesDraftClientId(ComposerView);
 
 class ComposerWithWindowProps extends React.Component<
   Record<string, unknown>,
-  { headerMessageId: string; errorMessage?: string; errorDetail?: string }
+  { headerMessageId: string; title?: string; errorMessage?: string; errorDetail?: string }
 > {
   static displayName = 'ComposerWithWindowProps';
   static containerRequired = false;
@@ -35,13 +35,13 @@ class ComposerWithWindowProps extends React.Component<
     }
     const draft = new Message({}).fromJSON(draftJSON);
     DraftStore._createSession(headerMessageId, draft);
-    this.state = windowProps;
+    this.state = { ...windowProps, title: this._titleFor(draft, newDraft) };
+    AppEnv.getCurrentWindow().setTitle(this.state.title);
+  }
 
-    // Set the OS window title immediately based on the draft subject (if any)
+  _titleFor(draft: Message, newDraft: boolean) {
     const subject = draft.subject && draft.subject.trim();
-    AppEnv.getCurrentWindow().setTitle(
-      subject || (newDraft ? localized('New Message') : localized('Message'))
-    );
+    return subject || (newDraft ? localized('New Message') : localized('Message'));
   }
 
   componentWillUnmount() {
@@ -63,10 +63,9 @@ class ComposerWithWindowProps extends React.Component<
     this._usub = session.listen(() => {
       const d = session.draft();
       if (!d) return;
-      const subject = d.subject && d.subject.trim();
-      AppEnv.getCurrentWindow().setTitle(
-        subject || (newDraft ? localized('New Message') : localized('Message'))
-      );
+      const title = this._titleFor(d, newDraft);
+      AppEnv.getCurrentWindow().setTitle(title);
+      if (title !== this.state.title) this.setState({ title });
     });
 
     AppEnv.displayWindow();
@@ -76,16 +75,23 @@ class ComposerWithWindowProps extends React.Component<
     }
   };
 
+  // Nido: the window has no title bar, so this row carries the title, leaves room for
+  // the native caption buttons and is where the window is dragged from.
   render() {
     return (
-      <ComposerViewForDraftClientId
-        ref={(cm) => {
-          this._composerComponent = cm;
-        }}
-        onDraftReady={this._onDraftReady}
-        headerMessageId={this.state.headerMessageId}
-        className="composer-full-window"
-      />
+      <div className="nido-composer-window">
+        <div className="nido-composer-window-head">
+          <h2>{this.state.title}</h2>
+        </div>
+        <ComposerViewForDraftClientId
+          ref={(cm) => {
+            this._composerComponent = cm;
+          }}
+          onDraftReady={this._onDraftReady}
+          headerMessageId={this.state.headerMessageId}
+          className="composer-full-window"
+        />
+      </div>
     );
   }
 

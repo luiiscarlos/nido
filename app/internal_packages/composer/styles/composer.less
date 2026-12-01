@@ -1099,3 +1099,40 @@ body.platform-win32 {
     }
   }
 }
+
+// Nido: popout composer window. With no native title bar, its first row is the composer's
+// "New Message" heading (as in the reader column, message-list.less): it leaves room for the
+// caption buttons and is where the window is dragged from.
+.nido-composer-window {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: @background-primary;
+
+  .composer-full-window {
+    flex: 1;
+    min-height: 0;
+    height: auto;
+  }
+}
+
+.nido-composer-window-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 22px calc(12px + var(--nido-caption-width)) 6px 22px;
+  -webkit-app-region: drag;
+  user-select: none;
+  h2 {
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-family: @font-family-heading;
+    font-size: 30px;
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    color: @text-color-heading;
+  }
+}
