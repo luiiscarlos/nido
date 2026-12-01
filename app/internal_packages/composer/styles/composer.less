@@ -555,10 +555,13 @@ body.platform-win32 {
   .composer-header-actions {
     position: relative;
     float: right;
+    display: flex;
+    align-items: center;
     z-index: 2;
     cursor: default;
     padding-right: @spacing-standard + @spacing-half;
-    padding-top: 12px;
+    // Centres the 28px pills on the From row.
+    padding-top: 9px;
 
     .action {
       color: @text-color-very-subtle;
@@ -567,22 +570,24 @@ body.platform-win32 {
         background-color: @text-color-very-subtle;
       }
 
+      // Nido: monochrome pill on hover, like the other text buttons (no link blue).
+      display: inline-flex;
+      align-items: center;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 999px;
       font-size: @font-size-small;
-      padding: 10px 6px;
 
       &:first-child {
-        padding-left: @spacing-standard;
-      }
-
-      &:last-child {
-        padding-right: 0;
+        margin-left: @spacing-half;
       }
 
       &:hover {
-        color: @text-color-link;
+        background: @background-hover;
+        color: @text-color;
 
         img.content-mask {
-          background-color: @text-color-link;
+          background-color: @text-color;
         }
 
         cursor: default;
