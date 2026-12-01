@@ -920,11 +920,25 @@ body.platform-win32 {
   .message-toolbar-items {
     flex: 1 1 auto;
     min-width: 0;
-    // The selection count sits on the same line as the actions.
-    display: flex;
+    // The selection count sits on the same line as the actions. The idle and real actions
+    // cross-fade in one cell, so for 125ms they overlap instead of sitting side by side.
+    display: grid;
+    grid-template-columns: auto auto 1fr;
     align-items: center;
+    > :not(.nido-selection-count) {
+      grid-row: 1;
+      grid-column: 2;
+    }
     > div > * {
       flex: none;
+    }
+    // Every button in a group is one flex item, so the group's 2px gap stays even: empty
+    // placeholders add no gap and the Move/Label key-commands wrapper adds no flex level.
+    .button-group > span:empty {
+      display: none;
+    }
+    .button-group > .key-commands-region {
+      display: contents;
     }
     > div > * + .button-group {
       border-left: 1px solid @border-color-secondary;
@@ -934,8 +948,12 @@ body.platform-win32 {
   }
 }
 // The actions' row spans the whole gap: its empty sides drag the window, its controls don't.
+// The actions keep the centre with or without the count: it fills the left column instead.
 .sheet-toolbar.column-toolbar .toolbar-Band .message-toolbar-items {
-  justify-content: center;
+  grid-template-columns: 1fr auto 1fr;
+  > .nido-selection-count {
+    justify-self: end;
+  }
   -webkit-app-region: drag;
   > * {
     -webkit-app-region: no-drag;
