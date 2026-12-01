@@ -215,3 +215,5 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-01 · Composer: el botón Send no se parece al de Reply (sin separación clara con el submenú y más pequeño de lo normal) · mismas reglas que .nido-reply (30 px, línea de 1 px, sin sombras win32); sin verificar en la app · commit 274b29c
 - [x] 2026-12-01 · Composer: los botones a la derecha de Send no quedan centrados en vertical · align-items: center en la barra y en los plugins; sin verificar en la app · commit a2562da
 - [x] 2026-12-01 · Composer: el título «New Message» y el botón de cerrar tienen más margen lateral que el contenido de abajo · 22 px como los campos y 800 px centrados con restrict-width; sin verificar en la app · commit 975495f
+- [x] 2026-12-01 · Composer: el botón de firma no tiene el hover del diseño de la app · píldora fantasma de 28 px con @background-hover; verificado en la app (oscuro) · commit c70c99a
+- [ ] 2026-12-01 · Composer: revisar su diseño frente al de la app (/ui-ux-pro-max, /impeccable)
