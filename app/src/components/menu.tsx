@@ -112,7 +112,7 @@ class MenuNameEmailContent extends React.Component<MenuNameEmailContentProps> {
       return (
         <span>
           <span className="primary">{this.props.name}</span>
-          <span className="secondary">{`(${this.props.email})`}</span>
+          <span className="secondary">{`<${this.props.email}>`}</span>
         </span>
       );
     } else {
