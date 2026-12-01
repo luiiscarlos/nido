@@ -1,6 +1,7 @@
 import MailspringStore from 'mailspring-store';
 import {
   Rx,
+  Actions,
   Message,
   OutboxStore,
   AccountStore,
@@ -9,6 +10,7 @@ import {
   ObservableListDataSource,
   FocusedPerspectiveStore,
   DatabaseStore,
+  FocusedContentStore,
   QueryResultSet,
 } from 'mailspring-exports';
 import { ListTabular, ListDataSource } from 'mailspring-component-kit';
@@ -17,6 +19,7 @@ class DraftListStore extends MailspringStore {
   constructor() {
     super();
     this.listenTo(FocusedPerspectiveStore, this._onPerspectiveChanged);
+    this.listenTo(Actions.composePopoutDraft, this._onPopoutDraft);
     this._createListDataSource();
   }
 
@@ -34,6 +37,14 @@ class DraftListStore extends MailspringStore {
 
   _onPerspectiveChanged = () => {
     this._createListDataSource();
+  };
+
+  // Nido: a draft popped out to its own window leaves the Drafts column, so it isn't
+  // edited in two places at once.
+  _onPopoutDraft = (headerMessageId: string) => {
+    if ((FocusedContentStore.focused('draft') as Message)?.headerMessageId === headerMessageId) {
+      Actions.setFocus({ collection: 'draft', item: null });
+    }
   };
 
   // Internal
