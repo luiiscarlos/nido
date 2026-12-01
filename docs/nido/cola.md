@@ -201,3 +201,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-01 · Quitar el borde del botón de filtro de la lista de correos (no se usa en la vista principal) · era la píldora «Ordenar por …» (el icono de Filtrar no tenía borde); sin verificar en la app (necesita relanzar) · commit d3fe7e9
 - [x] 2026-12-01 · Relanzar la app y comprobar la píldora Ordenar sin borde · verificado con CDP: borde 0, fondo transparente, captura de la barra correcta
 - [x] 2026-12-01 · Cabecera de la lista: sin filtro, la línea de meta dice «Todo el correo · N mensajes, N sin leer» (All mail) · clave nueva «All mail» (la de «All Mail» ya es la carpeta de Gmail, «Todos»); no sale con búsqueda escrita; verificado en la app en inglés · commit c861579
+- [x] 2026-12-01 · Botón de redactar: icono de cuadrado con lápiz encima · SquarePen de lucide-react; sin verificar en la app (relanzar) · commit b047a58
