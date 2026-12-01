@@ -44,14 +44,12 @@ const ThreadListTimestamp = function ({ thread }: { thread: Thread }) {
   );
 };
 
-// Where a thread lives, for views that mix accounts: "Inbox - Work" in the unified views,
-// just "Work" in one account's mailbox, nothing when only one account is set up.
+// Where a thread lives, only in views that mix accounts: "Inbox - Work".
 function threadSource(thread: Thread) {
-  if (AccountStore.accounts().length < 2) return null;
+  const perspective = FocusedPerspectiveStore.current();
+  if (perspective.accountIds.length < 2) return null;
   const account = AccountStore.accountForId(thread.accountId);
   if (!account) return null;
-  const perspective = FocusedPerspectiveStore.current();
-  if (perspective.accountIds.length < 2) return account.label;
   const mailbox = perspective.categories().find((c) => c.accountId === thread.accountId);
   return mailbox ? `${mailbox.displayName} - ${account.label}` : account.label;
 }
