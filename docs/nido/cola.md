@@ -275,3 +275,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-02 · Calendario: los badges de color de los calendarios bajo el mini calendario, redondos · border-radius 50% en .colored-checkbox; sin verificar en la app · commit 0996867
 - [x] 2026-12-02 · Contactos: proponer un diseño · propuesta en el artefacto «Nido · Contactos» (https://claude.ai/artifact/DXGSNGtnr8ybfpZAXecP6n); pendiente de aprobar
 - [x] 2026-12-02 · Contactos (propuesta): lista hasta arriba como la del correo, título a 24 px y «Nuevo» a la derecha · versión 2 del artefacto
+- [x] 2026-12-02 · Contactos (propuesta): cabecera de la lista igual que la del correo (Seleccionar y Filtrar bajo el buscador) y «Nuevo» a la izquierda de la franja de la ficha · versión 3 del artefacto
