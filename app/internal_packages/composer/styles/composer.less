@@ -1036,14 +1036,53 @@ body.platform-win32 {
       background: @background-hover;
     }
   }
-  .button-dropdown.btn-send {
-    border: 0;
-    border-radius: 999px;
-    overflow: hidden;
+  // Same pill as the reader's Reply (.nido-reply): 30px, chevron split by a 1px line. The
+  // win32 emphasis box-shadows are dropped because they cover that line; .btn-emphasis is
+  // in the selector to outrank body.platform-win32 in button-dropdown.less.
+  .button-dropdown.btn-send.btn-emphasis {
+    display: inline-flex;
     .primary-item,
     .secondary-picker {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 30px;
+      padding: 0;
       border: 0;
-      border-radius: 0;
+      box-shadow: none;
+      left: 0;
+      right: 0;
+      background: @accent-primary;
+      color: @text-color-inverse;
+      img.content-mask {
+        background-color: @text-color-inverse;
+      }
+      &:hover {
+        box-shadow: none;
+        background: @accent-primary;
+        filter: brightness(1.08);
+      }
+    }
+    .primary-item {
+      padding: 0 14px;
+      border-radius: 999px 0 0 999px;
+      font-weight: 500;
+      font-size: @font-size-small;
+      > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+    }
+    &:not(:has(.secondary-picker)) .primary-item {
+      border-radius: 999px;
+    }
+    .secondary-picker {
+      width: 28px;
+      min-width: 28px;
+      padding-right: 4px;
+      border-radius: 0 999px 999px 0;
+      border-left: 1px solid fade(@text-color-inverse, 25%);
     }
   }
 }
