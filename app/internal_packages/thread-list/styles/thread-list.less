@@ -660,11 +660,12 @@ body.is-blurred {
   }
 }
 
-// Nido: list header (mockup .lh): big folder title, unread count and scope.
+// Nido: list header (mockup .lh): big folder title and scope, filters and counts below.
 .thread-list-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 12px;
+  gap: 6px 12px;
   flex-shrink: 0;
   order: -3;
   padding: 18px 18px 0;
@@ -683,6 +684,10 @@ body.is-blurred {
   }
 }
 .thread-list-header-meta {
+  order: 1;
+  flex-basis: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: @text-color-subtle;

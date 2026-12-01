@@ -43,11 +43,15 @@ function snapshot(counts: Counts) {
   const typed = filters.reduce((q, [token]) => q.replace(token, ''), query || '').trim();
   const name = typed ? localized('Search') : (perspective.sourcePerspective || perspective).name;
 
-  const meta = filters.map(([, label]) => label);
+  // "Attachments · 12 messages, 3 unread"
+  const tally = [];
   if (counts) {
-    meta.push(counts.total === 1 ? localized('1 message') : localized('%@ messages', counts.total));
-    if (counts.unread) meta.push(localized('%@ unread', counts.unread));
+    tally.push(
+      counts.total === 1 ? localized('1 message') : localized('%@ messages', counts.total)
+    );
+    if (counts.unread) tally.push(localized('%@ unread', counts.unread));
   }
+  const meta = [...filters.map(([, label]) => label), tally.join(', ')].filter(Boolean);
   const unread = counts ? counts.unread : 0;
   return { name: name || '', meta: meta.join(' · '), weight: weightFor(unread), scope };
 }
