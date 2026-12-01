@@ -926,5 +926,6 @@
   "Deselect": "Deseleccionar",
   "1 message": "1 mensaje",
   "%@ messages": "%@ mensajes",
-  "%@ unread": "%@ no leídos"
+  "%@ unread": "%@ no leídos",
+  "All mail": "Todo el correo"
 }
