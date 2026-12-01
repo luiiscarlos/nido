@@ -98,6 +98,16 @@ export function unifiedEntries(accounts: Account[]): { key: string; item: ISideb
   return _.sortBy(entries, (e) => rank(e.key));
 }
 
+// The mailboxes the user arranges with the layout dialog. With one account its own mailboxes
+// (accountMailboxes) always show, so they are left out.
+const ACCOUNT_MAILBOX_KEYS = ['inbox', 'drafts', 'sent', 'spam', 'trash', 'archive'];
+export function layoutEntries(accounts: Account[]) {
+  const entries = unifiedEntries(accounts);
+  return accounts.length > 1
+    ? entries
+    : entries.filter((e) => !ACCOUNT_MAILBOX_KEYS.includes(e.key));
+}
+
 // Nido: an account's own mailboxes, shown above its labels and folders.
 export function accountMailboxes(account: Account): ISidebarItem[] {
   const byRole = (...roles: string[]) => {
@@ -127,14 +137,18 @@ class SidebarSection {
     if (!accounts || accounts.length === 0 || CategoryStore.categories().length === 0) {
       return this.empty(title);
     }
-    const entries = unifiedEntries(accounts);
+    const entries = layoutEntries(accounts);
     const items = arrange(
       entries.map((e) => e.key),
       savedLayout()
     )
       .filter((e) => e.visible)
       .map((e) => entries.find((x) => x.key === e.key).item);
-    return { title, items };
+    // With one account its own mailboxes always show, first; the layout adds the rest.
+    return {
+      title,
+      items: accounts.length === 1 ? [...accountMailboxes(accounts[0]), ...items] : items,
+    };
   }
 
   static forUserCategories(

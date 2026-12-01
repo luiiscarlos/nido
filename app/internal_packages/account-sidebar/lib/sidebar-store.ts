@@ -13,7 +13,7 @@ import {
   MailboxPerspective,
 } from 'mailspring-exports';
 
-import SidebarSection, { accountMailboxes, unifiedEntries } from './sidebar-section';
+import SidebarSection, { accountMailboxes, layoutEntries } from './sidebar-section';
 import { LAYOUT_KEY, arrange, savedLayout } from './mailbox-layout';
 import * as SidebarActions from './sidebar-actions';
 import * as AccountCommands from './account-commands';
@@ -65,9 +65,9 @@ class SidebarStore extends MailspringStore {
     return this._sections.User;
   }
 
-  // Every cross-account mailbox, shown or hidden, in the user's order (for the dialog).
+  // Every arrangeable mailbox, shown or hidden, in the user's order (for the dialog).
   mailboxEntries() {
-    const entries = unifiedEntries(this._sidebarAccounts());
+    const entries = layoutEntries(this._sidebarAccounts());
     return arrange(
       entries.map((e) => e.key),
       savedLayout()
@@ -184,8 +184,14 @@ class SidebarStore extends MailspringStore {
     }
 
     this._sections[Sections.Standard] = SidebarSection.standardSectionForAccounts(accounts);
-    // Nido: each account folds open under its address with its own mailboxes, then its
-    // labels and folders.
+    // Nido: one account shows its mailboxes on top (standard section) and its labels or
+    // folders under a fixed title. Several fold open each under its address with its own
+    // mailboxes, then its labels and folders.
+    if (accounts.length === 1) {
+      this._sections[Sections.User] = [SidebarSection.forUserCategories(accounts[0])];
+      this.trigger();
+      return;
+    }
     this._sections[Sections.User] = accounts.map((acc) => {
       const section = SidebarSection.forUserCategories(acc, {
         title: acc.label,

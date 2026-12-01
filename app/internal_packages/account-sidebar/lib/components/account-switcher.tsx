@@ -5,7 +5,7 @@ import { NidoMenu } from 'mailspring-component-kit';
 import { ipcRenderer } from 'electron';
 import * as AccountCommands from '../account-commands';
 import SidebarStore from '../sidebar-store';
-import { unifiedEntries } from '../sidebar-section';
+import { layoutEntries } from '../sidebar-section';
 import { showMailboxLayoutDialog } from './mailbox-layout-dialog';
 
 export default class AccountSwitcher extends React.Component<{
@@ -44,7 +44,7 @@ export default class AccountSwitcher extends React.Component<{
       .filter(Boolean);
     showMailboxLayoutDialog(
       SidebarStore.mailboxEntries(),
-      unifiedEntries(accounts).map((e) => e.key)
+      layoutEntries(accounts).map((e) => e.key)
     );
   };
 

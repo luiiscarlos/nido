@@ -4,7 +4,7 @@ import { GripVertical } from 'lucide-react';
 import { AccountStore, localized } from 'mailspring-exports';
 import { RetinaImg } from 'mailspring-component-kit';
 import { ISidebarItem } from '../types';
-import { MailboxLayout, arrange, saveLayout } from '../mailbox-layout';
+import { MailboxLayout, arrange, saveLayout, savedLayout } from '../mailbox-layout';
 
 interface Row {
   key: string;
@@ -268,6 +268,18 @@ function MailboxLayoutDialog({ rows: initial, defaults, items, onDone }: Props) 
   );
 }
 
+// The dialog lists only the mailboxes of the current view (one account hides its own
+// mailboxes, each view has its own account inboxes). The others keep their saved place and
+// visibility; the listed ones take the slots they had, in their new order.
+function mergeLayout(prev: MailboxLayout | null, next: MailboxLayout): MailboxLayout {
+  if (!prev) return next;
+  const listed = new Set(next.order);
+  const queue = [...next.order];
+  const order = prev.order.map((k) => (listed.has(k) ? queue.shift() : k)).concat(queue);
+  const visible = order.filter((k) => (listed.has(k) ? next.visible : prev.visible).includes(k));
+  return { order, visible };
+}
+
 export function showMailboxLayoutDialog(
   entries: { key: string; visible: boolean; item: ISidebarItem }[],
   defaultKeys: string[]
@@ -279,7 +291,7 @@ export function showMailboxLayoutDialog(
   const done = (layout?: MailboxLayout) => {
     ReactDOM.unmountComponentAtNode(host);
     host.remove();
-    if (layout) saveLayout(layout);
+    if (layout) saveLayout(mergeLayout(savedLayout(), layout));
   };
   ReactDOM.render(
     <MailboxLayoutDialog
