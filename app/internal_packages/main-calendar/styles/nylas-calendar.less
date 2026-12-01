@@ -1067,7 +1067,9 @@ body.platform-win32 {
     color: @text-color-inverse;
     font-size: @font-size-small;
     font-weight: 500;
+    // The fill is repeated: body.platform-win32 .btn:hover (windows-btn-bg) outranks the base rule.
     &:hover {
+      background: @accent-primary;
       filter: brightness(1.08);
     }
   }
