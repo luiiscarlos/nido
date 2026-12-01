@@ -13,8 +13,8 @@ const FLEX = 10000;
 // column, so Compose and the list's controls sit with the reader's actions.
 const BAND_SHEETS = ['Threads', 'Drafts', 'Thread'];
 const NIDO_COLUMN_WIDTHS: Record<string, number> = {
-  RootSidebar: 236,
-  ThreadList: 380,
+  RootSidebar: 188,
+  ThreadList: 378,
   ContactsList: 320,
 };
 
