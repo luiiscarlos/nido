@@ -11,10 +11,14 @@ import {
   QuotedHTMLTransformer,
   ComponentRegistry,
   DatabaseChangeRecord,
+  localized,
 } from 'mailspring-exports';
 
 import plugin from '../package.json';
+import React from 'react';
+import { Share } from 'lucide-react';
 import ThreadSharingButton from './thread-sharing-button';
+import ThreadSharingPopover from './thread-sharing-popover';
 
 export const PLUGIN_NAME = plugin.title;
 export const PLUGIN_ID = plugin.name;
@@ -158,15 +162,31 @@ export const unsyncThread = async (thread: Thread) => {
     })
   );
 };
+// The reader's More menu row (message-controls.tsx); the popover anchors to that menu's button.
+const ShareMenuItem = {
+  displayName: 'ShareMenuItem',
+  getMenuItem: ({ thread, originRect }: { thread: Thread; originRect?: DOMRect }) => ({
+    label: localized('Share'),
+    icon: Share,
+    click: () =>
+      Actions.openPopover(<ThreadSharingPopover thread={thread} accountId={thread.accountId} />, {
+        originRect,
+        direction: 'down',
+      }),
+  }),
+};
+
 export function activate() {
   ComponentRegistry.register(ThreadSharingButton, {
     role: 'ThreadActionsToolbarButton',
   });
+  ComponentRegistry.register(ShareMenuItem, { role: 'MessageActionMenuItem' });
   this._unlisten = DatabaseStore.listen(_onDatabaseChange);
 }
 
 export function deactivate() {
   ComponentRegistry.unregister(ThreadSharingButton);
+  ComponentRegistry.unregister(ShareMenuItem);
   if (this._unlisten) {
     this._unlisten();
     this._unlisten = null;

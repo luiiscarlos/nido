@@ -1,4 +1,5 @@
 import { DatabaseStore, Thread, UndoRedoStore, localized } from 'mailspring-exports';
+import { Pin } from 'lucide-react';
 
 // Nido: up to three threads pinned above the Inbox. They live in the local config (never
 // synced); the first id is the one pinned longest, so it is dropped when a fourth is pinned.
@@ -53,3 +54,16 @@ export async function pinOrUnpin(threadId: string) {
     undo: () => AppEnv.config.set(PINNED_KEY, before),
   });
 }
+
+// The reader's More menu row (message-controls.tsx, role MessageActionMenuItem).
+export const PinMenuItem = {
+  displayName: 'PinMenuItem',
+  getMenuItem: ({ thread }: { thread: Thread }) =>
+    isInInbox(thread)
+      ? {
+          label: isPinned(thread.id) ? localized('Unpin') : localized('Pin to Top'),
+          icon: Pin,
+          click: () => pinOrUnpin(thread.id),
+        }
+      : null,
+};

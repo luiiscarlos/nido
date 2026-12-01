@@ -70,9 +70,11 @@ export default class MessageControls extends React.Component<MessageControlsProp
   _replyMenu(items: Array<{ name: string; icon: LucideIcon; select: () => void }>) {
     const { NidoMenu, NidoMenuItem } = require('mailspring-component-kit');
     const menu = new NidoMenu();
-    items.slice(1).forEach((item) =>
-      menu.append(new NidoMenuItem({ label: item.name, icon: item.icon, click: item.select }))
-    );
+    items
+      .slice(1)
+      .forEach((item) =>
+        menu.append(new NidoMenuItem({ label: item.name, icon: item.icon, click: item.select }))
+      );
     return menu;
   }
 
@@ -120,7 +122,8 @@ export default class MessageControls extends React.Component<MessageControlsProp
     );
   };
 
-  _onShowActionsMenu = () => {
+  _onShowActionsMenu = (e: React.SyntheticEvent<HTMLElement>) => {
+    const originRect = e.currentTarget.getBoundingClientRect();
     const {
       NidoMenu: SystemMenu,
       NidoMenuItem: SystemMenuItem,
@@ -158,16 +161,21 @@ export default class MessageControls extends React.Component<MessageControlsProp
       item(localized('Copy Debug Info to Clipboard'), Bug, this._onCopyToClipboard);
     }
 
+    // Plugins add rows here (Pin, Share); originRect anchors a popover to this menu's button.
     const actionItems = ComponentRegistry.findComponentsMatching({
       role: 'MessageActionMenuItem',
     }) as Array<{
-      getMenuItem: (props: MessageControlsProps) => { label: string; click: () => void };
+      getMenuItem: (
+        props: MessageControlsProps & { originRect?: DOMRect }
+      ) => { label: string; icon?: LucideIcon; click: () => void } | null;
     }>;
-    if (actionItems.length > 0) {
-      menu.append(new SystemMenuItem({ type: 'separator' }));
-      for (const ActionItem of actionItems) {
-        const action = ActionItem.getMenuItem(this.props);
-        menu.append(new SystemMenuItem({ label: action.label, click: action.click }));
+    const actions = actionItems
+      .map((ActionItem) => ActionItem.getMenuItem({ ...this.props, originRect }))
+      .filter(Boolean);
+    if (actions.length > 0) {
+      separator();
+      for (const action of actions) {
+        item(action.label, action.icon, action.click);
       }
     }
 
@@ -279,7 +287,7 @@ export default class MessageControls extends React.Component<MessageControlsProp
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
-              this._onShowActionsMenu();
+              this._onShowActionsMenu(e);
             }
           }}
         >

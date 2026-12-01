@@ -907,9 +907,9 @@ body.platform-win32 {
   }
 }
 
-// Nido: the reader's actions sit together at the left edge (mockup .ibar), with 1x18
-// separators between groups; spreading them leaves 150px+ gaps in a wide reader. The mail
-// views draw them in the window's action band (.toolbar-Band), the rest in the reader.
+// Nido: the reader's actions are one compact group (mockup .ibar), with 1x18 separators
+// between groups. The mail views draw them in the window's action band (.toolbar-Band),
+// centred between Compose and the window's caption buttons; elsewhere they sit at the left.
 .sheet-toolbar.column-toolbar :is(.toolbar-MessageList, .toolbar-Band) {
   .item-container {
     padding-left: 12px;
@@ -926,10 +926,6 @@ body.platform-win32 {
     > div > * {
       flex: none;
     }
-    // Print loads after Move/Label but goes last, as in the idle row (message-list-toolbar.tsx).
-    > div > .nido-print-group {
-      order: 1;
-    }
     > div > * + .button-group {
       border-left: 1px solid @border-color-secondary;
       padding-left: 6px;
@@ -937,100 +933,34 @@ body.platform-win32 {
     }
   }
 }
+.sheet-toolbar.column-toolbar .toolbar-Band .message-toolbar-items {
+  justify-content: center;
+}
 
-// Nido: the actions show their name as their row widens, by priority: Archive and Delete
-// first, then Move and Snooze (-2), then the rest (-3). Elsewhere they stay icon-only.
-.nido-btn-label {
+// Nido: toolbar actions are icons only, 32px round buttons (not Mailspring's 44px ones); the
+// name is the tooltip. Menu buttons (Move to, Label as) open their menu without a chevron.
+.nido-btn-label,
+.nido-btn-chevron {
   display: none;
 }
-.toolbar-MessageList {
-  container-type: inline-size;
-}
-.nido-labeled-shown() {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  width: auto;
-  padding: 0 12px 0 10px;
-  font-size: @font-size-small;
-  font-weight: 500;
-  .nido-btn-label {
-    display: inline;
-  }
-}
-// Icon-only actions are the mockup's 32px round buttons, not Mailspring's 44px toolbar ones.
 :is(.toolbar-MessageList, .toolbar-Band) .message-toolbar-items .btn-toolbar {
   width: 32px;
   padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  > svg {
+    flex: none;
+  }
 }
-// Pinned thread: the pin is filled while the button is pressed (like the starred star).
-:is(.toolbar-MessageList, .toolbar-Band)
-  .message-toolbar-items
-  .btn-toolbar[aria-pressed='true']
-  svg {
-  fill: currentColor;
-}
-:is(.toolbar-MessageList, .toolbar-Band) .message-toolbar-items .btn-toolbar > svg {
-  flex: none;
-}
-// Menu buttons (Move to, Apply Label) keep a small chevron after the icon or the label.
-.nido-btn-chevron {
+// Share lives in the reader's More menu (thread-sharing/lib/main.tsx). Its button stays
+// mounted, hidden, because it owns the share and copy-mailbox-link (Ctrl+L) shortcuts.
+:is(.toolbar-MessageList, .toolbar-Band) .message-toolbar-items .thread-sharing-button {
   display: none;
 }
-:is(.toolbar-MessageList, .toolbar-Band) .message-toolbar-items .btn-category-picker {
-  width: auto;
-  padding: 0 6px 0 8px;
-  gap: 2px;
-  .nido-btn-chevron {
-    display: inline-block;
-    width: 12px;
-    height: 12px;
-  }
-}
-@container (min-width: 580px) {
-  .toolbar-MessageList
-    .message-toolbar-items
-    .nido-labeled:not(.nido-labeled-2):not(.nido-labeled-3) {
-    .nido-labeled-shown();
-  }
-}
-@container (min-width: 720px) {
-  .toolbar-MessageList .message-toolbar-items .nido-labeled.nido-labeled-2 {
-    .nido-labeled-shown();
-  }
-}
-@container (min-width: 1000px) {
-  .toolbar-MessageList .message-toolbar-items .nido-labeled.nido-labeled-3 {
-    .nido-labeled-shown();
-  }
-}
-// The band also carries Compose, and the one-panel reader adds Back and the previous/next
-// arrows, so its levels start later. Measured in three panels with a thread open: icons
-// alone need 544px of band, Compose's name 639px, each level the width below.
 .toolbar-Band {
   container: band / inline-size;
 }
-.nido-band-level(@sheet; @level; @width) {
-  @container band (min-width: @width) {
-    @{sheet} .toolbar-Band .message-toolbar-items @{level} {
-      .nido-labeled-shown();
-    }
-  }
-}
-@l1: ~'.nido-labeled:not(.nido-labeled-2):not(.nido-labeled-3)';
-@l2: ~'.nido-labeled.nido-labeled-2';
-@l3: ~'.nido-labeled.nido-labeled-3';
-@inThreads: ~".sheet:not([data-id='Thread'])";
-@inReader: ~".sheet[data-id='Thread']";
-.nido-band-level(@inThreads; @l1; 745px);
-.nido-band-level(@inThreads; @l2; 860px);
-.nido-band-level(@inThreads; @l3; 1185px);
-.nido-band-level(@inReader; @l1; 895px);
-.nido-band-level(@inReader; @l2; 1000px);
-.nido-band-level(@inReader; @l3; 1305px);
 // Actions that don't fit even as icons move to the More menu (message-list-toolbar.tsx).
 .message-toolbar-items .nido-overflowed,
 .message-toolbar-items
@@ -1049,7 +979,8 @@ body.platform-win32 {
     display: none;
   }
 }
-// Compose keeps its name until the band is too narrow for it and every action as an icon.
+// Compose keeps its name until the band is too narrow for it, every action and the caption
+// buttons' room (measured 606px at 100% DPI; 639px leaves some air).
 @container band (max-width: 639px) {
   .sheet-toolbar .toolbar-Band .btn.btn-toolbar.item-compose {
     width: 34px;
