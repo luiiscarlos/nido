@@ -131,5 +131,5 @@ Decisiones y peticiones confirmadas. Se aplican en la maqueta (`design/nido-mues
 
 ## Decidido (2026-11-29)
 
-- Franja de acciones (sustituye a «la toolbar desaparece» y a la barra superior del lector): en Correo, una fila sobre barra lateral, lista y lector. A la izquierda, plegar la barra lateral (Ctrl+B; Ctrl+Shift+B es CCO en Redactar) y, con hilos marcados, «N selected ✕»; después las acciones, justificadas a la izquierda y con texto según el ancho; Redactar, siempre a la derecha. Sin texto de destino cuando no hay selección («Esta conversación» se sobreentiende). Elegida entre seis propuestas (concepto 1).
+- Franja de acciones (sustituye a «la toolbar desaparece» y a la barra superior del lector): en Correo, una fila sobre barra lateral, lista y lector. A la izquierda, plegar la barra lateral (Ctrl+B; Ctrl+Shift+B es CCO en Redactar) y, con hilos marcados, «N selected ✕»; Redactar y después las acciones, justificadas a la izquierda y con texto según el ancho (2026-12-01: Redactar pasa de la derecha a la izquierda; la maqueta sigue con él a la derecha). Sin texto de destino cuando no hay selección («Esta conversación» se sobreentiende). Elegida entre seis propuestas (concepto 1).
 - Con hilos marcados, las acciones actúan sobre ellos aunque haya un hilo abierto.

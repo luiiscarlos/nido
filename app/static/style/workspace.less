@@ -794,7 +794,7 @@ body {
 }
 
 // Nido: the mail views' controls are one band over the reader (sheet.tsx): Compose as the
-// accent pill first, then the actions (mockup .band).
+// accent pill first, then the actions.
 .sheet-toolbar.column-toolbar:has(> .toolbar-Band) {
   border-bottom: 1px solid @border-color-secondary;
   background: @background-primary;
@@ -845,10 +845,10 @@ body {
   padding: 0 20px;
   background: @accent-primary;
   color: @text-color-inverse;
-  // The mockup's UI face at body size; .btn's own font settings don't apply here.
+  // Same face, size and weight as the labeled actions beside it; the fill already sets it apart.
   font-family: @font-family;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: @font-size-small;
+  font-weight: 500;
   letter-spacing: normal;
   &:hover {
     filter: brightness(1.08);
