@@ -564,9 +564,47 @@ body.is-blurred {
   gap: 8px;
   margin: 0;
   font-weight: normal;
+  // The rows' checkmark (list-tabular.less), drawn on the real input to keep its keyboard
+  // and screen reader behavior.
   input {
+    appearance: none;
+    position: relative;
+    width: 14px;
+    height: 14px;
     margin: 0;
-    accent-color: @accent-primary;
+    border: 1px solid @text-color-very-subtle; // @list-border is under 3:1 on the panel
+    border-radius: 2px;
+    cursor: pointer;
+    transition: border-color @duration-fast @ease-nido;
+    &:hover:not(:disabled) {
+      border-color: @text-color-subtle;
+    }
+    &:checked,
+    &:indeterminate {
+      border-color: @accent-primary;
+      background: @accent-primary;
+    }
+    &:checked::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      .nido-mask-icon(@icon-check; 12px; @text-color-inverse);
+    }
+    &:indeterminate::after {
+      content: '';
+      position: absolute;
+      inset: 5px 2px;
+      border-radius: 1px;
+      background: @text-color-inverse;
+    }
+    &:focus-visible {
+      outline: 2px solid @accent-primary;
+      outline-offset: 2px;
+    }
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
   }
 }
 .thread-list-tools-more {
