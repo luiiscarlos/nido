@@ -1143,7 +1143,10 @@ body.platform-win32 {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 22px 32px 6px;
+    // Lines up with the composer's fields (22px sides, centred 800px with restrict-width).
+    width: 100%;
+    margin: 0 auto;
+    padding: 22px 22px 6px;
     h2 {
       margin: 0;
       font-family: @font-family-heading;
@@ -1168,6 +1171,9 @@ body.platform-win32 {
       background: @background-hover;
       color: @text-color;
     }
+  }
+  &:has(.composer-centered.restrict-width) .nido-new-message-head {
+    max-width: 800px;
   }
   .composer-full-window {
     flex: 1;
