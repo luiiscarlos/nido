@@ -11,11 +11,6 @@
 .inverseContent() {
   color: @list-focused-color;
 
-  .participants {
-    .unread-true {
-      font-weight: @font-weight-normal;
-    }
-  }
   .subject {
     font-weight: @font-weight-normal;
   }
@@ -157,6 +152,7 @@ mailspring-workspace {
 
   .participants {
     font-size: @font-size-small;
+    font-weight: 660; // Nido: the sender is always bold; unread shows in the subject and dot
     text-overflow: ellipsis;
     text-align: left;
     overflow: hidden;
@@ -234,11 +230,6 @@ mailspring-workspace {
       font-weight: 660;
       .emoji {
         font-weight: @font-weight-normal;
-      }
-    }
-    .participants {
-      .unread-true {
-        font-weight: 660;
       }
     }
   }

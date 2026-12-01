@@ -271,8 +271,6 @@ const cNarrow = new ListTabular.Column({
             <div className="snippet" dir="auto">
               {highlight(getSnippet(thread))}
             </div>
-            <div style={{ flex: 1, flexShrink: 1 }} />
-            <MailLabelSet thread={thread} />
           </div>
         </div>
       </div>
