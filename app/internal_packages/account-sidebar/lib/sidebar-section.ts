@@ -46,8 +46,10 @@ export function unifiedEntries(accounts: Account[]): { key: string; item: ISideb
   const byRoles = (name: string, ...roles: string[]) => {
     const categories = CategoryStore.getCategoriesWithRoles(accounts, ...roles);
     if (categories.length === 0) return null;
+    // With one account the mailbox keeps its own name; an explicit `name: undefined` would
+    // overwrite it (forPerspective merges opts with Object.assign).
     return SidebarItem.forCategories(categories, {
-      name: all ? name : undefined,
+      ...(all && { name }),
       editable: false,
       deletable: false,
     });
@@ -66,10 +68,7 @@ export function unifiedEntries(accounts: Account[]): { key: string; item: ISideb
     )
   );
   add('archive', byRoles(localized('All Archive'), 'archive', 'all'));
-  add(
-    'drafts',
-    SidebarItem.forDrafts(accountIds, { name: all ? localized('All Drafts') : undefined })
-  );
+  add('drafts', SidebarItem.forDrafts(accountIds, all ? { name: localized('All Drafts') } : {}));
   add('spam', byRoles(localized('All Junk'), 'spam'));
 
   ExtensionRegistry.AccountSidebar.extensions()
