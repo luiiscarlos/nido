@@ -264,3 +264,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-01 · Calendario: implementar el formulario de crear/editar evento del artefacto v13 (filas con icono, pie fijo) · sin verificar en la app (poca memoria) · sin el hueco dibujado en la rejilla mientras se rellena · commit 8d75435
 - [x] 2026-12-01 · Calendario: implementar el popup de detalle del artefacto v13 (calendario y lápiz arriba, filas con icono, invitados con sello, duración y resumen) · sin verificar en la app (poca memoria) · commit 8d75435
 - [ ] 2026-12-01 · Calendario: verificar en la app el desplegable de búsqueda, el popup de «Nuevo evento», el formulario y el detalle (oscuro y claro)
+- [x] 2026-12-01 · Calendario: el campo del popup de «Nuevo evento» muestra un borde que no es del diseño al abrirlo · era el outline global de :focus-visible (utilities.less); fuera ahí y en los campos del formulario; sin verificar en la app · commit 125259b
