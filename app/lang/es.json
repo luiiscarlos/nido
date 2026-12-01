@@ -923,5 +923,8 @@
   "This month": "Este mes",
   "Older": "Más antiguos",
   "Select": "Seleccionar",
-  "Deselect": "Deseleccionar"
+  "Deselect": "Deseleccionar",
+  "1 message": "1 mensaje",
+  "%@ messages": "%@ mensajes",
+  "%@ unread": "%@ no leídos"
 }

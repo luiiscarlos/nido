@@ -681,9 +681,9 @@ body.is-blurred {
   h2 {
     margin: 0;
     font-family: @font-family-heading;
-    font-size: 40px;
+    font-size: 24px;
     line-height: 1;
-    letter-spacing: -0.025em;
+    letter-spacing: -0.02em;
     color: @text-color;
     transition: font-weight 0.4s @ease-nido;
     white-space: nowrap;
@@ -691,15 +691,11 @@ body.is-blurred {
     text-overflow: ellipsis;
   }
 }
-.thread-list-header-count {
-  font-family: @font-family-heading;
-  font-size: 22px;
-  font-weight: 500;
+.thread-list-header-meta {
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
-  color: @accent-primary;
-  &.zero {
-    color: @text-color-very-subtle;
-  }
+  color: @text-color-subtle;
+  white-space: nowrap;
 }
 .thread-list-header-scope {
   margin-left: auto;

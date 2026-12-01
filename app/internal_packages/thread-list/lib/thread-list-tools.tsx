@@ -23,7 +23,7 @@ import { jumpTargets, jumpTo } from './thread-list-jump';
 // list's own selection model; filters are search tokens the search engine already parses.
 const SearchStore = () => require('../../thread-search/lib/search-store').default;
 
-const FILTERS: [string, string][] = [
+export const FILTERS: [string, string][] = [
   ['is:unread', localized('Unread')],
   ['has:attachment', localized('Attachments')],
 ];

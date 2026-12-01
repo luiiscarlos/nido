@@ -3,62 +3,96 @@ import {
   AccountStore,
   FocusedPerspectiveStore,
   ThreadCountsStore,
+  MailboxPerspective,
   localized,
 } from 'mailspring-exports';
 import ThreadListStore from './thread-list-store';
+import { FILTERS } from './thread-list-tools';
 
 // Nido: the list header from the mockup. The folder title gets heavier with unread mail
 // ("weight is state": 300 when empty, up to 750 with ten or more unread).
 const weightFor = (unread: number) => 300 + Math.min(unread, 10) * 45;
 
-function snapshot() {
-  const perspective = FocusedPerspectiveStore.current();
+type Counts = { total: number; unread: number } | null;
+
+// Counts run on the list's own query so they match what the list shows, filters included.
+async function countThreads(): Promise<Counts> {
+  const query = ThreadListStore._subscription?.query();
+  if (!query) return null;
+  const count = (unreadOnly: boolean) => {
+    const q = query.clone().limit(null).offset(null).count();
+    if (unreadOnly) q.where({ unread: true });
+    return q.run() as unknown as Promise<number>;
+  };
+  const [total, unread] = await Promise.all([count(false), count(true)]);
+  return { total, unread };
+}
+
+function snapshot(counts: Counts) {
+  const perspective = FocusedPerspectiveStore.current() as MailboxPerspective & {
+    searchQuery?: string;
+    sourcePerspective?: MailboxPerspective;
+  };
   const accountIds: string[] = perspective.accountIds || [];
   const account = accountIds.length === 1 ? AccountStore.accountForId(accountIds[0]) : null;
   const scope = account ? account.emailAddress : localized('All Accounts');
-  // While searching, the header reads "Search N" with the number of results (mockup).
-  if ((perspective as { searchQuery?: string }).searchQuery !== undefined) {
-    const dataSource = ThreadListStore.dataSource();
-    const count = dataSource ? dataSource.count() : -1; // -1 while the total is unknown
-    return { name: localized('Search'), count, weight: 400, scope };
+
+  // Filters are search tokens: with nothing else typed the title stays the mailbox's name.
+  const query = perspective.searchQuery;
+  const filters = query === undefined ? [] : FILTERS.filter(([token]) => query.includes(token));
+  const typed = filters.reduce((q, [token]) => q.replace(token, ''), query || '').trim();
+  const name = typed ? localized('Search') : (perspective.sourcePerspective || perspective).name;
+
+  const meta = filters.map(([, label]) => label);
+  if (counts) {
+    meta.push(counts.total === 1 ? localized('1 message') : localized('%@ messages', counts.total));
+    if (counts.unread) meta.push(localized('%@ unread', counts.unread));
   }
-  const unread = perspective.unreadCount ? perspective.unreadCount() || 0 : 0;
-  return { name: perspective.name || '', count: unread, weight: weightFor(unread), scope };
+  const unread = counts ? counts.unread : 0;
+  return { name: name || '', meta: meta.join(' · '), weight: weightFor(unread), scope };
 }
 
 export default function ThreadListHeader() {
-  const [state, setState] = React.useState(snapshot);
+  const [counts, setCounts] = React.useState<Counts>(null);
+  const [, rerender] = React.useReducer((n: number) => n + 1, 0);
   React.useEffect(() => {
-    const update = () => setState(snapshot());
-    // The result count arrives through the list's data source, which is replaced on every
-    // perspective change, so the header re-subscribes to the current one.
-    let unlistenData: (() => void) | null = null;
-    const attach = () => {
-      if (unlistenData) unlistenData();
-      const dataSource = ThreadListStore.dataSource();
-      unlistenData = dataSource ? dataSource.listen(update, null) : null;
-      update();
+    // Recounting on every list update would query the database while scrolling, so counts
+    // follow the stored thread counts and changes of the list's query (a search replaces
+    // its query after the subscription exists).
+    let latest = 0;
+    let counted = null;
+    const recount = () => {
+      const call = ++latest;
+      counted = ThreadListStore._subscription?.query();
+      countThreads().then((next) => call === latest && setCounts(next));
     };
-    attach();
+    const recountIfQueryChanged = () => {
+      if (ThreadListStore._subscription?.query() !== counted) recount();
+    };
+    let unlistenData = () => {};
+    const follow = () => {
+      unlistenData();
+      const dataSource = ThreadListStore.dataSource();
+      unlistenData = dataSource ? dataSource.listen(recountIfQueryChanged, null) : () => {};
+      recount();
+    };
+    follow();
     const unsubscribers = [
-      FocusedPerspectiveStore.listen(update),
-      ThreadCountsStore.listen(update),
-      ThreadListStore.listen(attach),
+      FocusedPerspectiveStore.listen(rerender),
+      ThreadCountsStore.listen(recount),
+      ThreadListStore.listen(follow),
     ];
     return () => {
+      unlistenData();
       unsubscribers.forEach((unsubscribe) => unsubscribe());
-      if (unlistenData) unlistenData();
     };
   }, []);
 
+  const state = snapshot(counts);
   return (
     <div className="thread-list-header">
       <h2 style={{ fontWeight: state.weight }}>{state.name}</h2>
-      {state.count >= 0 && (
-        <span className={`thread-list-header-count${state.count ? '' : ' zero'}`}>
-          {state.count}
-        </span>
-      )}
+      {state.meta && <span className="thread-list-header-meta">{state.meta}</span>}
       <span className="thread-list-header-scope">{state.scope}</span>
     </div>
   );
