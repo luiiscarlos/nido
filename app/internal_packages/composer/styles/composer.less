@@ -134,10 +134,9 @@
 
   .divider {
     width: 1px;
-    height: 22px;
+    height: 18px;
     border-right: 1px solid @border-color-divider;
-    margin-right: 1px;
-    padding-right: 1px;
+    margin: 0 6px;
   }
 
   button {
@@ -153,11 +152,13 @@
     flex-shrink: 0;
     max-width: 32px;
 
+    border-radius: 999px;
+
     &:hover {
       color: rgb(
         from color-mix(in srgb, @btn-default-text-color 88%, @component-active-color) r g b / 95%
       );
-      background: none;
+      background: @background-hover;
     }
 
     &.with-select {
@@ -185,6 +186,8 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    // Natural width: flex: 1 stretched both selects to max-width and left a gap.
+    flex: none;
     max-width: 140px;
     padding: 4px 8px;
     color: @text-color;
