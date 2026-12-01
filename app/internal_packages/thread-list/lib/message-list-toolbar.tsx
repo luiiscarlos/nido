@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { CSSTransition, TransitionGroup } from 'react-transition-group';
-import { Pin, Printer, X } from 'lucide-react';
+import { Ellipsis, Pin, Printer, X } from 'lucide-react';
 import { localized, Rx, FocusedContentStore, Thread } from 'mailspring-exports';
 import { RetinaImg } from 'mailspring-component-kit';
 import ThreadListStore from './thread-list-store';
@@ -52,7 +52,7 @@ const IdleActions = () => (
             disabled
             className={`btn btn-toolbar nido-labeled${level && ` nido-labeled-${level}`}${
               menu ? ' btn-category-picker' : ''
-            }`}
+            }${label === 'Share' ? ' thread-sharing-button' : ''}`}
             title={localized(label)}
             aria-label={localized(label)}
           >
@@ -79,6 +79,79 @@ const IdleActions = () => (
   </div>
 );
 
+// Direct actions only, which can leave the band for the More menu: buttons that open a
+// popover (Move to, Label as, Share, Snooze) need to stay on screen to anchor it.
+const OVERFLOWABLE =
+  '.message-toolbar-items .nido-labeled-3:not(.btn-category-picker):not(.thread-sharing-button)';
+
+// The menu row shows the same icon as the hidden button (a Lucide svg or a masked image).
+const buttonIcon = (button: HTMLElement) => {
+  const html = button.querySelector('svg, img')?.outerHTML || '';
+  const Icon = ({ className }: { className?: string }) => (
+    <span className={className} dangerouslySetInnerHTML={{ __html: html }} />
+  );
+  return Icon;
+};
+
+// When the actions don't fit the band even as icons, the last direct ones go into a menu.
+const MoreButton = ({ items }: { items: Thread[] }) => {
+  const ref = useRef<HTMLButtonElement>(null);
+
+  const fit = () => {
+    const more = ref.current;
+    const bar = more?.closest('.item-container');
+    if (!bar) return;
+    const buttons = [...bar.querySelectorAll<HTMLElement>(OVERFLOWABLE)];
+    buttons.forEach((b) => b.classList.remove('nido-overflowed'));
+    more.hidden = true;
+    if (bar.scrollWidth <= bar.clientWidth) return;
+    more.hidden = false;
+    for (const b of buttons.reverse()) {
+      if (bar.scrollWidth <= bar.clientWidth) break;
+      b.classList.add('nido-overflowed');
+    }
+  };
+
+  // Runs after every render too: a new thread can swap buttons (Spam / Not Spam).
+  useLayoutEffect(fit);
+  useLayoutEffect(() => {
+    const bar = ref.current?.closest('.item-container');
+    if (!bar) return;
+    const observer = new ResizeObserver(fit);
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, [items]);
+
+  const onClick = () => {
+    const bar = ref.current.closest('.item-container');
+    const hidden = [...bar.querySelectorAll<HTMLButtonElement>('.nido-overflowed')];
+    require('mailspring-component-kit')
+      .NidoMenu.buildFromTemplate(
+        hidden.map((b) => ({
+          label: b.title,
+          enabled: !b.disabled,
+          click: () => b.click(),
+          icon: buttonIcon(b),
+        }))
+      )
+      .popup();
+  };
+
+  return (
+    <button
+      ref={ref}
+      type="button"
+      hidden
+      className="btn btn-toolbar nido-more-button"
+      title={localized('More')}
+      aria-label={localized('More')}
+      onClick={onClick}
+    >
+      <Ellipsis size={16} strokeWidth={1.6} aria-hidden="true" />
+    </button>
+  );
+};
+
 const MessageListToolbar = ({
   items,
   selection,
@@ -92,33 +165,36 @@ const MessageListToolbar = ({
   const picked = selection.count();
 
   return (
-    <TransitionGroup className="message-toolbar-items" component="div">
-      {picked > 0 && (
-        <CSSTransition key="picked" classNames="opacity-125ms" timeout={125}>
-          <span className="nido-selection-count" aria-live="polite">
-            {localized('%@ selected', picked)}
-            <button
-              type="button"
-              className="btn btn-toolbar"
-              title={`${localized('Clear Selection')} (Esc)`}
-              aria-label={localized('Clear Selection')}
-              onClick={() => selection.clear()}
-            >
-              <X size={14} strokeWidth={1.6} aria-hidden="true" />
-            </button>
-          </span>
-        </CSSTransition>
-      )}
-      {shouldRender ? (
-        <CSSTransition key="buttons" classNames="opacity-125ms" timeout={125}>
-          {injectedButtons}
-        </CSSTransition>
-      ) : (
-        <CSSTransition key="idle" classNames="opacity-125ms" timeout={125}>
-          <IdleActions />
-        </CSSTransition>
-      )}
-    </TransitionGroup>
+    <>
+      <TransitionGroup className="message-toolbar-items" component="div">
+        {picked > 0 && (
+          <CSSTransition key="picked" classNames="opacity-125ms" timeout={125}>
+            <span className="nido-selection-count" aria-live="polite">
+              {localized('%@ selected', picked)}
+              <button
+                type="button"
+                className="btn btn-toolbar"
+                title={`${localized('Clear Selection')} (Esc)`}
+                aria-label={localized('Clear Selection')}
+                onClick={() => selection.clear()}
+              >
+                <X size={14} strokeWidth={1.6} aria-hidden="true" />
+              </button>
+            </span>
+          </CSSTransition>
+        )}
+        {shouldRender ? (
+          <CSSTransition key="buttons" classNames="opacity-125ms" timeout={125}>
+            {injectedButtons}
+          </CSSTransition>
+        ) : (
+          <CSSTransition key="idle" classNames="opacity-125ms" timeout={125}>
+            <IdleActions />
+          </CSSTransition>
+        )}
+      </TransitionGroup>
+      <MoreButton items={items} />
+    </>
   );
 };
 MessageListToolbar.displayName = 'MessageListToolbar';

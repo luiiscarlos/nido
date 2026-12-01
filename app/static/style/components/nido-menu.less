@@ -81,6 +81,20 @@
     width: 16px;
     height: 16px;
     color: @text-color-subtle;
+    // Icons copied from a toolbar button (message-list-toolbar.tsx).
+    > svg,
+    > img {
+      display: block;
+      width: 16px;
+      height: 16px;
+    }
+    // RetinaImg halves @2x images with an inline zoom; here the mask is sized instead.
+    > img.content-mask {
+      zoom: 1 !important;
+      mask-size: contain;
+      mask-position: center;
+      background-color: currentColor;
+    }
   }
   // A submenu opens beside its row, outside the row's own box.
   > .nido-menu {

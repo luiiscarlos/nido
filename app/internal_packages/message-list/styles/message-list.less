@@ -967,7 +967,10 @@ body.platform-win32 {
   justify-content: center;
 }
 // Pinned thread: the pin is filled while the button is pressed (like the starred star).
-:is(.toolbar-MessageList, .toolbar-Band) .message-toolbar-items .btn-toolbar[aria-pressed='true'] svg {
+:is(.toolbar-MessageList, .toolbar-Band)
+  .message-toolbar-items
+  .btn-toolbar[aria-pressed='true']
+  svg {
   fill: currentColor;
 }
 :is(.toolbar-MessageList, .toolbar-Band) .message-toolbar-items .btn-toolbar > svg {
@@ -1004,9 +1007,9 @@ body.platform-win32 {
     .nido-labeled-shown();
   }
 }
-// The band also carries the sidebar toggle and Compose, and the one-panel reader adds Back
-// and the previous/next arrows, so its levels start later. Measured with every name shown:
-// ~1100px of band in three panels, ~1230px in the one-panel reader.
+// The band also carries Compose, and the one-panel reader adds Back and the previous/next
+// arrows, so its levels start later. Measured in three panels with a thread open: icons
+// alone need 544px of band, Compose's name 639px, each level the width below.
 .toolbar-Band {
   container: band / inline-size;
 }
@@ -1022,12 +1025,41 @@ body.platform-win32 {
 @l3: ~'.nido-labeled.nido-labeled-3';
 @inThreads: ~".sheet:not([data-id='Thread'])";
 @inReader: ~".sheet[data-id='Thread']";
-.nido-band-level(@inThreads; @l1; 700px);
-.nido-band-level(@inThreads; @l2; 820px);
-.nido-band-level(@inThreads; @l3; 1120px);
-.nido-band-level(@inReader; @l1; 850px);
-.nido-band-level(@inReader; @l2; 960px);
-.nido-band-level(@inReader; @l3; 1240px);
+.nido-band-level(@inThreads; @l1; 745px);
+.nido-band-level(@inThreads; @l2; 860px);
+.nido-band-level(@inThreads; @l3; 1185px);
+.nido-band-level(@inReader; @l1; 895px);
+.nido-band-level(@inReader; @l2; 1000px);
+.nido-band-level(@inReader; @l3; 1305px);
+// Actions that don't fit even as icons move to the More menu (message-list-toolbar.tsx).
+.message-toolbar-items .nido-overflowed,
+.message-toolbar-items
+  .button-group:has(.btn-toolbar):not(:has(.btn-toolbar:not(.nido-overflowed))) {
+  display: none;
+}
+.toolbar-Band .btn.btn-toolbar.nido-more-button {
+  order: 203;
+  flex: none;
+  width: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  &[hidden] {
+    display: none;
+  }
+}
+// Compose keeps its name until the band is too narrow for it and every action as an icon.
+@container band (max-width: 639px) {
+  .sheet-toolbar .toolbar-Band .btn.btn-toolbar.item-compose {
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+    .item-compose-label {
+      display: none;
+    }
+  }
+}
 // Nothing open or checked: the actions stay in place, disabled (message-list-toolbar.tsx).
 .nido-idle-actions {
   display: flex;
