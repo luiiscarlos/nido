@@ -15,9 +15,8 @@ interface DayStripProps {
 }
 
 /**
- * The day view's row of day headings, the focused day in the middle of seven. Scrolling it
- * sideways (trackpad, or the wheel) only browses; the day changes on a click, and then the row
- * glides to centre the new day.
+ * The day view's row of day headings, the focused day in the middle of seven. It doesn't scroll
+ * on its own: the day view's gesture or a click changes the day, and the row glides to centre it.
  */
 export class DayStrip extends React.Component<DayStripProps> {
   static displayName = 'DayStrip';
@@ -48,18 +47,12 @@ export class DayStrip extends React.Component<DayStripProps> {
     this._el.current?.scrollTo({ left, behavior });
   }
 
-  _onWheel = (e: React.WheelEvent) => {
-    if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && this._el.current) {
-      this._el.current.scrollLeft += e.deltaY;
-    }
-  };
-
   render() {
     const { focusedMoment, events, isToday, onPick } = this.props;
     const first = moment(focusedMoment).startOf('day').subtract(STRIP_DAYS, 'days');
     const days = Array.from({ length: STRIP_DAYS * 2 + 1 }, (_, i) => moment(first).add(i, 'days'));
     return (
-      <div className="date-labels day-strip" ref={this._el} onWheel={this._onWheel}>
+      <div className="date-labels day-strip" ref={this._el}>
         {days.map((day, i) => (
           <div className="day-label-wrap" key={day.valueOf()}>
             <DayChip
