@@ -1,16 +1,9 @@
 import React, { Component } from 'react';
-import ReactDOM from 'react-dom';
 import moment from 'moment';
-import {
-  localized,
-  Actions,
-  FeatureUsageStore,
-  Message,
-  DraftEditingSession,
-} from 'mailspring-exports';
+import { localized, FeatureUsageStore, Message, DraftEditingSession } from 'mailspring-exports';
 import { RetinaImg } from 'mailspring-component-kit';
 
-import SendLaterPopover from './send-later-popover';
+import { popupSendLaterMenu } from './send-later-popover';
 import { PLUGIN_ID } from './send-later-constants';
 
 function sendLaterDateForDraft(draft: Message) {
@@ -69,7 +62,6 @@ class SendLaterButton extends Component<SendLaterButtonProps, SendLaterButtonSta
     if (!(await this.props.isValidDraft())) {
       return;
     }
-    Actions.closePopover();
 
     const currentSendLaterDate = sendLaterDateForDraft(this.props.draft);
     if (currentSendLaterDate === sendLaterDate) {
@@ -106,22 +98,17 @@ class SendLaterButton extends Component<SendLaterButtonProps, SendLaterButtonSta
   };
 
   onCancelSendLater = () => {
-    Actions.closePopover();
     this.props.session.changes.addPluginMetadata(PLUGIN_ID, {
       expiration: null,
     });
   };
 
   onClick = () => {
-    const buttonRect = (ReactDOM.findDOMNode(this) as HTMLElement).getBoundingClientRect();
-    Actions.openPopover(
-      <SendLaterPopover
-        sendLaterDate={sendLaterDateForDraft(this.props.draft)}
-        onAssignSendLaterDate={this.onAssignSendLaterDate}
-        onCancelSendLater={this.onCancelSendLater}
-      />,
-      { originRect: buttonRect, direction: 'up' }
-    );
+    popupSendLaterMenu({
+      sendLaterDate: sendLaterDateForDraft(this.props.draft),
+      onAssignSendLaterDate: this.onAssignSendLaterDate,
+      onCancelSendLater: this.onCancelSendLater,
+    });
   };
 
   render() {

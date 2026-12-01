@@ -1,31 +1,30 @@
-import React from 'react';
-import { render, fireEvent, cleanup } from '@testing-library/react';
-import SendLaterPopover from '../lib/send-later-popover';
+import { fireEvent } from '@testing-library/react';
+import { NidoMenu } from 'mailspring-component-kit';
+import { popupSendLaterMenu } from '../lib/send-later-popover';
 
-const makePopover = (props = {}) => {
-  const { container } = render(
-    <SendLaterPopover
-      {...({
-        sendLaterDate: null,
-        onSendLater: () => {},
-        onAssignSendLaterDate: () => {},
-        onCancelSendLater: () => {},
-        ...props,
-      } as any)}
-    />
+const rowLabeled = (label: string) =>
+  Array.from(document.querySelectorAll('.nido-menu [role=menuitem]')).find((r) =>
+    r.textContent.startsWith(label)
   );
-  return container;
-};
 
-describe('SendLaterPopover', function sendLaterPopover() {
-  afterEach(cleanup);
+describe('popupSendLaterMenu', function sendLaterMenu() {
+  afterEach(() => {
+    new NidoMenu().closePopup();
+  });
 
-  describe('render', () => {
-    it('renders cancel button if scheduled', () => {
-      const onCancelSendLater = jasmine.createSpy('onCancelSendLater');
-      const container = makePopover({ onCancelSendLater, sendLaterDate: new Date() });
-      fireEvent.click(container.querySelector('.btn-cancel'));
-      expect(onCancelSendLater).toHaveBeenCalled();
+  it('offers to unschedule when the draft is scheduled', () => {
+    const onCancelSendLater = jasmine.createSpy('onCancelSendLater');
+    popupSendLaterMenu({
+      sendLaterDate: new Date(),
+      onAssignSendLaterDate: () => {},
+      onCancelSendLater,
     });
+    fireEvent.click(rowLabeled('Unschedule Send'));
+    expect(onCancelSendLater).toHaveBeenCalled();
+  });
+
+  it('has no unschedule row otherwise', () => {
+    popupSendLaterMenu({ onAssignSendLaterDate: () => {}, onCancelSendLater: () => {} });
+    expect(rowLabeled('Unschedule Send')).toBe(undefined);
   });
 });

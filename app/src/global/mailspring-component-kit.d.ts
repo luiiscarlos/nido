@@ -4,7 +4,7 @@ export * from '../components/spinner';
 export * from '../components/contact-profile-photo';
 export const Switch: typeof import('../components/switch').default;
 export const FixedPopover: typeof import('../components/fixed-popover').default;
-export const DatePickerPopover: typeof import('../components/date-picker-popover').default;
+export const popupDateMenu: typeof import('../components/date-picker-popover').popupDateMenu;
 export const Modal: typeof import('../components/modal').default;
 export const Webview: typeof import('../components/webview').default;
 export const FeatureUsedUpModal: typeof import('../components/feature-used-up-modal').default;

@@ -1,95 +1,69 @@
-import React from 'react';
-import { render, fireEvent, cleanup } from '@testing-library/react';
+import { fireEvent } from '@testing-library/react';
 import { DateUtils } from 'mailspring-exports';
-import { DatePickerPopover } from 'mailspring-component-kit';
+import { popupDateMenu, NidoMenu } from 'mailspring-component-kit';
 
-const makePopover = (props = {}) => {
-  return render(
-    <DatePickerPopover
-      dateOptions={{}}
-      header={<span className="header">my header</span>}
-      onSelectDate={() => {}}
-      {...props}
-    />
-  );
-};
+const rows = () => Array.from(document.querySelectorAll('.nido-menu [role=menuitem]'));
+const field = () => document.querySelector('.nido-menu .nido-menu-search') as HTMLInputElement;
 
-describe('DatePickerPopover', function sendLaterPopover() {
-  afterEach(cleanup);
-
+describe('popupDateMenu', function popupDateMenuSpec() {
   beforeEach(() => {
     spyOn(DateUtils, 'format').andReturn('formatted');
   });
 
-  describe('selectDate', () => {
-    it('calls props.onSelectDate when a date option item is clicked', () => {
-      const onSelectDate = jasmine.createSpy('onSelectDate');
-      const fakeDate = new Date();
-      const { container } = makePopover({
-        onSelectDate,
-        dateOptions: {
-          'My Option': () => fakeDate,
-        },
-      });
-      const item = container.querySelector('.item');
-      fireEvent.mouseDown(item);
-      expect(onSelectDate).toHaveBeenCalledWith(fakeDate, 'My Option');
-    });
+  afterEach(() => {
+    new NidoMenu().closePopup();
   });
 
-  describe('onSelectMenuOption', () => {});
-
-  describe('onCustomDateSelected', () => {
-    it('selects date when a valid date is submitted via DateInput', () => {
-      const onSelectDate = jasmine.createSpy('onSelectDate');
-      const fakeDate = Object.assign(new Date(), { clone: () => fakeDate });
-      spyOn(DateUtils, 'futureDateFromString').andReturn(fakeDate);
-      const { container } = makePopover({ onSelectDate });
-      const input = container.querySelector('.date-input-section input');
-      fireEvent.change(input, { target: { value: 'next monday' } });
-      fireEvent.keyDown(input, { key: 'Enter', target: { value: 'next monday' } });
-      expect(onSelectDate).toHaveBeenCalledWith(fakeDate, 'Custom');
+  it('shows the title, the date field and each option with its date', () => {
+    popupDateMenu({
+      title: 'My title',
+      dateOptions: { 'Option 1': () => new Date(), 'Option 2': () => new Date() },
+      onSelectDate: () => {},
     });
-
-    it('throws error if date is invalid', () => {
-      spyOn(AppEnv, 'showErrorDialog');
-      spyOn(DateUtils, 'futureDateFromString').andReturn(null);
-      const { container } = makePopover();
-      const input = container.querySelector('.date-input-section input');
-      fireEvent.change(input, { target: { value: 'not a date' } });
-      fireEvent.keyDown(input, { key: 'Enter', target: { value: 'not a date' } });
-      expect(AppEnv.showErrorDialog).toHaveBeenCalled();
-    });
+    expect(document.querySelector('.nido-menu .nido-menu-heading').textContent).toEqual('My title');
+    expect(field()).not.toBe(null);
+    expect(rows().map((r) => r.textContent)).toEqual(['Option 1formatted', 'Option 2formatted']);
   });
 
-  describe('render', () => {
-    it('renders the provided dateOptions', () => {
-      const { container } = makePopover({
-        dateOptions: {
-          'label 1-': () => new Date(),
-          'label 2-': () => new Date(),
-        },
-      });
-      const items = container.querySelectorAll('.item:not(.divider)');
-      expect(items[0].textContent).toEqual('label 1-formatted');
-      expect(items[1].textContent).toEqual('label 2-formatted');
-    });
+  it('selects an option with its date and label', () => {
+    const onSelectDate = jasmine.createSpy('onSelectDate');
+    const fakeDate = new Date();
+    popupDateMenu({ title: 't', dateOptions: { 'My Option': () => fakeDate }, onSelectDate });
+    fireEvent.click(rows()[0]);
+    expect(onSelectDate).toHaveBeenCalledWith(fakeDate, 'My Option');
+  });
 
-    it('renders header components', () => {
-      const { container } = makePopover();
-      expect(container.querySelector('.header').textContent).toEqual('my header');
-    });
+  it('offers a typed date as a row and selects it with Enter', () => {
+    const onSelectDate = jasmine.createSpy('onSelectDate');
+    const fakeDate = new Date();
+    spyOn(DateUtils, 'futureDateFromString').andReturn({ toDate: () => fakeDate });
+    popupDateMenu({ title: 't', dateOptions: { Tomorrow: () => new Date() }, onSelectDate });
+    fireEvent.change(field(), { target: { value: 'next monday' } });
+    expect(rows().map((r) => r.textContent)).toEqual(['formatted']);
+    fireEvent.keyDown(field(), { key: 'Enter' });
+    expect(onSelectDate).toHaveBeenCalledWith(fakeDate, 'Custom');
+  });
 
-    it('renders footer components', () => {
-      const { container } = makePopover({
-        footer: (
-          <span key="footer" className="footer">
-            footer
-          </span>
-        ),
-      });
-      expect(container.querySelector('.footer').textContent).toEqual('footer');
-      expect(container.querySelector('.date-input-section') !== null).toBe(true);
+  it('adds no row for text that is not a date', () => {
+    spyOn(DateUtils, 'futureDateFromString').andReturn(null);
+    popupDateMenu({
+      title: 't',
+      dateOptions: { Tomorrow: () => new Date() },
+      onSelectDate: () => {},
     });
+    fireEvent.change(field(), { target: { value: 'not a date' } });
+    expect(rows().length).toEqual(0);
+  });
+
+  it('appends the footer rows', () => {
+    const onClear = jasmine.createSpy('onClear');
+    popupDateMenu({
+      title: 't',
+      dateOptions: { Tomorrow: () => new Date() },
+      onSelectDate: () => {},
+      footer: [{ type: 'separator' }, { label: 'Clear', click: onClear }],
+    });
+    fireEvent.click(rows()[1]);
+    expect(onClear).toHaveBeenCalled();
   });
 });

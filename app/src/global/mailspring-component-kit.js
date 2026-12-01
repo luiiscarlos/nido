@@ -69,7 +69,7 @@ lazyLoad('DropZone', 'drop-zone');
 lazyLoad('Spinner', 'spinner');
 lazyLoad('Switch', 'switch');
 lazyLoad('FixedPopover', 'fixed-popover');
-lazyLoad('DatePickerPopover', 'date-picker-popover');
+lazyLoadFrom('popupDateMenu', 'date-picker-popover');
 lazyLoad('Modal', 'modal');
 lazyLoad('Webview', 'webview');
 lazyLoad('FeatureUsedUpModal', 'feature-used-up-modal');

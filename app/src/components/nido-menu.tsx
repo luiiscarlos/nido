@@ -9,7 +9,8 @@ import { localized, Utils } from 'mailspring-exports';
 // (buildFromTemplate, append, popup), so a call site only swaps the class. On top of
 // Electron's: a leading `icon`, `mixed` for a checkbox that is only partly on, `heading` for
 // a small label over a group of rows, `keepOpen` for a row that applies without closing the menu
-// (it redraws from `popup({ refresh })`), and an optional search field (`popup({ search })`).
+// (it redraws from `popup({ refresh })`), `detail` for secondary text on the right, and an
+// optional title and search field above the rows (`popup({ title, search })`).
 // Pressing the button that opened a menu closes it.
 
 type Template = Omit<Electron.MenuItemConstructorOptions, 'icon'> & {
@@ -18,6 +19,7 @@ type Template = Omit<Electron.MenuItemConstructorOptions, 'icon'> & {
   // Not a row: names the group below it. Keyboard navigation skips it.
   heading?: boolean;
   keepOpen?: boolean;
+  detail?: string;
 };
 type Item = Template | NidoMenuItem;
 
@@ -73,9 +75,12 @@ interface MenuViewProps {
   // Right edge of the button the menu hangs from: when the menu doesn't fit on the right, it
   // lines its right edge up with the button's instead of flipping around `x`.
   anchorRight?: number;
+  // Top edge of that button: a menu that doesn't fit below it opens above it.
+  anchorTop?: number;
   onDone: () => void;
   depth?: number;
   autoFocus?: boolean;
+  title?: string;
   search?: SearchOptions;
   refresh?: () => Template[];
   maxHeight?: number;
@@ -86,9 +91,11 @@ function MenuView({
   x,
   y,
   anchorRight,
+  anchorTop,
   onDone,
   depth = 0,
   autoFocus = depth === 0,
+  title,
   search,
   refresh,
   maxHeight,
@@ -116,11 +123,17 @@ function MenuView({
   React.useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const { width, height } = el.getBoundingClientRect();
+    // Layout size: getBoundingClientRect would read the scaled box of the entrance animation.
+    const { offsetWidth: width, offsetHeight: height } = el;
     const flipFrom = anchorRight ?? x;
     const left = x + width > window.innerWidth - 8 ? Math.max(8, flipFrom - width) : x;
-    const top =
-      y + height > window.innerHeight - 8 ? Math.max(8, window.innerHeight - height - 8) : y;
+    let top = y;
+    if (y + height > window.innerHeight - 8) {
+      top =
+        anchorTop !== undefined
+          ? Math.max(8, anchorTop - height - 4)
+          : Math.max(8, window.innerHeight - height - 8);
+    }
     setPos({ left, top });
     // Focus starts on the checked option, as in a native select; the focus ring would
     // otherwise mark the first row as if it were the current choice.
@@ -132,7 +145,7 @@ function MenuView({
           el.querySelector(enabled)) as HTMLElement
       )?.focus();
     }
-  }, [x, y, anchorRight, autoFocus]);
+  }, [x, y, anchorRight, anchorTop, autoFocus]);
 
   const run = (item: Template) => {
     if (item.enabled === false || item.type === 'separator' || item.heading) return;
@@ -184,6 +197,11 @@ function MenuView({
       onKeyDown={onKeyDown}
       onContextMenu={(e) => e.preventDefault()}
     >
+      {title && (
+        <div className="nido-menu-heading" role="presentation">
+          {title}
+        </div>
+      )}
       {search && (
         <input
           className="nido-menu-search"
@@ -263,8 +281,10 @@ function MenuView({
               hasIcons && <span className="nido-menu-icon" />
             )}
             <span className="nido-menu-label">{label}</span>
-            {item.accelerator && (
-              <span className="nido-menu-accelerator">{formatAccelerator(item.accelerator)}</span>
+            {(item.detail || item.accelerator) && (
+              <span className="nido-menu-accelerator">
+                {item.detail || formatAccelerator(item.accelerator)}
+              </span>
             )}
             {sub && (
               <ChevronRight
@@ -302,6 +322,8 @@ interface PopupOptions {
   x?: number;
   y?: number;
   anchorRight?: number;
+  anchorTop?: number;
+  title?: string;
   search?: SearchOptions;
   refresh?: () => Template[];
   // A long list scrolls under its sticky heading past this height.
@@ -324,12 +346,14 @@ function showMenu(items: Template[], at?: PopupOptions) {
   let x = at?.x;
   let y = at?.y;
   let anchorRight = at?.anchorRight;
+  let anchorTop = at?.anchorTop;
   if (x === undefined || y === undefined) {
     if (opener && document.contains(opener)) {
       const r = opener.getBoundingClientRect();
       x = r.left;
       y = r.bottom + 4;
       anchorRight = r.right;
+      anchorTop = r.top;
     } else {
       x = lastPress.x;
       y = lastPress.y;
@@ -385,7 +409,9 @@ function showMenu(items: Template[], at?: PopupOptions) {
       x={x}
       y={y}
       anchorRight={anchorRight}
+      anchorTop={anchorTop}
       onDone={closeMenu}
+      title={at?.title}
       search={at?.search}
       refresh={at?.refresh}
       maxHeight={at?.maxHeight}

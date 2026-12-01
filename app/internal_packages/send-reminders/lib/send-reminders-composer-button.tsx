@@ -1,10 +1,9 @@
 import React, { Component } from 'react';
-import ReactDOM from 'react-dom';
-import { localized, Actions, Message, DraftEditingSession } from 'mailspring-exports';
+import { localized, Message, DraftEditingSession } from 'mailspring-exports';
 import { RetinaImg } from 'mailspring-component-kit';
 import moment from 'moment';
 
-import SendRemindersPopover from './send-reminders-popover';
+import { popupSendRemindersMenu } from './send-reminders-popover';
 import { reminderDateFor, updateDraftReminderMetadata } from './send-reminders-utils';
 
 interface SendRemindersComposerButtonProps {
@@ -48,21 +47,14 @@ export default class SendRemindersComposerButton extends Component<
       expiration: reminderDate,
       sentHeaderMessageId: draft.headerMessageId,
     });
-
-    Actions.closePopover();
   };
 
   onClick = () => {
-    const { draft } = this.props;
-    const buttonRect = (ReactDOM.findDOMNode(this) as HTMLElement).getBoundingClientRect();
-    Actions.openPopover(
-      <SendRemindersPopover
-        reminderDate={reminderDateFor(draft)}
-        onRemind={(date) => this.onSetReminder(date)}
-        onCancelReminder={() => this.onSetReminder(null)}
-      />,
-      { originRect: buttonRect, direction: 'up' }
-    );
+    popupSendRemindersMenu({
+      reminderDate: reminderDateFor(this.props.draft),
+      onRemind: (date) => this.onSetReminder(date),
+      onCancelReminder: () => this.onSetReminder(null),
+    });
   };
 
   render() {

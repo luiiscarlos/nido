@@ -18,7 +18,9 @@ type ButtonDropdownProps = {
   // instead of rendering `menu` inline.
   // Hides the picker when there is nothing to pick from.
   hideSecondary?: boolean;
-  popupMenu?: () => { popup: (at: { x: number; y: number; anchorRight: number }) => void };
+  popupMenu?: () => {
+    popup: (at: { x: number; y: number; anchorRight: number; anchorTop: number }) => void;
+  };
   style?: CSSProperties;
   closeOnMenuClick?: boolean;
   attachment?: string;
@@ -141,7 +143,12 @@ export class ButtonDropdown extends React.Component<ButtonDropdownProps, ButtonD
   toggleDropdown = () => {
     if (this.props.popupMenu) {
       const r = (ReactDOM.findDOMNode(this) as HTMLElement).getBoundingClientRect();
-      this.props.popupMenu().popup({ x: r.left, y: r.bottom + 4, anchorRight: r.right });
+      this.props.popupMenu().popup({
+        x: r.left,
+        y: r.bottom + 4,
+        anchorRight: r.right,
+        anchorTop: r.top,
+      });
       return;
     }
     if (this.state.open !== false) {
