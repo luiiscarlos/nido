@@ -2,7 +2,7 @@
 import moment, { Moment } from 'moment-timezone';
 import React from 'react';
 import { ScrollRegion, InjectedComponentSet } from 'mailspring-component-kit';
-import { EventOccurrence } from './calendar-data-source';
+import { EventOccurrence, occurrenceStartUnix, occurrenceEndUnix } from './calendar-data-source';
 import { centerGridScroll } from './calendar-helpers';
 import { EventGridBackground } from './event-grid-background';
 import { WeekViewEventColumn } from './week-view-event-column';
@@ -11,6 +11,7 @@ import { CalendarEventContainer } from './calendar-event-container';
 import { CurrentTimeIndicator } from './current-time-indicator';
 import { Disposable } from 'rx-core';
 import { DayStrip, STRIP_DAYS } from './day-strip';
+import { DAY_HEADING_HEIGHT } from './calendar-constants';
 import {
   overlapForEvents,
   maxConcurrentEvents,
@@ -198,27 +199,27 @@ export class DayView extends React.Component<
 
   render() {
     const days = this._daysInView();
-    const events = getEventsWithDragPreview(this.state.events, this.props.dragState);
+    const range = this._calculateMomentRange();
+    // The subscription spans the strip's days too; the grid takes only its own.
+    const rangeStart = range.bufferedStart.unix();
+    const rangeEnd = range.bufferedEnd.unix();
+    const dayEvents = this.state.events.filter(
+      (e) => occurrenceStartUnix(e) <= rangeEnd && occurrenceEndUnix(e) > rangeStart
+    );
+    const events = getEventsWithDragPreview(dayEvents, this.props.dragState);
     const eventsByDay = eventsGroupedByDay(events, days);
     const dayEnds = exclusiveDayEnds(days);
     const todayColumnIdx = days.findIndex((d) => this._isToday(d));
     const totalHeight = TICKS_PER_DAY * this.state.intervalHeight;
 
-    const range = this._calculateMomentRange();
-
     const allDayOverlap = overlapForEvents(eventsByDay.allDay);
-    const allDayBarHeight = eventsByDay.allDay.length
-      ? maxConcurrentEvents(allDayOverlap) * MIN_INTERVAL_HEIGHT + 1
-      : 0;
+    // At least one all-day row, even empty, so the grid starts at the same height in the day
+    // and week views whatever all-day events each one holds.
+    const allDayRows = eventsByDay.allDay.length ? maxConcurrentEvents(allDayOverlap) : 1;
+    const allDayBarHeight = allDayRows * MIN_INTERVAL_HEIGHT + 1;
 
     return (
       <div className="calendar-view week-view day-view">
-        <DayStrip
-          focusedMoment={this.props.focusedMoment}
-          events={this.state.events}
-          isToday={(day) => this._isToday(day)}
-          onPick={this.props.onChangeFocusedMoment}
-        />
         <CalendarEventContainer
           onCalendarMouseUp={this.props.onCalendarMouseUp}
           onCalendarMouseDown={this.props.onCalendarMouseDown}
@@ -233,7 +234,10 @@ export class DayView extends React.Component<
 
           <div className="calendar-body-wrap">
             <div className="calendar-legend">
-              <div className="date-label-legend" style={{ height: allDayBarHeight + 1 }}>
+              <div
+                className="date-label-legend"
+                style={{ height: allDayBarHeight + DAY_HEADING_HEIGHT + 1 }}
+              >
                 <span className="legend-text">All Day</span>
               </div>
               <div className="event-grid-legend-wrap" ref={this._legendWrapEl}>
@@ -249,6 +253,13 @@ export class DayView extends React.Component<
               onScroll={this._onScrollCalendarArea}
             >
               <div className="week-header" style={{ width: `${this._bufferRatio() * 100}%` }}>
+                {/* In the week view's headings slot, so switching views moves nothing. */}
+                <DayStrip
+                  focusedMoment={this.props.focusedMoment}
+                  events={this.state.events}
+                  isToday={(day) => this._isToday(day)}
+                  onPick={this.props.onChangeFocusedMoment}
+                />
                 <WeekViewAllDayEvents
                   minorDim={MIN_INTERVAL_HEIGHT}
                   height={allDayBarHeight}

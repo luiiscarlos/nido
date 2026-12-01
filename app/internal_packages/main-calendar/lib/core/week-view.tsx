@@ -239,9 +239,10 @@ export class WeekView extends React.Component<
     const range = this._calculateMomentRange();
 
     const allDayOverlap = overlapForEvents(eventsByDay.allDay);
-    const allDayBarHeight = eventsByDay.allDay.length
-      ? maxConcurrentEvents(allDayOverlap) * MIN_INTERVAL_HEIGHT + 1
-      : 0;
+    // At least one all-day row, even empty, so the grid starts at the same height in the day
+    // and week views whatever all-day events each one holds.
+    const allDayRows = eventsByDay.allDay.length ? maxConcurrentEvents(allDayOverlap) : 1;
+    const allDayBarHeight = allDayRows * MIN_INTERVAL_HEIGHT + 1;
 
     return (
       <div className="calendar-view week-view">

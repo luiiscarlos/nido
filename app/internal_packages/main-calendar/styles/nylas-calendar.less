@@ -923,24 +923,16 @@ body.platform-win32 {
       }
     }
   }
-  .calendar-view.day-view .week-header {
-    padding-top: 0;
-  }
-
-  // Seven days across; it scrolls sideways freely and snaps to a day.
+  // The day view's headings: the week view's slot and sizes, seven days across. It scrolls
+  // sideways on its own and snaps to a day.
   .day-strip {
-    flex: none;
-    display: flex;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
-    padding: 6px 0;
-    border-bottom: 1px solid @border-color-secondary;
     &::-webkit-scrollbar {
       display: none;
     }
-    .day-chip {
+    .day-label-wrap {
       flex: 0 0 ~'calc(100% / 7)';
-      height: 58px;
       scroll-snap-align: start;
     }
   }

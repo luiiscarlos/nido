@@ -59,16 +59,17 @@ export class DayStrip extends React.Component<DayStripProps> {
     const first = moment(focusedMoment).startOf('day').subtract(STRIP_DAYS, 'days');
     const days = Array.from({ length: STRIP_DAYS * 2 + 1 }, (_, i) => moment(first).add(i, 'days'));
     return (
-      <div className="day-strip" ref={this._el} onWheel={this._onWheel}>
+      <div className="date-labels day-strip" ref={this._el} onWheel={this._onWheel}>
         {days.map((day, i) => (
-          <DayChip
-            key={day.valueOf()}
-            day={day}
-            today={isToday(day)}
-            selected={i === STRIP_DAYS}
-            mark={dayMark(events, day)}
-            onClick={onPick}
-          />
+          <div className="day-label-wrap" key={day.valueOf()}>
+            <DayChip
+              day={day}
+              today={isToday(day)}
+              selected={i === STRIP_DAYS}
+              mark={dayMark(events, day)}
+              onClick={onPick}
+            />
+          </div>
         ))}
       </div>
     );
