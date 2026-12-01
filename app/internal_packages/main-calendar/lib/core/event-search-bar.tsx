@@ -33,6 +33,7 @@ export class EventSearchBar extends Component<EventSearchBarProps, EventSearchBa
   private _searchTimeout: ReturnType<typeof setTimeout> | null = null;
   private _inputRef = React.createRef<HTMLInputElement>();
   private _disposable?: Disposable;
+  private _jumped = false;
 
   constructor(props: EventSearchBarProps) {
     super(props);
@@ -62,6 +63,7 @@ export class EventSearchBar extends Component<EventSearchBarProps, EventSearchBa
   }
 
   _setMatches(matches: EventOccurrence[] | null, index = 0) {
+    this._jumped = false;
     this.setState({ matches, index, loading: false });
     this.props.onMatchesChange(matches);
   }
@@ -99,8 +101,8 @@ export class EventSearchBar extends Component<EventSearchBarProps, EventSearchBa
       const now = moment().unix();
       const upcoming = matches.findIndex((m) => occurrenceStartUnix(m) >= now);
       const index = upcoming === -1 ? Math.max(matches.length - 1, 0) : upcoming;
+      // No jump while typing: revealing an event opens its popover, which takes the focus.
       this._setMatches(matches, index);
-      if (matches.length) this._goTo(matches[index]);
     } catch (error) {
       console.error('Event search error:', error);
       this._setMatches([]);
@@ -114,7 +116,9 @@ export class EventSearchBar extends Component<EventSearchBarProps, EventSearchBa
   _step = (delta: number) => {
     const { matches, index } = this.state;
     if (!matches || !matches.length) return;
-    const next = (index + delta + matches.length) % matches.length;
+    // The first step shows the match the count already points at.
+    const next = this._jumped ? (index + delta + matches.length) % matches.length : index;
+    this._jumped = true;
     this.setState({ index: next });
     this._goTo(matches[next]);
   };
