@@ -51,8 +51,7 @@ function snapshot(counts: Counts) {
     );
     if (counts.unread) tally.push(localized('%@ unread', counts.unread));
   }
-  const labels =
-    filters.length || typed ? filters.map(([, label]) => label) : [localized('All mail')];
+  const labels = filters.length || typed ? filters.map(([, label]) => label) : [localized('All')];
   const meta = [...labels, tally.join(', ')].filter(Boolean);
   const unread = counts ? counts.unread : 0;
   return { name: name || '', meta: meta.join(' · '), weight: weightFor(unread), scope };
