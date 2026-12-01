@@ -1047,7 +1047,10 @@ export class MailspringCalendar extends React.Component<
         {!calendarListVisible && this._renderDateHeader()}
         <QuickEventButton />
         <span className="calendar-toolbar-gap" />
-        <EventSearchBar onMatchesChange={this._onSearchMatchesChange} />
+        <EventSearchBar
+          calendars={this.state.calendars}
+          onMatchesChange={this._onSearchMatchesChange}
+        />
         <span className="calendar-toolbar-gap" />
         <div className="calendar-view-tabs" role="tablist" aria-label={localized('View')}>
           {[CalendarView.DAY, CalendarView.WEEK, CalendarView.MONTH].map((v) => (

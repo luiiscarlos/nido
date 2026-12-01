@@ -939,5 +939,14 @@
   "No results": "Sin resultados",
   "Clear search": "Borrar la búsqueda",
   "Previous result": "Resultado anterior",
-  "Next result": "Resultado siguiente"
+  "Next result": "Resultado siguiente",
+  "Earlier": "Anteriores",
+  "Next week": "La semana que viene",
+  "Week of %@": "Semana del %@",
+  "All day": "Todo el día",
+  "No events match “%@”": "Ningún evento con «%@»",
+  "Results": "Resultados",
+  "move": "moverse",
+  "close": "cerrar",
+  "Search events": "Buscar eventos"
 }
