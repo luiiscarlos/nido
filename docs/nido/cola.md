@@ -274,3 +274,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-02 · Calendario: en Día, un solo scroll con umbral para tira y rejilla; cada paso mueve un día arriba (tira) y abajo (rejilla) a la vez · SwipePager en toda la vista; rueda vertical solo cambia de día sobre la tira; probado con eventos sintéticos · commit 02cc7ea
 - [x] 2026-12-02 · Calendario: los badges de color de los calendarios bajo el mini calendario, redondos · border-radius 50% en .colored-checkbox; sin verificar en la app · commit 0996867
 - [x] 2026-12-02 · Contactos: proponer un diseño · propuesta en el artefacto «Nido · Contactos» (https://claude.ai/artifact/DXGSNGtnr8ybfpZAXecP6n); pendiente de aprobar
+- [x] 2026-12-02 · Contactos (propuesta): lista hasta arriba como la del correo, título a 24 px y «Nuevo» a la derecha · versión 2 del artefacto
