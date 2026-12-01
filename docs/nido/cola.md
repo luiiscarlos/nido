@@ -214,3 +214,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-01 · Drafts: la lista comparte el ancho de la lista de correo (mismo valor guardado, no uno propio) · widthKey en sheet.tsx: DraftList lee y guarda el ancho de ThreadList; sin verificar en la app · commit 87cd027
 - [x] 2026-12-01 · Composer: el botón Send no se parece al de Reply (sin separación clara con el submenú y más pequeño de lo normal) · mismas reglas que .nido-reply (30 px, línea de 1 px, sin sombras win32); sin verificar en la app · commit 274b29c
 - [x] 2026-12-01 · Composer: los botones a la derecha de Send no quedan centrados en vertical · align-items: center en la barra y en los plugins; sin verificar en la app · commit a2562da
+- [x] 2026-12-01 · Composer: el título «New Message» y el botón de cerrar tienen más margen lateral que el contenido de abajo · 22 px como los campos y 800 px centrados con restrict-width; sin verificar en la app · commit 975495f
