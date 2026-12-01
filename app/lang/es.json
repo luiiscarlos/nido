@@ -948,5 +948,10 @@
   "Results": "Resultados",
   "move": "moverse",
   "close": "cerrar",
-  "Search events": "Buscar eventos"
+  "Search events": "Buscar eventos",
+  "Type what and when:": "Escribe qué y cuándo:",
+  "Coffee with Ana on Friday at 9": "Café con Ana el viernes a las 9",
+  "Coffee next Monday at 9AM": "Café el lunes a las 9",
+  "What and when": "Qué y cuándo",
+  "create": "crear"
 }
