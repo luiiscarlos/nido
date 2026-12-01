@@ -3,7 +3,6 @@ import moment, { Moment } from 'moment-timezone';
 import classnames from 'classnames';
 import React from 'react';
 import { ScrollRegion, InjectedComponentSet } from 'mailspring-component-kit';
-import { HeaderControls } from './header-controls';
 import { EventOccurrence } from './calendar-data-source';
 import { centerGridScroll } from './calendar-helpers';
 import { EventGridBackground } from './event-grid-background';
@@ -162,20 +161,6 @@ export class WeekView extends React.Component<
     return days;
   }
 
-  _onClickToday = () => {
-    this.props.onChangeFocusedMoment(this._now());
-  };
-
-  _onClickNextWeek = () => {
-    const newMoment = moment(this.props.focusedMoment).add(1, 'week');
-    this.props.onChangeFocusedMoment(newMoment);
-  };
-
-  _onClickPrevWeek = () => {
-    const newMoment = moment(this.props.focusedMoment).subtract(1, 'week');
-    this.props.onChangeFocusedMoment(newMoment);
-  };
-
   _centerScrollRegion() {
     centerGridScroll(this._gridScrollRegion.current.viewportEl, this.props.selectedEvents?.[0]);
   }
@@ -234,11 +219,6 @@ export class WeekView extends React.Component<
 
     const range = this._calculateMomentRange();
 
-    const headerText = [
-      range.visibleStart.format('MMMM D'),
-      range.visibleEnd.format('MMMM D YYYY'),
-    ].join(' - ');
-
     const allDayOverlap = overlapForEvents(eventsByDay.allDay);
     const allDayBarHeight = eventsByDay.allDay.length
       ? maxConcurrentEvents(allDayOverlap) * MIN_INTERVAL_HEIGHT + 1
@@ -256,18 +236,6 @@ export class WeekView extends React.Component<
           <div className="top-banner">
             <InjectedComponentSet matching={{ role: 'Calendar:Week:Banner' }} direction="row" />
           </div>
-
-          <HeaderControls
-            title={headerText}
-            nextAction={this._onClickNextWeek}
-            prevAction={this._onClickPrevWeek}
-            onChangeView={this.props.onChangeView}
-            disabledViewButton={CalendarView.WEEK}
-          >
-            <button key="today" className="btn" onClick={this._onClickToday}>
-              Today
-            </button>
-          </HeaderControls>
 
           <div className="calendar-body-wrap">
             <div className="calendar-legend">

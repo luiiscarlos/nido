@@ -3,7 +3,6 @@ import moment, { Moment } from 'moment-timezone';
 import classnames from 'classnames';
 import React from 'react';
 import { ScrollRegion, InjectedComponentSet } from 'mailspring-component-kit';
-import { HeaderControls } from './header-controls';
 import { EventOccurrence } from './calendar-data-source';
 import { centerGridScroll } from './calendar-helpers';
 import { EventGridBackground } from './event-grid-background';
@@ -162,20 +161,6 @@ export class DayView extends React.Component<
     return days;
   }
 
-  _onClickToday = () => {
-    this.props.onChangeFocusedMoment(this._now());
-  };
-
-  _onClickNextDay = () => {
-    const newMoment = moment(this.props.focusedMoment).add(1, 'day');
-    this.props.onChangeFocusedMoment(newMoment);
-  };
-
-  _onClickPrevDay = () => {
-    const newMoment = moment(this.props.focusedMoment).subtract(1, 'day');
-    this.props.onChangeFocusedMoment(newMoment);
-  };
-
   _centerScrollRegion() {
     centerGridScroll(this._gridScrollRegion.current.viewportEl, this.props.selectedEvents?.[0]);
   }
@@ -235,7 +220,6 @@ export class DayView extends React.Component<
     const range = this._calculateMomentRange();
 
     // Format: "Wednesday, January 15, 2025"
-    const headerText = range.visibleStart.format('dddd, MMMM D, YYYY');
 
     const allDayOverlap = overlapForEvents(eventsByDay.allDay);
     const allDayBarHeight = eventsByDay.allDay.length
@@ -255,18 +239,6 @@ export class DayView extends React.Component<
             {/* Role follows pattern: Calendar:{ViewName}:Banner (cf. WeekView's Calendar:Week:Banner) */}
             <InjectedComponentSet matching={{ role: 'Calendar:Day:Banner' }} direction="row" />
           </div>
-
-          <HeaderControls
-            title={headerText}
-            nextAction={this._onClickNextDay}
-            prevAction={this._onClickPrevDay}
-            onChangeView={this.props.onChangeView}
-            disabledViewButton={CalendarView.DAY}
-          >
-            <button key="today" className="btn" onClick={this._onClickToday}>
-              Today
-            </button>
-          </HeaderControls>
 
           <div className="calendar-body-wrap">
             <div className="calendar-legend">

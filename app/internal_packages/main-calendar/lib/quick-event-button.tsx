@@ -1,7 +1,8 @@
 import React from 'react';
 import ReactDOM from 'react-dom';
 import { Actions, localized } from 'mailspring-exports';
-import { RetinaImg, BindGlobalCommands } from 'mailspring-component-kit';
+import { BindGlobalCommands } from 'mailspring-component-kit';
+import { Plus } from 'lucide-react';
 import { QuickEventPopover } from './quick-event-popover';
 
 export class QuickEventButton extends React.Component<Record<string, unknown>> {
@@ -23,18 +24,12 @@ export class QuickEventButton extends React.Component<Record<string, unknown>> {
     return (
       <BindGlobalCommands commands={{ 'core:add-item': this._openPopover }}>
         <button
-          style={{ order: -50 }}
-          tabIndex={-1}
-          className="btn btn-toolbar item-compose"
+          className="btn calendar-new-event"
           title={localized('Create new event')}
-          aria-label={localized('Create new event')}
           onClick={this.onClick}
         >
-          <RetinaImg
-            name="toolbar-compose.png"
-            mode={RetinaImg.Mode.ContentIsMask}
-            aria-hidden="true"
-          />
+          <Plus size={16} strokeWidth={1.6} aria-hidden="true" />
+          {localized('New Event')}
         </button>
       </BindGlobalCommands>
     );

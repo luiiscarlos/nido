@@ -674,99 +674,6 @@ body.platform-win32 {
     box-shadow: inset 0 -1px 1px rgba(0, 0, 0, 0.07);
   }
 
-  // Three in-flow columns: Today, the date, the view switcher. The equal outer columns keep the
-  // date at the toolbar's centre; absolutely positioned layers reserved no width and overlapped it.
-  .header-controls {
-    align-items: center;
-    container-type: inline-size;
-    display: grid;
-    gap: 8px;
-    grid-template-columns: 1fr auto 1fr;
-    padding: 10px;
-    color: @text-color-subtle;
-    border-bottom: 1px solid @border-color-divider;
-    box-shadow: inset 0 -1px 1px rgba(191, 191, 191, 0.12);
-    flex-shrink: 0;
-
-    .side-controls {
-      display: flex;
-      &:last-child {
-        justify-content: flex-end;
-      }
-    }
-
-    .title {
-      display: inline-block;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .title,
-    .btn-icon {
-      font-size: 15px;
-      line-height: 25px;
-    }
-
-    .btn-icon {
-      margin: 0;
-      height: auto;
-      img {
-        vertical-align: baseline;
-      }
-    }
-
-    .view-controls {
-      flex-shrink: 0;
-      white-space: nowrap;
-      border-radius: @border-radius-base;
-      box-shadow:
-        0 0.5px 0 @btn-border-color,
-        0 -0.5px 0 @btn-border-color,
-        0.5px 0 0 @btn-border-color,
-        -0.5px 0 0 @btn-border-color,
-        0 0.5px 1px @btn-border-color;
-      overflow: hidden;
-
-      .view-btn {
-        width: 60px;
-        border: 0;
-        cursor: default;
-        display: inline-block;
-        color: @btn-default-text-color;
-        background: @background-primary;
-
-        &:hover {
-          background: darken(@background-primary, 5%);
-        }
-      }
-
-      .cur-view-btn {
-        width: 60px;
-        border: 0;
-        cursor: default;
-        display: inline-block;
-        color: @text-color-inverse;
-        background: @accent-primary;
-      }
-    }
-  }
-
-  .center-controls {
-    align-items: center;
-    display: flex;
-    justify-content: center;
-    min-width: 0;
-    text-align: center;
-    // Nido: the visible range is the page headline (Bricolage).
-    .title {
-      font-family: @font-family-heading;
-      font-size: 22px;
-      font-weight: 400;
-      letter-spacing: -0.02em;
-    }
-  }
-
   .calendar-empty-state {
     flex: 1;
     display: flex;
@@ -963,29 +870,23 @@ body.platform-win32 {
   }
 }
 
-// Below this width Today, the date and the view switcher cannot share a row, so each takes one.
-// Top level because LESS does not nest parent selectors into @container the way it does @media.
-@container (max-width: 640px) {
-  .mailspring-calendar .header-controls .side-controls,
-  .mailspring-calendar .header-controls .center-controls {
-    grid-column: ~'1 / -1';
-    justify-content: center;
-  }
-}
-
 // Nido: calendar as in the mockup (#calendario).
 .mailspring-calendar {
   background: @background-primary;
 
-  // Sidebar: mini month on top, calendars below as pill rows.
+  // Sidebar: month title, mini month, then the calendars as pill rows.
   .calendar-source-list {
     flex-direction: column;
-    padding: 14px 12px;
-    gap: 20px;
+    padding: 0 12px 14px;
+    gap: 16px;
     border-right: 1px solid @border-color-secondary;
-    // children: calendars (scroll region), mini month, resize handle
-    > :nth-child(2) {
+    // Month title, mini month, then the calendars.
+    .calendar-date-header {
+      order: -2;
+    }
+    .calendar-mini-month {
       order: -1;
+      width: 100%;
     }
     .calendar-source-list-wrap {
       padding: 0;
@@ -1033,28 +934,9 @@ body.platform-win32 {
     height: auto;
     border: 0;
     background: transparent;
+    // The month and its arrows head the calendar list (.calendar-date-header).
     .header {
-      background: transparent;
-      border: 0;
-      padding: 0 2px;
-      align-items: center;
-      .month-title {
-        padding: 0;
-        text-align: left;
-        white-space: nowrap;
-        order: -1;
-        font-family: @font-family-heading;
-        font-size: 15px;
-        font-weight: 500;
-      }
-      .btn.btn-icon {
-        width: 28px;
-        height: 28px;
-        padding: 0;
-        margin: 0;
-        border-radius: 999px;
-        background: transparent;
-      }
+      display: none;
     }
     .legend {
       border: 0;
@@ -1090,82 +972,6 @@ body.platform-win32 {
       &.cur-day:not(.today) {
         background: @background-selected;
         color: @text-color;
-      }
-    }
-  }
-
-  // Header: big range title, ‹ Today › next to it, view switcher on the right.
-  .header-controls {
-    display: flex;
-    gap: 2px;
-    padding: 18px 22px 14px;
-    border-bottom: 1px solid @border-color-secondary;
-    box-shadow: none;
-    .side-controls,
-    .center-controls {
-      display: contents;
-    }
-    .center-controls .title {
-      order: 0;
-      margin-right: 10px;
-      font-family: @font-family-heading;
-      font-size: 34px;
-      font-weight: 400;
-      line-height: 1;
-      letter-spacing: -0.02em;
-      color: @text-color;
-    }
-    .center-controls .btn-icon:first-child {
-      order: 1;
-    }
-    .side-controls:first-child .btn {
-      order: 2;
-    }
-    .center-controls .btn-icon:last-child {
-      order: 3;
-    }
-    .btn-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 999px;
-      background: transparent;
-      &:hover {
-        background: @background-hover;
-      }
-    }
-    .side-controls:first-child .btn {
-      height: 32px;
-      padding: 0 14px;
-      border-radius: 999px;
-      font-size: 12.5px;
-    }
-    .view-controls {
-      order: 4;
-      margin-left: auto;
-      display: inline-flex;
-      gap: 2px;
-      padding: 3px;
-      border-radius: 999px;
-      border: 1px solid @border-color-secondary;
-      box-shadow: none;
-      .view-btn,
-      .cur-view-btn {
-        width: auto;
-        padding: 5px 14px;
-        border-radius: 999px;
-        font-size: 13px;
-        line-height: 1.2;
-        background: transparent;
-        color: @text-color-subtle;
-      }
-      .view-btn:hover {
-        background: @background-hover;
-        color: @text-color;
-      }
-      .cur-view-btn {
-        background: @background-selected;
-        color: @text-color;
-        font-weight: 600;
       }
     }
   }
@@ -1217,6 +1023,167 @@ body.platform-win32 {
       line-height: 1;
       color: @text-color;
       font-variant-numeric: tabular-nums;
+    }
+  }
+}
+
+// Nido: with no title bar, the calendar draws its own top row. The calendar list opens with
+// the month (‹ Today › above it, in the 52px row), and the main column with a bar of new event,
+// search and view. Anything that is not a control drags the window.
+.mailspring-calendar {
+  .calendar-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    .calendar-view {
+      height: auto;
+      flex: 1;
+      min-height: 0;
+    }
+  }
+
+  .calendar-date-header {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    -webkit-app-region: drag;
+    .btn {
+      -webkit-app-region: no-drag;
+    }
+  }
+  .calendar-date-nav {
+    height: 52px;
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    margin-left: -2px;
+    .btn {
+      height: 24px;
+      margin: 0;
+      border: 0;
+      border-radius: 999px;
+      box-shadow: none;
+      background: transparent;
+      &:hover {
+        background: @background-hover;
+        color: @text-color;
+      }
+    }
+    .btn-icon {
+      width: 24px;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      color: @text-color-subtle;
+    }
+    .calendar-today {
+      padding: 0 8px;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 24px;
+      color: @text-color;
+    }
+  }
+  // Same face and size as the folder title over the mail list. Its weight there encodes the
+  // unread count; the month has no such state, so it stays regular.
+  .calendar-date-title {
+    margin: 0;
+    padding: 2px 2px 0;
+    font-family: @font-family-heading;
+    font-size: 24px;
+    font-weight: @font-weight-normal;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: @text-color;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    span {
+      color: @text-color-very-subtle;
+      font-weight: @font-weight-blond;
+    }
+  }
+
+  .calendar-toolbar {
+    flex: none;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    padding: 0 calc(12px + var(--nido-caption-width)) 0 14px;
+    border-bottom: 1px solid @border-color-secondary;
+    -webkit-app-region: drag;
+    > * {
+      -webkit-app-region: no-drag;
+    }
+    // Calendar list hidden: the month and its arrows lead the bar, on one line.
+    .calendar-date-header {
+      flex-direction: row-reverse;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+      margin-right: 14px;
+      -webkit-app-region: drag;
+    }
+    .calendar-date-nav {
+      height: auto;
+    }
+    .calendar-date-title {
+      font-size: 20px;
+      padding: 0;
+    }
+  }
+  .calendar-toolbar-gap {
+    flex: 1 1 0;
+    min-width: 16px;
+    align-self: stretch;
+    -webkit-app-region: drag;
+  }
+
+  // Same pill as Compose in the mail band (workspace.less .item-compose).
+  .btn.calendar-new-event {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    margin: 0;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 999px;
+    box-shadow: none;
+    background: @accent-primary;
+    color: @text-color-inverse;
+    font-size: @font-size-small;
+    font-weight: 500;
+    &:hover {
+      filter: brightness(1.08);
+    }
+  }
+
+  // Tabs without a frame; the active one is a filled pill, like the app's other text buttons.
+  .calendar-view-tabs {
+    flex: none;
+    display: inline-flex;
+    gap: 2px;
+    button {
+      height: 28px;
+      padding: 0 11px;
+      border: 0;
+      border-radius: 999px;
+      background: none;
+      color: @text-color-subtle;
+      font-size: 12.5px;
+      cursor: default;
+      &:hover {
+        background: @background-hover;
+        color: @text-color;
+      }
+      &[aria-selected='true'] {
+        background: @background-selected;
+        color: @text-color;
+        font-weight: 600;
+      }
     }
   }
 }

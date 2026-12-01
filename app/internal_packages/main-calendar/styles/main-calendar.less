@@ -509,17 +509,17 @@
 // Event Search Bar - matches ThreadSearchBar styling
 .event-search-bar {
   position: relative;
-  order: -100;
   overflow: visible;
   z-index: 100;
-  // Nido: the same search pill as the mail list.
-  width: 400px;
+  // Nido: the same search pill as the mail list, centred in the calendar bar.
+  flex: 0 1 320px;
+  min-width: 0;
   height: 34px;
   font-weight: 400;
   line-height: 34px;
   background: @background-hover;
   color: @text-color;
-  margin: 0 0 0 14px;
+  margin: 0;
   padding: 0 12px;
   border: 1px solid transparent;
   border-radius: 999px;

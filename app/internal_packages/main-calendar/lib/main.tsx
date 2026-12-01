@@ -1,8 +1,6 @@
 import React from 'react';
 import { WorkspaceStore, ComponentRegistry, localized } from 'mailspring-exports';
-import { QuickEventButton } from './quick-event-button';
 import { MailspringCalendar } from './core/mailspring-calendar';
-import { EventSearchBar } from './core/event-search-bar';
 
 const Notice = () =>
   AppEnv.inDevMode() ? (
@@ -91,13 +89,9 @@ export function activate() {
       { root: true },
       { list: ['Calendar'], split: ['Calendar'], splitVertical: ['Calendar'] }
     );
+    // New event, search and the view switcher sit in the calendar's own bar, so the sheet
+    // draws no toolbar row and the calendar list reaches the top of the window.
     ComponentRegistry.register(MailspringCalendar, { location: WorkspaceStore.Location.Calendar });
-    ComponentRegistry.register(QuickEventButton, {
-      location: WorkspaceStore.Location.Calendar.Toolbar,
-    });
-    ComponentRegistry.register(EventSearchBar, {
-      location: WorkspaceStore.Location.Calendar.Toolbar,
-    });
     return;
   }
 
@@ -109,16 +103,8 @@ export function activate() {
   ComponentRegistry.register(Notice, {
     location: WorkspaceStore.Sheet.Main.Header,
   });
-  ComponentRegistry.register(QuickEventButton, {
-    location: WorkspaceStore.Location.Center.Toolbar,
-  });
-  ComponentRegistry.register(EventSearchBar, {
-    location: WorkspaceStore.Location.Center.Toolbar,
-  });
 }
 
 export function deactivate() {
   ComponentRegistry.unregister(MailspringCalendar);
-  ComponentRegistry.unregister(QuickEventButton);
-  ComponentRegistry.unregister(EventSearchBar);
 }

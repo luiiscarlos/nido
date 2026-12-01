@@ -4,7 +4,6 @@ import { ScrollRegion, InjectedComponentSet } from 'mailspring-component-kit';
 import { localized, Actions, CalendarDateUtils } from 'mailspring-exports';
 import { MailspringCalendarViewProps } from './mailspring-calendar';
 import { CalendarView } from './calendar-constants';
-import { HeaderControls } from './header-controls';
 import { CalendarEventPopover } from './calendar-event-popover';
 import {
   EventOccurrence,
@@ -112,20 +111,6 @@ export class AgendaView extends React.Component<MailspringCalendarViewProps, Age
   _isToday(day: Moment): boolean {
     return day.isSame(moment(), 'day');
   }
-
-  _onClickToday = () => {
-    this.props.onChangeFocusedMoment(moment());
-  };
-
-  _onClickNext = () => {
-    const newMoment = moment(this.props.focusedMoment).add(DAYS_IN_VIEW, 'days');
-    this.props.onChangeFocusedMoment(newMoment);
-  };
-
-  _onClickPrev = () => {
-    const newMoment = moment(this.props.focusedMoment).subtract(DAYS_IN_VIEW, 'days');
-    this.props.onChangeFocusedMoment(newMoment);
-  };
 
   _formatEventTime(event: EventOccurrence): string {
     if (isTimed(event)) {
@@ -239,25 +224,11 @@ export class AgendaView extends React.Component<MailspringCalendarViewProps, Age
     const days = this._getEventsByDay();
     const { rangeStart, rangeEnd } = this._calculateRange();
 
-    const headerText = `${rangeStart.format('MMM D')} – ${rangeEnd.format('MMM D, YYYY')}`;
-
     return (
       <div className="calendar-view agenda-view">
         <div className="top-banner">
           <InjectedComponentSet matching={{ role: 'Calendar:Week:Banner' }} direction="row" />
         </div>
-
-        <HeaderControls
-          title={headerText}
-          nextAction={this._onClickNext}
-          prevAction={this._onClickPrev}
-          onChangeView={this.props.onChangeView}
-          disabledViewButton={CalendarView.AGENDA}
-        >
-          <button key="today" className="btn" onClick={this._onClickToday}>
-            {localized('Today')}
-          </button>
-        </HeaderControls>
 
         <ScrollRegion className="agenda-scroll-region">
           <div className="agenda-event-list">{days.map(this._renderDay)}</div>

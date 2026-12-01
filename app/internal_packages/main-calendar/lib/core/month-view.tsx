@@ -5,7 +5,6 @@ import { CalendarDateUtils } from 'mailspring-exports';
 import { MailspringCalendarViewProps } from './mailspring-calendar';
 import { CalendarEventContainer } from './calendar-event-container';
 import { CalendarView } from './calendar-constants';
-import { HeaderControls } from './header-controls';
 import { EventOccurrence, eventCoversDate } from './calendar-data-source';
 import { Disposable } from 'rx-core';
 import { MonthViewDayCell } from './month-view-day-cell';
@@ -111,20 +110,6 @@ export class MonthView extends React.Component<MailspringCalendarViewProps, Mont
     return day.month() === this.props.focusedMoment.month();
   }
 
-  _onClickToday = () => {
-    this.props.onChangeFocusedMoment(moment());
-  };
-
-  _onClickNextMonth = () => {
-    const newMoment = moment(this.props.focusedMoment).add(1, 'month');
-    this.props.onChangeFocusedMoment(newMoment);
-  };
-
-  _onClickPrevMonth = () => {
-    const newMoment = moment(this.props.focusedMoment).subtract(1, 'month');
-    this.props.onChangeFocusedMoment(newMoment);
-  };
-
   _onDayClick = (day: Moment) => {
     // Navigate to week view centered on this day
     this.props.onChangeFocusedMoment(day);
@@ -175,7 +160,6 @@ export class MonthView extends React.Component<MailspringCalendarViewProps, Mont
 
   render() {
     const weeks = this._getWeeksInMonth();
-    const headerText = this.props.focusedMoment.format('MMMM YYYY');
 
     return (
       <div className="calendar-view month-view">
@@ -189,18 +173,6 @@ export class MonthView extends React.Component<MailspringCalendarViewProps, Mont
           <div className="top-banner">
             <InjectedComponentSet matching={{ role: 'Calendar:Week:Banner' }} direction="row" />
           </div>
-
-          <HeaderControls
-            title={headerText}
-            nextAction={this._onClickNextMonth}
-            prevAction={this._onClickPrevMonth}
-            onChangeView={this.props.onChangeView}
-            disabledViewButton={CalendarView.MONTH}
-          >
-            <button key="today" className="btn" onClick={this._onClickToday}>
-              Today
-            </button>
-          </HeaderControls>
 
           <div className="month-view-grid-container">
             {this._renderWeekdayHeaders()}
