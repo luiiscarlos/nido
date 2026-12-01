@@ -933,8 +933,13 @@ body.platform-win32 {
     }
   }
 }
+// The actions' row spans the whole gap: its empty sides drag the window, its controls don't.
 .sheet-toolbar.column-toolbar .toolbar-Band .message-toolbar-items {
   justify-content: center;
+  -webkit-app-region: drag;
+  > * {
+    -webkit-app-region: no-drag;
+  }
 }
 
 // Nido: toolbar actions are icons only, 32px round buttons (not Mailspring's 44px ones); the
