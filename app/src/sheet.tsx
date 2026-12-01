@@ -9,8 +9,8 @@ import { SheetDepthContext } from './sheet-context';
 import { ColumnToolbar } from './sheet-toolbar';
 
 const FLEX = 10000;
-// Nido: the mail views draw one band of controls across the window instead of a row per
-// column, so the actions can use the full width and Compose sits at its right end.
+// Nido: the mail views draw one band holding every column's controls instead of a row per
+// column, so Compose and the list's controls sit with the reader's actions.
 const BAND_SHEETS = ['Threads', 'Drafts', 'Thread'];
 const NIDO_COLUMN_WIDTHS: Record<string, number> = {
   RootSidebar: 236,
@@ -111,11 +111,33 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
     return locations;
   }
 
+  // The band sits on the reader's column, so the sidebar and the list reach the top. The
+  // stacked layout draws the reader inside the list column; without a reader, the last column.
+  _bandHost(locations) {
+    const { MessageList, ThreadList } = WorkspaceStore.Location;
+    if (locations.includes(MessageList)) return MessageList;
+    if (this.state.mode === 'splitVertical') return ThreadList;
+    return locations[locations.length - 1];
+  }
+
   // Nido: outside the mail views each column carries its own row of controls.
   _columnContent(location, idx: number) {
+    const band = this._bandLocations();
+    const visible = this.state.columns.map((c) => c.location);
     return (
       <Flexbox direction="column" style={{ height: '100%' }}>
-        {!this._bandLocations() && (
+        {band ? (
+          location === this._bandHost(visible) && (
+            <ColumnToolbar
+              data={this.props.data}
+              depth={this.props.depth}
+              locations={band}
+              first
+              last
+              band
+            />
+          )
+        ) : (
           <ColumnToolbar
             data={this.props.data}
             depth={this.props.depth}
@@ -281,8 +303,6 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
     // so z-indexes inside the sheet are relative to each other, but something in
     // one sheet cannot be on top of something in another sheet.
     // http://philipwalton.com/articles/what-no-one-told-you-about-z-index/
-    const band = this._bandLocations();
-
     return (
       <SheetDepthContext.Provider value={this.props.depth}>
         <div
@@ -291,20 +311,8 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
           className={`sheet mode-${this.state.mode}`}
           data-id={this.props.data.id}
         >
-          <Flexbox direction="column">
-            {band && (
-              <ColumnToolbar
-                data={this.props.data}
-                depth={this.props.depth}
-                locations={band}
-                first
-                last
-                band
-              />
-            )}
-            <Flexbox direction="row" style={{ overflow: 'hidden', flex: 1, minHeight: 0 }}>
-              {this._columnFlexboxElements()}
-            </Flexbox>
+          <Flexbox direction="row" style={{ overflow: 'hidden' }}>
+            {this._columnFlexboxElements()}
           </Flexbox>
         </div>
       </SheetDepthContext.Provider>

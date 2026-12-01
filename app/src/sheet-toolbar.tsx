@@ -251,8 +251,8 @@ interface ColumnToolbarProps {
 }
 
 // Nido: a row of controls. Most views give each column its own row at its top (a column
-// without controls draws none); the mail views draw one band across all their columns
-// (`band`, see sheet.tsx). Sheet-level Left items go to the first row, Right items to the
+// without controls draws none); the mail views draw one band holding all their columns'
+// controls (`band`, see sheet.tsx). Sheet-level Left items go to the first row, Right items to the
 // last, and Back only to pushed sheets other than Preferences (the app rail reaches every
 // view).
 export class ColumnToolbar extends React.Component<ColumnToolbarProps> {
