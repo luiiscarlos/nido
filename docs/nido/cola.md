@@ -204,3 +204,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-01 · Botón de redactar: icono de cuadrado con lápiz encima · SquarePen de lucide-react; sin verificar en la app (relanzar) · commit b047a58
 - [x] 2026-12-01 · Relanzar la app y comprobar el icono SquarePen del botón de redactar · verificado con CDP: lucide-square-pen a 16 px, se lee bien; no hace falta 18
 - [x] 2026-12-01 · Examinar por qué el botón de redactar se ve raro (¿texto en negrita?) con /ui-ux-pro-max · medido en la app: texto 600/14px frente a 400–500/13px del resto, icono de trazo 1.6 frente a texto 600, y está a la izquierda de las acciones (order -99) cuando anotaciones dice «siempre a la derecha»; arreglo pendiente de decidir
+- [x] 2026-12-01 · Botón de redactar: texto a 500/13 px y a la derecha de la franja · al final se queda a la izquierda (decisión del usuario, anotación corregida); 500/13 px verificado en la app · commit ae11c53
