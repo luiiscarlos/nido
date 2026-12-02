@@ -20,6 +20,7 @@ class ContactsWindowStore extends MailspringStore {
   _search = '';
   _filtered: Contact[] | null = null;
   _editing: string | 'new' | false = false;
+  _newAccountId: string | null = null;
 
   constructor() {
     super();
@@ -80,8 +81,15 @@ class ContactsWindowStore extends MailspringStore {
     return this._editing;
   }
 
-  setEditing(editing: string | 'new' | false) {
+  // The account a new contact is created in: the filtered one, or the one picked from
+  // New Contact's menu when the list shows every account.
+  newAccountId() {
+    return this._newAccountId;
+  }
+
+  setEditing(editing: string | 'new' | false, newAccountId: string | null = null) {
     this._editing = editing;
+    this._newAccountId = editing === 'new' ? newAccountId : null;
     this.trigger();
   }
 

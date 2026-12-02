@@ -1,22 +1,15 @@
 import React from 'react';
+import { ListFilter } from 'lucide-react';
 import { Account, AccountStore, ContactBook, ContactGroup, localized } from 'mailspring-exports';
-import { ListensToFluxStore } from 'mailspring-component-kit';
 import { ContactsPerspective, Store } from './Store';
 
-// Nido: the source column is a filter above the list (mockup #contactos has no third
-// column). It offers the same perspectives: every contact, and per account its address
-// book, its groups and the contacts found in mail.
+// Nido: the source of the list (every contact, and per account its address book, its groups and
+// the contacts found in mail) is picked from the funnel under the search field, as the mail
+// list's Filter.
 const keyOf = (p: ContactsPerspective) =>
   p.type === 'unified'
     ? 'unified'
     : `${p.type}:${p.accountId}:${p.type === 'group' ? p.groupId : ''}`;
-
-interface ContactsFilterProps {
-  accounts: Account[];
-  books: ContactBook[];
-  groups: ContactGroup[];
-  selected: ContactsPerspective;
-}
 
 function perspectivesFor(account: Account, books: ContactBook[], groups: ContactGroup[]) {
   const options: ContactsPerspective[] = [];
@@ -26,51 +19,50 @@ function perspectivesFor(account: Account, books: ContactBook[], groups: Contact
       options.push({ accountId: account.id, type: 'group', groupId: g.id, label: g.name });
     }
   }
-  options.push({
-    accountId: account.id,
-    type: 'found-in-mail',
-    label: `${localized('Found in Mail')} (${account.label})`,
-  });
+  options.push({ accountId: account.id, type: 'found-in-mail', label: localized('Found in Mail') });
   return options;
 }
 
-const ContactsFilterWithData = ({ accounts, books, groups, selected }: ContactsFilterProps) => {
-  const byKey = new Map<string, ContactsPerspective>([['unified', { type: 'unified' }]]);
-  const sections = accounts.map((account) => {
-    const options = perspectivesFor(account, books, groups);
-    options.forEach((p) => byKey.set(keyOf(p), p));
-    return { account, options };
-  });
+// The perspective's name for the list header: "All Contacts", a group, or "Found in Mail",
+// with the account when there is more than one.
+export function perspectiveLabel(p: ContactsPerspective) {
+  if (p.type === 'unified') return localized('All Contacts');
+  const name = p.type === 'found-in-mail' ? localized('Found in Mail') : p.label;
+  if (AccountStore.accounts().length < 2) return name;
+  const account = AccountStore.accountForId(p.accountId);
+  return account ? `${name} (${account.label})` : name;
+}
+
+export const ContactsFilterButton = ({ selected }: { selected: ContactsPerspective }) => {
+  const onClick = () => {
+    const current = keyOf(selected);
+    const option = (p: ContactsPerspective, label: string) => ({
+      label,
+      type: 'checkbox',
+      checked: keyOf(p) === current,
+      click: () => Store.setPerspective(p),
+    });
+    const template: object[] = [option({ type: 'unified' }, localized('All Contacts'))];
+    for (const account of AccountStore.accounts()) {
+      template.push({ type: 'separator' }, { label: account.label, heading: true });
+      for (const p of perspectivesFor(account, Store.books(), Store.groups())) {
+        template.push(option(p, 'label' in p ? p.label : ''));
+      }
+    }
+    require('mailspring-component-kit').NidoMenu.buildFromTemplate(template).popup();
+  };
 
   return (
-    <div className="contacts-filter">
-      <select
-        aria-label={localized('Show contacts from')}
-        value={keyOf(selected)}
-        onChange={(e) => Store.setPerspective(byKey.get(e.target.value))}
-      >
-        <option value="unified">{localized('All Contacts')}</option>
-        {sections.map(({ account, options }) => (
-          <optgroup key={account.id} label={account.label}>
-            {options.map((p) => (
-              <option key={keyOf(p)} value={keyOf(p)}>
-                {p.type === 'found-in-mail' ? localized('Found in Mail') : 'label' in p && p.label}
-              </option>
-            ))}
-          </optgroup>
-        ))}
-      </select>
-    </div>
+    <button
+      type="button"
+      className="thread-list-tools-filter"
+      aria-haspopup="menu"
+      aria-label={localized('Filter')}
+      title={localized('Filter')}
+      onClick={onClick}
+    >
+      <ListFilter size={14} strokeWidth={1.6} aria-hidden="true" />
+      {selected.type !== 'unified' && <span className="thread-list-tools-count">1</span>}
+    </button>
   );
 };
-
-export const ContactsFilter = ListensToFluxStore(ContactsFilterWithData, {
-  stores: [AccountStore, Store],
-  getStateFromStores: () => ({
-    accounts: AccountStore.accounts(),
-    books: Store.books(),
-    groups: Store.groups(),
-    selected: Store.perspective(),
-  }),
-});
-ContactsFilter.displayName = 'ContactsFilter';
