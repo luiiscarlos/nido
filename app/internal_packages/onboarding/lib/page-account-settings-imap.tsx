@@ -114,7 +114,7 @@ class AccountIMAPSettingsForm extends React.Component<AccountIMAPSettingsFormPro
     };
 
     return (
-      <span>
+      <span className="port-field">
         <label htmlFor={`settings.${field}`}>{localized('Port')}</label>
         <NidoSelect
           id={`settings.${field}`}
@@ -133,11 +133,7 @@ class AccountIMAPSettingsForm extends React.Component<AccountIMAPSettingsFormPro
               {localized('Custom Port')}
             </label>
             <input
-              style={{
-                width: 80,
-                marginLeft: 6,
-                height: 23,
-              }}
+              type="text"
               id={`settings.${field}_custom`}
               tabIndex={0}
               value={settings[field]}
