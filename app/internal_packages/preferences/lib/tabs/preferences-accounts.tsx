@@ -105,6 +105,8 @@ class PreferencesAccounts extends React.Component<
               account={this.state.selected}
               isOffline={this.state.offlineAccountIds.includes(this.state.selected.id)}
               onAccountUpdated={this._onAccountUpdated}
+              onAddAccount={this._onAddAccount}
+              onRemoveAccount={this._onRemoveAccount}
             />
           )}
         </div>

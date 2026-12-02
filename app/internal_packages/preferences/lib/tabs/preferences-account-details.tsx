@@ -2,6 +2,7 @@
 import fs from 'fs';
 import React, { Component } from 'react';
 import { shell, ipcRenderer } from 'electron';
+import { Plus, Trash2 } from 'lucide-react';
 import { EditableList, NidoSelect } from 'mailspring-component-kit';
 import {
   localized,
@@ -54,6 +55,8 @@ class PreferencesAccountDetails extends Component<
     account: Account;
     isOffline: boolean;
     onAccountUpdated: (account: Account, newAccount: Account) => void;
+    onAddAccount: () => void;
+    onRemoveAccount: (account: Account) => void;
   },
   {
     account: Account;
@@ -314,7 +317,26 @@ class PreferencesAccountDetails extends Component<
 
     return (
       <div className="account-details">
-        {/* Nido: the Contacts sheet header: initials, label and address */}
+        {/* Nido: the band of Mail and Contacts: Add Account as the accent pill, then the actions */}
+        <div className="account-band">
+          <button
+            type="button"
+            className="btn btn-toolbar account-new"
+            onClick={this.props.onAddAccount}
+          >
+            <Plus size={16} strokeWidth={1.8} aria-hidden="true" />
+            {localized('Add Account')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-toolbar"
+            title={localized('Remove')}
+            aria-label={localized('Remove')}
+            onClick={() => this.props.onRemoveAccount(this.props.account)}
+          >
+            <Trash2 size={16} strokeWidth={1.6} aria-hidden="true" />
+          </button>
+        </div>
         <header className="account-hero">
           <span className="account-avatar" aria-hidden="true">
             {(account.label || account.emailAddress || '?').trim()[0].toUpperCase()}
