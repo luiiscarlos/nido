@@ -835,6 +835,7 @@
   padding-top: 18px;
   border-top: 1px solid @border-color-secondary;
 }
+// The mail list tools (thread-list.less): no fill or border, grey text, a grey pill on hover.
 .contact-edit-chip {
   display: inline-flex;
   align-items: center;
@@ -843,11 +844,11 @@
   padding: 0 12px;
   border: 0;
   border-radius: 999px;
-  background: @background-hover;
+  background: none;
   color: @text-color-subtle;
   font-size: 12.5px;
   &:hover {
-    background: @background-selected;
+    background: @background-hover;
     color: @text-color;
   }
 }
@@ -875,11 +876,12 @@
     border-radius: 999px;
     box-shadow: none;
     background: transparent;
-    color: @text-color;
+    color: @text-color-subtle;
     font-size: @font-size-small;
     line-height: 30px;
     &:hover {
-      background: @background-secondary;
+      background: @background-hover;
+      color: @text-color;
     }
   }
   .column-ContactsDetail & .btn.btn-emphasis {
