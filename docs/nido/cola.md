@@ -283,7 +283,7 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-02 · Correo: fila vacía de 52 px sobre el título de la lista para arrastrar la ventana · sin verificar en la app · commit 9804d42
 - [x] 2026-12-02 · Contactos (propuesta): menú del clic derecho con Seleccionar arriba, como el de la lista de correo · versión 8 del artefacto
 - [x] 2026-12-02 · Contactos (propuesta): menú del clic derecho de ancho fijo (240 px); «Buscar sus correos» sin la dirección · versión 9 del artefacto
-- [ ] 2026-12-02 · NidoMenu en la app: ancho fijo en vez de 220–340 px según el contenido; «Búsqueda para <correo>» del menú de la lista lo ensancha
+- [x] 2026-12-02 · NidoMenu en la app: ancho fijo en vez de 220–340 px según el contenido; «Búsqueda para <correo>» del menú de la lista lo ensancha · 240 px, etiqueta con tooltip; sin verificar en la app · commit f981ceb
 - [x] 2026-12-02 · Contactos (propuesta): volver a «Buscar correos de <correo>», truncado con … en el menú de ancho fijo · versión 10 del artefacto
 - [x] 2026-12-02 · Contactos: aplicar el diseño aprobado (artefacto «Nido · Contactos», versión 10) · verificado en la app con capturas (lista, ficha, selección, menú, formulario, abrir hilo); sin probar: crear contacto, guardar, exportar, eliminar, arrastrar · commit dab7458
 - [ ] 2026-12-02 · Contactos: probar a crear, guardar, exportar, eliminar y arrastrar contactos en la app
@@ -332,3 +332,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-02 · Correo: aplicar los paneles Abajo y Oculto del artefacto «Nido · Paneles de lectura» (barra lateral se queda en Oculto) · tipos y formato OK, SIN verificar en la app · commit 7b99c93
 - [x] 2026-12-02 · Correo: verificar en la app los paneles Abajo y Oculto (relanzar Nido en el puerto 9335: el 9334 lo usan Chrome y otra sesión); revisar que «Ningún correo abierto» salga centrado en Abajo · verificado con capturas en oscuro; vacío y ámbito corregidos · commit e925afa
 - [ ] 2026-12-02 · Correo › Oculto: la franja con un correo abierto aún no lleva «3 de 120» junto a las flechas (propuesta del artefacto; las flechas siguen en la esquina)
+- [ ] 2026-12-02 · Inventario exhaustivo de menús y desplegables viejos en toda la app (Electron Menu, DropdownMenu, ButtonDropdown, MultiselectDropdown, <select>…) para pasarlos a NidoMenu / NidoSelect
