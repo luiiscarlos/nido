@@ -10,6 +10,9 @@ import {
 import { PreferencesUIStore, localized } from 'mailspring-exports';
 import PreferencesTabsBar, { GROUPS, groupOf } from './preferences-tabs-bar';
 
+// Pages whose list column reaches the top and carries the title itself, as in Contacts.
+const OWN_HEADER = ['Accounts'];
+
 const stopPropagation = (e: CustomEvent) => {
   e.stopPropagation();
 };
@@ -83,7 +86,7 @@ class PreferencesRoot extends React.Component<{ tab: any; tabs: any[]; selection
           <PreferencesTabsBar tabs={tabs} selection={selection} />
           <div className="preferences-page" data-tab={tab ? tab.tabId : undefined}>
             {/* Nido: the mail list header (thread-list.less): title and a 12px line below */}
-            {tab ? (
+            {tab && !OWN_HEADER.includes(tab.tabId) ? (
               <header className="preferences-page-header">
                 <h2>{tab.displayName}</h2>
                 <span className="meta">

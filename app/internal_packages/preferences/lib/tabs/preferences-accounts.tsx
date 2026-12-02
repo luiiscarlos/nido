@@ -1,6 +1,6 @@
 import React from 'react';
 import { ipcRenderer } from 'electron';
-import { AccountStore, Actions, Account, OnlineStatusStore } from 'mailspring-exports';
+import { AccountStore, Actions, Account, OnlineStatusStore, localized } from 'mailspring-exports';
 import PreferencesAccountList from './preferences-account-list';
 import PreferencesAccountDetails from './preferences-account-details';
 
@@ -82,15 +82,24 @@ class PreferencesAccounts extends React.Component<
     return (
       <div className="container-accounts">
         <div className="accounts-content">
-          <PreferencesAccountList
-            accounts={this.state.accounts}
-            selected={this.state.selected}
-            offlineAccountIds={this.state.offlineAccountIds}
-            onAddAccount={this._onAddAccount}
-            onReorderAccount={this._onReorderAccount}
-            onSelectAccount={this._onSelectAccount}
-            onRemoveAccount={this._onRemoveAccount}
-          />
+          {/* Nido: as Contacts, the list column reaches the top and carries the page title */}
+          <div className="accounts-list-column">
+            <header className="preferences-page-header">
+              <h2>{localized('Accounts')}</h2>
+              <span className="meta">
+                {localized('Preferences')} · {localized('Mail')}
+              </span>
+            </header>
+            <PreferencesAccountList
+              accounts={this.state.accounts}
+              selected={this.state.selected}
+              offlineAccountIds={this.state.offlineAccountIds}
+              onAddAccount={this._onAddAccount}
+              onReorderAccount={this._onReorderAccount}
+              onSelectAccount={this._onSelectAccount}
+              onRemoveAccount={this._onRemoveAccount}
+            />
+          </div>
           {this.state.selected && (
             <PreferencesAccountDetails
               account={this.state.selected}
