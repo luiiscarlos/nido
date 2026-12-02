@@ -221,7 +221,8 @@ class WorkspaceStore extends MailspringStore {
     this._preferredLayoutMode = mode;
     AppEnv.config.set('core.workspace.mode', this._preferredLayoutMode);
     this._rebuildShortcuts();
-    this.popToRootSheet();
+    // Only the full-page thread belongs to the old mode; Preferences stays open over the list.
+    this._sheetStack = this._sheetStack.filter((sheet) => sheet !== Sheet.Thread);
     this.trigger();
   };
 
