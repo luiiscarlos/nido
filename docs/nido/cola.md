@@ -281,3 +281,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-02 · Contactos (propuesta): hueco de 16 px sobre el título de la lista para arrastrar la ventana · versión 6 del artefacto
 - [x] 2026-12-02 · Contactos (propuesta): fila vacía de 52 px sobre el título de la lista y estado vacío «Ningún contacto abierto» · versión 7 del artefacto
 - [x] 2026-12-02 · Correo: fila vacía de 52 px sobre el título de la lista para arrastrar la ventana · sin verificar en la app · commit 9804d42
+- [x] 2026-12-02 · Contactos (propuesta): menú del clic derecho con Seleccionar arriba, como el de la lista de correo · versión 8 del artefacto
