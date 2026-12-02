@@ -234,10 +234,6 @@ class TrayIconThemePicker extends React.Component<{ config: ConfigLike }> {
 class PreferencesAppearance extends React.Component<{ config: ConfigLike; configSchema: any }> {
   static displayName = 'PreferencesAppearance';
 
-  onPickTheme = () => {
-    AppEnv.commands.dispatch('window:launch-theme-picker');
-  };
-
   render() {
     const { config, configSchema } = this.props;
     const theme = AppEnv.themes.getActiveThemeSetting().name;
@@ -254,23 +250,18 @@ class PreferencesAppearance extends React.Component<{ config: ConfigLike; config
               <label>{localized('Theme')}</label>
               <small>{localized('«Like Windows» follows the system mode.')}</small>
             </div>
-            <div className="item-actions">
-              <div className="segmented" role="radiogroup" aria-label={localized('Theme')}>
-                {themes.map(([name, label]) => (
-                  <button
-                    type="button"
-                    key={name}
-                    role="radio"
-                    aria-checked={theme === name}
-                    onClick={() => AppEnv.themes.setActiveTheme(name)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <button type="button" className="btn" onClick={this.onPickTheme}>
-                {localized('Other themes...')}
-              </button>
+            <div className="segmented" role="radiogroup" aria-label={localized('Theme')}>
+              {themes.map(([name, label]) => (
+                <button
+                  type="button"
+                  key={name}
+                  role="radio"
+                  aria-checked={theme === name}
+                  onClick={() => AppEnv.themes.setActiveTheme(name)}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
           <ConfigSchemaItem
