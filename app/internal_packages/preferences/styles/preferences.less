@@ -582,24 +582,24 @@ body .preferences-wrap {
     }
   }
 
-  // Text fields: the Contacts form (contacts/styles/index.less .contact-edit-form): 40px,
-  // radius 10, a 1px grey border on the window grey; focus turns the border to the text color.
+  // Text fields: the search field of Mail and Contacts (contacts-search): a 34px pill filled
+  // with the hover grey, no border until focus.
   input[type='text'],
   input[type='email'],
   input[type='url'],
   input[type='password'],
   input[type='number'],
   textarea {
-    height: 40px;
-    padding: 0 12px;
-    border: 1px solid @background-selected;
-    border-radius: 10px;
-    background: @background-secondary;
+    height: 34px;
+    padding: 0 14px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: @background-hover;
     color: @text-color;
     font-size: 13px;
     box-shadow: none;
     &:focus {
-      border-color: @text-color;
+      border-color: @background-selected;
       box-shadow: none;
       outline: none;
     }
@@ -609,7 +609,8 @@ body .preferences-wrap {
   }
   textarea {
     height: auto;
-    padding: 10px 12px;
+    padding: 8px 14px;
+    border-radius: 17px;
     line-height: 1.5;
   }
   input[type='color'] {
