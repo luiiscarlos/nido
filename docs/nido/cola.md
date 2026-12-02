@@ -288,3 +288,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-02 · Contactos: aplicar el diseño aprobado (artefacto «Nido · Contactos», versión 10) · verificado en la app con capturas (lista, ficha, selección, menú, formulario, abrir hilo); sin probar: crear contacto, guardar, exportar, eliminar, arrastrar · commit dab7458
 - [ ] 2026-12-02 · Contactos: probar a crear, guardar, exportar, eliminar y arrastrar contactos en la app
 - [x] 2026-12-02 · Contactos: estructurar mejor el formulario de crear y editar · secciones con título, «+» para lo opcional, errores junto al campo; verificado en la app (editar, añadir web, validación); sin guardar de verdad · commit e030f1a
+- [x] 2026-12-02 · Contactos: centrar el formulario · pie alineado con el formulario; verificado en la app · commit 6b2a879
