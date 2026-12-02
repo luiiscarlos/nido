@@ -283,7 +283,6 @@ export default class PreferencesMcp extends React.Component<Record<string, never
     return (
       <div className="container-mcp">
         <section>
-          <h6>{localized('MCP Server')}</h6>
           <p className="mcp-description">
             {localized(
               'The MCP server lets AI assistants (like Claude Desktop) read and interact with your email.'

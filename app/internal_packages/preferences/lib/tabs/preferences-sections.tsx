@@ -44,7 +44,6 @@ export const PreferencesReading = ({ config, configSchema }: TabProps) => (
   <div className="container-general">
     <ConfigSchemaItem
       configSchema={configSchema.properties.reading}
-      keyName={localized('Reading')}
       keyPath="core.reading"
       config={config}
     />
@@ -78,7 +77,6 @@ export const PreferencesNotifications = ({ config, configSchema }: TabProps) => 
   <div className="container-general">
     <ConfigSchemaItem
       configSchema={configSchema.properties.notifications}
-      keyName={localized('Notifications')}
       keyPath="core.notifications"
       config={config}
     />

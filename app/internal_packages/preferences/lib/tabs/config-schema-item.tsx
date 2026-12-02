@@ -47,7 +47,8 @@ class ConfigSchemaItem extends React.Component<ConfigSchemaItemProps> {
       const note = configSchema.note ? <p className="item-note">{configSchema.note}</p> : null;
       return (
         <section>
-          <h4>{_str.humanize(this.props.keyName)}</h4>
+          {/* Nido: a page made of one section has no keyName; its title is the page's */}
+          {this.props.keyName ? <h4>{_str.humanize(this.props.keyName)}</h4> : null}
           {Object.entries(configSchema.properties).map(([key, value]) => (
             <ConfigSchemaItem
               key={key}
