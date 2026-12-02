@@ -292,3 +292,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-02 · Contactos: quitar el avatar de iniciales (dejar solo fotos reales) · ficha, formulario y varios seleccionados; verificado en la app · commit a61e0b3
 - [x] 2026-12-02 · Contactos: campos del formulario de distinto ancho y botones con borde que no siguen la app · la ✕ restaba 40 px a sus filas; ahora cuelga en el margen; botones como el formulario del calendario; medido en la app · commit 12995d3
 - [x] 2026-12-02 · Contactos: botones del pie del formulario iguales al formulario de evento del calendario · 30 px, sin borde, Cancelar transparente, hover secundario; medido en la app
+- [x] 2026-12-02 · Correo: quitar el espacio sobre la lista de correos · era la fila de 52 px (9804d42); vuelve a 18 px; sin verificar en la app
