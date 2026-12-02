@@ -361,14 +361,7 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [ ] 2026-12-02 · Primer arranque: con una cuenta real en una carpeta de datos vacía, probar el alta, las preferencias iniciales dentro de la ficha (llevan estilos en línea de la ventana de 900 px) y que «Looks Good!» lleve a Correo; y qué hace Esc en Ajustes sin cuentas
 - [x] 2026-12-02 · Contactos: al crear un contacto la ficha queda en «No contact open»; abrir el contacto recién creado · espera a que el motor lo cree y lo enfoca con el id que devuelve la tarea; SIN verificar (crear un contacto se sincroniza con Google: pedir permiso) · commit e6a15b5
 - [ ] 2026-12-02 · Contactos: arrastrar contactos a un grupo ya no tiene dónde soltarse (se perdió con el filtro de origen, 98ab05c); decidir si se recupera y dónde
-- [ ] 2026-12-02 · Contactos: el .vcf exportado (y el de arrastrar) lleva 
-
-
-; contactToVCFString convierte a 
-
- lo que la librería ya da en 
-
-
+- [x] 2026-12-02 · Contactos: el .vcf exportado (y el de arrastrar) lleva CR CR LF; contactToVCFString convierte a CRLF lo que la librería ya da en CRLF · quitado el replace; comprobado en la app con dos contactos de Google (0 CR CR, solo CRLF) · commit e6e98da
 - [ ] 2026-12-02 · Bandeja vacía: al cambiar de tema con el nido a la vista, el trazo se queda con el color del tema anterior (se lee al montar); repintarlo al cambiar de tema
 - [ ] 2026-12-02 · Ajustes › Apariencia: elegir panel de lectura cierra Ajustes y vuelve a Correo (WorkspaceStore hace popToRootSheet); el tema no lo hace. Decidir si se queda en Ajustes
 - [ ] 2026-12-02 · Ajustes › General: «Use Nido as default mail client» sale como botón suelto arriba, no como fila con etiqueta y control
