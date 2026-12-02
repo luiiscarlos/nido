@@ -16,7 +16,7 @@ import {
 } from 'mailspring-component-kit';
 import { parse, ContactBase, ContactInteractorMetadata, apply } from './ContactInfoMapping';
 import { ContactDetailRead } from './ContactDetailRead';
-import { ContactDetailEdit } from './ContactDetailEdit';
+import { ContactDetailEdit, ContactEditError, withoutEmptyRows } from './ContactDetailEdit';
 import { Store, ContactsPerspective } from './Store';
 
 interface ContactDetailProps {
@@ -31,19 +31,29 @@ interface ContactDetailState {
   contact: Contact | null;
   data: ContactBase | null;
   metadata: ContactInteractorMetadata | null;
-  error?: string;
+  error?: ContactEditError;
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // A contact needs a name or an email address, and every address has to look like one.
-function validationError(data: ContactBase) {
+function validationError(data: ContactBase): ContactEditError | undefined {
   const emails = (data.emailAddresses || []).map((e) => e.value.trim()).filter(Boolean);
   const name = `${data.name.givenName || ''}${data.name.familyName || ''}`.trim();
-  if (!name && !emails.length)
-    return localized('Add a name or an email address to save the contact.');
+  if (!name && !emails.length) {
+    return {
+      field: 'name',
+      message: localized('Add a name or an email address to save the contact.'),
+    };
+  }
   const bad = emails.find((e) => !EMAIL.test(e));
-  if (bad) return localized('"%@" is not a valid email address.', bad);
+  if (bad) {
+    return {
+      field: 'email',
+      value: bad,
+      message: localized('"%@" is not a valid email address.', bad),
+    };
+  }
   return undefined;
 }
 
@@ -130,7 +140,8 @@ class ContactDetailWithFocus extends React.Component<ContactDetailProps, Contact
       this.setState({ error });
       return;
     }
-    const contact = apply(this.state.contact, this.state.data);
+    const data = withoutEmptyRows(this.state.data, parse(this.state.contact).data);
+    const contact = apply(this.state.contact, data);
 
     const task = contact.id
       ? SyncbackContactTask.forUpdating({ contact })
@@ -177,6 +188,7 @@ class ContactDetailWithFocus extends React.Component<ContactDetailProps, Contact
             <ContactDetailEdit
               data={data}
               contact={contact}
+              error={error}
               onChange={(changes) =>
                 this.setState({ data: { ...data, ...changes }, error: undefined })
               }
@@ -187,11 +199,6 @@ class ContactDetailWithFocus extends React.Component<ContactDetailProps, Contact
         </ScrollRegion>
         {editing && (
           <div className="contact-edit-footer">
-            {error && (
-              <p className="contact-edit-error" role="alert">
-                {error}
-              </p>
-            )}
             <button type="button" className="btn" onClick={this.onCancel}>
               {localized('Cancel')}
             </button>
