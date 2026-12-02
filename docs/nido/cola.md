@@ -279,3 +279,5 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-02 · Contactos (propuesta): franja, filas y ficha con las reglas de la vista principal (acciones de icono centradas, apagadas en vez de ocultas; filas de borde a borde; cabecera como el asunto del lector) · versión 4 del artefacto
 - [x] 2026-12-02 · Contactos (propuesta): «Filtro · N contactos», letras de sección centradas, sin iniciales en la lista, con conversaciones; contacto con 37 hilos · versión 5 del artefacto
 - [x] 2026-12-02 · Contactos (propuesta): hueco de 16 px sobre el título de la lista para arrastrar la ventana · versión 6 del artefacto
+- [x] 2026-12-02 · Contactos (propuesta): fila vacía de 52 px sobre el título de la lista y estado vacío «Ningún contacto abierto» · versión 7 del artefacto
+- [x] 2026-12-02 · Correo: fila vacía de 52 px sobre el título de la lista para arrastrar la ventana · sin verificar en la app · commit 9804d42
