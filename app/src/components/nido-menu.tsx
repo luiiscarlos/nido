@@ -11,7 +11,8 @@ import { localized, Utils } from 'mailspring-exports';
 // a small label over a group of rows, `keepOpen` for a row that applies without closing the menu
 // (it redraws from `popup({ refresh })`), `detail` for secondary text on the right, and an
 // optional title and search field above the rows (`popup({ title, search })`).
-// Pressing the button that opened a menu closes it.
+// As with a native menu, the press that closes it from outside does nothing else, so
+// pressing the button that opened a menu only closes it.
 
 type Template = Omit<Electron.MenuItemConstructorOptions, 'icon'> & {
   icon?: LucideIcon | React.ComponentType<any>;
@@ -332,17 +333,16 @@ interface PopupOptions {
   maxHeight?: number;
 }
 
-// The button whose press just closed its own menu; its click must not open the menu again.
-let closedBy: Element | null = null;
+// Swallows the click of a press that closed a menu (see onOutside).
+const swallow = (e: MouseEvent) => {
+  e.preventDefault();
+  e.stopPropagation();
+};
 
 function showMenu(items: Template[], at?: PopupOptions) {
   closeMenu();
   if (visibleItems(items).length === 0 && !at?.search) return;
   const opener = lastPress.target?.closest?.('button, [role=button], .btn') || null;
-  if (opener && opener === closedBy) {
-    closedBy = null;
-    return;
-  }
 
   // Button menus hang under the pressed button; context menus open at the pointer.
   let x = at?.x;
@@ -369,12 +369,17 @@ function showMenu(items: Template[], at?: PopupOptions) {
 
   const onOutside = (e: MouseEvent) => {
     if (host?.contains(e.target as Node)) return;
-    if (e.type === 'mousedown' && opener && opener.contains(e.target as Node)) {
-      closedBy = opener;
-      // Forget it after this click, whether or not the button reopens anything.
-      window.addEventListener('click', () => (closedBy = null), { once: true });
-    }
     closeMenu();
+    // A right click goes through, so it can open the context menu of what is under it.
+    if (e.type !== 'mousedown') return;
+    swallow(e);
+    window.addEventListener('click', swallow, { capture: true, once: true });
+    // A release elsewhere fires no click; don't let the swallow catch the next one.
+    window.addEventListener(
+      'mouseup',
+      () => setTimeout(() => window.removeEventListener('click', swallow, true)),
+      { capture: true, once: true }
+    );
   };
   const onClose = (e: Event) => {
     if (!host?.contains(e.target as Node)) closeMenu();
@@ -433,13 +438,6 @@ export class NidoMenu {
 
   append(item: Item) {
     this.items.push(item as Template);
-  }
-
-  // For a menu built after an await: true when this press closed the button's own menu, so
-  // its click must not open it again (showMenu's own check is reset once the click ends).
-  static pressClosedMenu() {
-    const opener = lastPress.target?.closest?.('button, [role=button], .btn');
-    return !!opener && opener === closedBy;
   }
 
   popup(options: PopupOptions = {}) {

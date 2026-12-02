@@ -127,8 +127,6 @@ export default function ThreadListTools() {
         title={localized('Jump to')}
         disabled={total === 0}
         onClick={async () => {
-          const NidoMenu = require('mailspring-component-kit').NidoMenu;
-          if (NidoMenu.pressClosedMenu()) return;
           const targets = await jumpTargets(perspective, sort);
           popup(
             [
