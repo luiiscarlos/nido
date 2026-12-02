@@ -343,4 +343,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-02 · Plan: anotar en «Pendiente de discutir» de Ajustes la foto de Google en el avatar de la cuenta
 - [x] 2026-12-02 · Ajustes › Firmas: copiar el diseño de Cuentas (franja con nuevo a la izquierda y acciones centradas, cabecera bajo el separador) · cabecera con el nombre grande y «Default for»; clases comunes .preferences-band/-list-column/-hero; verificado con captura en oscuro · commit 78bd00a
 - [x] 2026-12-02 · Ajustes (demás secciones): quitar el separador de encima del título y no repetir el título arriba y abajo · repetían Lectura, Notificaciones y MCP; la línea queda solo en la columna de lista (Cuentas, Firmas); verificado con capturas · commit e2d8846
-- [ ] 2026-12-02 · Ajustes › Plantillas: copiar el diseño de Cuentas (como Firmas)
+- [x] 2026-12-02 · Ajustes › Plantillas: copiar el diseño de Cuentas (como Firmas) · cabecera con nombre grande y asunto; carpeta de plantillas como icono de la franja; verificado con captura en oscuro · commit a5aabb4
