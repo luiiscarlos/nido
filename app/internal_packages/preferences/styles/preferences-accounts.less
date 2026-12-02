@@ -142,6 +142,12 @@
           width: 100%;
         }
 
+        .autoaddress-type {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 8px;
+        }
         .default-alias-selector {
           padding-top: @padding-base-vertical * 3;
           padding-bottom: @padding-base-vertical;
@@ -152,6 +158,456 @@
             width: 100%;
           }
         }
+      }
+    }
+  }
+}
+
+// Nido: Accounts as Contacts: a 320px list of 56px rows on the left, the sheet on the right
+// with the Contacts header (64px initials, 30px label at 560) and the form fields below.
+.account-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: @background-selected;
+  color: @text-color-subtle;
+  font-size: 12px;
+  font-weight: 600;
+  i {
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px @background-primary;
+  }
+}
+.preferences-wrap .container-accounts {
+  height: 100%;
+  min-width: 0;
+  margin: 0;
+  .accounts-content {
+    height: 100%;
+    justify-content: flex-start;
+
+    .account-list {
+      flex: 1;
+      width: auto; // the base rule fixes 400px
+      min-height: 0;
+      .items-wrapper {
+        flex: 1;
+        height: auto;
+        border: 0;
+        border-radius: 0;
+        background: none;
+      }
+      .list-item {
+        min-height: 56px;
+        padding: 0 18px;
+      }
+      .account {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        padding: 8px 0;
+        border: 0;
+      }
+      .account-text {
+        min-width: 0;
+      }
+      .selected .account-avatar {
+        background: @background-primary;
+      }
+      .account-name {
+        font-size: 13px;
+        font-weight: 550;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .account-subtext {
+        font-size: 12px;
+        color: @text-color-very-subtle;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .account-status {
+        font-size: 12px;
+      }
+    }
+
+    .account-details {
+      flex: 1;
+      width: auto;
+      min-width: 0;
+      height: 100%;
+      overflow-y: auto;
+      padding: 0 40px 48px;
+      background: none;
+      border: 0;
+      & > input,
+      & > .autoaddress-control,
+      & > .nylas-editable-list,
+      & > .default-alias-selector,
+      & > div:not(.preferences-band),
+      & > h4 {
+        max-width: 640px;
+      }
+      & > input {
+        font-size: 13px;
+      }
+      // Field names as the Contacts form captions, not section titles.
+      & > label h4 {
+        padding: 18px 0 6px;
+        font-family: @font-family;
+        font-size: 12.5px;
+        font-weight: 400;
+        color: @text-color-subtle;
+      }
+      .items-wrapper {
+        height: 110px;
+      }
+      // The base rule makes the aliases list inherit the sheet's height, which is now the window's.
+      .key-commands-region {
+        height: auto;
+      }
+      .account-hero {
+        display: grid;
+        grid-template-columns: 64px minmax(0, 1fr);
+        gap: 18px;
+        align-items: center;
+        max-width: none;
+        padding: 26px 0 4px;
+        .account-avatar {
+          width: 64px;
+          height: 64px;
+          font-size: 22px;
+          font-weight: 500;
+          color: @text-color;
+          i {
+            width: 16px;
+            height: 16px;
+            box-shadow: 0 0 0 3px @background-primary;
+          }
+        }
+      }
+      .account-error-detail,
+      .account-error-detail.offline {
+        margin-top: 18px;
+        border-radius: 12px;
+        overflow: hidden;
+        background: @background-hover;
+        .message {
+          padding: 10px 14px;
+          color: @text-color;
+        }
+        .action {
+          padding: 8px 14px;
+          background: none;
+          color: @text-color;
+          border-top: 1px solid @border-color-secondary;
+          border-right: 1px solid @border-color-secondary;
+          &:hover {
+            background: @background-selected;
+          }
+        }
+      }
+      .default-alias-selector {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 12px 0 0;
+        color: @text-color-subtle;
+        & > select {
+          width: auto;
+          font-size: 12.5px;
+        }
+      }
+    }
+  }
+}
+
+// Nido: the onboarding pages inside the Accounts sheet (add-account-sheet.tsx). The window's
+// onboarding.less does not load here; these rules give them the sheet's large title and the
+// fields and buttons of Preferences.
+.preferences-wrap .add-account-sheet {
+  .preferences-band .btn.btn-toolbar.preferences-band-cancel {
+    width: auto;
+    padding: 0 14px;
+    font-size: 12.5px;
+  }
+  .add-account-steps {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12.5px;
+    color: @text-color-very-subtle;
+    li + li::before {
+      content: '';
+      display: inline-block;
+      width: 18px;
+      height: 1px;
+      margin-right: 8px;
+      vertical-align: middle;
+      background: @border-color-primary;
+    }
+    .done {
+      color: @text-color-subtle;
+    }
+    [aria-current='step'] {
+      color: @text-color;
+      font-weight: 600;
+    }
+  }
+  & > .onboarding-embedded {
+    max-width: 720px;
+  }
+
+  .page {
+    display: grid;
+    gap: 18px;
+    padding-top: 26px;
+    text-align: left;
+    h2 {
+      margin: 0;
+      font-family: @font-family-heading;
+      font-size: 30px;
+      font-weight: 560;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+    h3 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 400;
+      color: @text-color-subtle;
+    }
+  }
+  .logo-container {
+    display: none;
+  }
+  .message {
+    margin: -6px 0 0;
+    font-size: 13px;
+    color: @text-color-subtle;
+    white-space: pre-line;
+    &.empty:empty {
+      display: none;
+    }
+    &.error {
+      color: @color-danger;
+    }
+    a {
+      color: inherit;
+      text-decoration: underline;
+    }
+  }
+
+  // Providers: two columns of 56px rows, as the lists of the app.
+  .provider-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 8px;
+  }
+  .provider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 56px;
+    padding: 0 12px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 550;
+    cursor: pointer;
+    &:hover {
+      background: @background-hover;
+    }
+    .icon-container {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      img {
+        max-width: 32px;
+        max-height: 32px;
+      }
+    }
+  }
+
+  // Forms: captions over the pill fields in two columns, as the account sheet.
+  form.settings,
+  .twocol {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 12px;
+    align-items: start;
+  }
+  .twocol {
+    gap: 24px;
+  }
+  form.settings > span:last-child:nth-child(odd) {
+    grid-column: ~'1 / -1';
+  }
+  .settings span,
+  .col span {
+    display: grid;
+    gap: 6px;
+  }
+  .settings label,
+  .col label {
+    font-size: 12.5px;
+    color: @text-color-subtle;
+  }
+  .settings input,
+  .col input:not([type='checkbox']) {
+    width: 100%;
+  }
+  input.error {
+    border-color: @color-danger;
+  }
+  .col,
+  .col > div {
+    display: grid;
+    gap: 10px;
+    align-content: start;
+  }
+  .col > div > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    align-items: start;
+  }
+  .col span:has(> input[type='checkbox']) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 !important;
+  }
+  // A fixed width, so Security doesn't move when the port changes.
+  .col .port-field {
+    width: 128px;
+  }
+  .col-heading {
+    font-family: @font-family-heading;
+    font-size: 16px;
+    font-weight: 500;
+  }
+
+  // Connect first, as the accent pill of the band; Back after it, as a plain tool.
+  .page > div:has(> .btn-add-account) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn.btn-large {
+    height: 40px;
+    line-height: 40px;
+    padding: 0 20px;
+  }
+  .btn.btn-add-account {
+    order: -1;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: @accent-primary;
+    color: @text-color-inverse;
+    font-weight: 500;
+    &:hover {
+      background: @accent-primary;
+      color: @text-color-inverse;
+      filter: brightness(1.08);
+    }
+    &.btn-disabled {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+  }
+
+  // OAuth: the browser opens on its own; the link to copy shows up if it did not.
+  .alternative-auth .input {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+    opacity: 0;
+    transition: opacity @duration-base @ease-nido;
+    &.fadein {
+      opacity: 1;
+    }
+    & > div {
+      grid-column: ~'1 / -1';
+      margin: 0 !important;
+      font-size: 12.5px;
+      color: @text-color-subtle;
+    }
+  }
+  .error-region {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+    .btn {
+      margin-top: 0 !important;
+    }
+  }
+  // First run: the Mailspring ID page is a web page; it takes the rest of the sheet.
+  .page.authenticate {
+    display: block;
+    height: calc(100vh - 52px - 26px - 48px);
+    min-height: 420px;
+    .webview-wrap,
+    webview {
+      width: 100%;
+      height: 100%;
+    }
+  }
+  // First run: the initial preferences, laid out with inline styles for the 900px window.
+  .page.opaque {
+    width: auto !important;
+    height: auto !important;
+    justify-items: start;
+    h1 {
+      margin: 0;
+      padding-top: 0 !important;
+      font-family: @font-family-heading;
+      font-size: 30px;
+      font-weight: 560;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+    h4 {
+      margin: -6px 0 0 !important;
+      font-size: 13px;
+      font-weight: 400;
+      color: @text-color-subtle;
+    }
+    & > div {
+      width: auto !important;
+      margin: 0 !important;
+    }
+    [style*='border-left'] {
+      border-left-color: @border-color-secondary !important;
+    }
+    & > .btn {
+      margin: 0 !important;
+      background: @accent-primary;
+      color: @text-color-inverse;
+      font-weight: 500;
+      &:hover {
+        background: @accent-primary;
+        color: @text-color-inverse;
+        filter: brightness(1.08);
       }
     }
   }

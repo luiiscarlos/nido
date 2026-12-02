@@ -317,7 +317,7 @@ class AttachmentStore extends MailspringStore {
     const name = file ? file.displayName() : localized('one or more files');
     const errorString = error ? error.toString() : '';
 
-    require('@electron/remote').dialog.showMessageBoxSync({
+    require('mailspring-component-kit').showNidoDialog({
       type: 'warning',
       message: localized('Download Failed'),
       detail: localized(
@@ -343,7 +343,7 @@ class AttachmentStore extends MailspringStore {
     }
 
     if (message) {
-      require('@electron/remote').dialog.showMessageBoxSync({
+      require('mailspring-component-kit').showNidoDialog({
         type: 'warning',
         message: localized('Download Failed'),
         detail: `${message}\n\n${error.message}`,

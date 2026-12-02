@@ -3,6 +3,24 @@
 
 @count-color: fadeout(@text-color-subtle, 40%);
 
+// Nido: open/close of a block of rows animates its height (0fr <-> 1fr) instead of
+// mounting and unmounting it.
+.collapsible {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows @duration-base @ease-nido;
+  > * {
+    min-height: 0;
+    overflow: hidden;
+  }
+  &.closed {
+    grid-template-rows: 0fr;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
 .outline-view {
   order: 1;
 
@@ -27,6 +45,17 @@
     padding-right: @padding-xs-horizontal;
     letter-spacing: -0.2px;
 
+    // Nido: the whole line toggles, so text and chevron light up together.
+    &.toggleable {
+      cursor: pointer;
+      &:hover {
+        color: @text-color;
+        .collapse-button {
+          color: @text-color;
+        }
+      }
+    }
+
     span:first-child {
       text-overflow: ellipsis;
       overflow: hidden;
@@ -43,18 +72,33 @@
       display: none;
     }
 
+    // Nido: always-visible chevron; it turns over while the section is open.
     .collapse-button {
-      cursor: pointer;
-      display: none;
-      min-width: 30px;
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
       margin-left: auto;
-      margin-right: 8px;
+      margin-right: 6px;
+      border-radius: 999px;
+      color: @text-color-very-subtle;
+      svg {
+        transform: rotate(90deg);
+        transition: transform @duration-base @ease-nido;
+      }
+      &[aria-expanded='false'] svg {
+        transform: rotate(0deg);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        svg {
+          transition: none;
+        }
+      }
     }
   }
 
   &:hover {
     .heading {
-      .collapse-button,
       .add-item-button {
         display: inherit;
       }
@@ -85,18 +129,40 @@
     line-height: @line-height-large;
     clear: both;
     height: 30px;
-    // Nido: rounded rows with a soft hover, like the mockup's tree.
-    margin-right: 8px;
+    // Nido: rounded rows with a soft hover, inset 8px from both edges and 2px apart so
+    // the hover and selected pills of neighbouring rows never touch.
+    margin: 0 8px 2px;
     padding-left: 6px;
     border-radius: 999px;
     &:hover {
       background: @background-hover;
       color: @text-color;
+      .disclosure-triangle {
+        color: @text-color;
+      }
     }
 
     // The overflow needs to be `hidden` in order for the name to flex
     // fit within the contained space.
     overflow: hidden;
+
+    // A folder whose delete/rename is waiting on the server.
+    &.pending {
+      opacity: 0.55;
+      pointer-events: none;
+      &::after {
+        content: '';
+        order: 9;
+        flex-shrink: 0;
+        width: 12px;
+        height: 12px;
+        margin-left: auto;
+        border: 1.6px solid currentColor;
+        border-right-color: transparent;
+        border-radius: 50%;
+        animation: outline-item-spin 0.8s linear infinite;
+      }
+    }
 
     img.content-mask {
       background-color: @text-color-subtle;
@@ -141,23 +207,24 @@
       flex-shrink: 0;
       margin-left: auto;
       cursor: pointer;
-      font-size: @font-size-base * 0.5;
-      letter-spacing: 1px;
-      line-height: 18px;
-      width: 18px;
-      text-align: center;
-      border-radius: 3px;
+      width: 22px;
+      height: 22px;
+      place-items: center;
+      border-radius: 999px;
       color: @text-color-very-subtle;
       display: none;
       &:hover {
-        color: @text-color-subtle;
-        background: fade(@text-color-subtle, 15%);
+        color: @text-color;
+        background: @background-selected;
       }
     }
 
     &.selected {
       background: @source-list-active-bg;
       color: @source-list-active-color;
+      .disclosure-triangle {
+        color: @source-list-active-color;
+      }
       img.content-mask {
         background-color: @source-list-active-color;
       }
@@ -192,8 +259,14 @@
     &:hover {
       cursor: default;
       .item-action-button {
-        display: block;
+        display: grid;
       }
     }
+  }
+}
+
+@keyframes outline-item-spin {
+  to {
+    transform: rotate(360deg);
   }
 }

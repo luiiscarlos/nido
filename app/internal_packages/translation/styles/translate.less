@@ -1,9 +1,6 @@
 @import 'ui-variables';
 @import 'ui-mixins';
 
-// Nido: neutral banner from the palette instead of the blue tint.
-@feature-tint: @text-color-subtle;
-
 .translate-language-picker {
   .footer-container {
     display: none;
@@ -16,81 +13,80 @@
   }
 }
 
+// Nido: the translation offer is an info alert card (mockup): tinted surface, tone icon,
+// pill actions.
 .translate-message-header {
   display: flex;
-  align-items: stretch;
-  background-color: mix(@background-primary, @feature-tint, 90%);
-  color: mix(@text-color-subtle, @feature-tint, 40%);
+  align-items: center;
+  gap: 10px;
   margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, @color-info 30%, transparent);
+  background: color-mix(in srgb, @color-info 12%, @background-primary);
+  color: @text-color;
+  font-size: @font-size-small;
+  line-height: 1.4;
+
+  .tone-icon {
+    flex: none;
+    align-self: flex-start;
+    margin-top: 1px;
+    color: @color-info;
+  }
 
   .message {
     flex: 1;
-    border: 1px solid darken(mix(@background-primary, @feature-tint, 50%), 25%);
-    border-radius: @border-radius-base;
-
-    &.with-actions {
-      border-right: 0;
-      border-top-right-radius: 0;
-      border-bottom-right-radius: 0;
-    }
-
-    padding: 2px 8px;
-    display: flex;
-    align-items: center;
-    .message-centered {
-      .note {
-        font-size: 0.85rem;
-        opacity: 0.7;
-      }
+    min-width: 0;
+    .message-centered .note {
+      font-size: @font-size-smaller;
+      color: @text-color-subtle;
     }
   }
 
   .actions {
     display: flex;
-    flex-direction: column;
+    gap: 6px;
+    flex: none;
 
     .action {
-      padding: 0 8px;
-      min-height: 27px;
-      background: mix(@background-primary, @feature-tint, 80%);
-      border: 1px solid darken(mix(@background-primary, @feature-tint, 50%), 25%);
-      border-bottom: 0;
-      display: flex;
+      height: 28px;
+      min-width: 0;
+      padding: 0 14px;
+      border: 1px solid @border-color-primary;
+      border-radius: 999px;
+      background: @background-primary;
+      color: @text-color;
+      box-shadow: none;
+      display: inline-flex;
       align-items: center;
-      min-width: 90px;
-      flex: 1;
-      &:active {
-        background: mix(@background-primary, @feature-tint, 70%);
+      justify-content: center;
+      &:hover {
+        background: @background-selected;
       }
     }
 
     .action.button-dropdown {
-      display: inline-block;
       padding: 0;
+      border: 0;
+      background: none;
       .only-item {
-        border: none;
-        padding: 0;
-        margin: 0;
+        height: 28px;
+        padding: 0 14px;
+        border: 1px solid @border-color-primary;
+        border-radius: 999px;
+        background: @background-primary;
+        color: @text-color;
         box-shadow: none;
-        background: transparent;
-        color: inherit;
-        display: flex;
+        display: inline-flex;
         align-items: center;
-        justify-content: space-between;
-        height: 100%;
-        padding: 0 8px;
-
-        img.content-mask {
-          background: mix(@text-color-subtle, @feature-tint, 40%);
+        .content-icon {
+          margin-left: 6px;
+        }
+        &:hover {
+          background: @background-selected;
         }
       }
-    }
-    .action:first-child {
-      border-top-right-radius: @border-radius-base;
-    }
-    .action:last-child {
-      border-bottom-right-radius: @border-radius-base;
-      border-bottom: 1px solid darken(mix(@background-primary, @feature-tint, 50%), 25%);
     }
   }
 }

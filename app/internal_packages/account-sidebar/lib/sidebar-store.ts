@@ -9,9 +9,12 @@ import {
   OutboxStore,
   FocusedPerspectiveStore,
   CategoryStore,
+  TaskQueue,
+  MailboxPerspective,
 } from 'mailspring-exports';
 
-import SidebarSection from './sidebar-section';
+import SidebarSection, { accountMailboxes, layoutEntries } from './sidebar-section';
+import { LAYOUT_KEY, arrange, savedLayout } from './mailbox-layout';
 import * as SidebarActions from './sidebar-actions';
 import * as AccountCommands from './account-commands';
 import { Disposable } from 'event-kit';
@@ -31,6 +34,7 @@ class SidebarStore extends MailspringStore {
     User: [],
   };
   configSubscription: Disposable;
+  layoutSubscription: Disposable;
 
   constructor() {
     super();
@@ -42,6 +46,7 @@ class SidebarStore extends MailspringStore {
     this._registerMenuItems();
     this._registerListeners();
     this._updateSections();
+    this._scheduleMidnight();
   }
 
   accounts() {
@@ -60,6 +65,21 @@ class SidebarStore extends MailspringStore {
     return this._sections.User;
   }
 
+  // Every arrangeable mailbox, shown or hidden, in the user's order (for the dialog).
+  mailboxEntries() {
+    const entries = layoutEntries(this._sidebarAccounts());
+    return arrange(
+      entries.map((e) => e.key),
+      savedLayout()
+    ).map(({ key, visible }) => ({ key, visible, item: entries.find((e) => e.key === key).item }));
+  }
+
+  _sidebarAccounts() {
+    return FocusedPerspectiveStore.sidebarAccountIds()
+      .map((id) => AccountStore.accountForId(id))
+      .filter((a) => !!a);
+  }
+
   _registerListeners() {
     this.listenTo(Actions.setCollapsedSidebarItem, this._onSetCollapsedByName);
     this.listenTo(SidebarActions.setKeyCollapsed, this._onSetCollapsedByKey);
@@ -69,12 +89,29 @@ class SidebarStore extends MailspringStore {
     this.listenTo(OutboxStore, this._updateSections);
     this.listenTo(ThreadCountsStore, this._updateSections);
     this.listenTo(CategoryStore, this._updateSections);
+    this.listenTo(TaskQueue, this._updateSections);
 
     this.configSubscription = AppEnv.config.onDidChange(
       'core.workspace.showUnreadForAllCategories',
       this._updateSections
     );
+    this.layoutSubscription = AppEnv.config.onDidChange(LAYOUT_KEY, this._updateSections);
   }
+
+  // Nido: "Today" starts a new day at midnight. The open Today list is refocused on the new day
+  // and the sidebar rebuilt so its item matches.
+  _scheduleMidnight = () => {
+    const next = new Date();
+    next.setHours(24, 0, 1, 0);
+    setTimeout(() => {
+      const current = FocusedPerspectiveStore.current() as MailboxPerspective & { kind?: string };
+      if (current.kind === 'today') {
+        Actions.focusMailboxPerspective(MailboxPerspective.forNido('today', current.accountIds));
+      }
+      this._updateSections();
+      this._scheduleMidnight();
+    }, next.getTime() - Date.now());
+  };
 
   _onSetCollapsedByKey = (itemKey: string, collapsed: boolean) => {
     const currentValue = AppEnv.savedState.sidebarKeysCollapsed[itemKey];
@@ -141,23 +178,26 @@ class SidebarStore extends MailspringStore {
   };
 
   _updateSections = () => {
-    const accounts = FocusedPerspectiveStore.sidebarAccountIds()
-      .map((id) => AccountStore.accountForId(id))
-      .filter((a) => !!a);
-
+    const accounts = this._sidebarAccounts();
     if (accounts.length === 0) {
       return;
     }
-    const multiAccount = accounts.length > 1;
 
     this._sections[Sections.Standard] = SidebarSection.standardSectionForAccounts(accounts);
-    this._sections[Sections.User] = accounts.map(function (acc) {
-      const opts: { title?: string; collapsible?: boolean } = {};
-      if (multiAccount) {
-        opts.title = acc.label;
-        opts.collapsible = true;
-      }
-      return SidebarSection.forUserCategories(acc, opts);
+    // Nido: one account shows its mailboxes on top (standard section) and its labels or
+    // folders under a fixed title. Several fold open each under its address with its own
+    // mailboxes, then its labels and folders.
+    if (accounts.length === 1) {
+      this._sections[Sections.User] = [SidebarSection.forUserCategories(accounts[0])];
+      this.trigger();
+      return;
+    }
+    this._sections[Sections.User] = accounts.map((acc) => {
+      const section = SidebarSection.forUserCategories(acc, {
+        title: acc.label,
+        collapsible: true,
+      });
+      return { ...section, items: [...accountMailboxes(acc), ...section.items] };
     });
     this.trigger();
   };

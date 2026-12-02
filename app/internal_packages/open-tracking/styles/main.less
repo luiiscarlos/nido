@@ -85,3 +85,18 @@
     }
   }
 }
+
+// Nido: the open-tracking glyph is a Lucide SVG (currentColor), tinted like the old mask.
+.open-tracking-icon svg.unopened {
+  color: fadeout(@open-tracking-color, 80%);
+}
+.open-tracking-icon svg.opened {
+  color: @open-tracking-color;
+  cursor: pointer;
+}
+.open-tracking-message-status.unopened svg {
+  color: @text-color-very-subtle;
+}
+.open-tracking-message-status.opened svg {
+  color: @open-tracking-color;
+}

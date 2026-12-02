@@ -2,6 +2,7 @@
 import { shell, ipcRenderer } from 'electron';
 import url from 'url';
 import { localized } from './intl';
+import { installNidoTooltip } from './nido-tooltip';
 
 let ComponentRegistry = null;
 
@@ -36,6 +37,7 @@ export default class WindowEventHandler {
   _openExternalErrorShown = false;
 
   constructor() {
+    installNidoTooltip();
     setTimeout(() => this.showDevModeMessages(), 1);
 
     ipcRenderer.on('update-available', (event, detail) => AppEnv.updateAvailable(detail));
@@ -182,8 +184,8 @@ export default class WindowEventHandler {
         return;
       }
 
-      const { Menu, MenuItem } = require('@electron/remote');
-      const menu = new Menu();
+      const { NidoMenu, NidoMenuItem: MenuItem } = require('./components/nido-menu');
+      const menu = new NidoMenu();
 
       // Add spelling suggestions if there's a misspelled word
       if (params.misspelledWord) {
@@ -242,7 +244,7 @@ export default class WindowEventHandler {
         })
       );
 
-      menu.popup({});
+      menu.popup({ x: params.x, y: params.y });
     });
 
     // Prevent form submits from changing the current window's URL

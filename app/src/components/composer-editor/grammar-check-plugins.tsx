@@ -345,7 +345,7 @@ function getMarkData(mark: any) {
 
 // --- Right-click context menu for a grammar error span ---
 function showGrammarContextMenu(mark: any, editor: Editor) {
-  const { Menu, MenuItem } = require('@electron/remote');
+  const { NidoMenu: Menu, NidoMenuItem: MenuItem } = require('../nido-menu');
   const { message, shortMessage, ruleId, replacements } = getMarkData(mark);
 
   const menu = new Menu();
@@ -375,7 +375,7 @@ function showGrammarContextMenu(mark: any, editor: Editor) {
     })
   );
 
-  menu.popup({ window: require('@electron/remote').getCurrentWindow() });
+  menu.popup();
 }
 
 // --- renderMark ---

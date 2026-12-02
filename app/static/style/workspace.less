@@ -100,13 +100,17 @@ body.is-blurred {
 // sheet.tsx) as part of the panel: no separator line, the panel's background, and the
 // column seams run uninterrupted to the title bar.
 .sheet-toolbar.column-toolbar {
-  -webkit-app-region: no-drag;
   // 52px with everything centred: the same air above and below each control.
   height: 52px;
   min-height: 52px;
   max-height: 52px;
   .item-container {
     align-items: center;
+  }
+  // Same air at both ends: the reader's last control never touches the window edge (the
+  // sidebar's Compose already carries its own 14px margins).
+  &:not(:has(.toolbar-RootSidebar)) .item-container {
+    padding-right: 12px;
   }
   border-bottom: 0;
   z-index: auto;
@@ -116,9 +120,6 @@ body.is-blurred {
   > [role='toolbar'],
   .item-container {
     height: 100%;
-  }
-  .item-spacer {
-    -webkit-app-region: no-drag;
   }
 }
 
@@ -165,6 +166,20 @@ body.is-blurred {
 
   .item-back {
     order: -999;
+    // Nido: pill with a soft hover (mockup .back1).
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 30px;
+    padding: 0 10px 0 6px;
+    margin-right: 6px;
+    border-radius: 999px;
+    &:hover {
+      background: @background-hover;
+      .item-back-title {
+        color: @text-color;
+      }
+    }
     img.content-mask {
       background-color: @text-color-heading;
     }
@@ -223,29 +238,17 @@ body.is-blurred {
     margin-right: 6px;
   }
 
+  // Nido: a group is only spacing; each button keeps its own round hover (mockup .ib),
+  // never a joined segmented control.
   .button-group {
     display: flex;
+    gap: 2px;
     margin-left: @spacing-three-quarters;
     .btn.btn-toolbar {
       margin-left: 0;
       margin-right: 0;
-
-      // Using these (slower) selectors to avoid redeclaring any constants
-      // like default-case border radius that themes might be overriding.
-      &:not(:last-child) {
-        border-right: 0;
-        border-top-right-radius: 0;
-        border-bottom-right-radius: 0;
-      }
-      &:not(:first-child) {
-        border-top-left-radius: 0;
-        border-bottom-left-radius: 0;
-      }
-      &:last-child {
-        border-left: 0;
-        border-top-left-radius: 0;
-        border-bottom-left-radius: 0;
-      }
+      border: 0;
+      border-radius: 999px;
     }
   }
 }
@@ -352,8 +355,10 @@ body.is-blurred {
 @toolbar-btn-fill-darwin: fade(@background-primary, 85%);
 @toolbar-btn-fill-hover-darwin: @background-primary;
 @toolbar-btn-fill-active-darwin: mix(@text-color, @background-primary, 10%);
-@toolbar-btn-edge-darwin: inset 0 1px 0 lighten(@background-primary, 10%),
-  inset 0 -1px 0 lighten(@background-primary, 10%), 0 0 0 0.5px fade(@black, 7%),
+@toolbar-btn-edge-darwin:
+  inset 0 1px 0 lighten(@background-primary, 10%),
+  inset 0 -1px 0 lighten(@background-primary, 10%),
+  0 0 0 0.5px fade(@black, 7%),
   0 1px 4px fade(@black, 5%);
 @toolbar-btn-fill-blurred-darwin: fade(@text-color, 4%);
 @toolbar-btn-edge-blurred-darwin: inset 0 0 0 0.5px fade(@text-color, 12%);
@@ -527,7 +532,6 @@ body.is-blurred {
       }
     }
   }
-
 }
 
 // Kept at the specificity of the generic `body.is-blurred` rule above (which it
@@ -567,10 +571,6 @@ body.platform-win32.window-type-default {
 // LINUX
 
 body.platform-linux {
-  .item-compose {
-    order: -101;
-  }
-
   .toolbar-menu-control {
     .btn-toolbar {
       padding: 0 12px;
@@ -656,10 +656,6 @@ body.platform-linux {
 // WINDOWS (Nido keeps the mockup's rounded buttons instead of squaring them)
 
 body.platform-win32 {
-  .item-compose {
-    order: -101;
-  }
-
   .toolbar-window-controls {
     display: none;
   }
@@ -677,9 +673,10 @@ body.platform-win32 {
     .btn-toolbar {
       transition: background 300ms;
       margin: 0 0 0 1px;
-      height: 33px;
+      // 32px round buttons with the icon centred (Mailspring's square ones were 33px tall
+      // with a 2px bottom padding, which lifts Nido's icons 1px).
+      height: 32px;
       padding: 0 14px;
-      padding-bottom: 2px;
       border: 0;
       box-shadow: none;
       background: none;
@@ -703,48 +700,23 @@ body.platform-win32 {
 // WINDOWS: Nido ships Inter (@font-family) instead of the blurry Nylas-Pro, so the
 // system-ui override and its 700 semi-bold bump for Segoe UI are no longer needed.
 
-// Nido title bar (Windows): icon left, name centered, native caption buttons on the
-// right (titleBarOverlay, 138px wide). See src/window-titlebar.tsx.
+// Nido (Windows): no title bar. The native caption buttons (titleBarOverlay, see
+// src/window-titlebar.tsx) float at the window's top right, over the right column's first
+// row, which leaves them room. env(titlebar-area-width) is the space left of the buttons,
+// so this is their width in CSS px at any zoom or DPI; 0 where there is no overlay.
 body {
-  --nido-titlebar-bg: @background-secondary;
-  --nido-titlebar-fg: @text-color;
+  --nido-caption-width: calc(100vw - env(titlebar-area-width, 100vw));
 }
 
-.window-titlebar {
-  order: -1;
-  flex-shrink: 0;
-  height: 32px;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  padding-right: 138px;
-  background: @background-secondary;
-  border-bottom: 1px solid @border-color-secondary;
-  -webkit-app-region: drag;
-  user-select: none;
-}
-
-// Nido's app icon (design/icono/nido.svg, rasterized to static/images/mailspring.png).
-.window-titlebar-icon {
-  margin-left: 12px;
-  width: 16px;
-  height: 16px;
-  background: url(../static/images/mailspring.png) center / contain no-repeat;
-}
-
-.window-titlebar-name {
-  // Centered on the whole window, not on the space left of the caption buttons.
-  transform: translateX(69px);
-  font-size: 12px;
-  color: @text-color-subtle;
-  letter-spacing: 0.01em;
+[data-column]:last-child .sheet-toolbar.column-toolbar .item-container {
+  padding-right: calc(12px + var(--nido-caption-width));
 }
 
 // Nido app rail (main window): Mail, Calendar, Contacts, Activity, Settings. It sits
 // left of every column below the title bar; the rest of the workspace shifts right.
 .has-app-rail {
   position: relative;
-  > :not(.window-titlebar):not(.app-rail) {
+  > :not(.app-rail) {
     margin-left: 56px;
   }
 }
@@ -763,9 +735,8 @@ body {
   padding: 10px 0;
   background: @background-secondary;
   border-right: 1px solid @border-color-secondary;
-  .window-titlebar ~ & {
-    top: 32px;
-  }
+  // With no title bar, the rail's empty space is where the window is dragged from.
+  -webkit-app-region: drag;
 }
 
 .app-rail-gap {
@@ -782,6 +753,7 @@ body {
   display: grid;
   place-items: center;
   cursor: default;
+  -webkit-app-region: no-drag;
   &:hover {
     background: @background-hover;
     color: @text-color;
@@ -790,27 +762,72 @@ body {
     background: @background-selected;
     color: @text-color;
   }
+  &[aria-disabled='true'] {
+    opacity: 0.35;
+    &:hover {
+      background: none;
+      color: @text-color-subtle;
+    }
+  }
 }
 
-// Nido: Compose is the accent pill at the top of the sidebar (mockup), not a bare icon.
-.sheet-toolbar .toolbar-RootSidebar .item-spacer {
-  display: none;
+// Nido: the mail views' controls are one band over the reader (sheet.tsx): Compose as the
+// accent pill first, then the actions.
+.sheet-toolbar.column-toolbar:has(> .toolbar-Band) {
+  border-bottom: 1px solid @border-color-secondary;
+  background: @background-primary;
+  .item-container {
+    padding: 0 12px 0 8px;
+  }
 }
-.sheet-toolbar .toolbar-RootSidebar .btn.btn-toolbar.item-compose {
-  flex: 1;
-  margin: 0 14px;
+// Back (one-panel reader) looks like the labeled actions beside it.
+.sheet-toolbar .toolbar-Band .item-back {
+  height: 32px;
+  gap: 6px;
+  padding: 0 12px 0 10px;
+  color: @text-color-subtle;
+  &:hover {
+    color: @text-color;
+  }
+  img.content-mask {
+    background-color: currentColor;
+  }
+  .item-back-title,
+  &:hover .item-back-title {
+    color: inherit;
+    font-size: @font-size-small;
+    font-weight: 500;
+  }
+}
+// Order: sidebar toggle, then Compose, then the reader's actions (200, message-list.less).
+.sheet-toolbar .toolbar-Band .btn.btn-toolbar.item-sidebar-toggle {
+  order: -100;
+  width: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  > svg {
+    flex: none;
+  }
+}
+.sheet-toolbar .toolbar-Band .btn.btn-toolbar.item-compose {
+  order: -99;
+  flex: none;
+  margin: 0 8px 0 4px;
   height: 34px;
   border-radius: 999px;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 16px;
+  padding: 0 20px;
   background: @accent-primary;
   color: @text-color-inverse;
-  font-weight: @font-weight-semi-bold;
-  img.content-mask {
-    background-color: @text-color-inverse;
-  }
+  // Same face, size and weight as the labeled actions beside it; the fill already sets it apart.
+  font-family: @font-family;
+  font-size: @font-size-small;
+  font-weight: 500;
+  letter-spacing: normal;
   &:hover {
     filter: brightness(1.08);
   }
@@ -827,7 +844,7 @@ body {
     color: @text-color;
   }
 }
-.sheet-toolbar .toolbar-RootSidebar .btn.btn-toolbar.item-compose {
+.sheet-toolbar .toolbar-Band .btn.btn-toolbar.item-compose {
   color: @text-color-inverse;
 }
 
@@ -838,7 +855,8 @@ body {
   .preferences-wrap input[type='checkbox'],
   .preferences-wrap input[type='checkbox']::after,
   .account-sidebar-sync-now,
-  .app-rail-btn {
+  .app-rail-btn,
+  .outline-view .heading .collapse-button svg {
     transition: none;
   }
 }

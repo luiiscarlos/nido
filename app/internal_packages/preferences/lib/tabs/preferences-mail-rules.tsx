@@ -15,9 +15,10 @@ import {
   Flexbox,
   EditableList,
   RetinaImg,
-  ScrollRegion,
   ScenarioEditor,
+  NidoSelect,
 } from 'mailspring-component-kit';
+import { Plus, Trash2 } from 'lucide-react';
 
 const { ActionTemplatesForAccount, ConditionTemplatesForAccount } = MailRulesTemplates;
 
@@ -77,8 +78,7 @@ class PreferencesMailRules extends React.Component<
     };
   }
 
-  _onSelectAccount = (event: React.ChangeEvent<HTMLSelectElement>) => {
-    const accountId = event.target.value;
+  _onSelectAccount = (accountId: string) => {
     const currentAccount = this.state.accounts.find((acct) => acct.id === accountId);
     this.setState({ currentAccount: currentAccount }, () => {
       this.setState(this._getStateFromStores());
@@ -153,8 +153,8 @@ class PreferencesMailRules extends React.Component<
     Actions.updateMailRule(rule.id, { name: newName });
   };
 
-  _onRuleConditionModeEdited = (event: React.ChangeEvent<HTMLSelectElement>) => {
-    Actions.updateMailRule(this.state.selectedRule.id, { conditionMode: event.target.value });
+  _onRuleConditionModeEdited = (conditionMode: string) => {
+    Actions.updateMailRule(this.state.selectedRule.id, { conditionMode });
   };
 
   _onRuleEnabled = () => {
@@ -175,47 +175,33 @@ class PreferencesMailRules extends React.Component<
   };
 
   _renderAccountPicker() {
-    const options = this.state.accounts.map((account) => (
-      <option value={account.id} key={account.id}>
-        {account.label}
-      </option>
-    ));
-
     return (
-      <>
-        <label htmlFor="mail-rules-account" className="sr-only">
-          {localized('Account')}
-        </label>
-        <select
-          id="mail-rules-account"
-          value={this.state.currentAccount.id}
-          onChange={this._onSelectAccount}
-          style={{ margin: 0, minWidth: 200 }}
-        >
-          {options}
-        </select>
-      </>
+      <NidoSelect
+        id="mail-rules-account"
+        label={localized('Account')}
+        value={this.state.currentAccount.id}
+        options={this.state.accounts.map((account) => ({
+          value: account.id,
+          label: account.label,
+        }))}
+        onChange={this._onSelectAccount}
+      />
     );
   }
 
   _renderMailRules() {
-    if (this.state.rules.length === 0) {
-      return (
-        <div className="empty-list">
-          <RetinaImg
-            className="icon-mail-rules"
-            name="rules-big.png"
-            mode={RetinaImg.Mode.ContentDark}
-          />
-          <h2>{localized('No rules')}</h2>
-          <button className="btn btn-small" onClick={this._onAddRule}>
-            {localized('Create a new Rule')}
-          </button>
-        </div>
-      );
-    }
     return (
-      <Flexbox>
+      <div className="preferences-list-column">
+        <header className="preferences-page-header">
+          <h2>{localized('Mail Rules')}</h2>
+          <span className="meta">
+            {localized('Preferences')} · {localized('Mail')}
+          </span>
+        </header>
+        <div className="rules-account">
+          {this._renderAccountPicker()}
+          <small>{localized('Rules only apply to the selected account.')}</small>
+        </div>
         <EditableList
           showEditIcon
           className="rule-list"
@@ -228,8 +214,7 @@ class PreferencesMailRules extends React.Component<
           selected={this.state.selectedRule}
           onSelectItem={this._onSelectRule}
         />
-        {this._renderDetail()}
-      </Flexbox>
+      </div>
     );
   }
 
@@ -240,45 +225,79 @@ class PreferencesMailRules extends React.Component<
     return rule.name;
   }
 
-  _renderDetail() {
+  _renderBand() {
     const rule = this.state.selectedRule;
-
-    if (rule) {
-      return (
-        <ScrollRegion className="rule-detail">
-          {this._renderDetailDisabledNotice()}
-          <div className="inner">
-            {localizedReactFragment(
-              'If %@ of the following conditions are met:',
-              <select value={rule.conditionMode} onChange={this._onRuleConditionModeEdited}>
-                <option value="any">{localized('Any')}</option>
-                <option value="all">{localized('All')}</option>
-              </select>
-            )}
-            <ScenarioEditor
-              instances={rule.conditions}
-              templates={this.state.conditionTemplates}
-              onChange={(conditions) => Actions.updateMailRule(rule.id, { conditions })}
-              className="well well-matchers"
-            />
-            <span>{localized('Perform these actions:')}</span>
-            <ScenarioEditor
-              instances={rule.actions}
-              templates={this.state.actionTemplates}
-              onChange={(actions) => Actions.updateMailRule(rule.id, { actions })}
-              className="well well-actions"
-            />
-          </div>
-        </ScrollRegion>
-      );
-    }
-
     return (
-      <div className="rule-detail">
-        <div className="no-selection">
-          {localized('Create a rule or select one to get started')}
+      // Nido: the band of Signatures and Templates (preferences.less .preferences-band)
+      <div className="preferences-band">
+        <button
+          type="button"
+          className="btn btn-toolbar preferences-band-new"
+          onClick={this._onAddRule}
+        >
+          <Plus size={16} strokeWidth={1.8} aria-hidden="true" />
+          {localized('Create a new Rule')}
+        </button>
+        <div className="preferences-band-actions">
+          <button
+            type="button"
+            className="btn btn-toolbar"
+            title={localized('Delete')}
+            aria-label={localized('Delete')}
+            disabled={!rule}
+            onClick={() => this._onDeleteRule(rule)}
+          >
+            <Trash2 size={16} strokeWidth={1.6} aria-hidden="true" />
+          </button>
         </div>
       </div>
+    );
+  }
+
+  _renderDetail() {
+    const rule = this.state.selectedRule;
+    if (!rule) {
+      return (
+        <div className="preferences-empty">
+          {localized('Create a rule or select one to get started')}
+        </div>
+      );
+    }
+    return (
+      <>
+        <header className="preferences-hero">
+          <h3 dir="auto">{rule.name}</h3>
+          <p>{this.state.currentAccount.label}</p>
+        </header>
+        {this._renderDetailDisabledNotice()}
+        <div className="rule-detail">
+          {localizedReactFragment(
+            'If %@ of the following conditions are met:',
+            <NidoSelect
+              label={localized('Conditions')}
+              value={rule.conditionMode}
+              options={[
+                { value: 'any', label: localized('Any') },
+                { value: 'all', label: localized('All') },
+              ]}
+              onChange={this._onRuleConditionModeEdited}
+            />
+          )}
+          <ScenarioEditor
+            instances={rule.conditions}
+            templates={this.state.conditionTemplates}
+            onChange={(conditions) => Actions.updateMailRule(rule.id, { conditions })}
+            className="well well-matchers"
+          />
+          <span>{localized('Perform these actions:')}</span>
+          <ScenarioEditor
+            instances={rule.actions}
+            templates={this.state.actionTemplates}
+            onChange={(actions) => Actions.updateMailRule(rule.id, { actions })}
+            className="well well-actions"
+          />
+        </div>
+      </>
     );
   }
 
@@ -299,7 +318,7 @@ class PreferencesMailRules extends React.Component<
 
   _renderTasks() {
     return (
-      <div style={{ flex: 1, paddingLeft: 20 }}>
+      <div>
         {Object.keys(this.state.reprocessing).map((accountId) => {
           const { count } = this.state.reprocessing[accountId];
           return (
@@ -332,35 +351,33 @@ class PreferencesMailRules extends React.Component<
   render() {
     return (
       <div className="container-mail-rules">
-        <section>
-          <Flexbox className="container-dropdown">
-            <div>{localized('Account')}:</div>
-            <div className="dropdown">{this._renderAccountPicker()}</div>
-          </Flexbox>
-          <p>{localized('Rules only apply to the selected account.')}</p>
-
+        <Flexbox>
           {this._renderMailRules()}
-
-          <Flexbox style={{ marginTop: 40, maxWidth: 600 }}>
-            <div>
-              <button
-                disabled={!!this.state.reprocessing[this.state.currentAccount.id]}
-                className="btn"
-                style={{ float: 'right' }}
-                onClick={this._onReprocessRules}
-              >
-                {localized('Process entire inbox')}
-              </button>
-            </div>
-            {this._renderTasks()}
-          </Flexbox>
-
-          <p style={{ marginTop: 10 }}>
-            {localized(
-              'By default, mail rules are only applied to new mail as it arrives. Applying rules to your entire inbox may take a long time and degrade performance.'
-            )}
-          </p>
-        </section>
+          <div className="rule-wrap">
+            {this._renderBand()}
+            {this._renderDetail()}
+            <section>
+              <div className="item">
+                <div className="item-label">
+                  <label>{localized('Process entire inbox')}</label>
+                  <small>
+                    {localized(
+                      'By default, mail rules are only applied to new mail as it arrives. Applying rules to your entire inbox may take a long time and degrade performance.'
+                    )}
+                  </small>
+                </div>
+                <button
+                  disabled={!!this.state.reprocessing[this.state.currentAccount.id]}
+                  className="btn"
+                  onClick={this._onReprocessRules}
+                >
+                  {localized('Process')}
+                </button>
+              </div>
+              {this._renderTasks()}
+            </section>
+          </div>
+        </Flexbox>
       </div>
     );
   }

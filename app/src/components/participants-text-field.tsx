@@ -173,8 +173,7 @@ export default class ParticipantsTextField extends React.Component<ParticipantsT
 
   _onShowContextMenu = (participant: Contact) => {
     // Warning: Menu is already initialized as Menu.ts!
-    const MenuClass = require('@electron/remote').Menu;
-    const MenuItem = require('@electron/remote').MenuItem;
+    const { NidoMenu: MenuClass, NidoMenuItem: MenuItem } = require('./nido-menu');
     const clipboard = require('@electron/remote').clipboard;
 
     const menu = new MenuClass();

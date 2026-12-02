@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { Flexbox, ScrollRegion } from 'mailspring-component-kit';
+import { Flexbox, ScrollRegion, NidoSelect } from 'mailspring-component-kit';
 import { localized } from 'mailspring-exports';
 import {
   AUTOMATIC_THEME_NAME,
@@ -118,29 +118,24 @@ class ThemePicker extends React.Component<
             <span className="auto-theme-icon">☀</span>
             {localized('When light')}
           </label>
-          <select
+          <NidoSelect
+            label={localized('When light')}
             value={this.state.lightTheme}
-            onChange={(e) => this._setLightTheme(e.target.value)}
-          >
-            {sorted.map((t) => (
-              <option key={t.name} value={t.name}>
-                {t.displayName}
-              </option>
-            ))}
-          </select>
+            options={sorted.map((t) => ({ value: t.name, label: t.displayName }))}
+            onChange={(v) => this._setLightTheme(v)}
+          />
         </div>
         <div className="auto-theme-selector">
           <label>
             <span className="auto-theme-icon">☾</span>
             {localized('When dark')}
           </label>
-          <select value={this.state.darkTheme} onChange={(e) => this._setDarkTheme(e.target.value)}>
-            {sorted.map((t) => (
-              <option key={t.name} value={t.name}>
-                {t.displayName}
-              </option>
-            ))}
-          </select>
+          <NidoSelect
+            label={localized('When dark')}
+            value={this.state.darkTheme}
+            options={sorted.map((t) => ({ value: t.name, label: t.displayName }))}
+            onChange={(v) => this._setDarkTheme(v)}
+          />
         </div>
       </div>
     );

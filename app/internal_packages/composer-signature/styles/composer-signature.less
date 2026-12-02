@@ -1,7 +1,5 @@
 @import 'ui-variables';
 
-@blurred-primary-color: mix(@background-primary, #ffbb00, 96%);
-
 // Styles for Preferences Signatures
 .preferences-signatures-container {
   max-width: 800px;
@@ -257,10 +255,28 @@
       float: right;
 
       .signature-button-dropdown {
+        // Nido: a ghost round icon button, like the reader's header actions.
         .only-item {
-          background: @blurred-primary-color;
+          display: inline-flex;
+          align-items: center;
+          height: 28px;
+          padding: 0 6px 0 8px;
+          border-radius: 999px;
+          background: none;
           box-shadow: none;
-          padding-right: 0;
+          color: @text-color-subtle;
+          // ButtonDropdown puts an inline 12px margin on the chevron.
+          svg + svg {
+            margin-left: 2px !important;
+          }
+          &:hover {
+            background: @background-hover;
+            color: @text-color;
+          }
+        }
+        .button-dropdown.open .only-item {
+          background: @background-selected;
+          color: @text-color;
         }
 
         img.content-mask {
@@ -305,22 +321,130 @@
       }
     }
   }
-  &.focused {
-    .composer-participant-field {
-      .dropdown-component {
-        .only-item {
-          background: @background-primary;
+}
+
+// Nido: Signatures as Contacts (artifact «Nido · Ajustes»): a 320px list on the left, and the
+// sheet on the right with the preview card, template thumbnails and the fields in two columns.
+.preferences-wrap .preferences-signatures-container {
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  & > section,
+  & > section > div {
+    height: 100%;
+  }
+  .signature-list {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    .items-wrapper {
+      flex: 1;
+      height: auto;
+      border: 0;
+      border-radius: 0;
+      background: none;
+    }
+    .list-item {
+      min-height: 52px;
+      padding: 0 18px;
+      border-bottom: 1px solid @border-color-secondary;
+      font-weight: 550;
+    }
+  }
+  .signature-wrap {
+    height: 100%;
+    margin: 0;
+    padding: 0 40px 48px;
+    overflow-y: auto;
+    gap: 18px;
+    & > :not(.preferences-band) {
+      max-width: 720px;
+    }
+    .preferences-hero {
+      padding-top: 8px; // plus the column's 18px gap: the 26px of Accounts
+    }
+    .section {
+      background: none;
+      border: 0;
+    }
+    .section.basic-info {
+      align-items: center;
+      gap: 12px;
+      margin: 0;
+      color: @text-color-subtle;
+      input {
+        flex: 1;
+        max-width: 320px;
+      }
+    }
+    .section.preview {
+      min-height: 140px;
+      padding: 18px 20px;
+      border: 1px solid @border-color-secondary;
+      border-radius: 12px;
+      background: @background-secondary;
+      .label {
+        float: right;
+        padding: 0;
+        font-size: 12px;
+        color: @text-color-very-subtle;
+      }
+    }
+    .section-header {
+      margin: 8px 0 6px;
+      font-family: @font-family-heading;
+      font-size: 16px;
+      font-weight: 500;
+      color: @text-color;
+    }
+    .signature-template-picker {
+      height: auto;
+      padding: 2px;
+      background: none;
+      overflow-x: auto;
+      .option {
+        width: 92px;
+        height: 54px;
+        margin: 0 8px 0 0;
+        border: 0;
+        border-radius: 10px;
+        box-shadow: inset 0 0 0 1px @border-color-secondary;
+        background: @background-secondary;
+        &.active {
+          border: 0;
+          box-shadow: inset 0 0 0 2px @text-color;
         }
       }
     }
-  }
-}
-.composer-full-window {
-  .message-item-white-wrap.composer-outer-wrap
-    .composer-participant-field
-    .dropdown-component
-    .signature-button-dropdown
-    .only-item {
-    background: @background-primary;
+    textarea.raw-html {
+      border: 1px solid @border-color-primary;
+      border-radius: 10px;
+      background: @background-primary;
+    }
+    .section.information {
+      gap: 10px 12px;
+      padding: 0;
+      // captions as in the Contacts form
+      .field {
+        display: grid;
+        gap: 6px;
+        width: calc(50% - 6px);
+        padding: 0;
+        label {
+          margin: 0;
+          font-size: 12.5px;
+          color: @text-color-subtle;
+        }
+        input,
+        select {
+          width: 100%;
+          max-width: none;
+        }
+      }
+      .field.photo-picker {
+        width: 100%;
+      }
+    }
   }
 }

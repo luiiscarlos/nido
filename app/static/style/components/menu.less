@@ -1,4 +1,5 @@
 @import 'ui-variables';
+@import 'nido-icons';
 
 .menu {
   flex: 1;
@@ -7,10 +8,23 @@
 
   .header-container {
     flex-shrink: 0; // Don't squish the header! There may be a search box here
-    background-color: @background-secondary;
-    border-bottom: 1px solid @border-color-secondary;
-    padding: 3px;
+    background-color: transparent;
+    border-bottom: 1px solid @border-color-divider;
+    padding: 6px;
     position: relative;
+  }
+
+  .header-container input {
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid @border-color-primary;
+    background: @background-secondary;
+    &:focus,
+    &:focus-visible {
+      border-color: @text-color-subtle;
+      box-shadow: none;
+      outline: 0;
+    }
   }
 
   .footer-container {
@@ -18,9 +32,9 @@
   }
 
   .content-container {
-    background: @background-secondary;
+    background: transparent;
     width: 100%;
-    margin-top: -1px;
+    padding: 5px;
     overflow: auto;
 
     &::-webkit-scrollbar {
@@ -41,11 +55,11 @@
     }
   }
 
+  // Nido: rows as in the app menu (nido-menu.less): rounded, soft hover, tick on the right.
   .item {
     display: block;
-    padding-left: @padding-base-horizontal;
-    padding-top: @padding-base-vertical;
-    padding-bottom: @padding-base-vertical;
+    padding: @padding-base-vertical 10px;
+    border-radius: 8px;
     cursor: default;
     color: @text-color;
     width: 100%;
@@ -77,31 +91,35 @@
   }
 
   .item.checked {
-    background-image: url(./images/menu/checked@2x.png);
-    background-size: 16px;
-    background-position: right;
-    background-repeat: no-repeat;
-    background-position-x: 97%;
-    margin-right: 20px;
-    padding-right: 10%;
+    position: relative;
+    &::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 8px;
+      width: 16px;
+      .nido-mask-icon(@icon-check; 14px; @accent-primary);
+    }
+    padding-right: 32px;
   }
 
   .item.selected,
   .item:active {
     text-decoration: none;
-    background-color: @accent-primary;
-    color: @text-color-inverse;
+    background-color: @background-selected;
+    color: @text-color;
     .primary {
-      color: @text-color-inverse;
+      color: @text-color;
     }
     .secondary {
-      color: @text-color-inverse-very-subtle;
+      color: @text-color-subtle;
     }
   }
 
   .item:not(.active):not(.selected):hover {
     text-decoration: none;
-    background-color: fade(@text-color, 5%);
+    background-color: @background-hover;
   }
 }
 body.platform-win32 {
@@ -116,11 +134,13 @@ body.platform-win32 {
 
 .dropdown-menu {
   .menu {
-    background: @background-secondary;
+    background: @background-primary;
+    border: 1px solid @border-color-primary;
+    border-radius: 12px;
     width: 250px;
     max-height: 400px;
-    box-shadow: 0 0.5px 0 @standard-shadow-color, 0 -0.5px 0 @standard-shadow-color,
-      0.5px 0 0 @standard-shadow-color, -0.5px 0 0 @standard-shadow-color, 0 4px 7px @standard-shadow-color;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), 0 16px 36px -12px rgba(0, 0, 0, 0.55);
 
     .header-container {
       border-bottom: 0;

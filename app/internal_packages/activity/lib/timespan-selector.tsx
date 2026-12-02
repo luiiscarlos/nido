@@ -1,7 +1,7 @@
 import moment from 'moment';
 import React from 'react';
 import { localized } from 'mailspring-exports';
-import { DropdownMenu, Menu } from 'mailspring-component-kit';
+import { NidoSelect } from 'mailspring-component-kit';
 import { getTimespanOptions, Timespan } from './timespan';
 
 export default class TimespanSelector extends React.Component<{
@@ -12,7 +12,6 @@ export default class TimespanSelector extends React.Component<{
     const { id, startDate, endDate } = this.props.timespan;
 
     const options = getTimespanOptions();
-    const itemIdx = options.findIndex((item) => item.id === id);
 
     const longFormat = id.startsWith('month')
       ? localized('MMMM Do, h:mmA')
@@ -22,17 +21,14 @@ export default class TimespanSelector extends React.Component<{
     return (
       <div className="timespan-selector">
         <div className="timespan-text">{`${startDate.format(longFormat)} - ${endFormat}`}</div>
-        <DropdownMenu
+        <NidoSelect
           className="hidden-on-web"
-          attachment={DropdownMenu.Attachment.RightEdge}
-          intitialSelectionItem={options[itemIdx]}
-          defaultSelectedIndex={itemIdx}
-          headerComponents={[]}
-          footerComponents={[]}
-          items={options}
-          itemKey={(item) => item.id}
-          itemContent={(item) => (item.divider ? <Menu.Item key="divider" divider /> : item.name)}
-          onSelect={(item) => this.props.onChange(item.id)}
+          label={localized('Timespan')}
+          value={id}
+          options={options.map((item) =>
+            item.divider ? { label: '', separator: true } : { value: item.id, label: item.name }
+          )}
+          onChange={(v) => this.props.onChange(v)}
         />
       </div>
     );

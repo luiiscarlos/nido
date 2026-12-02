@@ -21,6 +21,7 @@ interface SheetSet {
   Preferences: SheetDeclaration;
   Activity: SheetDeclaration;
   Drafts: SheetDeclaration;
+  Draft: SheetDeclaration;
   Main: SheetDeclaration;
   Threads: SheetDeclaration;
   Global: SheetDeclaration;
@@ -118,11 +119,12 @@ class WorkspaceStore extends MailspringStore {
         { root: true },
         {
           list: ['RootSidebar', 'ThreadList'],
-          split: ['RootSidebar', 'ThreadList', 'MessageList', 'MessageListSidebar'],
+          split: ['RootSidebar', 'ThreadList', 'MessageList'],
           splitVertical: ['RootSidebar', 'ThreadList', 'MessageListSidebar'],
         }
       );
-      this.defineSheet('Thread', {}, { list: ['MessageList', 'MessageListSidebar'] });
+      // Nido: in the one-panel layout the folder sidebar stays when a conversation opens.
+      this.defineSheet('Thread', {}, { list: ['RootSidebar', 'MessageList'] });
     } else {
       this.defineSheet('Global');
     }
@@ -183,6 +185,17 @@ class WorkspaceStore extends MailspringStore {
       }
     }
 
+    if (collection === 'draft' && Sheet.Draft) {
+      if (this.layoutMode() === 'list') {
+        if (item && this.topSheet() !== Sheet.Draft) {
+          this.pushSheet(Sheet.Draft);
+        }
+        if (!item && this.topSheet() === Sheet.Draft) {
+          this.popSheet();
+        }
+      }
+    }
+
     if (collection === 'file') {
       if (this.layoutMode() === 'list') {
         if (item && this.topSheet() !== Sheet.File) {
@@ -208,7 +221,8 @@ class WorkspaceStore extends MailspringStore {
     this._preferredLayoutMode = mode;
     AppEnv.config.set('core.workspace.mode', this._preferredLayoutMode);
     this._rebuildShortcuts();
-    this.popToRootSheet();
+    // Only the full-page thread belongs to the old mode; Preferences stays open over the list.
+    this._sheetStack = this._sheetStack.filter((sheet) => sheet !== Sheet.Thread);
     this.trigger();
   };
 
@@ -370,6 +384,9 @@ class WorkspaceStore extends MailspringStore {
 
     if (Sheet.Thread && sheet === Sheet.Thread) {
       Actions.setFocus({ collection: 'thread', item: null });
+    }
+    if (Sheet.Draft && sheet === Sheet.Draft) {
+      Actions.setFocus({ collection: 'draft', item: null });
     }
   };
 

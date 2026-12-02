@@ -193,16 +193,14 @@ class TemplateStore extends MailspringStore {
     AppEnv.showErrorDialog({ title: localized('Template Creation Error'), message });
   }
 
-  _displayDialog(title: string, message: string, buttons: string[]) {
-    return (
-      require('@electron/remote').dialog.showMessageBoxSync({
-        title: title,
-        message: title,
-        detail: message,
-        buttons: buttons,
-        type: 'info',
-      }) === 0
-    );
+  async _displayDialog(title: string, message: string, buttons: string[]) {
+    const response = await require('mailspring-component-kit').showNidoDialog({
+      message: title,
+      detail: message,
+      buttons: buttons,
+      type: 'info',
+    });
+    return response === 0;
   }
 
   saveNewTemplate(
@@ -267,14 +265,14 @@ class TemplateStore extends MailspringStore {
     });
   }
 
-  _onDeleteTemplate(name: string) {
+  async _onDeleteTemplate(name: string) {
     const template = this._items.find((t) => t.name === name);
     if (!template) {
       return;
     }
 
     if (
-      this._displayDialog(
+      await this._displayDialog(
         localized('Delete Template?'),
         localized('The template and its file will be permanently deleted.'),
         [localized('Delete'), localized('Cancel')]
@@ -340,7 +338,7 @@ class TemplateStore extends MailspringStore {
 
     let proceed = true;
     if (bodyWouldBeReplaced || subjectWouldBeReplaced) {
-      proceed = this._displayDialog(
+      proceed = await this._displayDialog(
         localized('Replace draft contents?'),
         localized(
           'It looks like your draft already has some content. Loading this template will overwrite all draft contents.'

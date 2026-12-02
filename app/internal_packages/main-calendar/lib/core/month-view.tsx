@@ -5,17 +5,19 @@ import { CalendarDateUtils } from 'mailspring-exports';
 import { MailspringCalendarViewProps } from './mailspring-calendar';
 import { CalendarEventContainer } from './calendar-event-container';
 import { CalendarView } from './calendar-constants';
-import { HeaderControls } from './header-controls';
 import { EventOccurrence, eventCoversDate } from './calendar-data-source';
 import { Disposable } from 'rx-core';
 import { MonthViewDayCell } from './month-view-day-cell';
 import { getEventsWithDragPreview } from './calendar-drag-utils';
+import { SwipePager, prefersReducedMotion } from './swipe-pager';
 
 const DAYS_IN_WEEK = 7;
 const MAX_VISIBLE_EVENTS = 5;
 
 interface MonthViewState {
   events: EventOccurrence[];
+  // A new month's events are still loading; the old month's are hidden so they don't flash in.
+  loading: boolean;
 }
 
 export class MonthView extends React.Component<MailspringCalendarViewProps, MonthViewState> {
@@ -23,11 +25,17 @@ export class MonthView extends React.Component<MailspringCalendarViewProps, Mont
 
   _mounted = false;
   _sub?: Disposable;
+  _grid = React.createRef<HTMLDivElement>();
+  _pager = new SwipePager(
+    () => [this._grid.current].filter(Boolean),
+    (dir) => this.props.onChangeFocusedMoment(moment(this.props.focusedMoment).add(dir, 'month'))
+  );
 
   constructor(props: MailspringCalendarViewProps) {
     super(props);
     this.state = {
       events: [],
+      loading: true,
     };
   }
 
@@ -36,7 +44,17 @@ export class MonthView extends React.Component<MailspringCalendarViewProps, Mont
     this.updateSubscription();
   }
 
-  componentDidUpdate(prevProps: MailspringCalendarViewProps) {
+  componentDidUpdate(prevProps: MailspringCalendarViewProps, prevState: MonthViewState) {
+    // Runs after the new month is in the DOM, so the slide is visible from its first frame.
+    if (prevProps.focusedMoment !== this.props.focusedMoment) {
+      this._pager.enterIfPending();
+    }
+    if (prevState.loading && !this.state.loading) {
+      this._fadeInEvents();
+    }
+    if (!prevProps.focusedMoment.isSame(this.props.focusedMoment, 'month')) {
+      this.setState({ loading: true });
+    }
     if (
       prevProps.focusedMoment !== this.props.focusedMoment ||
       prevProps.disabledCalendars !== this.props.disabledCalendars
@@ -47,6 +65,7 @@ export class MonthView extends React.Component<MailspringCalendarViewProps, Mont
 
   componentWillUnmount() {
     this._mounted = false;
+    this._pager.dispose();
     this._sub && this._sub.dispose();
   }
 
@@ -62,7 +81,7 @@ export class MonthView extends React.Component<MailspringCalendarViewProps, Mont
       })
       .subscribe((state) => {
         if (this._mounted) {
-          this.setState(state);
+          this.setState({ ...state, loading: false });
         }
       });
   }
@@ -97,6 +116,7 @@ export class MonthView extends React.Component<MailspringCalendarViewProps, Mont
 
   _getEventsForDay(day: Moment): EventOccurrence[] {
     const date = CalendarDateUtils.calendarDateFromUnix(day.unix());
+    if (this.state.loading) return [];
     const events = getEventsWithDragPreview(this.state.events, this.props.dragState);
 
     return events.filter((event) => eventCoversDate(event, date));
@@ -111,25 +131,22 @@ export class MonthView extends React.Component<MailspringCalendarViewProps, Mont
     return day.month() === this.props.focusedMoment.month();
   }
 
-  _onClickToday = () => {
-    this.props.onChangeFocusedMoment(moment());
-  };
-
-  _onClickNextMonth = () => {
-    const newMoment = moment(this.props.focusedMoment).add(1, 'month');
-    this.props.onChangeFocusedMoment(newMoment);
-  };
-
-  _onClickPrevMonth = () => {
-    const newMoment = moment(this.props.focusedMoment).subtract(1, 'month');
-    this.props.onChangeFocusedMoment(newMoment);
-  };
-
   _onDayClick = (day: Moment) => {
     // Navigate to week view centered on this day
     this.props.onChangeFocusedMoment(day);
     this.props.onChangeView(CalendarView.WEEK);
   };
+
+  _onWheel = (e: React.WheelEvent) => {
+    this._pager.onWheel(Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY);
+  };
+
+  _fadeInEvents() {
+    if (prefersReducedMotion()) return;
+    this._grid.current
+      ?.querySelectorAll('.month-view-event')
+      .forEach((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150 }));
+  }
 
   _renderWeekdayHeaders() {
     const weekdays = moment.weekdaysShort();
@@ -140,6 +157,7 @@ export class MonthView extends React.Component<MailspringCalendarViewProps, Mont
             {day}
           </div>
         ))}
+        {this.state.loading && <div className="month-view-loading" />}
       </div>
     );
   }
@@ -175,7 +193,6 @@ export class MonthView extends React.Component<MailspringCalendarViewProps, Mont
 
   render() {
     const weeks = this._getWeeksInMonth();
-    const headerText = this.props.focusedMoment.format('MMMM YYYY');
 
     return (
       <div className="calendar-view month-view">
@@ -190,21 +207,9 @@ export class MonthView extends React.Component<MailspringCalendarViewProps, Mont
             <InjectedComponentSet matching={{ role: 'Calendar:Week:Banner' }} direction="row" />
           </div>
 
-          <HeaderControls
-            title={headerText}
-            nextAction={this._onClickNextMonth}
-            prevAction={this._onClickPrevMonth}
-            onChangeView={this.props.onChangeView}
-            disabledViewButton={CalendarView.MONTH}
-          >
-            <button key="today" className="btn" onClick={this._onClickToday}>
-              Today
-            </button>
-          </HeaderControls>
-
           <div className="month-view-grid-container">
             {this._renderWeekdayHeaders()}
-            <div className="month-view-grid">
+            <div className="month-view-grid" ref={this._grid} onWheel={this._onWheel}>
               {weeks.map((week, idx) => this._renderWeek(week, idx))}
             </div>
           </div>

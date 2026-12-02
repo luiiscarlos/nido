@@ -18,7 +18,7 @@ function _getMenuTemplate(platform: string, application: Application) {
       type: 'separator',
     },
     {
-      label: localized('Quit Mailspring'),
+      label: localized('Quit Nido'),
       click: () => application.emit('application:quit'),
     },
   ];
@@ -34,7 +34,7 @@ function _getMenuTemplate(platform: string, application: Application) {
 }
 
 function _getTooltip(unreadString: string) {
-  return unreadString ? `${unreadString} unread messages` : '';
+  return unreadString ? `Nido · ${unreadString} unread messages` : 'Nido';
 }
 
 function _getIcon(iconPath: string) {

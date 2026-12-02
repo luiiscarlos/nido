@@ -1,4 +1,4 @@
-import { Actions, AccountStore } from 'mailspring-exports';
+import { localized, Actions, AccountStore } from 'mailspring-exports';
 import MailspringStore from 'mailspring-store';
 import _ from 'underscore';
 
@@ -20,6 +20,15 @@ export interface ISignatureSet {
   [key: string]: ISignature;
 }
 
+// The body Mailspring gave its "initial" signature; any other body is the user's.
+const stockSignatureBody = () => {
+  const sentFrom = localized('Sent from Mailspring, the best free email app for work');
+  return `<div><div>${sentFrom.replace(
+    'Mailspring',
+    '<a href="https://getmailspring.com/">Mailspring</a>'
+  )}</div></div>`;
+};
+
 class _SignatureStore extends MailspringStore {
   signatures: ISignatureSet;
   defaultSignatures: IDefaultSignatures;
@@ -40,7 +49,7 @@ class _SignatureStore extends MailspringStore {
     // "Sent from Mailspring" signature is dropped if the user never edited it.
     this.signatures = this.signatures || {};
     const stock = this.signatures.initial;
-    if (stock && stock.body.includes('getmailspring.com') && stock.body.includes('Mailspring')) {
+    if (stock && stock.body === stockSignatureBody()) {
       delete this.signatures.initial;
       Object.keys(this.defaultSignatures).forEach((email) => {
         if (this.defaultSignatures[email] === 'initial') delete this.defaultSignatures[email];

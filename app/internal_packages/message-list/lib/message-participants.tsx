@@ -1,9 +1,11 @@
 import _ from 'underscore';
 import classnames from 'classnames';
 import React from 'react';
+import { ChevronRight } from 'lucide-react';
 import { localized, Actions, Contact } from 'mailspring-exports';
 
-const { Menu, MenuItem, clipboard } = require('@electron/remote');
+const { clipboard } = require('@electron/remote');
+const { NidoMenu: Menu, NidoMenuItem: MenuItem } = require('mailspring-component-kit');
 const MAX_COLLAPSED = 5;
 
 interface MessageParticipantsProps {
@@ -14,6 +16,8 @@ interface MessageParticipantsProps {
   from: Contact[];
   onClick?: (e: React.MouseEvent<any>) => void;
   isDetailed: boolean;
+  // Set on the From line only: renders the chevron that opens/closes the details.
+  onToggle?: () => void;
 }
 export default class MessageParticipants extends React.Component<MessageParticipantsProps> {
   static displayName = 'MessageParticipants';
@@ -175,6 +179,52 @@ export default class MessageParticipants extends React.Component<MessageParticip
     return <div className="expanded-participants">{expanded}</div>;
   }
 
+  _renderToggle(open: boolean, children?: React.ReactNode) {
+    const label = open ? localized('Hide details') : localized('Show details');
+    return (
+      <button
+        type="button"
+        className={`participants-toggle${open ? ' open' : ''}`}
+        aria-expanded={open}
+        aria-label={label}
+        title={label}
+        onClick={(e) => {
+          e.stopPropagation();
+          this.props.onToggle();
+        }}
+      >
+        {children}
+        <ChevronRight size={14} strokeWidth={1.6} aria-hidden="true" />
+      </button>
+    );
+  }
+
+  // The sender's name is the open/close button in both states (same DOM, so nothing
+  // moves); the <address> goes on its own line below it once open.
+  _renderFrom() {
+    const { from, isDetailed } = this.props;
+    const addresses = from.filter((c) => c.name && c.name.length > 0 && c.name !== c.email);
+    return (
+      <div className="from-block">
+        {this._renderToggle(
+          isDetailed,
+          <span className="participant-name from-contact">{this._shortNames(from)}</span>
+        )}
+        {isDetailed && addresses.length > 0 && (
+          <div className="from-email selectable">
+            {addresses.map((c, i) => (
+              <div key={`${c.email}-${i}`} onContextMenu={() => this._onContactContextMenu(c)}>
+                {'<'}
+                <span onClick={this._onSelectText}>{c.email}</span>
+                {'>'}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   _renderCollapsed() {
     const childSpans = [];
     const toParticipants = this._allToParticipants();
@@ -213,7 +263,11 @@ export default class MessageParticipants extends React.Component<MessageParticip
 
     return (
       <div className={classSet} onClick={onClick}>
-        {isDetailed ? this._renderExpanded() : this._renderCollapsed()}
+        {this.props.onToggle
+          ? this._renderFrom()
+          : isDetailed
+            ? this._renderExpanded()
+            : this._renderCollapsed()}
       </div>
     );
   }

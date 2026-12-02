@@ -60,4 +60,24 @@ describe('SignatureStore', function signatureStore() {
       expect(SignatureStore.selectedSignatureId).not.toEqual('1');
     });
   });
+
+  describe('stock Mailspring signature', () => {
+    const stockBody =
+      '<div><div>Sent from <a href="https://getmailspring.com/">Mailspring</a>, the best free email app for work</div></div>';
+
+    const activateWith = (body: string) => {
+      const sigs = { initial: { id: 'initial', title: 'Default', body } };
+      (AppEnv.config.get as jasmine.Spy).andCallFake((key) => (key === 'signatures' ? sigs : null));
+      SignatureStore.activate();
+      return SignatureStore.signatures;
+    };
+
+    it('drops the untouched stock signature', () => {
+      expect(activateWith(stockBody).initial).toBeUndefined();
+    });
+
+    it('keeps a stock signature the user edited', () => {
+      expect(activateWith(`${stockBody}<div>Luis · 600 000 000</div>`).initial).toBeDefined();
+    });
+  });
 });

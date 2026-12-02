@@ -1,11 +1,7 @@
 import React from 'react';
-import {
-  RetinaImg,
-  DropdownMenu,
-  LabelColorizer,
-  BoldedSearchResult,
-} from 'mailspring-component-kit';
-import { localized, Label, Utils, imapUtf7 } from 'mailspring-exports';
+import { ChevronDown, Folder, Tag } from 'lucide-react';
+import { NidoMenu, nidoIconFor } from 'mailspring-component-kit';
+import { localized, Label, imapUtf7 } from 'mailspring-exports';
 
 interface CategorySelectionProps {
   allowLabels: boolean;
@@ -14,110 +10,56 @@ interface CategorySelectionProps {
   onSelect: (item: CategoryItem) => void;
 }
 
-interface CategorySelectionState {
-  searchValue: string;
-}
-
 type CategoryItem = {
-  backgroundColor?: string;
-  empty?: boolean;
+  id?: string;
   path?: string;
   name?: string;
 };
 
-export default class CategorySelection extends React.Component<
-  CategorySelectionProps,
-  CategorySelectionState
-> {
-  _categories = [];
+const pathOf = (item: CategoryItem) => imapUtf7.decode(item.path);
+const iconOf = (item: CategoryItem) =>
+  nidoIconFor(`${item.name}.png`) || (item instanceof Label ? Tag : Folder);
 
-  state = {
-    searchValue: '',
-  };
-
-  _itemsForCategories(): CategoryItem[] {
-    // Compile the search regex once and reuse it across the .filter below.
-    const searchRe = Utils.wordSearchRegExp(this.state.searchValue);
-    return this.props.all
-      .sort((a, b) => {
-        const pathA = imapUtf7.decode(a.path).toUpperCase();
-        const pathB = imapUtf7.decode(b.path).toUpperCase();
-        if (pathA < pathB) {
-          return -1;
-        }
-        if (pathA > pathB) {
-          return 1;
-        }
-        return 0;
-      })
-      .filter((c) => searchRe.test(imapUtf7.decode(c.path)))
-      .map((c) => {
-        c.backgroundColor = LabelColorizer.backgroundColorDark(c);
-        return c;
-      });
-  }
-
-  _onSearchValueChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    this.setState({ searchValue: event.target.value });
-  };
-
-  _renderItem = (item: CategoryItem = { empty: true }) => {
-    let icon;
-    if (item.empty) {
-      icon = <div className="empty-icon" />;
-      item.path = `(${localized('None')})`;
-    } else {
-      icon = (
-        <RetinaImg
-          name={`${item.name}.png`}
-          fallback={item instanceof Label ? 'tag.png' : 'folder.png'}
-          mode={RetinaImg.Mode.ContentIsMask}
-        />
-      );
-    }
-
-    const displayPath = imapUtf7.decode(item.path);
-
-    return (
-      <div className="category-item">
-        {icon}
-        <div className="category-display-name">
-          <BoldedSearchResult value={displayPath} query={this.state.searchValue || ''} />
-        </div>
-      </div>
+// Nido: the folder for a role, picked from the app menu (NidoMenu) with its search field,
+// opened from a text button like the mail list's «Date ⌄».
+export default class CategorySelection extends React.Component<CategorySelectionProps> {
+  _onOpen = () => {
+    const { all, current, onSelect, allowLabels } = this.props;
+    const sorted = [...all].sort((a, b) =>
+      pathOf(a).toUpperCase().localeCompare(pathOf(b).toUpperCase())
     );
+    NidoMenu.buildFromTemplate(
+      sorted.map((item) => ({
+        label: pathOf(item),
+        icon: iconOf(item),
+        type: 'radio' as const,
+        checked: !!current && item.id === current.id,
+        click: () => onSelect(item),
+      }))
+    ).popup({
+      search: {
+        placeholder: allowLabels ? localized('Choose folder or label') : localized('Choose folder'),
+      },
+      maxHeight: 360,
+    });
   };
 
   render() {
-    const placeholder = this.props.allowLabels
-      ? localized('Choose folder or label')
-      : localized('Choose folder');
-
-    const headerComponents = [
-      <input
-        type="text"
-        tabIndex={-1}
-        key="textfield"
-        className="search"
-        placeholder={placeholder}
-        value={this.state.searchValue}
-        onChange={this._onSearchValueChange}
-      />,
-    ];
-
+    const { current } = this.props;
+    const Icon = current ? iconOf(current) : null;
+    const label = current ? pathOf(current) : `(${localized('None')})`;
     return (
-      <div className="category-picker-dropdown">
-        <DropdownMenu
-          intitialSelectionItem={this.props.current || { empty: true }}
-          headerComponents={headerComponents}
-          footerComponents={[]}
-          items={this._itemsForCategories()}
-          itemKey={(item) => item.id}
-          itemContent={this._renderItem}
-          defaultSelectedIndex={this.state.searchValue === '' ? -1 : 0}
-          {...this.props}
-        />
-      </div>
+      <button
+        type="button"
+        className="nido-select category-picker-dropdown"
+        aria-haspopup="menu"
+        title={label}
+        onClick={this._onOpen}
+      >
+        {Icon && <Icon size={14} strokeWidth={1.6} aria-hidden="true" />}
+        <span>{label}</span>
+        <ChevronDown size={12} strokeWidth={1.6} aria-hidden="true" />
+      </button>
     );
   }
 }

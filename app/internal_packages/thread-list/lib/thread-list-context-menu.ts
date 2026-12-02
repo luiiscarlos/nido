@@ -14,10 +14,35 @@ import {
   TaskQueue,
   EmlUtils,
 } from 'mailspring-exports';
+import {
+  Archive,
+  Forward,
+  Link,
+  LucideIcon,
+  Mail,
+  MailOpen,
+  Paperclip,
+  Pin,
+  PinOff,
+  Reply,
+  ReplyAll,
+  Save,
+  Search,
+  ShieldAlert,
+  ShieldCheck,
+  SquareCheck,
+  SquareMinus,
+  Star,
+  StarOff,
+  Trash2,
+} from 'lucide-react';
+import { isInInbox, isPinned, pinOrUnpin } from './pinned-threads';
+import ThreadListStore from './thread-list-store';
 
 type TemplateItem =
   | {
       label: string;
+      icon?: LucideIcon;
       click: () => void;
     }
   | { type: 'separator' };
@@ -38,6 +63,8 @@ export default class ThreadListContextMenu {
         this.threads = threads;
 
         return Promise.all<TemplateItem>([
+          this.selectItem(),
+          { type: 'separator' },
           this.findWithFrom(),
           this.findWithSubject(),
           { type: 'separator' },
@@ -49,6 +76,7 @@ export default class ThreadListContextMenu {
           this.archiveItem(),
           this.markAsReadItem(),
           this.starItem(),
+          this.pinItem(),
           { type: 'separator' },
           this.trashItem(),
           this.markAsSpamItem(),
@@ -70,6 +98,21 @@ export default class ThreadListContextMenu {
       });
   }
 
+  // Adds the threads to the list's selection (as the row checkbox does), or takes them out
+  // when they are all in it already.
+  selectItem(): TemplateItem | null {
+    const selection = ThreadListStore.dataSource()?.selection;
+    if (!selection) return null;
+    const ids = selection.ids();
+    const selected = this.threads.every((t) => ids.includes(t.id));
+    return {
+      label: selected ? localized('Deselect') : localized('Select'),
+      icon: selected ? SquareMinus : SquareCheck,
+      click: () =>
+        selected ? selection.remove(this.threads) : this.threads.forEach((t) => selection.add(t)),
+    };
+  }
+
   findWithFrom(): TemplateItem | null {
     if (this.threadIds.length !== 1 || !this.threads[0]) {
       return null;
@@ -82,6 +125,7 @@ export default class ThreadListContextMenu {
 
     return {
       label: localized(`Search for`) + ' ' + from.email,
+      icon: Search,
       click: () => {
         Actions.searchQuerySubmitted(`"${from.email.replace('"', '""')}"`);
       },
@@ -99,6 +143,7 @@ export default class ThreadListContextMenu {
         localized(`Search for`) +
         ' ' +
         (subject.length > 35 ? `${subject.substr(0, 35)}...` : subject),
+      icon: Search,
       click: () => {
         Actions.searchQuerySubmitted(`subject:"${subject}"`);
       },
@@ -111,6 +156,7 @@ export default class ThreadListContextMenu {
     }
     return {
       label: localized('Reply'),
+      icon: Reply,
       click: () => {
         Actions.composeReply({
           threadId: this.threadIds[0],
@@ -134,6 +180,7 @@ export default class ThreadListContextMenu {
         if (message && message.canReplyAll()) {
           return {
             label: localized('Reply All'),
+            icon: ReplyAll,
             click: () => {
               Actions.composeReply({
                 threadId: this.threadIds[0],
@@ -154,6 +201,7 @@ export default class ThreadListContextMenu {
     }
     return {
       label: localized('Forward'),
+      icon: Forward,
       click: () => {
         Actions.composeForward({ threadId: this.threadIds[0], popout: true });
       },
@@ -166,6 +214,7 @@ export default class ThreadListContextMenu {
     }
     return {
       label: localized('Forward as Attachment'),
+      icon: Paperclip,
       click: async () => {
         const thread = this.threads[0];
         const staged = await EmlUtils.stageThreadAsEml(thread.id, {
@@ -211,6 +260,7 @@ export default class ThreadListContextMenu {
     }
     return {
       label: localized('Archive'),
+      icon: Archive,
       click: () => {
         const tasks = TaskFactory.tasksForArchiving({
           source: 'Context Menu: Thread List',
@@ -230,6 +280,7 @@ export default class ThreadListContextMenu {
     }
     return {
       label: localized('Trash'),
+      icon: Trash2,
       click: () => {
         const tasks = TaskFactory.tasksForMovingToTrash({
           source: 'Context Menu: Thread List',
@@ -246,6 +297,7 @@ export default class ThreadListContextMenu {
 
     return {
       label: localized(`Mark as %@`, dir),
+      icon: unread ? Mail : MailOpen,
       click: () => {
         Actions.queueTask(
           TaskFactory.taskForInvertingUnread({
@@ -263,6 +315,7 @@ export default class ThreadListContextMenu {
 
     return {
       label: localized(`Mark as %@`, dir),
+      icon: allInSpam ? ShieldCheck : ShieldAlert,
       click: () => {
         Actions.queueTasks(
           allInSpam
@@ -279,6 +332,19 @@ export default class ThreadListContextMenu {
     };
   }
 
+  pinItem(): TemplateItem | null {
+    const thread = this.threadIds.length === 1 && this.threads[0];
+    if (!thread || !isInInbox(thread)) {
+      return null;
+    }
+    const pinned = isPinned(thread.id);
+    return {
+      label: pinned ? localized('Unpin') : localized('Pin to Top'),
+      icon: pinned ? PinOff : Pin,
+      click: () => pinOrUnpin(thread.id),
+    };
+  }
+
   starItem(): TemplateItem | null {
     const starred = this.threads.every((t) => t.starred === false);
 
@@ -289,6 +355,7 @@ export default class ThreadListContextMenu {
 
     return {
       label: label,
+      icon: starred ? Star : StarOff,
       click: () => {
         Actions.queueTask(
           TaskFactory.taskForInvertingStarred({
@@ -300,13 +367,14 @@ export default class ThreadListContextMenu {
     };
   }
 
-  createMailboxLinkItem() {
-    if (this.threadIds.length !== 1 || !this.threads[0]) {
+  createMailboxLinkItem(): TemplateItem | null {
+    if (!AppEnv.inDevMode() || this.threadIds.length !== 1 || !this.threads[0]) {
       return null;
     }
 
     return {
       label: localized('Copy mailbox permalink'),
+      icon: Link,
       click: async () => {
         const id = this.threadIds[0];
         const thread = await DatabaseStore.findBy<Thread>(Thread, { id }).limit(1);
@@ -316,7 +384,8 @@ export default class ThreadListContextMenu {
     };
   }
 
-  saveAsEmlItem(): TemplateItem {
+  saveAsEmlItem(): TemplateItem | null {
+    if (!AppEnv.inDevMode()) return null;
     const label =
       this.threadIds.length > 1
         ? localized('Save %1$@ threads as .eml...', this.threadIds.length)
@@ -324,6 +393,7 @@ export default class ThreadListContextMenu {
 
     return {
       label,
+      icon: Save,
       click: async () => {
         if (this.threadIds.length === 1) {
           const thread = this.threads[0];
@@ -377,7 +447,7 @@ export default class ThreadListContextMenu {
 
   displayMenu() {
     this.menuItemTemplate().then((template) => {
-      require('@electron/remote').Menu.buildFromTemplate(template).popup({});
+      require('mailspring-component-kit').NidoMenu.buildFromTemplate(template).popup();
     });
   }
 }

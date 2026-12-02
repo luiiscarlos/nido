@@ -1,8 +1,12 @@
 import React from 'react';
 import ReactDOM from 'react-dom';
 import { Actions, localized } from 'mailspring-exports';
-import { RetinaImg, BindGlobalCommands } from 'mailspring-component-kit';
+import { BindGlobalCommands } from 'mailspring-component-kit';
+import { Plus } from 'lucide-react';
 import { QuickEventPopover } from './quick-event-popover';
+
+// Matches .quick-event-popover's width in main-calendar.less.
+const POPOVER_WIDTH = 380;
 
 export class QuickEventButton extends React.Component<Record<string, unknown>> {
   static displayName = 'QuickEventButton';
@@ -10,8 +14,10 @@ export class QuickEventButton extends React.Component<Record<string, unknown>> {
   _openPopover = () => {
     const el = ReactDOM.findDOMNode(this) as HTMLElement;
     if (!el) return;
-    const buttonRect = el.getBoundingClientRect();
-    Actions.openPopover(<QuickEventPopover />, { originRect: buttonRect, direction: 'down' });
+    const { top, left, height } = el.getBoundingClientRect();
+    // FixedPopover centres on its origin; an origin as wide as the popover left-aligns it with the button.
+    const originRect = { top, left, height, width: POPOVER_WIDTH };
+    Actions.openPopover(<QuickEventPopover />, { originRect, direction: 'down' });
   };
 
   onClick = (event: React.MouseEvent) => {
@@ -23,18 +29,12 @@ export class QuickEventButton extends React.Component<Record<string, unknown>> {
     return (
       <BindGlobalCommands commands={{ 'core:add-item': this._openPopover }}>
         <button
-          style={{ order: -50 }}
-          tabIndex={-1}
-          className="btn btn-toolbar item-compose"
+          className="btn calendar-new-event"
           title={localized('Create new event')}
-          aria-label={localized('Create new event')}
           onClick={this.onClick}
         >
-          <RetinaImg
-            name="toolbar-compose.png"
-            mode={RetinaImg.Mode.ContentIsMask}
-            aria-hidden="true"
-          />
+          <Plus size={16} strokeWidth={1.6} aria-hidden="true" />
+          {localized('New Event')}
         </button>
       </BindGlobalCommands>
     );

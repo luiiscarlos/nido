@@ -10,9 +10,10 @@ Decisiones y peticiones confirmadas. Se aplican en la maqueta (`design/nido-mues
 
 ## Barra de título de Windows
 
-- Icono de la app a la **izquierda**, nombre **"Mailspring" centrado**, minimizar / maximizar / cerrar a la **derecha**.
-- **Nada más** en la barra (ni asunto del correo, ni cuenta, ni menús).
-- Las ventanas secundarias (Redactar) usan la misma barra mínima.
+- **No hay barra de título** (decidido 2026-12-01, sustituye a la barra con icono y nombre): ni icono ni nombre.
+- Los botones nativos minimizar / maximizar / cerrar (con Snap Layouts) quedan **siempre arriba a la derecha**, sobre la primera fila de la columna derecha de cada vista, que les deja su hueco; miden lo mismo que esa fila (52 px) y su borde inferior pasa también por debajo de ellos.
+- La ventana se arrastra desde las filas de cabecera (zonas vacías de la franja de acciones) y desde el hueco del rail.
+- Las ventanas secundarias siguen la misma regla; Redactar en ventana lleva arriba su título («New Message»), que es la zona de arrastre.
 
 ## Toolbar y acciones
 
@@ -89,6 +90,7 @@ Decisiones y peticiones confirmadas. Se aplican en la maqueta (`design/nido-mues
 - **Tipografía aprobada**: Bricolage Grotesque (títulos, peso variable) + Inter (interfaz). El **peso indica el estado** (no leído más grueso; el título de carpeta engorda con los no leídos).
 - **Acento**: el naranja se descarta. Elegido **blanco en modo oscuro / negro en modo claro**.
 - **Paleta general**: aún no convence del todo; pendiente de revisar los grises (cálidos / neutros / fríos).
+  - 2026-12-02 (oscuro): **negro y grises neutros**, sin tinte; punto medio entre «Carbón» y «Casi negro» del artefacto «Nido · Tema oscuro». Fondos #0d0d0d (barra lateral y raíl) / #141414 (lista y lector), hover #1e1e1e, elegido #292929, líneas #222222; texto #ececec / #a3a3a3 / #8a8a8a; acento #ececec. El claro sigue sin revisar.
 
 ## Cambio de enfoque: fork (2026-11-19)
 
@@ -122,3 +124,15 @@ Decisiones y peticiones confirmadas. Se aplican en la maqueta (`design/nido-mues
 
 - Grises: se implementan los de la maqueta y se ajustan en la app real.
 - «Seleccionar» y «Filtrar» bajo el buscador entran en la fase 5 (Filtrar es funcionalidad nueva aprobada).
+
+## Decidido (2026-11-26)
+
+- Barra lateral: arriba, bandejas de todas las cuentas sin desplegar; el usuario elige cuáles ve y su orden en «Choose & Reorder Mailboxes…» (menú de cuentas, cuadro bloqueante, arrastrar o flechas). Visibles por defecto: All Inboxes, Unread, Starred, Snoozed, All Sent, All Drafts y la entrada de cada cuenta. Debajo, cada cuenta se despliega con Inbox, Drafts, Sent, Spam, Trash, All Mail y sus etiquetas/carpetas. Guardado local en `nido.sidebar.mailboxes`.
+- «Flagged» = Important: en Mailspring Starred y Flagged son el mismo flag de IMAP.
+- To or CC, Attachments y Today son vistas nuevas (fuera de Papelera y Spam), en el núcleo (`NidoQueryPerspective` en `mailbox-perspective.ts`) para que se restauren al reiniciar. To or CC busca la dirección principal y los alias de cada cuenta en el índice local, cuya columna de destinatarios incluye Cc (comprobado con correos reales). To or CC y Attachments vuelven a consultar SQL ante cada cambio, porque el filtro de búsqueda no se puede evaluar en JS. Today cambia de día a medianoche.
+
+## Decidido (2026-11-29)
+
+- Franja de acciones (sustituye a «la toolbar desaparece» y a la barra superior del lector): en Correo, una fila sobre barra lateral, lista y lector. A la izquierda, plegar la barra lateral (Ctrl+B; Ctrl+Shift+B es CCO en Redactar) y, con hilos marcados, «N selected ✕»; Redactar y después las acciones, justificadas a la izquierda y con texto según el ancho (2026-12-01: Redactar pasa de la derecha a la izquierda; la maqueta sigue con él a la derecha). Sin texto de destino cuando no hay selección («Esta conversación» se sobreentiende). Elegida entre seis propuestas (concepto 1).
+- Con hilos marcados, las acciones actúan sobre ellos aunque haya un hilo abierto.
+- 2026-12-01 (sustituye a «justificadas a la izquierda y con texto»): las acciones son **solo iconos** (el nombre va en el tooltip, sin chevron en Mover y Etiquetar) y van **centradas** en el hueco entre Redactar, a la izquierda, y los botones nativos de Windows, a la derecha. En la franja quedan archivar, spam, eliminar · destacar, no leído · mover, etiquetar · posponer. **Anclar, compartir e imprimir** salen de la franja y viven en el menú «Más» de cada mensaje. Redactar lleva texto y pasa a solo icono cuando no cabe.

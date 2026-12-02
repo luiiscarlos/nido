@@ -193,3 +193,74 @@
     }
   }
 }
+
+// Nido: Subscription in the page's language: aligned left, grey boxes with a 12px radius, the
+// primary button in the ink pill of Compose and feature cards without the accent bar or lift.
+.preferences-wrap .container-identity {
+  max-width: 800px;
+  min-width: 0;
+  margin: 0;
+  padding-top: 14px;
+  .identity-content-box {
+    color: @text-color-subtle;
+    .padded {
+      padding: 0 0 20px;
+    }
+    .padded:last-child {
+      padding-top: 20px;
+      border-top: 1px solid @border-color-secondary;
+    }
+    .btn {
+      width: auto;
+      margin: 0 6px 6px 0;
+      &.btn-emphasis {
+        background: @text-color;
+        color: @background-primary;
+        box-shadow: none;
+        border: 0;
+        font-weight: 500;
+      }
+    }
+    .identity-info .name {
+      font-family: @font-family-heading;
+      font-size: 24px;
+      font-weight: 300;
+      color: @text-color;
+    }
+    .subscription-actions {
+      border: 1px solid @border-color-secondary;
+      border-radius: 12px;
+      .btn.btn-emphasis,
+      .btn.btn-emphasis:active {
+        background: @text-color;
+        border: 0;
+      }
+      .price {
+        font-family: @font-family-heading;
+        font-weight: 300;
+        color: @text-color;
+      }
+    }
+  }
+  .feature-explore-title {
+    font-family: @font-family-heading;
+    font-size: 16px;
+    font-weight: 500;
+    color: @text-color;
+  }
+  .feature-explore-grid .feature {
+    border: 1px solid @border-color-secondary;
+    border-radius: 12px;
+    box-shadow: none;
+    transition: background 0.15s;
+    h3 {
+      font-family: @font-family-heading;
+      font-size: 16px;
+    }
+    &:hover {
+      transform: none;
+      box-shadow: none;
+      background: @background-hover;
+    }
+  }
+}

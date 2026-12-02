@@ -18,6 +18,7 @@ import {
 import SidebarItem, { createCategory } from './sidebar-item';
 import * as SidebarActions from './sidebar-actions';
 import { ISidebarSection, ISidebarItem } from './types';
+import { DEFAULT_ORDER, arrange, savedLayout } from './mailbox-layout';
 
 function isSectionCollapsed(title: string) {
   if (AppEnv.savedState.sidebarKeysCollapsed[title] !== undefined) {
@@ -34,28 +35,93 @@ function toggleSectionCollapsed(section: ISidebarSection) {
   SidebarActions.setKeyCollapsed(section.title, !isSectionCollapsed(section.title));
 }
 
-// Nido: the mockup keeps six mailboxes in view (Inbox, Unread, Starred, Snoozed, Sent,
-// Drafts) and folds the rest under a collapsed "More" that only expands.
-const PRIMARY_IDS = ['Unread', 'Starred', 'snoozed'];
-const PRIMARY_ROLES = ['inbox', 'sent'];
+// Nido: the cross-account mailboxes, flat (none expands), each with the key the user's layout
+// uses (mailbox-layout.ts), in default order. Mailboxes no account has (Important outside
+// Gmail) are left out; with a single account its inbox is not repeated.
+export function unifiedEntries(accounts: Account[]): { key: string; item: ISidebarItem }[] {
+  const accountIds = accounts.map((a) => a.id);
+  const all = accounts.length > 1;
+  const entries: { key: string; item: ISidebarItem }[] = [];
+  const add = (key: string, item: ISidebarItem | null) => item && entries.push({ key, item });
+  const byRoles = (name: string, ...roles: string[]) => {
+    const categories = CategoryStore.getCategoriesWithRoles(accounts, ...roles);
+    if (categories.length === 0) return null;
+    // With one account the mailbox keeps its own name; an explicit `name: undefined` would
+    // overwrite it (forPerspective merges opts with Object.assign).
+    return SidebarItem.forCategories(categories, {
+      ...(all && { name }),
+      editable: false,
+      deletable: false,
+    });
+  };
 
-function isPrimary(item: ISidebarItem) {
-  if (PRIMARY_IDS.includes(item.id) || item.id.startsWith('Drafts')) return true;
-  const categories = item.perspective.categories ? item.perspective.categories() : [];
-  return categories.length > 0 && PRIMARY_ROLES.includes(categories[0].role);
+  add('inbox', byRoles(localized('All Inboxes'), 'inbox'));
+  add('unread', SidebarItem.forUnread(accountIds));
+  add('starred', SidebarItem.forStarred(accountIds));
+  add('sent', byRoles(localized('All Sent'), 'sent'));
+  add('trash', byRoles(localized('All Trash'), 'trash'));
+  add('important', byRoles(localized('Important'), 'important'));
+  (['to-or-cc', 'attachments', 'today'] as const).forEach((kind) =>
+    add(
+      kind,
+      SidebarItem.forPerspective(`nido-${kind}`, MailboxPerspective.forNido(kind, accountIds))
+    )
+  );
+  add('archive', byRoles(localized('All Archive'), 'archive', 'all'));
+  add('drafts', SidebarItem.forDrafts(accountIds, all ? { name: localized('All Drafts') } : {}));
+  add('spam', byRoles(localized('All Junk'), 'spam'));
+
+  ExtensionRegistry.AccountSidebar.extensions()
+    .filter((ext) => ext.sidebarItem != null)
+    .forEach((ext) => {
+      const { id, name, iconName, perspective } = ext.sidebarItem(accountIds);
+      add(id.toLowerCase(), SidebarItem.forPerspective(id, perspective, { name, iconName }));
+    });
+
+  if (all) {
+    accounts.forEach((acc) => {
+      const cat = CategoryStore.getCategoryByRole(acc, 'inbox');
+      if (cat) {
+        add(
+          `inbox:${acc.id}`,
+          SidebarItem.forCategories([cat], { name: acc.label, editable: false, deletable: false })
+        );
+      }
+    });
+  }
+
+  // Account inboxes go after the built-in mailboxes, plugin mailboxes last.
+  const rank = (key: string) => {
+    const at = DEFAULT_ORDER.indexOf(key);
+    return at !== -1 ? at : DEFAULT_ORDER.length + (key.startsWith('inbox:') ? 0 : 1);
+  };
+  return _.sortBy(entries, (e) => rank(e.key));
 }
 
-function foldUnderMore(items: ISidebarItem[]): ISidebarItem[] {
-  const primary = items.filter(isPrimary);
-  const rest = items.filter((item) => !isPrimary(item));
-  if (rest.length === 0) return items;
-  const more = SidebarItem.forPerspective('nido-more', MailboxPerspective.forNothing(), {
-    name: localized('More'),
-    iconName: 'folder.png',
-    children: rest,
-    onSelect: (item: ISidebarItem) => SidebarActions.setKeyCollapsed(item.id, !item.collapsed),
-  });
-  return [...primary, more];
+// The mailboxes the user arranges with the layout dialog. With one account its own mailboxes
+// (accountMailboxes) always show, so they are left out.
+const ACCOUNT_MAILBOX_KEYS = ['inbox', 'drafts', 'sent', 'spam', 'trash', 'archive'];
+export function layoutEntries(accounts: Account[]) {
+  const entries = unifiedEntries(accounts);
+  return accounts.length > 1
+    ? entries
+    : entries.filter((e) => !ACCOUNT_MAILBOX_KEYS.includes(e.key));
+}
+
+// Nido: an account's own mailboxes, shown above its labels and folders.
+export function accountMailboxes(account: Account): ISidebarItem[] {
+  const byRole = (...roles: string[]) => {
+    const cat = roles.map((r) => CategoryStore.getCategoryByRole(account, r)).find(Boolean);
+    return cat ? SidebarItem.forCategories([cat], { editable: false, deletable: false }) : null;
+  };
+  return [
+    byRole('inbox'),
+    SidebarItem.forPerspective(`Drafts-${account.id}`, MailboxPerspective.forDrafts([account.id])),
+    byRole('sent'),
+    byRole('spam'),
+    byRole('trash'),
+    byRole('all', 'archive'),
+  ].filter(Boolean);
 }
 
 class SidebarSection {
@@ -66,130 +132,22 @@ class SidebarSection {
     };
   }
 
-  static standardSectionForAccount(account: Account): ISidebarSection {
-    if (!account) {
-      throw new Error('standardSectionForAccount: You must pass an account.');
-    }
-
-    const cats = CategoryStore.standardCategories(account);
-    if (cats.length === 0) {
-      return this.empty(account.label);
-    }
-
-    const items = _.reject(cats, (cat) => ['drafts', 'snoozed'].includes(cat.role)).map((cat) =>
-      SidebarItem.forCategories([cat], { editable: false, deletable: false })
-    );
-
-    const unreadItem = SidebarItem.forUnread([account.id]);
-    const starredItem = SidebarItem.forStarred([account.id]);
-    const draftsItem = SidebarItem.forDrafts([account.id]);
-
-    // Order correctly: Inbox, Unread, Starred, rest... , Drafts
-    items.splice(1, 0, unreadItem, starredItem);
-    items.push(draftsItem);
-
-    ExtensionRegistry.AccountSidebar.extensions()
-      .filter((ext) => ext.sidebarItem != null)
-      .forEach((ext) => {
-        const { id, name, iconName, perspective, insertAtTop } = ext.sidebarItem([account.id]);
-        const item = SidebarItem.forPerspective(id, perspective, { name, iconName });
-        if (insertAtTop) {
-          return items.splice(3, 0, item);
-        } else {
-          return items.push(item);
-        }
-      });
-
-    return {
-      title: account.label,
-      items: foldUnderMore(items),
-    };
-  }
-
   static standardSectionForAccounts(accounts?: Account[]): ISidebarSection {
-    let children;
-    if (!accounts || accounts.length === 0) {
-      return this.empty(localized('All Accounts'));
+    const title = localized('All Accounts');
+    if (!accounts || accounts.length === 0 || CategoryStore.categories().length === 0) {
+      return this.empty(title);
     }
-    if (CategoryStore.categories().length === 0) {
-      return this.empty(localized('All Accounts'));
-    }
-    if (accounts.length === 1) {
-      return this.standardSectionForAccount(accounts[0]);
-    }
-
-    const standardNames = ['inbox', 'important', 'sent', ['archive', 'all'], 'spam', 'trash'];
-    const items = [];
-
-    for (const nameOrNames of standardNames) {
-      const names = Array.isArray(nameOrNames) ? nameOrNames : [nameOrNames];
-      const categories = CategoryStore.getCategoriesWithRoles(accounts, ...names);
-      if (categories.length === 0) {
-        continue;
-      }
-
-      children = [];
-      // eslint-disable-next-line
-      accounts.forEach((acc) => {
-        const cat = _.first(
-          (names as string[])
-            .map((name) => CategoryStore.getCategoryByRole(acc, name))
-            .filter(Boolean)
-        );
-        if (!cat) {
-          return;
-        }
-        children.push(
-          SidebarItem.forCategories([cat], { name: acc.label, editable: false, deletable: false })
-        );
-      });
-
-      items.push(
-        SidebarItem.forCategories(categories, { children, editable: false, deletable: false })
-      );
-    }
-
-    const accountIds = accounts.map((a) => a.id);
-
-    const starredItem = SidebarItem.forStarred(accountIds, {
-      children: accounts.map((acc) => SidebarItem.forStarred([acc.id], { name: acc.label })),
-    });
-    const unreadItem = SidebarItem.forUnread(accountIds, {
-      children: accounts.map((acc) => SidebarItem.forUnread([acc.id], { name: acc.label })),
-    });
-    const draftsItem = SidebarItem.forDrafts(accountIds, {
-      children: accounts.map((acc) => SidebarItem.forDrafts([acc.id], { name: acc.label })),
-    });
-
-    // Order correctly: Inbox, Unread, Starred, rest... , Drafts
-    items.splice(1, 0, unreadItem, starredItem);
-    items.push(draftsItem);
-
-    ExtensionRegistry.AccountSidebar.extensions()
-      .filter((ext) => ext.sidebarItem != null)
-      .forEach((ext) => {
-        const { id, name, iconName, perspective, insertAtTop } = ext.sidebarItem(accountIds);
-        const item = SidebarItem.forPerspective(id, perspective, {
-          name,
-          iconName,
-          children: accounts.map((acc) => {
-            const subItem = ext.sidebarItem([acc.id]);
-            return SidebarItem.forPerspective(subItem.id + `-${acc.id}`, subItem.perspective, {
-              name: acc.label,
-              iconName: subItem.iconName,
-            });
-          }),
-        });
-        if (insertAtTop) {
-          items.splice(3, 0, item);
-        } else {
-          items.push(item);
-        }
-      });
-
+    const entries = layoutEntries(accounts);
+    const items = arrange(
+      entries.map((e) => e.key),
+      savedLayout()
+    )
+      .filter((e) => e.visible)
+      .map((e) => entries.find((x) => x.key === e.key).item);
+    // With one account its own mailboxes always show, first; the layout adds the rest.
     return {
-      title: localized('All Accounts'),
-      items: foldUnderMore(items),
+      title,
+      items: accounts.length === 1 ? [...accountMailboxes(accounts[0]), ...items] : items,
     };
   }
 

@@ -4,6 +4,7 @@ import {
   Rx,
   Actions,
   Thread,
+  MailboxPerspective,
   QueryResultSet,
   WorkspaceStore,
   FocusedContentStore,
@@ -11,15 +12,32 @@ import {
 } from 'mailspring-exports';
 import { ListTabular, ListDataSource } from 'mailspring-component-kit';
 import ThreadListDataSource from './thread-list-data-source';
+import { SORT_KEY, sortFor, sortOrders } from './thread-list-sort';
 
 class ThreadListStore extends MailspringStore {
   _dataSource?: ListDataSource;
   _dataSourceUnlisten: () => void;
+  _subscription?: ReturnType<MailboxPerspective['threads']>;
 
   constructor() {
     super();
     this.listenTo(FocusedPerspectiveStore, this._onPerspectiveChanged);
+    AppEnv.config.onDidChange(SORT_KEY, this._applySort);
     this.createListDataSource();
+  }
+
+  // Re-sorts the current list in place, so the open thread and the selection stay.
+  _applySort = () => {
+    this._sortSubscription();
+    this.trigger(this);
+  };
+
+  _sortSubscription() {
+    const perspective = FocusedPerspectiveStore.current();
+    const subscription = this._subscription as { setSortOrders?: (orders: unknown[]) => void };
+    if (subscription && subscription.setSortOrders) {
+      subscription.setSortOrders(sortOrders(perspective, sortFor(perspective)));
+    }
   }
 
   dataSource = () => {
@@ -37,7 +55,9 @@ class ThreadListStore extends MailspringStore {
     }
 
     const threadsSubscription = FocusedPerspectiveStore.current().threads();
+    this._subscription = threadsSubscription;
     if (threadsSubscription) {
+      this._sortSubscription();
       this._dataSource = new ThreadListDataSource(threadsSubscription);
       this._dataSourceUnlisten = this._dataSource.listen(this._onDataChanged, this);
     } else {
@@ -62,6 +82,18 @@ class ThreadListStore extends MailspringStore {
     previous,
     next,
   }: { previous?: QueryResultSet<Thread>; next?: QueryResultSet<Thread> } = {}) => {
+    // Every way of marking threads (row Ctrl+click, context menu, Select all) lands here:
+    // in split mode a multi-selection replaces the open thread, as the list's own handler does.
+    const selection = this._dataSource && this._dataSource.selection;
+    if (
+      WorkspaceStore.layoutMode() === 'split' &&
+      selection &&
+      selection.count() > 1 &&
+      FocusedContentStore.focused('thread')
+    ) {
+      Actions.setFocus({ collection: 'thread', item: null });
+    }
+
     // This code keeps the focus and keyboard cursor in sync with the thread list.
     // When the thread list changes, it looks to see if the focused thread is gone,
     // or no longer matches the query criteria and advances the focus to the next

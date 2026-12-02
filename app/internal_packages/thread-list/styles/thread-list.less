@@ -1,5 +1,6 @@
 @import 'ui-variables';
 @import 'ui-mixins';
+@import 'nido-icons';
 
 @scrollbar-margin: 8px;
 
@@ -10,20 +11,15 @@
 .inverseContent() {
   color: @list-focused-color;
 
-  .participants {
-    .unread-true {
-      font-weight: @font-weight-normal;
-    }
-  }
   .subject {
     font-weight: @font-weight-normal;
   }
 }
 
-// Always the two-line layout (sender/time, subject, snippet), whatever the width.
+// Always the narrow layout (sender/time, subject, two lines of snippet), whatever the width.
 mailspring-workspace {
   --thread-list-narrow-style-width: 100000px;
-  --thread-list-item-height-narrow: 64px; // two lines + the mockup's 12px padding
+  --thread-list-item-height-narrow: 104px; // 24 + 21 + 2 × 18 of text + the mockup's padding
 }
 
 // STYLES
@@ -65,7 +61,9 @@ mailspring-workspace {
       transition: background-color linear 150ms;
       background-color: mix(#ed304b, @background-primary, 75%);
       &::after {
-        transition: left linear 150ms, transform linear 150ms;
+        transition:
+          left linear 150ms,
+          transform linear 150ms;
         content: 'Trash';
         left: 0;
         background-image: url(../static/images/swipe/icon-swipe-trash@2x.png);
@@ -84,7 +82,9 @@ mailspring-workspace {
       transition: background-color linear 150ms;
       background-color: mix(#6cd420, @background-primary, 75%);
       &::after {
-        transition: left linear 150ms, transform linear 150ms;
+        transition:
+          left linear 150ms,
+          transform linear 150ms;
         content: 'Archive';
         left: 0;
         background-image: url(../static/images/swipe/icon-swipe-archive@2x.png);
@@ -102,7 +102,9 @@ mailspring-workspace {
       transition: background-color linear 150ms;
       background-color: mix(#8d6be3, @background-primary, 75%);
       &::after {
-        transition: right linear 150ms, transform linear 150ms;
+        transition:
+          right linear 150ms,
+          transform linear 150ms;
         content: 'Snooze';
         right: 0;
         background-image: url(../static/images/swipe/icon-swipe-snooze@2x.png);
@@ -125,9 +127,11 @@ mailspring-workspace {
   }
 
   .mail-important-icon {
+    width: 25px;
+    height: 24px;
     margin-left: 6px;
-    padding: 12px;
-    vertical-align: initial;
+    padding: 0;
+    vertical-align: middle;
     &:not(.active) {
       visibility: hidden;
     }
@@ -148,6 +152,8 @@ mailspring-workspace {
 
   .participants {
     font-size: @font-size-small;
+    font-weight: 660; // Nido: the sender is always bold; unread shows in the subject and dot
+    color: @text-color; // Nido: same ink as the reader's subject, above the row's grey
     text-overflow: ellipsis;
     text-align: left;
     overflow: hidden;
@@ -227,11 +233,6 @@ mailspring-workspace {
         font-weight: @font-weight-normal;
       }
     }
-    .participants {
-      .unread-true {
-        font-weight: 660;
-      }
-    }
   }
 
   .focused {
@@ -254,7 +255,7 @@ mailspring-workspace {
     background-position: center;
 
     &.thread-icon-attachment {
-      background-image: url(../static/images/thread-list/icon-attachment-@2x.png);
+      .nido-mask-icon(@icon-attachment; 14px; @text-color-very-subtle);
       margin-right: 0;
       margin-left: 0;
     }
@@ -272,14 +273,10 @@ mailspring-workspace {
       }
     }
     &.thread-icon-replied {
-      background-image: url(../static/images/thread-list/icon-replied-@2x.png);
+      .nido-mask-icon(@icon-reply; 14px; @text-color-very-subtle);
     }
     &.thread-icon-forwarded {
-      background-image: url(../static/images/thread-list/icon-forwarded-@2x.png);
-    }
-    &.thread-icon-star {
-      background-size: 16px;
-      background-image: url(../static/images/thread-list/icon-star-@2x.png);
+      .nido-mask-icon(@icon-forward; 14px; @text-color-very-subtle);
     }
   }
   .star-button {
@@ -324,10 +321,6 @@ mailspring-workspace {
 // quick actions
 // Nido: the mockup's floating pill of flat round buttons. Icons are the mockup's SVGs used
 // as masks, so they take the theme's text colors in light and dark.
-@check-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M3 8.5l3 3 7-7'/></svg>");
-@archive-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M2 3h12v3H2zM3 6v7h10V6M6.5 9h3'/></svg>");
-@trash-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M3 4h10M6 4V2.5h4V4M4.5 4l.8 9.5h5.4l.8-9.5'/></svg>");
-@snooze-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><circle cx='8' cy='8' r='6'/><path d='M8 5v3l2 1.5'/></svg>");
 
 .thread-list .list-item .list-column-HoverActions {
   display: none;
@@ -358,10 +351,10 @@ mailspring-workspace {
       position: absolute;
       inset: 0;
       margin: auto;
-      width: 15px;
-      height: 15px;
+      width: 16px;
+      height: 16px;
       background-color: @text-color-subtle;
-      -webkit-mask: var(--icon) center / 15px no-repeat;
+      -webkit-mask: var(--icon) center / 16px no-repeat;
     }
     &:hover {
       background: @background-selected;
@@ -371,16 +364,19 @@ mailspring-workspace {
     }
   }
   .action.action-mark-read {
-    --icon: @check-icon;
+    --icon: @icon-mark-read;
+  }
+  .action.action-mark-unread {
+    --icon: @icon-mark-unread;
   }
   .action.action-archive {
-    --icon: @archive-icon;
+    --icon: @icon-archive;
   }
   .action.action-trash {
-    --icon: @trash-icon;
+    --icon: @icon-trash;
   }
   .action.action-snooze {
-    --icon: @snooze-icon;
+    --icon: @icon-snooze;
   }
 }
 
@@ -402,27 +398,27 @@ mailspring-workspace {
   }
 }
 
-// stars
+// stars: a set star always shows; an empty one only on the row's hover, like the flag.
 
-.thread-list .thread-icon-star:hover {
-  background-image: url(../static/images/thread-list/icon-star-@2x.png);
-  background-size: 16px;
-  filter: brightness(90%);
+.thread-list .thread-list-star {
+  width: 25px;
+  height: 21px;
+  flex-shrink: 0;
+  cursor: default;
+  .nido-mask-icon(@icon-star; 15px; @text-color-very-subtle);
+  &:not(.active) {
+    visibility: hidden;
+  }
+  &.active {
+    .nido-mask-icon(@icon-star-filled; 15px; @text-color-subtle);
+  }
+  &:hover {
+    background-color: @text-color;
+  }
 }
-.thread-list .list-item:hover .thread-icon-none:hover {
-  background-image: url(../static/images/thread-list/icon-star-action-hover-@2x.png);
-  background-size: 16px;
-}
-.thread-list .list-item:hover .thread-icon-none {
-  background-image: url(../static/images/thread-list/icon-star-hover-@2x.png);
-  background-size: 16px;
-}
+.thread-list .list-item:hover .thread-list-star,
 .thread-list .list-item:hover .mail-important-icon.enabled {
   visibility: inherit;
-}
-.thread-list .thread-icon-star-on-hover:hover {
-  background-image: url(../static/images/thread-list/icon-star-hover-@2x.png);
-  background-size: 16px;
 }
 
 .thread-list-narrow {
@@ -493,7 +489,6 @@ mailspring-workspace {
       text-overflow: ellipsis;
       opacity: 0.7;
       text-align: left;
-      min-height: 21px;
       margin-right: 4px;
     }
   }
@@ -509,7 +504,6 @@ mailspring-workspace {
       .inverseContent;
     }
   }
-
 }
 body.is-blurred {
   .thread-list.handler-split {
@@ -529,17 +523,26 @@ body.is-blurred {
   height: 100%;
   width: 100%;
   border-top: 1px solid @border-color-divider;
-  .sheet-toolbar { 
+  .sheet-toolbar {
     -webkit-app-region: none;
   }
 }
 // Nido: Select (left) and Filter (right) bar under the search field.
+// Nido: header block order = title row, search, tools (mockup .lh: gap 12, bottom 12).
+.column-ThreadList .thread-search-bar {
+  flex: none;
+  order: -2;
+  width: auto;
+  box-sizing: border-box;
+  margin: 12px 18px 0;
+}
 .thread-list-tools {
   display: flex;
+  flex-shrink: 0;
+  order: -1;
   align-items: center;
   gap: 4px;
-  height: 36px;
-  padding: 0 14px 0 18px;
+  padding: 10px 18px;
   border-bottom: 1px solid @border-color-secondary;
   background: @background-primary;
   font-size: @font-size-small;
@@ -562,27 +565,83 @@ body.is-blurred {
   gap: 8px;
   margin: 0;
   font-weight: normal;
+  // The rows' checkmark (list-tabular.less), drawn on the real input to keep its keyboard
+  // and screen reader behavior.
   input {
+    appearance: none;
+    position: relative;
+    width: 14px;
+    height: 14px;
     margin: 0;
-    accent-color: @accent-primary;
+    border: 1px solid @text-color-very-subtle; // @list-border is under 3:1 on the panel
+    border-radius: 2px;
+    cursor: pointer;
+    transition: border-color @duration-fast @ease-nido;
+    &:hover:not(:disabled) {
+      border-color: @text-color-subtle;
+    }
+    &:checked,
+    &:indeterminate {
+      border-color: @accent-primary;
+      background: @accent-primary;
+    }
+    &:checked::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      .nido-mask-icon(@icon-check; 12px; @text-color-inverse);
+    }
+    &:indeterminate::after {
+      content: '';
+      position: absolute;
+      inset: 5px 2px;
+      border-radius: 1px;
+      background: @text-color-inverse;
+    }
+    &:focus-visible {
+      outline: 2px solid @accent-primary;
+      outline-offset: 2px;
+    }
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
   }
 }
-.thread-list-tools-more {
-  width: 24px;
-  height: 24px;
+.thread-list-tools-jump {
+  margin-left: auto;
+}
+.thread-list-tools-filter {
+  position: relative;
+}
+.thread-list-tools-jump,
+.thread-list-tools-filter,
+.thread-list-tools-dir {
+  width: 28px;
+  height: 28px;
   display: grid;
   place-items: center;
 }
-.thread-list-tools-filter {
-  margin-left: auto;
+.thread-list-tools-sort {
   display: flex;
   align-items: center;
   gap: 6px;
   height: 28px;
   padding: 0 12px;
-  border: 1px solid @border-color-primary !important;
 }
+// The order's name may be long in other languages; the button shrinks instead of overflowing.
+.thread-list-tools-sort {
+  min-width: 0;
+  white-space: nowrap;
+  svg:last-child {
+    opacity: 0.7;
+  }
+}
+// The active filter count sits on the icon's corner.
 .thread-list-tools-count {
+  position: absolute;
+  top: -3px;
+  right: -3px;
   min-width: 16px;
   padding: 0 5px;
   border-radius: 999px;
@@ -599,43 +658,74 @@ body.is-blurred {
 .thread-list-narrow .list-item .icons-column {
   bottom: 0; // the plugin pins it to the top; full height lets the dot center
 }
-.thread-list .list-item .icons-column .thread-icon-unread {
-  position: absolute;
-  left: 12px; // centred in the gutter before the text (mockup: ~16px from the edge)
-  top: 50%;
-  transform: translateY(-50%);
-  place-items: center start;
+// Without a sender icon the column is three cells lined up with the row's text: the state
+// (unread dot, replied…) beside the sender, the star beside the subject and the important
+// flag beside the snippet's first line.
+.thread-list-narrow .list-item:not(:has(.thread-avatar)) .icons-column {
+  align-self: center;
+  display: grid;
+  grid-template-rows: 24px 21px 36px;
+  justify-items: center;
+  align-items: center;
+  .thread-icon {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .thread-list-star {
+    grid-row: 2;
+    grid-column: 1;
+  }
+  .thread-injected-icons {
+    grid-row: 1 / span 3;
+    grid-column: 1;
+    pointer-events: none;
+  }
+  .mail-important-icon {
+    grid-row: 3;
+    grid-column: 1;
+    align-self: start;
+    float: none;
+    width: 25px;
+    height: 21px;
+    margin: 0;
+    padding: 0;
+  }
 }
 
-// Nido: list header (mockup .lh): big folder title, unread count and scope.
+// Nido: list header (mockup .lh): big folder title and scope, filters and counts below.
+// Title, count and scope only, nothing to click: it drags the window (no title bar).
 .thread-list-header {
+  -webkit-app-region: drag;
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 12px;
-  padding: 18px 18px 6px;
+  gap: 6px 12px;
+  flex-shrink: 0;
+  order: -3;
+  padding: 18px 18px 0;
   background: @background-primary;
   h2 {
     margin: 0;
     font-family: @font-family-heading;
-    font-size: 40px;
+    font-size: 24px;
     line-height: 1;
-    letter-spacing: -0.025em;
+    letter-spacing: -0.02em;
     color: @text-color;
-    transition: font-weight 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: font-weight 0.4s @ease-nido;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 }
-.thread-list-header-count {
-  font-family: @font-family-heading;
-  font-size: 22px;
-  font-weight: 500;
+.thread-list-header-meta {
+  order: 1;
+  flex-basis: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
-  color: @accent-primary;
-  &.zero {
-    color: @text-color-very-subtle;
-  }
+  color: @text-color-subtle;
+  white-space: nowrap;
 }
 .thread-list-header-scope {
   margin-left: auto;
@@ -644,27 +734,182 @@ body.is-blurred {
   white-space: nowrap;
 }
 
-// Nido: second line of a row = subject (shrinks last) + snippet (fills, muted).
+// Nido: under the sender, the subject (labels at its end) and up to two lines of snippet.
 .thread-list-narrow .snippet-and-labels {
   overflow: visible; // the sender-icon plugin pins its avatar from inside this line
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  > div:empty {
+    display: none;
+  }
   .subject {
-    flex: 0 1 auto;
+    grid-row: 1;
     min-width: 0;
     margin: 0 6px 0 0; // the line itself already carries the plugin's indent
     white-space: nowrap;
   }
   .snippet {
-    flex: 1 1 0;
-    min-width: 40px;
-    white-space: nowrap;
+    grid-row: 2;
+    grid-column: ~'1 / -1';
+    min-width: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    line-height: 18px;
+    height: 36px;
     opacity: 1;
     color: @text-color-very-subtle;
   }
 }
+// Mailbox and account before the time (thread-list-columns.tsx). When the line is short the
+// source gives way first, then the sender; the time never does.
+.thread-list-narrow .participants-wrapper {
+  .participants {
+    flex: 0 1 auto;
+    min-width: 35%;
+  }
+  .thread-injected-timestamp {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin-left: 8px;
+  }
+  .timestamp {
+    display: flex;
+    white-space: nowrap;
+  }
+}
+.thread-list .thread-source {
+  min-width: 0;
+  margin-right: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
-// Nido: the list's search pill fills its slice (spacers would squeeze it).
-.sheet-toolbar .toolbar-ThreadList .item-spacer {
-  display: none;
+// Nido: with the list full width (one panel, two stacked) a row is one line (mockup
+// [data-panes=list|vertical] .row): marks, sender, subject — snippet, labels, time.
+mailspring-workspace {
+  --thread-list-item-height-oneline: 44px;
+}
+:is(.layout-mode-list, .layout-mode-splitVertical) .thread-list-narrow {
+  .list-item .list-column-Item > div {
+    align-items: center !important;
+    height: 100%;
+  }
+  .list-item:not(:has(.thread-avatar)) .icons-column {
+    grid-template-rows: auto;
+    grid-template-columns: 16px 16px 16px;
+    width: 48px;
+    .thread-injected-icons {
+      grid-row: 1;
+    }
+    .thread-list-star {
+      grid-row: 1;
+      grid-column: 2;
+    }
+    .mail-important-icon {
+      grid-row: 1;
+      grid-column: 3;
+    }
+  }
+  .thread-info-column {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+  }
+  .participants-wrapper,
+  .snippet-and-labels {
+    display: contents;
+  }
+  .snippet {
+    display: block;
+    height: auto;
+    white-space: nowrap;
+  }
+  // The two-line layout's flex spacers.
+  .participants-wrapper > span:empty,
+  .snippet-and-labels > div:empty {
+    display: none;
+  }
+  // The sender has a fixed column so the subject gets the width (artifact «Nido · Paneles de
+  // lectura»): subject first, the snippet after a dash takes what is left, cut with …
+  .participants {
+    flex: none;
+    width: 200px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .subject {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 60%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .snippet {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    &::before {
+      content: '— ';
+    }
+  }
+  .timestamp {
+    flex: none;
+    display: flex;
+    gap: 12px;
+    white-space: nowrap;
+    margin-right: @scrollbar-margin;
+  }
+  .thread-injected-timestamp {
+    order: 100;
+    flex: none;
+    margin-right: @scrollbar-margin;
+  }
+  // Hover actions sit over the time and mailbox, on a fade of the row's colour so they don't
+  // mix with the text under them.
+  .list-item:hover .list-column-HoverActions .inner {
+    background: linear-gradient(90deg, transparent, @background-hover 48px);
+  }
+  .list-item:is(.focused, .selected):hover .list-column-HoverActions .inner {
+    background: linear-gradient(90deg, transparent, @background-selected 48px);
+  }
+}
+// The header doesn't stretch: the scope sits by the title and the search field stops at 460px.
+:is(.layout-mode-list, .layout-mode-splitVertical) .column-ThreadList {
+  .thread-search-bar {
+    max-width: 460px;
+  }
+  .thread-list-header-scope {
+    margin-left: 0;
+  }
+}
+// Nido: the handle between the list and the reader (Bottom) shows as a small pill.
+.layout-mode-splitVertical .flexbox-handle-bottom::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  width: 36px;
+  height: 4px;
+  margin-left: -18px;
+  border-radius: 999px;
+  background: @background-selected;
+}
+.layout-mode-splitVertical .flexbox-handle-bottom:hover::after {
+  background: @border-color-primary;
+}
+
+// Nido: the one-panel list selects through Select and Ctrl/Shift-click, like the
+// mockup; a row's checkbox only shows on hover or once something is picked.
+.layout-mode-list .thread-list:not(:has(.list-item.selected)) .list-item:not(:hover) .checkmark {
+  visibility: hidden;
 }
 
 // Nido: every row shares the panel color; read vs unread is told by weight alone (mockup
@@ -711,9 +956,7 @@ body.is-blurred {
     width: 14px;
     height: 14px;
     z-index: 11;
-    background-size: 12px;
-    border-radius: 50%;
-    background-color: @background-primary;
+    -webkit-mask-size: 12px;
   }
   .thread-icon-star {
     top: 40px;
@@ -725,5 +968,127 @@ body.is-blurred {
 
 // With a sender icon the dot moves into the gutter left of the avatar.
 .thread-list .list-item:has(.thread-avatar) .icons-column .thread-icon-unread {
+  position: absolute;
   left: -3px;
+  top: 50%;
+  transform: translateY(-50%);
+  place-items: center start;
+}
+
+// Nido: pinned block at the top of the Inbox (mockup .pins), inside the list's scroll: up to
+// three rows under a small header, separated from the list by a seam. It borrows .list-tabular
+// for the row styles but sizes to its rows, not to the column.
+.thread-list.thread-list-pinned {
+  height: auto;
+  border-bottom: 1px solid @list-border;
+  .list-item {
+    display: flex;
+    position: relative;
+    cursor: default;
+    &:focus-visible {
+      outline: 2px solid @accent-primary;
+      outline-offset: -2px;
+    }
+  }
+}
+.thread-list-pinned-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 18px 2px;
+  font-size: 11.5px;
+  color: @text-color-subtle;
+  span {
+    margin-left: auto;
+    color: @text-color-very-subtle;
+    font-variant-numeric: tabular-nums;
+  }
+}
+// Nido: pin beside the time of a pinned thread (components/pin-mark.tsx); the timestamp sits at
+// order 100, so the mark goes just before it.
+.thread-list .thread-pinmark {
+  order: 99;
+  flex: none;
+  margin-right: 5px;
+  color: @text-color-subtle;
+}
+// Nido: attachment size beside the time while sorting by size (size-mark.tsx), "2.4 MB · 9:42".
+.thread-list .thread-sizemark {
+  order: 99;
+  flex: none;
+  color: @text-color-very-subtle;
+  font-variant-numeric: tabular-nums;
+  &::after {
+    content: ' ·';
+    margin-right: 4px;
+  }
+}
+// Nido: the list in sections (thread-list-sections.tsx). Each header is a full-width button
+// that folds its rows; the chevron turns and the rows close with the sidebar's own timing.
+.thread-list-sections {
+  flex: 1;
+  min-height: 0;
+}
+.thread-list-section-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 12px 18px 6px 12px;
+  border: 0;
+  background: none;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: @text-color-subtle;
+  text-align: left;
+  cursor: default;
+  &:hover {
+    color: @text-color;
+    background: @background-hover;
+  }
+  &:focus-visible {
+    outline: 2px solid @accent-primary;
+    outline-offset: -2px;
+  }
+}
+// A seam between sections; the first one sits under the toolbar or the pinned block's own seam.
+.thread-list-section + .thread-list-section > .thread-list-section-header {
+  border-top: 1px solid @border-color-secondary;
+}
+.thread-list-section-chevron {
+  flex: none;
+  transition: transform @duration-base @ease-nido;
+  .open > & {
+    transform: rotate(90deg);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+.thread-list-section-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.thread-list-section-count {
+  margin-left: auto;
+  font-weight: normal;
+  color: @text-color-very-subtle;
+  font-variant-numeric: tabular-nums;
+}
+.thread-list-sections-limit {
+  padding: 12px 18px;
+  font-size: 11.5px;
+  color: @text-color-very-subtle;
+  text-align: center;
+}
+.thread-list.thread-list-sections .list-item {
+  display: flex;
+  position: relative;
+  cursor: default;
+  &:focus-visible {
+    outline: 2px solid @accent-primary;
+    outline-offset: -2px;
+  }
 }

@@ -1,7 +1,6 @@
 /* eslint quote-props: 0 */
 
 import React from 'react';
-import ReactTestUtils from 'react-dom/test-utils';
 import { SignatureStore } from 'mailspring-exports';
 import SignatureComposerDropdown from '../lib/signature-composer-dropdown';
 import MTestUtils from '../../../spec/mailspring-test-utils';
@@ -35,31 +34,23 @@ describe('SignatureComposerDropdown', function signatureComposerDropdown() {
       <SignatureComposerDropdown {...({ draft: this.draft, session: this.session } as any)} />
     );
   });
-  describe('the button dropdown', () => {
+  describe('the signatures menu', () => {
+    const clickItem = (button: any, label: string) =>
+      button
+        ._signaturesMenu()
+        .items.find((item) => item.label === label)
+        .click();
+
     it('calls add signature with the correct signature', () => {
       const sigToAdd = SIGNATURES['2'];
-      ReactTestUtils.Simulate.click(
-        ReactTestUtils.findRenderedDOMComponentWithClass(this.button, 'only-item')
-      );
-      this.signature = ReactTestUtils.findRenderedDOMComponentWithClass(
-        this.button,
-        `signature-title-${sigToAdd.title}`
-      );
-      ReactTestUtils.Simulate.mouseDown(this.signature);
+      clickItem(this.button, sigToAdd.title);
       expect(this.button.props.session.changes.add).toHaveBeenCalledWith({
         body: `${this.button.props.draft.body}<br/><signature id="2">${sigToAdd.body}</signature>`,
       });
     });
     it('finds and removes the signature when no signature is clicked and there is a current signature', () => {
       this.draft = 'draft body<signature>Remove me</signature>';
-      ReactTestUtils.Simulate.click(
-        ReactTestUtils.findRenderedDOMComponentWithClass(this.button, 'only-item')
-      );
-      const header = ReactTestUtils.findRenderedDOMComponentWithClass(
-        this.button,
-        'header-container'
-      );
-      ReactTestUtils.Simulate.mouseDown(header.querySelector('.item'));
+      clickItem(this.button, 'No signature');
       expect(this.button.props.session.changes.add).toHaveBeenCalledWith({
         body: `${this.button.props.draft.body}`,
       });

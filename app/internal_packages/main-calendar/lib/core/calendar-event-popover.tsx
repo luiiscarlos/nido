@@ -1,4 +1,4 @@
-import moment, { Moment } from 'moment';
+import moment from 'moment';
 import React from 'react';
 import {
   Actions,
@@ -14,13 +14,8 @@ import {
   SyncbackEventTask,
   CalendarDateUtils,
 } from 'mailspring-exports';
-import {
-  DatePicker,
-  RetinaImg,
-  ScrollRegion,
-  TabGroupRegion,
-  TimePicker,
-} from 'mailspring-component-kit';
+import { DatePicker, ScrollRegion, TabGroupRegion, TimePicker } from 'mailspring-component-kit';
+import { AlignLeft, Check, Clock, HelpCircle, MapPin, Pencil, Users, Video, X } from 'lucide-react';
 import { EventAttendeesInput } from './event-attendees-input';
 import {
   EventOccurrence,
@@ -30,6 +25,7 @@ import {
 } from './calendar-data-source';
 import { EventPropertyRow } from './event-property-row';
 import {
+  calcColor,
   createCalendarEvent,
   inclusiveAllDayEnd,
   shiftEndWithStart,
@@ -95,6 +91,8 @@ interface CalendarEventPopoverProps {
   disabledCalendars?: string[];
   /** Whether the calendar containing this event is read-only */
   isCalendarReadOnly?: boolean;
+  /** Name of the event's calendar, shown at the top of the card */
+  calendarName?: string;
 }
 
 interface CalendarEventPopoverState {
@@ -528,14 +526,19 @@ export class CalendarEventPopover extends React.Component<
             />
 
             {/* Start/End times using property rows */}
-            <EventPropertyRow label={localized('starts:')}>
+            <EventPropertyRow
+              label={localized('starts:')}
+              icon={<Clock size={16} strokeWidth={1.6} />}
+            >
+              <span className="inline-label">{localized('Starts')}</span>
               <DatePicker value={start * 1000} onChange={(ts) => this.updateStart(ts / 1000)} />
               {!allDay && (
                 <TimePicker value={start * 1000} onChange={(ts) => this.updateStart(ts / 1000)} />
               )}
             </EventPropertyRow>
 
-            <EventPropertyRow label={localized('ends:')}>
+            <EventPropertyRow label={localized('ends:')} icon={null}>
+              <span className="inline-label">{localized('Ends')}</span>
               <DatePicker
                 value={(allDay ? inclusiveAllDayEnd(end) : end) * 1000}
                 onChange={(ts) =>
@@ -577,6 +580,7 @@ export class CalendarEventPopover extends React.Component<
             {/* Invitees section - collapsible */}
             {showInvitees ? (
               <div className="expanded-section">
+                <Users className="row-icon" size={16} strokeWidth={1.6} aria-hidden="true" />
                 <div className="section-header">
                   <span className="section-title">{localized('Invitees')}</span>
                   <span
@@ -594,14 +598,16 @@ export class CalendarEventPopover extends React.Component<
                 />
               </div>
             ) : (
-              <div className="action-link" onClick={() => this.setState({ showInvitees: true })}>
+              <button className="action-link" onClick={() => this.setState({ showInvitees: true })}>
+                <Users className="row-icon" size={16} strokeWidth={1.6} aria-hidden="true" />
                 {localized('Add Invitees')}
-              </div>
+              </button>
             )}
 
             {/* Notes section - collapsible */}
             {showNotes ? (
               <div className="expanded-section">
+                <AlignLeft className="row-icon" size={16} strokeWidth={1.6} aria-hidden="true" />
                 <div className="section-header">
                   <span className="section-title">{localized('Notes')}</span>
                   <span
@@ -620,14 +626,19 @@ export class CalendarEventPopover extends React.Component<
                 />
               </div>
             ) : (
-              <div className="action-link" onClick={() => this.setState({ showNotes: true })}>
+              <button className="action-link" onClick={() => this.setState({ showNotes: true })}>
+                <AlignLeft className="row-icon" size={16} strokeWidth={1.6} aria-hidden="true" />
                 {localized('Add Notes or URL')}
-              </div>
+              </button>
             )}
           </div>
 
           {/* Action buttons */}
-          <EventPopoverActions onSave={this.saveEdits} onCancel={() => Actions.closePopover()} />
+          <EventPopoverActions
+            onSave={this.saveEdits}
+            onCancel={() => Actions.closePopover()}
+            saveLabel={this.props.isNewEvent ? localized('Create') : undefined}
+          />
         </TabGroupRegion>
       </div>
     );
@@ -651,26 +662,26 @@ class CalendarEventPopoverUnenditable extends React.Component<
 
     if (event.isAllDay === true) {
       const startMoment = moment(CalendarDateUtils.dayStartUnix(event.startDate) * 1000);
-      const date = startMoment.format('dddd, MMMM D'); // e.g. Tuesday, February 22
+      const date = startMoment.format('dddd, D MMMM');
       const lastDay = moment(CalendarDateUtils.dayStartUnix(event.endDate) * 1000);
       return (
         <div>
-          {event.startDate === event.endDate ? date : `${date} – ${lastDay.format('MMMM D')}`}
-          <br />
-          {localized('All day')}
+          {event.startDate === event.endDate ? date : `${date} – ${lastDay.format('D MMMM')}`}
+          <div className="sub">{localized('All day')}</div>
         </div>
       );
     }
 
     const startMoment = moment(event.start * 1000);
-    const date = startMoment.format('dddd, MMMM D'); // e.g. Tuesday, February 22
     const endMoment = moment(event.end * 1000);
-    const timeRange = `${formatTime(startMoment)} - ${formatTime(endMoment)}`;
     return (
       <div>
-        {date}
-        <br />
-        {timeRange}
+        {startMoment.format('dddd, D MMMM')}
+        <div className="sub">
+          {`${startMoment.format('LT')} – ${endMoment.format('LT')} · ${formatDuration(
+            event.end - event.start
+          )}`}
+        </div>
       </div>
     );
   }
@@ -691,106 +702,133 @@ class CalendarEventPopoverUnenditable extends React.Component<
     });
   }
 
-  render() {
-    const { event, onEdit, isCalendarReadOnly } = this.props;
-    const { title, description, location, attendees } = event;
-
-    const notes = extractNotesFromDescription(description);
+  renderAttendees() {
+    const attendees = sortAttendeesByStatus(this.props.event.attendees);
+    const counts = [
+      ['ACCEPTED', localized('yes')],
+      ['TENTATIVE', localized('maybe')],
+      ['DECLINED', localized('no')],
+      ['NEEDS-ACTION', localized('no reply')],
+    ]
+      .map(([status, word]) => {
+        const n = attendees.filter((a) => (a.partstat || 'NEEDS-ACTION') === status).length;
+        return n ? `${n} ${word}` : null;
+      })
+      .filter(Boolean);
 
     return (
-      <div className="calendar-event-popover" tabIndex={0}>
-        <div className="title-wrapper">
-          <div className="title">{title}</div>
-          {!isCalendarReadOnly && (
-            <RetinaImg
-              className="edit-icon"
-              name="edit-icon.png"
-              title="Edit Item"
-              mode={RetinaImg.Mode.ContentIsMask}
-              onClick={onEdit}
-            />
-          )}
-        </div>
-        {/* Everything under the title scrolls as one body when the card is taller than the window. */}
-        <div className="popover-body">
-          {location && (
-            <div className="location">
-              {location.startsWith('http') || location.startsWith('tel:') ? (
-                <a href={location}>{location}</a>
-              ) : (
-                location
-              )}
-            </div>
-          )}
-          <div className="section">{this.renderTime()}</div>
-          <ScrollRegion className="section invitees">
-            <div className="label">{localized(`Invitees`)}: </div>
-            <div className="invitees-list">
-              {sortAttendeesByStatus(attendees).map((a, idx) => {
-                const partstat = a.partstat || 'NEEDS-ACTION';
-                const questionMarkIcon = (
-                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                    <path
-                      d="M3.5 3.5a1.5 1.5 0 0 1 2.6 1c0 1-1.1 1-1.1 2"
-                      stroke="currentColor"
-                      strokeWidth="1.2"
-                      strokeLinecap="round"
-                    />
-                    <circle cx="5" cy="8.5" r="0.75" fill="currentColor" />
-                  </svg>
-                );
-                let statusIcon: React.ReactNode;
-                let statusClass = 'needs-action';
-                if (partstat === 'ACCEPTED') {
-                  statusIcon = (
-                    <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                      <path
-                        d="M1.5 5.5L4 8l4.5-6"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  );
-                  statusClass = 'accepted';
-                } else if (partstat === 'DECLINED') {
-                  statusIcon = (
-                    <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                      <path
-                        d="M2 2l6 6M8 2l-6 6"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                  );
-                  statusClass = 'declined';
-                } else if (partstat === 'TENTATIVE') {
-                  statusIcon = questionMarkIcon;
-                  statusClass = 'tentative';
-                } else {
-                  statusIcon = questionMarkIcon;
-                }
-                return (
-                  <div key={idx} className={`attendee-chip ${statusClass}`}>
-                    <span className="attendee-status">{statusIcon}</span>
-                    <span className="attendee-name">{a.name || a.email}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </ScrollRegion>
-          <ScrollRegion className="section description">
-            <div className="description">
-              <div className="label">{localized(`Notes`)}: </div>
-              <div ref={this.descriptionRef}>{notes}</div>
-            </div>
+      <div className="detail-row">
+        <Users className="row-icon" size={16} strokeWidth={1.6} aria-hidden="true" />
+        <div>
+          {localized('%@ invitees', attendees.length)}
+          <div className="sub">{counts.join(' · ')}</div>
+          <ScrollRegion className="invitees">
+            {attendees.map((a, idx) => {
+              const status = ATTENDEE_STATUS[a.partstat] || ATTENDEE_STATUS['NEEDS-ACTION'];
+              const name = a.name || a.email;
+              return (
+                <div key={idx} className={`attendee ${status.cls}`} title={localized(status.label)}>
+                  <span className="avatar">
+                    {initials(name)}
+                    <b>{status.icon}</b>
+                  </span>
+                  <span className="attendee-name">{name}</span>
+                </div>
+              );
+            })}
           </ScrollRegion>
         </div>
       </div>
     );
   }
+
+  render() {
+    const { event, onEdit, isCalendarReadOnly, calendarName } = this.props;
+    const { title, description, location, attendees } = event;
+
+    const notes = extractNotesFromDescription(description);
+    const isLink = location && (location.startsWith('http') || location.startsWith('tel:'));
+    const LocationIcon = location && location.startsWith('http') ? Video : MapPin;
+
+    return (
+      <div className="calendar-event-popover" tabIndex={0}>
+        <div className="detail-header">
+          <span className="calendar-name">
+            <i style={{ background: calcColor(event.calendarId) }} />
+            {calendarName}
+            {isCalendarReadOnly && <span className="read-only">{localized('Read only')}</span>}
+          </span>
+          {!isCalendarReadOnly && (
+            <button
+              className="btn detail-btn"
+              aria-label={localized('Edit')}
+              title={localized('Edit')}
+              onClick={onEdit}
+            >
+              <Pencil size={15} strokeWidth={1.6} />
+            </button>
+          )}
+          <button
+            className="btn detail-btn"
+            aria-label={localized('Close')}
+            title={localized('Close')}
+            onClick={() => Actions.closePopover()}
+          >
+            <X size={15} strokeWidth={1.6} />
+          </button>
+        </div>
+        {/* Everything under the header scrolls as one body when the card is taller than the window. */}
+        <div className="popover-body">
+          <div className="title">{title}</div>
+          <div className="detail-row">
+            <Clock className="row-icon" size={16} strokeWidth={1.6} aria-hidden="true" />
+            {this.renderTime()}
+          </div>
+          {location && (
+            <div className="detail-row">
+              <LocationIcon className="row-icon" size={16} strokeWidth={1.6} aria-hidden="true" />
+              <div className="location">
+                {isLink ? <a href={location}>{location}</a> : location}
+              </div>
+            </div>
+          )}
+          {attendees.length > 0 && this.renderAttendees()}
+          {notes && (
+            <div className="detail-row">
+              <AlignLeft className="row-icon" size={16} strokeWidth={1.6} aria-hidden="true" />
+              <ScrollRegion className="description">
+                <div ref={this.descriptionRef}>{notes}</div>
+              </ScrollRegion>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+}
+
+const ATTENDEE_STATUS: { [partstat: string]: { cls: string; icon: JSX.Element; label: string } } = {
+  ACCEPTED: { cls: 'accepted', icon: <Check />, label: 'Accepted' },
+  DECLINED: { cls: 'declined', icon: <X />, label: 'Declined' },
+  TENTATIVE: { cls: 'tentative', icon: <HelpCircle />, label: 'Maybe' },
+  'NEEDS-ACTION': { cls: 'needs-action', icon: <HelpCircle />, label: 'No reply' },
+};
+
+function initials(name: string) {
+  return name
+    .split(/[\s@.]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join('');
+}
+
+function formatDuration(seconds: number) {
+  const minutes = Math.round(seconds / 60);
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (!h) return `${m} min`;
+  return m ? `${h} h ${m} min` : `${h} h`;
 }
 
 function sortAttendeesByStatus(attendees: EventAttendee[]): EventAttendee[] {
@@ -837,12 +875,4 @@ function extractNotesFromDescription(description: string) {
     notes = nextNotes;
   }
   return notes;
-}
-
-function formatTime(momentTime: Moment) {
-  const min = momentTime.minutes();
-  if (min === 0) {
-    return momentTime.format('h A');
-  }
-  return momentTime.format('h:mm A');
 }

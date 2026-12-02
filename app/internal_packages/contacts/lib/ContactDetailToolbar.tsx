@@ -1,176 +1,126 @@
 import React from 'react';
-import {
-  FocusContainer,
-  ListensToFluxStore,
-  ListDataSource,
-  RetinaImg,
-  BindGlobalCommands,
-} from 'mailspring-component-kit';
-import { Store, ContactsPerspective } from './Store';
-import {
-  localized,
-  DestroyContactTask,
-  Actions,
-  Contact,
-  ChangeContactGroupMembershipTask,
-} from 'mailspring-exports';
+import { Download, Mail, Pencil, Trash2, UserMinus, X } from 'lucide-react';
+import { FocusContainer, BindGlobalCommands } from 'mailspring-component-kit';
+import { Contact, localized } from 'mailspring-exports';
+import { Store } from './Store';
 import { showGPeopleReadonlyNotice } from './GoogleSupport';
 import { exportContactsToFile } from './VCFImportExport';
+import { composeTo, deleteContacts, removeFromGroup } from './ContactActions';
+import { NewContactButton, newContactAccounts, startNewContact } from './AddContactToolbar';
 
-interface ContactDetailToolbarProps {
-  editing: string | 'new' | false;
-  listSource: ListDataSource;
-  perspective: ContactsPerspective;
-  focusedId?: string;
-}
+// Nido: the contacts' band, as Mail's (workspace.less, message-list.less): New Contact as the
+// accent pill on the left, then the actions as 32px icons centred in the rest of the row. They
+// act on the checked contacts or, with none, on the open one. Like the reader's, they never
+// disappear: what can't apply stays in place, disabled.
+class ContactDetailToolbarWithData extends React.Component<{ focusedId?: string }> {
+  _unlisten: () => void;
 
-class ContactDetailToolbarWithData extends React.Component<ContactDetailToolbarProps> {
-  constructor(props: ContactDetailToolbarProps) {
-    super(props);
+  componentDidMount() {
+    this._unlisten = Store.listen(() => this.forceUpdate());
+    const unlistenSelection = Store.listSource().listen(() => this.forceUpdate(), null);
+    const unlistenStore = this._unlisten;
+    this._unlisten = () => {
+      unlistenStore();
+      unlistenSelection();
+    };
   }
 
-  _onRemoveFromSource = () => {
-    if (this.props.perspective.type !== 'group') {
-      throw new Error('Remove from source but perspective is not a group');
-      return;
-    }
-    if (showGPeopleReadonlyNotice(this.props.perspective.accountId)) {
-      return;
-    }
+  componentWillUnmount() {
+    this._unlisten?.();
+  }
 
-    const groupId = this.props.perspective.groupId;
-    const group = Store.groups().find((g) => g.id === groupId);
+  actionSet(): Contact[] {
+    const selection = Store.listSource().selection;
+    if (selection.count() > 0) return selection.items() as Contact[];
+    const focused = Store.filteredContacts().find((c) => c.id === this.props.focusedId);
+    return focused ? [focused] : [];
+  }
 
-    Actions.queueTask(
-      ChangeContactGroupMembershipTask.forMoving({
-        contacts: this.actionSet(),
-        group: group,
-        direction: 'remove',
-      })
-    );
-  };
-
-  _onEdit = () => {
-    const contacts = this.actionSet();
-    const contact = contacts[0];
-    if (!contact || showGPeopleReadonlyNotice(contact.accountId)) {
-      return;
-    }
+  _onEdit = (contact: Contact) => {
+    if (showGPeopleReadonlyNotice(contact.accountId)) return;
     Store.setEditing(contact.id);
   };
 
-  _onDelete = () => {
-    const contacts = this.actionSet();
-    if (contacts.some((c) => c.source === 'gpeople' && showGPeopleReadonlyNotice(c.accountId))) {
-      return;
-    }
-    Actions.queueTask(
-      DestroyContactTask.forRemoving({
-        contacts: this.actionSet(),
-      })
-    );
-  };
-
-  actionSet() {
-    const { listSource, focusedId } = this.props;
-    const focused = focusedId && listSource.getById(focusedId);
-    const models = focused ? [focused] : listSource.selection.items();
-    return models as any as Contact[];
-  }
-
   render() {
-    const { perspective, editing } = this.props;
-    const actionSet = this.actionSet();
-    const editable = actionSet.length === 1 && actionSet[0].source !== 'mail';
-
-    if (editing) {
-      return <span />;
-    }
+    const editing = Store.editing() !== false;
+    const selection = Store.listSource().selection;
+    const picked = selection.count();
+    const contacts = editing ? [] : this.actionSet();
+    const own = contacts.filter((c) => c.source !== 'mail');
+    const editable = contacts.length === 1 && own.length === 1;
+    const inGroup = Store.perspective().type === 'group';
 
     const commands = {};
-    if (perspective.type === 'group' && actionSet.length > 0) {
-      commands['core:remove-from-view'] = this._onRemoveFromSource;
+    const accounts = newContactAccounts();
+    if (!editing && accounts.length === 1) {
+      commands['core:add-item'] = () => startNewContact(accounts[0]);
     }
-    if (actionSet.length > 0) {
-      commands['core:delete-item'] = this._onDelete;
-      commands['contacts:export-vcf-selected'] = () => exportContactsToFile(actionSet);
+    if (own.length) {
+      commands['core:delete-item'] = () => deleteContacts(own);
+      commands['contacts:export-vcf-selected'] = () => exportContactsToFile(own);
+      if (inGroup) commands['core:remove-from-view'] = () => removeFromGroup(own);
     }
-    if (editable) {
-      commands['core:edit-item'] = this._onEdit;
-    }
+    if (editable) commands['core:edit-item'] = () => this._onEdit(own[0]);
+
+    const action = (label: string, Icon: typeof Mail, enabled: boolean, onClick: () => void) => (
+      <button
+        type="button"
+        className="btn btn-toolbar"
+        title={label}
+        aria-label={label}
+        disabled={!enabled}
+        onClick={onClick}
+      >
+        <Icon size={16} strokeWidth={1.6} aria-hidden="true" />
+      </button>
+    );
 
     return (
       <BindGlobalCommands key={Object.keys(commands).join(',')} commands={commands}>
-        <div style={{ display: 'flex', order: 1000, marginRight: 10 }}>
-          {perspective.type === 'group' && (
-            <button
-              tabIndex={-1}
-              title={localized('Remove from Group')}
-              className={`btn btn-toolbar ${actionSet.length === 0 && 'btn-disabled'}`}
-              onClick={actionSet.length > 0 ? this._onRemoveFromSource : undefined}
-            >
-              {localized('Remove from Group')}
-            </button>
-          )}
-          <button
-            tabIndex={-1}
-            title={localized('Delete')}
-            aria-label={localized('Delete')}
-            className={`btn btn-toolbar ${actionSet.length === 0 && 'btn-disabled'}`}
-            onClick={actionSet.length > 0 ? this._onDelete : undefined}
-          >
-            <RetinaImg
-              name="toolbar-trash.png"
-              mode={RetinaImg.Mode.ContentIsMask}
-              aria-hidden="true"
-            />
-          </button>
-          <button
-            tabIndex={-1}
-            title={localized('Export vCard')}
-            aria-label={localized('Export vCard')}
-            className={`btn btn-toolbar ${actionSet.length === 0 && 'btn-disabled'}`}
-            onClick={actionSet.length > 0 ? () => exportContactsToFile(actionSet) : undefined}
-          >
-            <RetinaImg
-              name="toolbar-export-contact.png"
-              mode={RetinaImg.Mode.ContentIsMask}
-              aria-hidden="true"
-            />
-          </button>
-          <button
-            tabIndex={-1}
-            title={localized('Edit')}
-            className={`btn btn-toolbar ${!editable && 'btn-disabled'}`}
-            onClick={editable ? this._onEdit : undefined}
-          >
-            {localized('Edit')}
-          </button>
+        <div className="contacts-band">
+          <NewContactButton disabled={editing} />
+          <div className="contacts-band-actions">
+            {picked > 0 && !editing ? (
+              <span className="nido-selection-count">
+                {localized('%@ selected', picked)}
+                <button
+                  type="button"
+                  className="btn btn-toolbar"
+                  aria-label={localized('Clear selection')}
+                  title={localized('Clear selection')}
+                  onClick={() => selection.clear()}
+                >
+                  <X size={14} strokeWidth={1.6} aria-hidden="true" />
+                </button>
+              </span>
+            ) : (
+              <span />
+            )}
+            <div className="contacts-band-group">
+              {action(localized('Write'), Mail, contacts.length > 0, () => composeTo(contacts))}
+              {action(localized('Edit'), Pencil, editable, () => this._onEdit(own[0]))}
+              <span className="contacts-band-separator" />
+              {action(localized('Export vCard'), Download, own.length > 0, () =>
+                exportContactsToFile(own)
+              )}
+              {inGroup &&
+                action(localized('Remove from Group'), UserMinus, own.length > 0, () =>
+                  removeFromGroup(own)
+                )}
+              <span className="contacts-band-separator" />
+              {action(localized('Delete'), Trash2, own.length > 0, () => deleteContacts(own))}
+            </div>
+            <span />
+          </div>
         </div>
       </BindGlobalCommands>
     );
   }
 }
 
-export const ContactDetailToolbar: React.FunctionComponent<ContactDetailToolbarProps> =
-  ListensToFluxStore(
-    ({ listSource, editing, perspective }) => (
-      <FocusContainer collection="contact">
-        <ContactDetailToolbarWithData
-          listSource={listSource}
-          editing={editing}
-          perspective={perspective}
-        />
-      </FocusContainer>
-    ),
-    {
-      stores: [Store],
-      getStateFromStores: () => ({
-        editing: Store.editing(),
-        listSource: Store.listSource(),
-        perspective: Store.perspective(),
-      }),
-    }
-  );
-
+export const ContactDetailToolbar = () => (
+  <FocusContainer collection="contact">
+    <ContactDetailToolbarWithData />
+  </FocusContainer>
+);
 ContactDetailToolbar.displayName = 'ContactDetailToolbar';

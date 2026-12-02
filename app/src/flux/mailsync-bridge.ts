@@ -149,7 +149,7 @@ export default class MailsyncBridge {
     require('@electron/remote').shell.showItemInFolder(configDirItem); // eslint-disable-line
   }
 
-  toggleVerboseLogging() {
+  async toggleVerboseLogging() {
     const { configDirPath } = AppEnv.getLoadSettings();
     let message = localized('Thank you for helping debug Mailspring. Mailspring will now restart.');
     let phrase = 'disabled';
@@ -165,7 +165,7 @@ export default class MailsyncBridge {
         `and wait for your problem to occur, and then submit mailsync-***.log files located ` +
         `in the directory: \n\n${configDirPath}.\n\nMailspring will now restart.`;
     }
-    AppEnv.showErrorDialog({
+    await AppEnv.showErrorDialog({
       title: localized(`Verbose logging is now %@`, phrase),
       message,
     });

@@ -83,18 +83,17 @@ export const ThreadTrashQuickAction: React.FC<{ thread: Thread }> = React.memo((
 }, sameThreadId);
 ThreadTrashQuickAction.displayName = 'ThreadTrashQuickAction';
 
-// Nido: «Mark as read» leads the hover group for unread threads (mockup).
+// Nido: read/unread toggle leading the hover group: open envelope marks an unread thread
+// read, envelope with a dot marks a read one unread.
 export const ThreadMarkReadQuickAction: React.FC<{ thread: Thread }> = React.memo(
   ({ thread }) => {
-    if (!thread.unread) {
-      return <span />;
-    }
+    const label = localized('Mark as %@', localized(thread.unread ? 'Read' : 'Unread'));
 
     const onMarkRead = (event: React.MouseEvent | React.KeyboardEvent) => {
       Actions.queueTask(
         TaskFactory.taskForSettingUnread({
           threads: [thread],
-          unread: false,
+          unread: !thread.unread,
           source: 'Quick Actions: Thread List',
         })
       );
@@ -106,10 +105,10 @@ export const ThreadMarkReadQuickAction: React.FC<{ thread: Thread }> = React.mem
         key="mark-read"
         role="button"
         tabIndex={0}
-        title={localized('Mark as %@', localized('Read'))}
-        aria-label={localized('Mark as %@', localized('Read'))}
+        title={label}
+        aria-label={label}
         style={{ order: -104 }}
-        className="btn action action-mark-read"
+        className={`btn action ${thread.unread ? 'action-mark-read' : 'action-mark-unread'}`}
         onClick={onMarkRead}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {

@@ -1,8 +1,10 @@
 /* eslint global-require: 0 */
 import fs from 'fs';
 import React, { Component } from 'react';
-import { shell, ipcRenderer } from 'electron';
-import { EditableList } from 'mailspring-component-kit';
+import { shell } from 'electron';
+import { DatabaseZap, KeyRound, MailPlus, Plus, Trash2 } from 'lucide-react';
+import { EditableList, NidoSelect } from 'mailspring-component-kit';
+import OnboardingStore from '../../../onboarding/lib/onboarding-store';
 import {
   localized,
   RegExpUtils,
@@ -14,28 +16,27 @@ import {
 interface AutoaddressControlProps {
   autoaddress: AccountAutoaddress;
   onChange: (obj: AccountAutoaddress) => void;
+  onTypeChange: (type: 'cc' | 'bcc') => void;
   onSaveChanges: () => void;
 }
 
 class AutoaddressControl extends Component<AutoaddressControlProps> {
   render() {
-    const { autoaddress, onChange, onSaveChanges } = this.props;
+    const { autoaddress, onChange, onTypeChange, onSaveChanges } = this.props;
 
     return (
       <div>
-        <div style={{ display: 'flex', alignItems: 'baseline', marginBottom: 3 }}>
+        <div className="autoaddress-type">
           {localized('When composing, automatically')}
-          <select
-            aria-label={localized('Automatically CC or BCC recipients')}
-            style={{ marginTop: 0, marginLeft: 8 }}
+          <NidoSelect
+            label={localized('Automatically CC or BCC recipients')}
             value={autoaddress.type}
-            onChange={(e) => onChange({ ...autoaddress, type: e.target.value as 'cc' | 'bcc' })}
-            onBlur={onSaveChanges}
-          >
-            <option value="cc">{localized('Cc')}</option>
-            <option value="bcc">{localized('Bcc')}</option>
-          </select>
-          :
+            options={[
+              { value: 'cc', label: localized('Cc') },
+              { value: 'bcc', label: localized('Bcc') },
+            ]}
+            onChange={(type: 'cc' | 'bcc') => onTypeChange(type)}
+          />
         </div>
         <input
           type="text"
@@ -50,11 +51,25 @@ class AutoaddressControl extends Component<AutoaddressControlProps> {
   }
 }
 
+const bandAction = (label: string, Icon: typeof Plus, onClick: () => void) => (
+  <button
+    type="button"
+    className="btn btn-toolbar"
+    title={label}
+    aria-label={label}
+    onClick={onClick}
+  >
+    <Icon size={16} strokeWidth={1.6} aria-hidden="true" />
+  </button>
+);
+
 class PreferencesAccountDetails extends Component<
   {
     account: Account;
     isOffline: boolean;
     onAccountUpdated: (account: Account, newAccount: Account) => void;
+    onAddAccount: () => void;
+    onRemoveAccount: (account: Account) => void;
   },
   {
     account: Account;
@@ -152,13 +167,13 @@ class PreferencesAccountDetails extends Component<
     this._setStateAndSave({ aliases, defaultAlias });
   };
 
-  _onDefaultAliasSelected = (event: React.ChangeEvent<HTMLSelectElement>) => {
-    const defaultAlias = event.target.value === 'None' ? null : event.target.value;
+  _onDefaultAliasSelected = (value: string) => {
+    const defaultAlias = value === 'None' ? null : value;
     this._setStateAndSave({ defaultAlias });
   };
 
   _onReconnect = async () => {
-    ipcRenderer.send('command', 'application:add-account', {
+    OnboardingStore.startEmbedded({
       existingAccountJSON: await KeyManager.insertAccountSecrets(this.state.account),
     });
   };
@@ -170,14 +185,10 @@ class PreferencesAccountDetails extends Component<
   _onAddSharedMailbox = () => {
     // Intentionally omits account secrets — the shared mailbox flow runs a fresh
     // OAuth sign-in and only needs the provider to route to the right settings page.
-    ipcRenderer.send('command', 'application:add-account', {
+    OnboardingStore.startEmbedded({
       existingAccountJSON: this.state.account.toJSON(),
       o365SharedMailbox: true,
     });
-  };
-
-  _onManageContacts = () => {
-    ipcRenderer.send('command', 'application:show-contacts', {});
   };
 
   _onSetColor = (colorChanged: Partial<Account>) => {
@@ -315,6 +326,45 @@ class PreferencesAccountDetails extends Component<
 
     return (
       <div className="account-details">
+        {/* Nido: the band of Mail and Contacts: Add Account as the accent pill on the left, the
+            account's actions as icons centred in the rest of the row */}
+        <div className="preferences-band">
+          <button
+            type="button"
+            className="btn btn-toolbar preferences-band-new"
+            onClick={this.props.onAddAccount}
+          >
+            <Plus size={16} strokeWidth={1.8} aria-hidden="true" />
+            {localized('Add Account')}
+          </button>
+          <div className="preferences-band-actions">
+            {bandAction(
+              account.provider === 'gmail'
+                ? localized('Re-authenticate...')
+                : localized('Update Connection Settings...'),
+              KeyRound,
+              this._onReconnect
+            )}
+            {account.provider === 'office365' &&
+              bandAction(localized('Add Shared Mailbox...'), MailPlus, this._onAddSharedMailbox)}
+            {bandAction(localized('Rebuild Cache...'), DatabaseZap, this._onResetCache)}
+            {bandAction(localized('Remove'), Trash2, () =>
+              this.props.onRemoveAccount(this.props.account)
+            )}
+          </div>
+        </div>
+        <header className="preferences-hero account-hero">
+          <span className="account-avatar" aria-hidden="true">
+            {(account.label || account.emailAddress || '?').trim()[0].toUpperCase()}
+            {account.color ? <i style={{ background: account.color }} /> : null}
+          </span>
+          <div>
+            <h3 dir="auto">{account.label}</h3>
+            <p dir="auto">
+              {account.emailAddress} · {account.displayProvider()}
+            </p>
+          </div>
+        </header>
         {this._renderSyncErrorDetails()}
         <label htmlFor="account-label">
           <h4>{localized('Account Label')}</h4>
@@ -340,6 +390,9 @@ class PreferencesAccountDetails extends Component<
         <AutoaddressControl
           autoaddress={account.autoaddress}
           onChange={this._onAccountAutoaddressUpdated}
+          onTypeChange={(type) =>
+            this._setStateAndSave({ autoaddress: { ...this.state.account.autoaddress, type } })
+          }
           onSaveChanges={this._saveChanges}
         />
         <h4>{localized('Aliases')}</h4>
@@ -359,14 +412,15 @@ class PreferencesAccountDetails extends Component<
         {aliases.length > 0 ? (
           <div className="default-alias-selector">
             <div>{localized('Default for new messages:')}</div>
-            <select value={defaultAlias} onChange={this._onDefaultAliasSelected}>
-              <option value="None">{`${account.name} <${account.emailAddress}>`}</option>
-              {aliases.map((alias, idx) => (
-                <option key={`alias-${idx}`} value={alias}>
-                  {alias}
-                </option>
-              ))}
-            </select>
+            <NidoSelect
+              label={localized('Default for new messages:').replace(/:$/, '')}
+              value={defaultAlias}
+              options={[
+                { value: 'None', label: `${account.name} <${account.emailAddress}>` },
+                ...aliases.map((alias) => ({ value: alias, label: alias })),
+              ]}
+              onChange={this._onDefaultAliasSelected}
+            />
           </div>
         ) : undefined}
         <label htmlFor="account-color">
@@ -389,26 +443,6 @@ class PreferencesAccountDetails extends Component<
             {localized('Reset Account Color')}
           </button>
         </div>
-        <h4>{localized('Account Settings')}</h4>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          <button type="button" className="btn" onClick={this._onManageContacts}>
-            {localized('Manage Contacts')}
-          </button>
-          <button type="button" className="btn" onClick={this._onReconnect}>
-            {account.provider === 'gmail'
-              ? localized('Re-authenticate...')
-              : localized('Update Connection Settings...')}
-          </button>
-          {account.provider === 'office365' && (
-            <button type="button" className="btn" onClick={this._onAddSharedMailbox}>
-              {localized('Add Shared Mailbox...')}
-            </button>
-          )}
-        </div>
-        <h4>{localized('Local Data')}</h4>
-        <button type="button" className="btn" onClick={this._onResetCache}>
-          {localized('Rebuild Cache...')}
-        </button>
       </div>
     );
   }

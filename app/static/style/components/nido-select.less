@@ -1,0 +1,42 @@
+@import 'ui-variables';
+
+// Nido: the dropdown button (nido-select.tsx), the mail list's «Date ⌄» (thread-list.less
+// .thread-list-tools-sort): no fill or border, grey text, a grey pill on hover. Long values
+// are cut with … rather than widening the row.
+.nido-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  max-width: 280px;
+  height: 30px;
+  margin: 0;
+  padding: 0 10px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: @text-color-subtle;
+  font-size: 12.5px;
+  cursor: default;
+  span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  svg {
+    flex: none;
+    opacity: 0.7;
+  }
+  &:hover:not(:disabled) {
+    background: @background-hover;
+    color: @text-color;
+  }
+  &:focus-visible {
+    outline: 2px solid @accent-primary;
+    outline-offset: 2px;
+  }
+  &:disabled {
+    opacity: 0.4;
+  }
+}

@@ -1,6 +1,6 @@
-import React, { Component, CSSProperties } from 'react';
+import React, { Component } from 'react';
 import { localized, Account } from 'mailspring-exports';
-import { RetinaImg, Flexbox, EditableList } from 'mailspring-component-kit';
+import { EditableList } from 'mailspring-component-kit';
 import classnames from 'classnames';
 
 interface PreferencesAccountListProps {
@@ -14,21 +14,6 @@ interface PreferencesAccountListProps {
 }
 
 class PreferencesAccountList extends Component<PreferencesAccountListProps> {
-  _renderAccountStateIcon(account: Account) {
-    if (account.syncState !== 'running') {
-      return (
-        <div className="sync-error-icon">
-          <RetinaImg
-            className="sync-error-icon"
-            name="ic-settings-account-error.png"
-            mode={RetinaImg.Mode.ContentIsMask}
-          />
-        </div>
-      );
-    }
-    return null;
-  }
-
   _renderAccountStatus(account: Account) {
     if (account.syncState === Account.SYNC_STATE_AUTH_FAILED) {
       return <div className="account-status error">{localized('Cannot authenticate')}</div>;
@@ -46,46 +31,24 @@ class PreferencesAccountList extends Component<PreferencesAccountListProps> {
     return null;
   }
 
+  // Nido: rows like the Contacts list: initials with the account color dot, label, address.
   _renderAccount = (account: Account) => {
-    const label = account.label;
-    const accountSub = `${account.name || localized('No name provided')} <${account.emailAddress}>`;
     const syncError = account.hasSyncStateError();
-    let style: CSSProperties = {};
-    if (account.color) {
-      style = { borderLeftColor: account.color, borderLeftWidth: '8px', borderLeftStyle: 'solid' };
-    } else {
-      style = { marginLeft: '8px' };
-    }
-
     return (
-      <div
-        style={style}
-        className={classnames({ account: true, 'sync-error': syncError })}
-        key={account.id}
-      >
-        <Flexbox direction="row" style={{ alignItems: 'middle' }}>
-          <div style={{ textAlign: 'center' }}>
-            <RetinaImg
-              style={{ width: 50, height: 50 }}
-              name={
-                syncError
-                  ? 'ic-settings-account-error.png'
-                  : `ic-settings-account-${account.provider}.png`
-              }
-              fallback="ic-settings-account-imap.png"
-              mode={RetinaImg.Mode.ContentPreserve}
-            />
+      <div className={classnames({ account: true, 'sync-error': syncError })} key={account.id}>
+        <span className="account-avatar" aria-hidden="true">
+          {(account.label || account.emailAddress || '?').trim()[0].toUpperCase()}
+          {account.color ? <i style={{ background: account.color }} /> : null}
+        </span>
+        <div className="account-text">
+          <div className="account-name" dir="auto">
+            {account.label}
           </div>
-          <div style={{ flex: 1, marginLeft: 10, marginRight: 10 }}>
-            <div className="account-name" dir="auto">
-              {label}
-            </div>
-            <div className="account-subtext" dir="auto">
-              {accountSub} ({account.displayProvider()})
-            </div>
-            {this._renderAccountStatus(account)}
+          <div className="account-subtext" dir="auto">
+            {account.emailAddress} · {account.displayProvider()}
           </div>
-        </Flexbox>
+          {this._renderAccountStatus(account)}
+        </div>
       </div>
     );
   };

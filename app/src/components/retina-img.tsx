@@ -96,7 +96,7 @@ const ownPropKeys = ['mode', 'name', 'url', 'className', 'style', 'fallback', 's
 type RetinaImgFullProps = RetinaImgProps & React.HTMLProps<HTMLImageElement>;
 
 const RetinaImgInner = React.forwardRef<HTMLImageElement, RetinaImgFullProps>((props, ref) => {
-  const NidoIcon = props.mode === Mode.ContentIsMask && !props.url && nidoIconFor(props.name);
+  const NidoIcon = props.mode === Mode.ContentIsMask && nidoIconFor(props.url || props.name);
   if (NidoIcon) {
     const { style, className } = props;
     const otherProps = Utils.fastOmit(props, ownPropKeys);

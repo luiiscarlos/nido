@@ -1,4 +1,6 @@
+import { Repeat } from 'lucide-react';
 import React from 'react';
+import { NidoSelect } from 'mailspring-component-kit';
 import { localized } from 'mailspring-exports';
 import { EventPropertyRow } from './event-property-row';
 
@@ -19,18 +21,14 @@ const REPEAT_OPTIONS: { value: RepeatOption; label: string }[] = [
 
 export const RepeatSelector: React.FC<RepeatSelectorProps> = ({ value, onChange }) => {
   return (
-    <EventPropertyRow label={localized('repeat:')}>
-      <select
+    <EventPropertyRow label={localized('repeat:')} icon={<Repeat size={16} strokeWidth={1.6} />}>
+      <NidoSelect
         className="repeat-select"
+        label={localized('repeat:').replace(/:$/, '')}
         value={value}
-        onChange={(e) => onChange(e.target.value as RepeatOption)}
-      >
-        {REPEAT_OPTIONS.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </select>
+        options={REPEAT_OPTIONS}
+        onChange={(v: RepeatOption) => onChange(v)}
+      />
     </EventPropertyRow>
   );
 };

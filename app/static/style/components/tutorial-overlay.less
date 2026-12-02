@@ -27,18 +27,13 @@ tutorial-tip-background.visible {
   height: 13px;
   border-radius: 50%;
   display: inline-block;
-  border: 2px solid white;
+  // Nido: the monochrome accent instead of Mailspring's pink-to-purple gradient.
+  border: 2px solid @background-primary;
   cursor: pointer;
   pointer-events: none;
   z-index: 100;
   transform: translate3d(-50%, -50%, 0);
-  background-image: -webkit-gradient(
-    linear,
-    0% 0%,
-    0% 100%,
-    from(rgb(241, 170, 211)),
-    to(rgb(185, 59, 255))
-  );
+  background: @accent-primary;
   opacity: 0;
   transition: opacity ease-out 100ms;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
@@ -56,7 +51,7 @@ tutorial-tip-background.visible {
   border-radius: 50%;
   content: '';
 
-  border: 1px solid rgb(185, 59, 255);
+  border: 1px solid @accent-primary;
   transform-origin: 0.4 0.4;
 
   animation: sonarEffect 3s ease-out 75ms;

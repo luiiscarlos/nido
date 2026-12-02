@@ -1,0 +1,176 @@
+@import 'ui-variables';
+@import 'nido-icons';
+
+// Nido: the app's popup menu (src/components/nido-menu.tsx), as approved in the mockup's
+// «Menú contextual»: panel surface, 1px border, radius 12, 32px rows with radius 8,
+// shortcuts in grey on the right, the checked item marked with the accent on the right.
+.nido-menu-host {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  pointer-events: none;
+}
+.nido-menu {
+  position: fixed;
+  pointer-events: auto;
+  display: grid;
+  // The track must not grow with a long label: it is cut with an ellipsis instead of
+  // making the menu scroll sideways.
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+  // Every menu is 240px wide: a long name or address never widens it (labels cut with …).
+  width: 240px;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: 5px;
+  border-radius: 12px;
+  background: @background-primary;
+  border: 1px solid @border-color-primary;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.18),
+    0 16px 36px -12px rgba(0, 0, 0, 0.55);
+  font-family: @font-family;
+  font-size: 13px;
+  color: @text-color;
+  transform-origin: top left;
+  animation: nido-menu-in @duration-fast @ease-nido;
+  -webkit-app-region: no-drag;
+  user-select: none;
+}
+@keyframes nido-menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98) translateY(-2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nido-menu {
+    animation: none;
+  }
+}
+.nido-menu-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  cursor: default;
+  white-space: nowrap;
+  outline: none;
+  &:hover,
+  &:focus-visible,
+  &:focus {
+    background: @background-hover;
+  }
+  &[aria-disabled='true'] {
+    color: @text-color-very-subtle;
+    &:hover {
+      background: none;
+    }
+  }
+  .nido-menu-chevron {
+    flex: none;
+    margin-left: auto;
+    color: @text-color-very-subtle;
+  }
+  // Leading icon; rows without one keep the text aligned with a same-size spacer.
+  .nido-menu-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: @text-color-subtle;
+    // Icons copied from a toolbar button (message-list-toolbar.tsx).
+    > svg,
+    > img {
+      display: block;
+      width: 16px;
+      height: 16px;
+    }
+    // RetinaImg halves @2x images with an inline zoom; here the mask is sized instead.
+    > img.content-mask {
+      zoom: 1 !important;
+      mask-size: contain;
+      mask-position: center;
+      background-color: currentColor;
+    }
+  }
+  // A submenu opens beside its row, outside the row's own box.
+  > .nido-menu {
+    z-index: 1;
+  }
+  &.checked::after {
+    content: '';
+    flex: none;
+    margin-left: auto;
+    width: 14px;
+    height: 14px;
+    .nido-mask-icon(@icon-check; 14px; @accent-primary);
+  }
+  // Partly on (e.g. a label only some of the selected threads carry).
+  &.mixed::after {
+    content: '';
+    flex: none;
+    margin: 0 2px 0 auto;
+    width: 10px;
+    height: 2px;
+    border-radius: 1px;
+    background: @accent-primary;
+  }
+}
+// Under .nido-menu to beat the global input styles.
+.nido-menu .nido-menu-search {
+  height: 32px;
+  margin-bottom: 4px;
+  padding: 0 10px;
+  border: 1px solid @border-color-primary;
+  border-radius: 8px;
+  background: @background-secondary;
+  color: @text-color;
+  font: inherit;
+  outline: none;
+  &::placeholder {
+    color: @text-color-very-subtle;
+  }
+  &:focus {
+    border-color: @accent-primary;
+  }
+}
+.nido-menu-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nido-menu-accelerator {
+  margin-left: auto;
+  padding-left: 18px;
+  color: @text-color-very-subtle;
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  + svg {
+    margin-left: 6px;
+  }
+}
+// A small label over a group of rows, aligned with their text.
+.nido-menu-heading {
+  padding: 6px 10px 2px;
+  color: @text-color-very-subtle;
+  font-size: 11.5px;
+  white-space: nowrap;
+  cursor: default;
+}
+// The menu's own title stays in view while a long menu scrolls, covering its top padding.
+.nido-menu > .nido-menu-heading:first-child {
+  position: sticky;
+  top: -5px;
+  z-index: 1;
+  margin: -5px -5px 0;
+  padding: 11px 15px 2px;
+  background: @background-primary;
+}
+.nido-menu-separator {
+  height: 1px;
+  margin: 4px 6px;
+  background: @border-color-secondary;
+}

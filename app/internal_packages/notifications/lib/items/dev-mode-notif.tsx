@@ -23,7 +23,9 @@ export default class DevModeNotification extends React.Component<
     return (
       <Notification
         priority="0"
-        title={localized('Nido is running in dev mode and may be slower!')}
+        tone="info"
+        title={localized('Development mode')}
+        subtitle={localized('Nido is running in dev mode and may be slower!')}
       />
     );
   }

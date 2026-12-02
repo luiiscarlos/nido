@@ -913,10 +913,12 @@ export default class AppEnvConstructor {
     callback(result.filePath);
   }
 
-  async showErrorDialog(
-    messageData,
-    { showInMainWindow, detail }: { showInMainWindow?: boolean; detail?: string } = {}
-  ) {
+  // Nido's blocking dialog; resolves with the index of the pressed button.
+  showDialog(options: import('./components/nido-dialog').NidoDialogOptions): Promise<number> {
+    return require('mailspring-component-kit').showNidoDialog(options);
+  }
+
+  async showErrorDialog(messageData, { detail }: { detail?: string } = {}) {
     let message;
     let title;
     if (_.isString(messageData) || _.isNumber(messageData)) {
@@ -929,25 +931,12 @@ export default class AppEnvConstructor {
       throw new Error(`Must pass a valid message to show dialog: ${message}`);
     }
 
-    let winToShow = null;
-    if (showInMainWindow) {
-      winToShow = require('@electron/remote').getGlobal('application').getMainWindow();
-    }
-
-    if (!detail) {
-      return require('@electron/remote').dialog.showMessageBoxSync(winToShow, {
-        type: 'warning',
-        buttons: [localized('Okay')],
-        message: title,
-        detail: message,
-      });
-    }
-
-    const result = require('@electron/remote').dialog.showMessageBoxSync(winToShow, {
-      type: 'warning',
-      buttons: [localized('Okay'), localized('Show Detail')],
+    // Nido: the app's own blocking dialog, shown over whichever window raised it.
+    const result = await this.showDialog({
+      type: 'error',
       message: title,
       detail: message,
+      buttons: detail ? [localized('Okay'), localized('Show Detail')] : [localized('Okay')],
     });
     if (result === 1) {
       const { Actions } = require('mailspring-exports');

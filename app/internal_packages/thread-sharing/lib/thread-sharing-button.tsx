@@ -33,25 +33,25 @@ export default class ThreadSharingButton extends React.Component<{ items: any[];
   };
 
   render() {
-    if (this.props.items && this.props.items.length > 1) {
-      return <span />;
-    }
+    const several = this.props.items && this.props.items.length > 1;
     const item = this.props.items[0];
 
     return (
       <BindGlobalCommands
         commands={{
-          'core:share-item-link': () => this._onClick(),
-          'core:copy-mailbox-link': () => this._onCopyMailboxLink(),
+          'core:share-item-link': () => !several && this._onClick(),
+          'core:copy-mailbox-link': () => !several && this._onCopyMailboxLink(),
         }}
       >
         <button
-          className={`btn btn-toolbar thread-sharing-button ${isShared(item) && 'active'}`}
-          title={localized('Share')}
+          className={`btn btn-toolbar thread-sharing-button nido-labeled nido-labeled-3 ${!several && isShared(item) && 'active'}`}
+          disabled={several}
+          title={several ? localized('Only for one thread') : localized('Share')}
           style={{ marginRight: 0 }}
           onClick={this._onClick}
         >
           <RetinaImg name="ic-toolbar-native-share.png" mode={RetinaImg.Mode.ContentIsMask} />
+          <span className="nido-btn-label">{localized('Share')}</span>
         </button>
       </BindGlobalCommands>
     );

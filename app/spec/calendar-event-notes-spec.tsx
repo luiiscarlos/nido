@@ -24,7 +24,7 @@ function renderCard(description: string) {
     end: 1773158400,
   } as TimedOccurrence;
   const { container } = render(<CalendarEventPopover event={event} />);
-  return container.querySelector('.description .label').nextElementSibling.textContent;
+  return container.querySelector('.description').textContent;
 }
 
 describe('the notes on an event card', function () {

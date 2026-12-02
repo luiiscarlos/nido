@@ -324,15 +324,9 @@ export default class Application extends EventEmitter {
     // before migration has completed and the config has been loaded.
     if (!this.config || !this.windowManager) return;
 
-    const accounts = this.config.get('accounts');
-    const hasAccount = accounts && accounts.length > 0;
-
-    if (hasAccount) {
-      this.windowManager.ensureWindow(WindowManager.MAIN_WINDOW, {}, behavior);
-    } else {
-      const title = localized('Welcome to Mailspring');
-      this.windowManager.ensureWindow(WindowManager.ONBOARDING_WINDOW, { title }, behavior);
-    }
+    // Nido: with no accounts the main window opens too, on Preferences › Accounts with the
+    // add-account flow (preferences/lib/main.tsx), instead of the onboarding window.
+    this.windowManager.ensureWindow(WindowManager.MAIN_WINDOW, {}, behavior);
   }
 
   _resetDatabaseAndRelaunch = ({ errorMessage }: { errorMessage?: string } = {}) => {

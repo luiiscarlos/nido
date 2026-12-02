@@ -1,52 +1,104 @@
 import React, { Component } from 'react';
-import moment from 'moment-timezone';
+import moment, { Moment } from 'moment-timezone';
 import {
   Rx,
   Event,
-  DatabaseStore,
-  localized,
   Calendar,
-  Actions,
+  DatabaseStore,
   CalendarDateUtils,
+  localized,
+  Actions,
 } from 'mailspring-exports';
 import { RetinaImg, KeyCommandsRegion, BindGlobalCommands } from 'mailspring-component-kit';
-import { EventOccurrence, occurrencesForEvents, occurrenceStartUnix } from './calendar-data-source';
+import { X } from 'lucide-react';
+import {
+  EventOccurrence,
+  isTimed,
+  occurrencesForEvents,
+  occurrenceStartUnix,
+} from './calendar-data-source';
+import { calcColor } from './calendar-helpers';
 import { Disposable } from 'rx-core';
 
 const DISABLED_CALENDARS = 'mailspring.disabledCalendars';
+const MAX_EVENTS = 50;
+const MAX_ROWS = 50;
+
+interface EventSearchBarProps {
+  calendars: Calendar[];
+  onMatchesChange: (matches: EventOccurrence[] | null) => void;
+}
 
 interface EventSearchBarState {
   query: string;
-  suggestions: EventOccurrence[];
-  calendars: Map<string, Calendar>;
+  matches: EventOccurrence[] | null;
+  open: boolean;
+  selected: number;
   disabledCalendars: string[];
   focused: boolean;
-  selectedIdx: number;
   loading: boolean;
 }
 
-export class EventSearchBar extends Component<Record<string, unknown>, EventSearchBarState> {
+/** Upcoming first by date, then the past, most recent first. */
+function orderMatches(matches: EventOccurrence[]) {
+  const today = moment().startOf('day').unix();
+  const byStart = [...matches].sort((a, b) => occurrenceStartUnix(a) - occurrenceStartUnix(b));
+  const upcoming = byStart.filter((m) => occurrenceStartUnix(m) >= today);
+  const past = byStart.filter((m) => occurrenceStartUnix(m) < today).reverse();
+  return [...upcoming, ...past].slice(0, MAX_ROWS);
+}
+
+function groupLabel(start: Moment) {
+  const thisWeek = moment().startOf('week');
+  if (start.isBefore(moment().startOf('day'))) return localized('Earlier');
+  if (start.isSame(thisWeek, 'week')) return localized('This week');
+  if (start.isSame(moment(thisWeek).add(1, 'week'), 'week')) return localized('Next week');
+  const weekStart = moment(start).startOf('week');
+  return localized(
+    'Week of %@',
+    weekStart.format(weekStart.isSame(moment(), 'year') ? 'D MMM' : 'D MMM YYYY')
+  );
+}
+
+function highlight(text: string, query: string) {
+  const i = text.toLowerCase().indexOf(query.toLowerCase());
+  if (i < 0 || !query) return text;
+  return (
+    <>
+      {text.slice(0, i)}
+      <mark>{text.slice(i, i + query.length)}</mark>
+      {text.slice(i + query.length)}
+    </>
+  );
+}
+
+/**
+ * Event search with a list of results under the field. The calendar keeps the matches lit and
+ * dims the rest; typing never moves the calendar or opens anything, so the focus stays in the
+ * field. ↑ ↓ move through the list, Enter or a click goes to the event and closes the list.
+ */
+export class EventSearchBar extends Component<EventSearchBarProps, EventSearchBarState> {
   static displayName = 'EventSearchBar';
 
   private _searchTimeout: ReturnType<typeof setTimeout> | null = null;
   private _inputRef = React.createRef<HTMLInputElement>();
+  private _listRef = React.createRef<HTMLUListElement>();
   private _disposable?: Disposable;
 
-  constructor(props: Record<string, unknown>) {
+  constructor(props: EventSearchBarProps) {
     super(props);
     this.state = {
       query: '',
-      suggestions: [],
-      calendars: new Map(),
+      matches: null,
+      open: false,
+      selected: 0,
       disabledCalendars: AppEnv.config.get(DISABLED_CALENDARS) || [],
       focused: false,
-      selectedIdx: -1,
       loading: false,
     };
   }
 
   componentDidMount() {
-    this._loadCalendars();
     this._disposable = Rx.Observable.fromConfig<string[] | undefined>(DISABLED_CALENDARS).subscribe(
       (disabledCalendars) => {
         this.setState({ disabledCalendars: disabledCalendars || [] });
@@ -54,194 +106,228 @@ export class EventSearchBar extends Component<Record<string, unknown>, EventSear
     );
   }
 
+  componentDidUpdate(prevProps: EventSearchBarProps, prevState: EventSearchBarState) {
+    if (prevState.selected !== this.state.selected) {
+      const row = this._listRef.current?.querySelector('[aria-selected="true"]');
+      (row as any)?.scrollIntoViewIfNeeded?.(false);
+    }
+  }
+
   componentWillUnmount() {
     if (this._searchTimeout) {
       clearTimeout(this._searchTimeout);
     }
-    if (this._disposable) {
-      this._disposable.dispose();
-    }
+    this._disposable?.dispose();
   }
 
-  _loadCalendars = async () => {
-    const calendars = await DatabaseStore.findAll<Calendar>(Calendar);
-    const calendarMap = new Map<string, Calendar>();
-    calendars.forEach((cal) => calendarMap.set(cal.id, cal));
-    this.setState({ calendars: calendarMap });
-  };
+  _setMatches(matches: EventOccurrence[] | null) {
+    this.setState({ matches, selected: 0, loading: false });
+    this.props.onMatchesChange(matches);
+  }
 
   _onInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const query = e.target.value;
-    this.setState({ query, selectedIdx: -1 });
-    this._debouncedSearch(query);
-  };
-
-  _debouncedSearch = (query: string) => {
+    this.setState({ query, open: true });
     if (this._searchTimeout) {
       clearTimeout(this._searchTimeout);
     }
-
-    if (query.length <= 1) {
-      this.setState({ suggestions: [], loading: false });
+    if (query.trim().length <= 1) {
+      this._setMatches(null);
       return;
     }
-
     this.setState({ loading: true });
-
-    this._searchTimeout = setTimeout(() => {
-      this._performSearch(query);
-    }, 300);
+    this._searchTimeout = setTimeout(() => this._performSearch(query), 300);
   };
 
   _performSearch = async (query: string) => {
     const { disabledCalendars } = this.state;
-
     try {
       let dbQuery = DatabaseStore.findAll<Event>(Event).distinct();
-
       if (disabledCalendars.length > 0) {
         dbQuery = dbQuery.where(Event.attributes.calendarId.notIn(disabledCalendars));
       }
+      const events = await dbQuery.search(query).limit(MAX_EVENTS);
+      if (query !== this.state.query) return;
 
-      const events = await dbQuery.search(query).limit(10);
-
-      // Expand events to occurrences within a wide time range
-      const suggestions = occurrencesForEvents(events, {
+      const matches = occurrencesForEvents(events, {
         startUnix: moment().add(-2, 'years').unix(),
         endUnix: moment().add(2, 'years').unix(),
       });
-
-      // Sort by start date, closest to now first
-      const now = moment().unix();
-      suggestions.sort((a, b) => {
-        const aDiff = Math.abs(occurrenceStartUnix(a) - now);
-        const bDiff = Math.abs(occurrenceStartUnix(b) - now);
-        return aDiff - bDiff;
-      });
-
-      // Limit to 10 suggestions
-      this.setState({
-        suggestions: suggestions.slice(0, 10),
-        loading: false,
-        selectedIdx: suggestions.length > 0 ? 0 : -1,
-      });
+      this._setMatches(orderMatches(matches));
     } catch (error) {
       console.error('Event search error:', error);
-      this.setState({ suggestions: [], loading: false });
+      this._setMatches([]);
     }
   };
 
-  _onClearSearch = () => {
-    this.setState({ query: '', suggestions: [], selectedIdx: -1 });
-    this._inputRef.current?.focus();
-  };
-
-  _onSelectEvent = (event: EventOccurrence) => {
-    this.setState({ query: '', suggestions: [], focused: false, selectedIdx: -1 });
+  _pick(index: number) {
+    const event = this.state.matches?.[index];
+    if (!event) return;
+    this.setState({ open: false, selected: index });
     Actions.focusCalendarEvent({ id: event.id, start: occurrenceStartUnix(event) });
+  }
+
+  _onClear = () => {
+    if (this._searchTimeout) {
+      clearTimeout(this._searchTimeout);
+    }
+    this.setState({ query: '', open: false });
+    this._setMatches(null);
+    this._inputRef.current?.focus();
   };
 
   _focusSearch = () => {
     this._inputRef.current?.focus();
+    this._inputRef.current?.select();
   };
 
-  _onFocus = () => {
-    this.setState({ focused: true });
-  };
+  _isListOpen() {
+    const { open, matches, focused } = this.state;
+    return open && focused && matches !== null;
+  }
 
-  _onBlur = () => {
-    // Delay blur to allow suggestion clicks to register
-    setTimeout(() => {
-      this.setState({ focused: false });
-    }, 150);
-  };
-
-  _onKeyDown = (e: React.KeyboardEvent) => {
-    const { suggestions, selectedIdx } = this.state;
-
-    if (suggestions.length === 0) {
-      if (e.key === 'Escape') {
-        this._onClearSearch();
+  _onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    const { matches, selected } = this.state;
+    const count = matches ? matches.length : 0;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (!count) return;
+      e.preventDefault();
+      if (!this._isListOpen()) {
+        this.setState({ open: true });
+        return;
       }
-      return;
-    }
-
-    switch (e.key) {
-      case 'ArrowDown':
-        e.preventDefault();
-        this.setState({
-          selectedIdx: Math.min(selectedIdx + 1, suggestions.length - 1),
-        });
-        break;
-      case 'ArrowUp':
-        e.preventDefault();
-        this.setState({
-          selectedIdx: Math.max(selectedIdx - 1, 0),
-        });
-        break;
-      case 'Enter':
-        e.preventDefault();
-        if (selectedIdx >= 0 && selectedIdx < suggestions.length) {
-          this._onSelectEvent(suggestions[selectedIdx]);
-        }
-        break;
-      case 'Escape':
-        e.preventDefault();
-        this._onClearSearch();
-        break;
-    }
-  };
-
-  _formatEventTime = (event: EventOccurrence) => {
-    if (event.isAllDay === true) {
-      const first = moment(CalendarDateUtils.dayStartUnix(event.startDate) * 1000);
-      if (event.startDate === event.endDate) {
-        return first.format('ddd, MMM D, YYYY');
+      const delta = e.key === 'ArrowDown' ? 1 : -1;
+      this.setState({ selected: (selected + delta + count) % count });
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (this._isListOpen()) {
+        this._pick(selected);
+      } else if (count) {
+        this.setState({ open: true });
       }
-      const last = moment(CalendarDateUtils.dayStartUnix(event.endDate) * 1000);
-      return `${first.format('MMM D')} - ${last.format('MMM D, YYYY')}`;
+    } else if (e.key === 'Escape') {
+      // In steps: close the list, then clear, then leave the field.
+      e.preventDefault();
+      if (this._isListOpen()) {
+        this.setState({ open: false });
+      } else if (this.state.query) {
+        this._onClear();
+      } else {
+        e.currentTarget.blur();
+      }
     }
-
-    const start = moment(event.start * 1000);
-    const end = moment(event.end * 1000);
-
-    if (start.isSame(end, 'day')) {
-      return `${start.format('ddd, MMM D')} \u00B7 ${start.format('h:mm A')} - ${end.format(
-        'h:mm A'
-      )}`;
-    }
-
-    return `${start.format('MMM D, h:mm A')} - ${end.format('MMM D, h:mm A')}`;
   };
 
-  _getCalendarColor = (calendarId: string): string => {
-    const calendar = this.state.calendars.get(calendarId);
-    if (!calendar) return '#8e44ad'; // Default purple
+  _renderTail() {
+    const { matches } = this.state;
+    if (!matches) return null;
+    return (
+      <>
+        <span className={`search-count ${matches.length ? '' : 'none'}`}>
+          {matches.length ? matches.length : localized('No results')}
+        </span>
+        <button
+          className="btn search-accessory-btn"
+          aria-label={localized('Clear search')}
+          title={localized('Clear search')}
+          onClick={this._onClear}
+        >
+          <X size={14} strokeWidth={1.6} aria-hidden="true" />
+        </button>
+      </>
+    );
+  }
 
-    // Use a hash of the calendar name to generate a consistent color
-    const colors = [
-      '#e74c3c', // red
-      '#e67e22', // orange
-      '#f1c40f', // yellow
-      '#27ae60', // green
-      '#3498db', // blue
-      '#9b59b6', // purple
-      '#1abc9c', // teal
-      '#e91e63', // pink
-    ];
+  _renderRow(event: EventOccurrence, index: number) {
+    const { selected, query } = this.state;
+    const calendar = this.props.calendars.find((c) => c.id === event.calendarId);
+    const day = moment(CalendarDateUtils.dayStartUnix(event.startDate) * 1000);
+    const when = isTimed(event)
+      ? `${moment(event.start * 1000).format('LT')}–${moment(event.end * 1000).format('LT')}`
+      : localized('All day');
+    return (
+      <li
+        key={event.id}
+        id={`event-search-option-${index}`}
+        role="option"
+        aria-selected={index === selected}
+        className="event-search-option"
+        onMouseMove={() => index !== selected && this.setState({ selected: index })}
+        onClick={() => this._pick(index)}
+      >
+        <span className={`day-pill ${day.isSame(moment(), 'day') ? 'today' : ''}`}>
+          <small>{day.format('ddd')}</small>
+          <b>{day.format('D')}</b>
+        </span>
+        <span className="option-text">
+          <span className="option-title">{highlight(event.title, query.trim())}</span>
+          <span className="option-meta">
+            <i style={{ background: calcColor(event.calendarId) }} />
+            {day.isSame(moment(), 'year') ? when : `${day.format('YYYY')} · ${when}`}
+            {calendar ? ` · ${calendar.name}` : ''}
+          </span>
+        </span>
+      </li>
+    );
+  }
 
-    let hash = 0;
-    const name = calendar.name || calendar.id;
-    for (let i = 0; i < name.length; i++) {
-      hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  _renderList() {
+    const { matches, query } = this.state;
+    if (!this._isListOpen()) return null;
+    if (!matches.length) {
+      return (
+        <div className="event-search-results">
+          <div className="empty">{localized('No events match “%@”', query.trim())}</div>
+        </div>
+      );
     }
-    return colors[Math.abs(hash) % colors.length];
-  };
+    let lastGroup = null;
+    const rows: React.ReactNode[] = [];
+    matches.forEach((m, i) => {
+      const group = groupLabel(moment(CalendarDateUtils.dayStartUnix(m.startDate) * 1000));
+      if (group !== lastGroup) {
+        rows.push(
+          <li key={`g-${i}`} role="presentation" className="group">
+            {group}
+          </li>
+        );
+        lastGroup = group;
+      }
+      rows.push(this._renderRow(m, i));
+    });
+    return (
+      // Keep the focus in the field when the list is clicked.
+      <div className="event-search-results" onMouseDown={(e) => e.preventDefault()}>
+        <ul
+          ref={this._listRef}
+          id="event-search-listbox"
+          role="listbox"
+          aria-label={localized('Results')}
+        >
+          {rows}
+        </ul>
+        <div className="foot">
+          <span>
+            <kbd>↑</kbd>
+            <kbd>↓</kbd>
+            {localized('move')}
+          </span>
+          <span>
+            <kbd>Enter</kbd>
+            {localized('open')}
+          </span>
+          <span>
+            <kbd>Esc</kbd>
+            {localized('close')}
+          </span>
+        </div>
+      </div>
+    );
+  }
 
   render() {
-    const { query, suggestions, focused, selectedIdx, loading } = this.state;
-    const showPlaceholder = !focused && query.length === 0;
-    const showX = query.length > 0 && focused;
+    const { query, focused, loading, selected } = this.state;
+    const listOpen = this._isListOpen() && this.state.matches.length > 0;
 
     return (
       <BindGlobalCommands commands={{ 'core:focus-search': this._focusSearch }}>
@@ -264,49 +350,23 @@ export class EventSearchBar extends Component<Record<string, unknown>, EventSear
             ref={this._inputRef}
             type="text"
             className="event-search-input"
-            placeholder={showPlaceholder ? localized('Search events') : ''}
+            placeholder={localized('Search events')}
+            aria-label={localized('Search events')}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-controls="event-search-listbox"
+            aria-expanded={listOpen}
+            aria-activedescendant={listOpen ? `event-search-option-${selected}` : undefined}
             value={query}
             onChange={this._onInputChange}
-            onFocus={this._onFocus}
-            onBlur={this._onBlur}
+            onFocus={() => this.setState({ focused: true, open: true })}
+            onBlur={() => this.setState({ focused: false })}
             onKeyDown={this._onKeyDown}
           />
-          {showX && (
-            <RetinaImg
-              name="searchclear.png"
-              className="search-accessory clear"
-              mode={RetinaImg.Mode.ContentDark}
-              onMouseDown={this._onClearSearch}
-            />
-          )}
-          {suggestions.length > 0 && focused && (
-            <div className="suggestions">
-              {suggestions.map((event, idx) => {
-                const color = this._getCalendarColor(event.calendarId);
-                return (
-                  <div
-                    key={event.id}
-                    className={`suggestion ${selectedIdx === idx ? 'selected' : ''}`}
-                    onMouseDown={(e) => {
-                      this._onSelectEvent(event);
-                      e.preventDefault();
-                    }}
-                  >
-                    <span className="suggestion-calendar-dot" style={{ backgroundColor: color }} />
-                    <span className="suggestion-content">
-                      <span className="suggestion-title">
-                        {event.title || localized('(No title)')}
-                      </span>
-                      <span className="suggestion-time">{this._formatEventTime(event)}</span>
-                      {event.location && (
-                        <span className="suggestion-location">{event.location}</span>
-                      )}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          <span aria-live="polite" className="search-tail">
+            {this._renderTail()}
+          </span>
+          {this._renderList()}
         </KeyCommandsRegion>
       </BindGlobalCommands>
     );

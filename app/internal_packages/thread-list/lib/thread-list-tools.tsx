@@ -1,13 +1,28 @@
 import React from 'react';
-import { ChevronDown, ListFilter } from 'lucide-react';
-import { Actions, Thread, TaskFactory, localized } from 'mailspring-exports';
+import {
+  ArrowDownToLine,
+  ArrowDownWideNarrow,
+  ArrowUpDown,
+  ArrowUpNarrowWide,
+  ChevronDown,
+  ListFilter,
+} from 'lucide-react';
+import {
+  Actions,
+  FocusedPerspectiveStore,
+  MailboxPerspective,
+  Thread,
+  localized,
+} from 'mailspring-exports';
 import ThreadListStore from './thread-list-store';
+import { SORTS, SortBy, setSort, sortFor } from './thread-list-sort';
+import { jumpTargets, jumpTo } from './thread-list-jump';
 
-// Nido: "Select" (left) and "Filter" (right) under the search field. Selection reuses the
+// Nido: "Select" (left), the order and "Filter" (right) under the search field. Selection reuses the
 // list's own selection model; filters are search tokens the search engine already parses.
 const SearchStore = () => require('../../thread-search/lib/search-store').default;
 
-const FILTERS: [string, string][] = [
+export const FILTERS: [string, string][] = [
   ['is:unread', localized('Unread')],
   ['has:attachment', localized('Attachments')],
 ];
@@ -17,21 +32,42 @@ const inView = (match: (t: Thread) => boolean = () => true) => {
   return dataSource ? (dataSource.itemsCurrentlyInViewMatching(match) as Thread[]) : [];
 };
 
-const popup = (template: Electron.MenuItemConstructorOptions[]) => {
-  const { Menu } = require('@electron/remote');
-  Menu.buildFromTemplate(template).popup({});
+const popup = (
+  template: (Electron.MenuItemConstructorOptions & { heading?: boolean })[],
+  options = {}
+) => {
+  require('mailspring-component-kit').NidoMenu.buildFromTemplate(template).popup(options);
 };
+
+// The order menu stays open while choosing, so it is rebuilt from the saved sort after each pick.
+const sortMenu = (perspective: MailboxPerspective) => {
+  const sort = sortFor(perspective);
+  return [
+    { label: localized('Sort by'), heading: true },
+    ...(Object.keys(SORTS) as SortBy[]).map((by) => ({
+      label: SORTS[by].name,
+      type: 'radio' as const,
+      checked: by === sort.by,
+      keepOpen: true,
+      click: () => setSort(perspective, { by, dir: by === sort.by ? sort.dir : 0 }),
+    })),
+    { type: 'separator' as const },
+    { label: localized('Order'), heading: true },
+    ...SORTS[sort.by].dirs.map((label, dir: 0 | 1) => ({
+      label,
+      type: 'radio' as const,
+      checked: dir === sort.dir,
+      keepOpen: true,
+      click: () => setSort(perspective, { by: sort.by, dir }),
+    })),
+  ];
+};
+
+// About ten rows; the letters of the subject order would otherwise fill the window.
+const JUMP_MENU_HEIGHT = 360;
 
 const select = (match: (t: Thread) => boolean) =>
   ThreadListStore.dataSource().selection.set(inView(match));
-
-const markAllRead = () => {
-  const threads = inView((t) => t.unread);
-  if (threads.length === 0) return;
-  Actions.queueTask(
-    TaskFactory.taskForSettingUnread({ threads, unread: false, source: 'Thread List Tools' })
-  );
-};
 
 const toggleFilter = (token: string) => {
   const query: string = SearchStore().query() || '';
@@ -66,6 +102,10 @@ export default function ThreadListTools() {
   const picked = dataSource ? dataSource.selection.count() : 0;
   const query: string = SearchStore().query() || '';
   const active = FILTERS.filter(([token]) => query.includes(token)).length;
+  const perspective = FocusedPerspectiveStore.current();
+  const sort = sortFor(perspective);
+  const order = SORTS[sort.by];
+  const DirIcon = sort.dir === order.asc ? ArrowUpNarrowWide : ArrowDownWideNarrow;
 
   return (
     <div className="thread-list-tools">
@@ -81,27 +121,30 @@ export default function ThreadListTools() {
       </label>
       <button
         type="button"
-        className="thread-list-tools-more"
-        aria-label={localized('Selection options')}
+        className="thread-list-tools-jump"
+        aria-haspopup="menu"
+        aria-label={localized('Jump to')}
+        title={localized('Jump to')}
         disabled={total === 0}
-        onClick={() =>
-          popup([
-            { label: localized('Read'), click: () => select((t) => !t.unread) },
-            { label: localized('Unread'), click: () => select((t) => t.unread) },
-            { label: localized('Starred'), click: () => select((t) => t.starred) },
-            { label: localized('Unstarred'), click: () => select((t) => !t.starred) },
-            { type: 'separator' },
-            { label: localized('Mark All as %@', localized('Read')), click: markAllRead },
-            { label: localized('Clear Selection'), click: () => dataSource.selection.clear() },
-          ])
-        }
+        onClick={async () => {
+          const targets = await jumpTargets(perspective, sort);
+          popup(
+            [
+              { label: localized('Jump to'), heading: true },
+              ...targets.map((target) => ({ label: target.name, click: () => jumpTo(target) })),
+            ],
+            { maxHeight: JUMP_MENU_HEIGHT }
+          );
+        }}
       >
-        <ChevronDown size={14} strokeWidth={1.6} aria-hidden="true" />
+        <ArrowDownToLine size={14} strokeWidth={1.6} aria-hidden="true" />
       </button>
       <button
         type="button"
         className="thread-list-tools-filter"
         aria-haspopup="menu"
+        aria-label={localized('Filter')}
+        title={localized('Filter')}
         onClick={() =>
           popup(
             FILTERS.map(([token, label]) => ({
@@ -114,8 +157,31 @@ export default function ThreadListTools() {
         }
       >
         <ListFilter size={14} strokeWidth={1.6} aria-hidden="true" />
-        {localized('Filter')}
         {active > 0 && <span className="thread-list-tools-count">{active}</span>}
+      </button>
+      <button
+        type="button"
+        className="thread-list-tools-dir"
+        aria-label={`${order.dirs[sort.dir]}. ${localized('Change to %@', order.dirs[1 - sort.dir])}`}
+        title={order.dirs[sort.dir]}
+        onClick={() => setSort(perspective, { by: sort.by, dir: sort.dir ? 0 : 1 })}
+      >
+        <DirIcon size={14} strokeWidth={1.6} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        className="thread-list-tools-sort"
+        aria-haspopup="menu"
+        aria-label={localized('Sort by %@', order.name)}
+        onClick={() =>
+          require('mailspring-component-kit')
+            .NidoMenu.buildFromTemplate(sortMenu(perspective))
+            .popup({ refresh: () => sortMenu(perspective) })
+        }
+      >
+        <ArrowUpDown size={14} strokeWidth={1.6} aria-hidden="true" />
+        {order.name}
+        <ChevronDown size={12} strokeWidth={1.6} aria-hidden="true" />
       </button>
     </div>
   );

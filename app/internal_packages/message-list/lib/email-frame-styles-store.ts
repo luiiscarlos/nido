@@ -52,8 +52,8 @@ class EmailFrameStylesStore extends MailspringStore {
     }
     if (mode === 'dark') {
       return (
-        // Nido: inverse of the reader's #1f1f1d / #eeeae0, so the inverted email blends in.
-        '\n#inbox-html-wrapper, #inbox-html-wrapper.has-background { color: #11151f; background: #e0e0e2; }' +
+        // Nido: inverse of the reader's #141414 / #ececec, so the inverted email blends in.
+        '\n#inbox-html-wrapper, #inbox-html-wrapper.has-background { color: #131313; background: #ebebeb; }' +
         '\nbody { filter: invert(100%) hue-rotate(180deg) !important; }' +
         '\nimg { filter: invert(100%) hue-rotate(180deg) !important; }'
       );

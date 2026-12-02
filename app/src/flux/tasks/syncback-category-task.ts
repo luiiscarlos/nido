@@ -55,4 +55,11 @@ export class SyncbackCategoryTask extends Task {
       ? localized(`Renaming %@`, imapUtf7.decode(String(this.existingPath)))
       : localized(`Creating %@`, imapUtf7.decode(String(this.path)));
   }
+
+  onError(err: { key?: string; debuginfo?: string }) {
+    AppEnv.showErrorDialog({
+      title: this.label(),
+      message: (err && (err.debuginfo || err.key)) || localized('An unknown error has occurred'),
+    });
+  }
 }

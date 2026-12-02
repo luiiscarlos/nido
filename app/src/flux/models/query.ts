@@ -203,6 +203,13 @@ export default class ModelQuery<T extends Model | Model[]> {
     return this;
   }
 
+  // Public: Replaces the sort order instead of adding to it. Chainable.
+  reorder(orders: SortOrder[]) {
+    this._assertNotFinalized();
+    this._orders = [...orders];
+    return this;
+  }
+
   // Public: Set the `singular` flag - only one model will be returned from the
   // query, and a `LIMIT 1` clause will be used.
   //

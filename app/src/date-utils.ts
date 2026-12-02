@@ -271,16 +271,29 @@ const DateUtils = {
 
   getChronoPast,
 
+  /**
+   * Reads a day and time out of a phrase («Café el viernes a las 9», "Coffee next Monday at
+   * 9am"): Spanish first, English when Spanish finds nothing. `found` is false when the phrase
+   * has no day or time, and the rest of the phrase becomes `leftoverText`.
+   */
   parseDateString(dateLikeString: string): {
     leftoverText: string;
     start: Moment;
     end: Moment;
+    found: boolean;
   } {
-    const parsed = getChrono().parse(dateLikeString);
+    const chrono = getChrono();
+    let parsed = chrono.es.parse(dateLikeString);
+    if (!parsed.length) parsed = chrono.parse(dateLikeString);
     const gotTime = { start: false, end: false };
     const gotDay = { start: false, end: false };
     const now = moment();
-    const results = { start: moment(now), end: moment(now), leftoverText: dateLikeString };
+    const results = {
+      start: moment(now),
+      end: moment(now),
+      leftoverText: dateLikeString,
+      found: false,
+    };
     for (const item of parsed) {
       for (const val of ['start', 'end']) {
         if (!item[val]) {
@@ -319,6 +332,14 @@ const DateUtils = {
         }
       }
     }
+
+    results.found = gotDay.start || gotTime.start;
+    // Words the date leaves hanging at either end: «Café con Ana el», "Lunch on".
+    results.leftoverText = results.leftoverText
+      .replace(/^\s*(?:(?:el|la|los|las|a|de|del|en|para|on|at|the|from)\s+)+/i, '')
+      .replace(/(?:\s+(?:el|la|los|las|a|de|del|en|para|on|at|the|from))+\s*$/i, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
 
     // Make the event a default 1 hour long if it looks like the end date
     // wasn't assigned, or if it's before the start date.
@@ -402,8 +423,8 @@ const DateUtils = {
       // Time if less than 1 day old
       opts.hour = 'numeric';
       opts.minute = '2-digit';
-    } else if (diff < 5 && !isSameDay) {
-      // Weekday with time if up to 2 days ago
+    } else if (diff < 7 && !isSameDay) {
+      // Weekday with time within the last week; older than that the weekday would be ambiguous
       //opts.month = 'short';
       //opts.day = 'numeric';
       opts.weekday = 'short';

@@ -1,5 +1,6 @@
 @import 'ui-variables';
 @import 'ui-mixins';
+@import 'nido-icons';
 
 @message-max-width: 800px;
 @message-spacing: 6px;
@@ -76,6 +77,15 @@ body.platform-win32 {
     flex-shrink: 0;
   }
 
+  .message-toolbar-position {
+    order: 200;
+    align-self: center;
+    margin-left: @spacing-standard * 1.5;
+    font-size: 12px;
+    color: @text-color-very-subtle;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
   .message-toolbar-arrow.down {
     order: 201;
     margin-right: 0;
@@ -205,11 +215,6 @@ body.platform-win32 {
     align-items: center;
     padding: 0 @padding-base-horizontal;
   }
-  .mail-important-icon {
-    margin-right: @spacing-half;
-    margin-bottom: 1px;
-    flex-shrink: 0;
-  }
   // Nido: the subject is the reader's headline (Bricolage 30 / 560).
   .message-subject {
     font-family: @font-family-heading;
@@ -240,8 +245,11 @@ body.platform-win32 {
       width: 28px;
       height: 28px;
       border-radius: 999px;
+      // Lucide glyphs draw with currentColor: grey at rest like the other icon buttons.
+      color: @text-color-subtle;
       &:hover {
         background: @background-hover;
+        color: @text-color;
       }
     }
   }
@@ -339,7 +347,7 @@ body.platform-win32 {
         background-position: center;
         padding: 12px;
         margin-left: 0.5em;
-        background-image: url(../static/images/message-list/icon-attachment-@2x.png);
+        .nido-mask-icon(@icon-attachment; 14px; @text-color-very-subtle);
         position: relative;
         top: -2px;
       }
@@ -402,8 +410,11 @@ body.platform-win32 {
       position: relative;
       border-top: 1px solid @border-color-divider;
       background-color: darken(@background-primary, 2%);
-      box-shadow: 0 0.5px 0 rgba(0, 0, 0, 0.1), 0 -0.5px 0 rgba(0, 0, 0, 0.1),
-        0.5px 0 0 rgba(0, 0, 0, 0.1), -0.5px 0 0 rgba(0, 0, 0, 0.1);
+      box-shadow:
+        0 0.5px 0 rgba(0, 0, 0, 0.1),
+        0 -0.5px 0 rgba(0, 0, 0, 0.1),
+        0.5px 0 0 rgba(0, 0, 0, 0.1),
+        -0.5px 0 0 rgba(0, 0, 0, 0.1);
     }
   }
 
@@ -449,7 +460,9 @@ body.platform-win32 {
     }
 
     .message-actions-wrap {
-      transition: opacity 100ms, width 150ms;
+      transition:
+        opacity 100ms,
+        width 150ms;
       transition-delay: 50ms, 0ms;
       transition-timing-function: ease-in-out;
       opacity: 1;
@@ -543,21 +556,68 @@ body.platform-win32 {
     top: 0;
   }
 
-  .header-toggle-control {
-    &.inactive {
-      display: none;
+  // Nido: the sender name is the disclosure button; its chevron turns 90deg when open.
+  .participants-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 4px 0 0;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    svg {
+      flex-shrink: 0;
+      color: @text-color-very-subtle;
+      transition: transform @duration-base @ease-nido;
     }
-    z-index: 3;
-    position: absolute;
-    top: 0;
-    left: -1 * 13px;
-    img {
-      background: @text-color-very-subtle;
+    &.open svg {
+      transform: rotate(90deg);
+    }
+    &:hover,
+    &:focus-visible {
+      color: @text-color;
+      .from-contact,
+      svg {
+        color: @text-color;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      svg {
+        transition: none;
+      }
     }
   }
-  .message-item-wrap:hover {
-    .header-toggle-control.inactive {
-      display: block;
+  .from-block {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+  }
+  .from-email {
+    color: @text-color-very-subtle;
+    animation: header-details-in @duration-base @ease-nido;
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+
+  // Details unfold with a short fade and drop; the From line (the button's own text) stays
+  // put so it does not blink when it opens.
+  .to-participants .expanded-participants,
+  .header-row {
+    animation: header-details-in @duration-base @ease-nido;
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+  @keyframes header-details-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
     }
   }
 
@@ -570,7 +630,9 @@ body.platform-win32 {
     z-index: 2;
 
     border: 0;
-    box-shadow: 0 0 0.5px rgba(0, 0, 0, 0.28), 0 1px 1.5px rgba(0, 0, 0, 0.08);
+    box-shadow:
+      0 0 0.5px rgba(0, 0, 0, 0.28),
+      0 1px 1.5px rgba(0, 0, 0, 0.08);
     border-top: 1px dashed @border-color-divider;
     border-radius: 0 0 4px 4px;
     background: @background-primary;
@@ -699,6 +761,7 @@ body.platform-win32 {
   .collapsed-participants {
     display: flex;
     align-items: center;
+    cursor: pointer;
 
     .to-contact {
       display: inline-block;
@@ -811,53 +874,185 @@ body.platform-win32 {
     }
   }
 }
-.sidebar-participant-picker {
-  padding: 10px 5px 20px 5px;
-  text-align: right;
-  select {
-    max-width: 100%;
-    width: 100%;
-  }
-}
-
-.column-MessageListSidebar {
-  background-color: @background-secondary;
-  overflow: auto;
-  border-left: 1px solid @border-color-divider;
-  color: @text-color-subtle;
-  .flexbox-handle-horizontal div {
-    border-right: 0;
-    width: 1px;
-  }
-}
-
-
-// Nido: reader toolbar slice. Accent "Reply" pill first, actions to the right with the
-// mockup's 1x18 separators between groups.
-.sheet-toolbar .btn.btn-toolbar.nido-reply {
-  order: -1000;
+// Nido: the message's reply split button is the reader's accent pill (mockup); the
+// chevron half opens the other replies.
+#message-list .message-header .button-dropdown.nido-reply {
   display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 32px;
-  margin: 0 auto 0 24px;
-  padding: 0 14px;
-  border-radius: 999px;
-  background: @accent-primary;
-  color: @text-color-inverse;
-  font-weight: 650;
-  font-size: @font-size-small;
-  &:hover {
-    filter: brightness(1.08);
+  .primary-item,
+  .secondary-picker {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 30px;
+    padding: 0;
+    border: 0;
     background: @accent-primary;
     color: @text-color-inverse;
+    img.content-mask {
+      background-color: @text-color-inverse;
+    }
+    img,
+    svg {
+      margin: 0;
+    }
+    &:hover {
+      background: @accent-primary;
+      filter: brightness(1.08);
+    }
+  }
+  .primary-item {
+    gap: 7px;
+    padding: 0 10px 0 14px;
+    border-radius: 999px 0 0 999px;
+    font-weight: 500;
+    font-size: @font-size-small;
+  }
+  .secondary-picker {
+    width: 28px;
+    min-width: 28px;
+    padding-right: 4px;
+    border-radius: 0 999px 999px 0;
+    border-left: 1px solid fade(@text-color-inverse, 25%);
   }
 }
-.sheet-toolbar .message-toolbar-items .button-group + .button-group,
-.sheet-toolbar .message-toolbar-items > * + .button-group {
-  border-left: 1px solid @border-color-secondary;
-  padding-left: 6px;
-  margin-left: 6px;
+
+// Nido: the reader's actions are one compact group (mockup .ibar), with 1x18 separators
+// between groups. The mail views draw them in the window's action band (.toolbar-Band),
+// centred between Compose and the window's caption buttons; elsewhere they sit at the left.
+.sheet-toolbar.column-toolbar :is(.toolbar-MessageList, .toolbar-Band) {
+  .item-container {
+    padding-left: 12px;
+  }
+  .item-spacer {
+    display: none;
+  }
+  .message-toolbar-items {
+    flex: 1 1 auto;
+    min-width: 0;
+    // The selection count sits on the same line as the actions. The idle and real actions
+    // cross-fade in one cell, so for 125ms they overlap instead of sitting side by side.
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    align-items: center;
+    > :not(.nido-selection-count) {
+      grid-row: 1;
+      grid-column: 2;
+    }
+    > div > * {
+      flex: none;
+    }
+    // Every button in a group is one flex item, so the group's 2px gap stays even: empty
+    // placeholders add no gap and the Move/Label key-commands wrapper adds no flex level.
+    .button-group > span:empty {
+      display: none;
+    }
+    .button-group > .key-commands-region {
+      display: contents;
+    }
+    > div > * + .button-group {
+      border-left: 1px solid @border-color-secondary;
+      padding-left: 6px;
+      margin-left: 6px;
+    }
+  }
+}
+// The actions' row spans the whole gap: its empty sides drag the window, its controls don't.
+// The actions keep the centre with or without the count: it fills the left column instead.
+.sheet-toolbar.column-toolbar .toolbar-Band .message-toolbar-items {
+  grid-template-columns: 1fr auto 1fr;
+  > .nido-selection-count {
+    justify-self: end;
+  }
+  -webkit-app-region: drag;
+  > * {
+    -webkit-app-region: no-drag;
+  }
+}
+
+// Nido: toolbar actions are icons only, 32px round buttons (not Mailspring's 44px ones); the
+// name is the tooltip. Menu buttons (Move to, Label as) open their menu without a chevron.
+.nido-btn-label,
+.nido-btn-chevron {
+  display: none;
+}
+:is(.toolbar-MessageList, .toolbar-Band) .message-toolbar-items .btn-toolbar {
+  width: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  > svg {
+    flex: none;
+  }
+}
+// Share lives in the reader's More menu (thread-sharing/lib/main.tsx). Its button stays
+// mounted, hidden, because it owns the share and copy-mailbox-link (Ctrl+L) shortcuts.
+:is(.toolbar-MessageList, .toolbar-Band) .message-toolbar-items .thread-sharing-button {
+  display: none;
+}
+.toolbar-Band {
+  container: band / inline-size;
+}
+// Actions that don't fit even as icons move to the More menu (message-list-toolbar.tsx).
+.message-toolbar-items .nido-overflowed,
+.message-toolbar-items
+  .button-group:has(.btn-toolbar):not(:has(.btn-toolbar:not(.nido-overflowed))) {
+  display: none;
+}
+.toolbar-Band .btn.btn-toolbar.nido-more-button {
+  order: 203;
+  flex: none;
+  width: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  &[hidden] {
+    display: none;
+  }
+}
+// Compose keeps its name until the band is too narrow for it, every action and the caption
+// buttons' room (measured 606px at 100% DPI; 639px leaves some air).
+@container band (max-width: 639px) {
+  .sheet-toolbar .toolbar-Band .btn.btn-toolbar.item-compose {
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+    .item-compose-label {
+      display: none;
+    }
+  }
+}
+// Nothing open or checked: the actions stay in place, disabled (message-list-toolbar.tsx).
+.nido-idle-actions {
+  display: flex;
+  align-items: center;
+}
+// Also actions that don't apply to the checked threads (one thread only, mixed accounts).
+.message-toolbar-items .btn-toolbar:disabled {
+  opacity: 0.4;
+  cursor: default;
+  background: none;
+}
+// Checked rows: the actions apply to them, so the band says how many (mockup .tgt).
+.nido-selection-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  margin-right: 6px;
+  padding: 0 2px 0 10px;
+  border-radius: 999px;
+  background: @background-selected;
+  color: @text-color;
+  font-size: @font-size-small;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  .btn.btn-toolbar {
+    width: 24px;
+    height: 24px;
+  }
 }
 
 // Nido: the reader is one surface (mockup .reader/.thread): no darker band behind the
@@ -880,10 +1075,80 @@ body.platform-win32 {
   }
 }
 
+// Nido: one panel gives the reader the full width, so the thread is centred at 880px
+// (mockup [data-panes=list] .reader); stacked under the list it is shorter, so the
+// subject is smaller and closer to the toolbar ([data-panes=vertical]).
+.layout-mode-list #message-list {
+  .message-subject-wrap,
+  .message-list-headers,
+  .message-item-area {
+    padding-left: ~'max(40px, calc((100% - 880px) / 2))';
+    padding-right: ~'max(40px, calc((100% - 880px) / 2))';
+  }
+}
+.layout-mode-splitVertical #message-list {
+  .message-subject-wrap {
+    padding-top: 14px;
+  }
+  .message-subject {
+    font-size: 24px;
+  }
+}
+
 // Nido: empty reader (mockup .blank).
+.nido-new-message {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: @background-primary;
+  .nido-new-message-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    // Lines up with the composer's fields (22px sides, centred 800px with restrict-width).
+    width: 100%;
+    margin: 0 auto;
+    padding: 22px 22px 6px;
+    h2 {
+      margin: 0;
+      font-family: @font-family-heading;
+      font-size: 30px;
+      font-weight: 300;
+      letter-spacing: -0.02em;
+      color: @text-color-heading;
+    }
+  }
+  .nido-new-message-close {
+    margin-left: auto;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: @text-color-subtle;
+    &:hover {
+      background: @background-hover;
+      color: @text-color;
+    }
+  }
+  &:has(.composer-centered.restrict-width) .nido-new-message-head {
+    max-width: 800px;
+  }
+  .composer-full-window {
+    flex: 1;
+    min-height: 0;
+  }
+}
+
 .nido-reader-empty {
   display: grid;
   place-items: center;
+  flex: 1; // in Bottom its parent is a flex row
   height: 100%;
   background: @background-primary;
   font-family: @font-family-heading;
@@ -902,7 +1167,7 @@ body.platform-win32 {
   .message-actions-wrap {
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: 8px;
   }
   .message-actions-ellipsis {
     float: none;

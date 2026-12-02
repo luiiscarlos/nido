@@ -9,11 +9,17 @@ import { SheetDepthContext } from './sheet-context';
 import { ColumnToolbar } from './sheet-toolbar';
 
 const FLEX = 10000;
+// Nido: the mail views draw one band holding every column's controls instead of a row per
+// column, so Compose and the list's controls sit with the reader's actions.
+const BAND_SHEETS = ['Threads', 'Drafts', 'Thread'];
 const NIDO_COLUMN_WIDTHS: Record<string, number> = {
-  RootSidebar: 236,
-  ThreadList: 380,
-  ContactsList: 320,
+  RootSidebar: 188,
+  ThreadList: 378,
+  ContactsList: 347,
 };
+
+// The drafts list is the mail list for drafts: both keep one shared width.
+const widthKey = (id: string) => (id === 'DraftList' ? 'ThreadList' : id);
 
 const COLUMN_META: Record<string, { role: string; label: () => string }> = {
   RootSidebar: { role: 'complementary', label: () => localized('Account sidebar') },
@@ -64,6 +70,7 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
       ComponentRegistry.listen(() => this.setState(this._buildState())),
       WorkspaceStore.listen(() => this.setState(this._buildState())),
     ];
+    window.addEventListener('resize', this._onWindowResize);
   }
 
   // Not Utils.isEqualReact: it ignores `id` keys, and SheetDeclarations differ from each
@@ -89,19 +96,63 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
   componentWillUnmount() {
     this.unlisteners.forEach((u) => u());
     this.unlisteners = [];
+    window.removeEventListener('resize', this._onWindowResize);
   }
 
-  // Nido: each column carries its own row of controls above its content (no toolbar band).
+  _onWindowResize = () => this.setState(this._buildState());
+
+  _bandLocations() {
+    const { data } = this.props;
+    if (!BAND_SHEETS.includes(data.id)) return null;
+    // At runtime every location's Toolbar has an id; SheetLocations' typing leaves it out.
+    const Location = WorkspaceStore.Location as unknown as Record<
+      string,
+      { id: string; Toolbar: { id: string } }
+    >;
+    const locations = [...(data.columns[this.state.mode] || [])];
+    // Compose lives in the sidebar's toolbar; the band keeps it while the sidebar is hidden
+    // and in the one-panel reader, which has no sidebar.
+    if (!locations.includes(Location.RootSidebar)) locations.unshift(Location.RootSidebar);
+    // The stacked layout draws the reader inside the list column, not as a column.
+    if (this.state.mode === 'splitVertical') locations.push(Location.MessageList);
+    return locations;
+  }
+
+  // The band sits on the reader's column, so the sidebar and the list reach the top. The
+  // stacked layout draws the reader inside the list column; without a reader, the last column.
+  _bandHost(locations) {
+    const { MessageList, ThreadList } = WorkspaceStore.Location;
+    if (locations.includes(MessageList)) return MessageList;
+    if (this.state.mode === 'splitVertical') return ThreadList;
+    return locations[locations.length - 1];
+  }
+
+  // Nido: outside the mail views each column carries its own row of controls.
   _columnContent(location, idx: number) {
+    const band = this._bandLocations();
+    const visible = this.state.columns.map((c) => c.location);
     return (
       <Flexbox direction="column" style={{ height: '100%' }}>
-        <ColumnToolbar
-          data={this.props.data}
-          depth={this.props.depth}
-          location={location}
-          first={idx === 0}
-          last={idx === this.state.columns.length - 1}
-        />
+        {band ? (
+          location === this._bandHost(visible) && (
+            <ColumnToolbar
+              data={this.props.data}
+              depth={this.props.depth}
+              locations={band}
+              first
+              last
+              band
+            />
+          )
+        ) : (
+          <ColumnToolbar
+            data={this.props.data}
+            depth={this.props.depth}
+            locations={[location]}
+            first={idx === 0}
+            last={idx === this.state.columns.length - 1}
+          />
+        )}
         <InjectedComponentSet
           direction="column"
           style={{ flex: 1, minHeight: 0 }}
@@ -121,7 +172,9 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
       if (minWidth !== maxWidth && maxWidth < FLEX) {
         return (
           <ResizableRegion
-            key={idx}
+            // By location, not position: hiding a column must not hand its DOM node (and any
+            // inline styles on it) to the column that slides into its place.
+            key={location.id}
             name={`${this.props.data.id}:${idx}`}
             className={`column-${location.id}`}
             style={{ height: '100%' }}
@@ -151,7 +204,7 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
       }
       return (
         <div
-          key={idx}
+          key={location.id}
           className={`column-${location.id}`}
           data-column={idx}
           style={style}
@@ -165,7 +218,8 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
   }
 
   _onColumnResize = (column: SheetColumn, width: number) => {
-    AppEnv.storeColumnWidth({ id: column.location.id, width: width });
+    // Stored as a fraction of the window so the column keeps its share when the window grows.
+    AppEnv.storeColumnWidth({ id: widthKey(column.location.id), width: width / window.innerWidth });
     this.props.onColumnSizeChanged(this);
   };
 
@@ -181,7 +235,7 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
     const data = props.data;
 
     if (data && data.columns[state.mode]) {
-      data.columns[state.mode].forEach((location, idx) => {
+      data.columns[state.mode].forEach((location) => {
         if (WorkspaceStore.isLocationHidden(location)) {
           return;
         }
@@ -212,14 +266,22 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
           return m;
         }, 0);
 
-        // Nido: the mockup's column widths until the user resizes one.
-        const width = AppEnv.getColumnWidth(location.id) ?? NIDO_COLUMN_WIDTHS[location.id];
+        // Nido: the mockup's column widths until the user resizes one. Saved widths are
+        // fractions of the window; values over 1 are pixels saved before that.
+        const saved = AppEnv.getColumnWidth(widthKey(location.id));
+        const width =
+          saved == null
+            ? NIDO_COLUMN_WIDTHS[widthKey(location.id)]
+            : saved > 1
+              ? saved
+              : Math.round(saved * window.innerWidth);
         const col = { maxWidth, minWidth, location, width };
         state.columns.push(col);
 
         if (maxWidth > widestWidth) {
           widestWidth = maxWidth;
-          widest = idx;
+          // Index into the visible columns: hidden locations are skipped above.
+          widest = state.columns.length - 1;
         }
       });
     }
@@ -256,7 +318,6 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
     // so z-indexes inside the sheet are relative to each other, but something in
     // one sheet cannot be on top of something in another sheet.
     // http://philipwalton.com/articles/what-no-one-told-you-about-z-index/
-
     return (
       <SheetDepthContext.Provider value={this.props.depth}>
         <div

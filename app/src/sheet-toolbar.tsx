@@ -238,33 +238,32 @@ const COLUMN_ARIA_LABELS: Record<string, string> = {
   ThreadList: localized('Thread list toolbar'),
   MessageList: localized('Message toolbar'),
   MessageListSidebar: localized('Contact panel toolbar'),
+  Band: localized('Mail toolbar'),
 };
 
 interface ColumnToolbarProps {
   data: SheetDeclaration;
   depth: number;
-  location: { id: string; Toolbar: { id: string } };
+  locations: { id: string; Toolbar: { id: string } }[];
   first: boolean;
   last: boolean;
+  band?: boolean;
 }
 
-// Nido: there is no toolbar band across the window. Each column draws its own row of
-// controls at its top (search in the list, Reply and actions in the reader, Compose in the
-// sidebar); a column without controls draws none. Sheet-level Left items go to the first
-// column, Right items to the last, and Back only to pushed sheets other than Preferences
-// (the app rail reaches every view).
-export class ColumnToolbar extends React.Component<ColumnToolbarProps, { entries: any[] }> {
+// Nido: a row of controls. Most views give each column its own row at its top (a column
+// without controls draws none); the mail views draw one band holding all their columns'
+// controls (`band`, see sheet.tsx). Sheet-level Left items go to the first row, Right items to the
+// last, and Back only to pushed sheets other than Preferences (the app rail reaches every
+// view).
+export class ColumnToolbar extends React.Component<ColumnToolbarProps> {
   static displayName = 'ColumnToolbar';
 
   unlisteners: Array<() => void> = [];
 
-  constructor(props: ColumnToolbarProps) {
-    super(props);
-    this.state = { entries: this._entries() };
-  }
-
+  // Entries are read at render time: the band's locations change with the layout mode, and
+  // a store event can arrive before the new props do.
   componentDidMount() {
-    const update = () => this.setState({ entries: this._entries() });
+    const update = () => this.forceUpdate();
     this.unlisteners = [WorkspaceStore.listen(update), ComponentRegistry.listen(update)];
   }
 
@@ -273,11 +272,11 @@ export class ColumnToolbar extends React.Component<ColumnToolbarProps, { entries
   }
 
   _entries() {
-    const { data, depth, location, first, last } = this.props;
+    const { data, depth, locations, first, last } = this.props;
     const mode = WorkspaceStore.layoutMode();
-    const entries = [
-      ...ComponentRegistry.findComponentsMatching({ location: location.Toolbar, mode }),
-    ];
+    const entries = locations.flatMap((location) =>
+      ComponentRegistry.findComponentsMatching({ location: location.Toolbar, mode })
+    );
     for (const loc of [WorkspaceStore.Sheet.Global, data]) {
       if (first)
         entries.push(
@@ -302,11 +301,12 @@ export class ColumnToolbar extends React.Component<ColumnToolbarProps, { entries
     if (!AppEnv.getLoadSettings().toolbar) return null;
     // Window and menu controls draw nothing on a framed window, so on their own they must
     // not reserve a row (Activity and Settings would show an empty band).
-    const hasControls = this.state.entries.some(
+    const entries = this._entries();
+    const hasControls = entries.some(
       (c) => !['ToolbarWindowControls', 'ToolbarMenuControl'].includes(c.displayName)
     );
     if (!hasControls) return null;
-    const name = this.props.location.Toolbar.id.split(':')[0];
+    const name = this.props.band ? 'Band' : this.props.locations[0].Toolbar.id.split(':')[0];
     return (
       <div className="sheet-toolbar column-toolbar">
         <div
@@ -315,7 +315,7 @@ export class ColumnToolbar extends React.Component<ColumnToolbarProps, { entries
           className={`toolbar-${name}`}
         >
           <Flexbox className="item-container" direction="row">
-            {this.state.entries.map((Component) => (
+            {entries.map((Component) => (
               <Component key={Component.displayName} {...this.props} />
             ))}
             <ToolbarSpacer key="spacer-50" order={-50} />

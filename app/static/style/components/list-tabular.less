@@ -1,4 +1,5 @@
 @import 'ui-variables';
+@import 'nido-icons';
 
 .selection-bar-absolute-enter {
   opacity: 0;
@@ -100,6 +101,8 @@ body.platform-win32 {
 
 .list-container {
   .list-rows {
+    // Rows are placed absolutely by index; anchoring them here keeps them below a header.
+    position: relative;
     // Note: This fills empty / unrendered space with the dividers.
     // background-size needs to be provided.
     background: linear-gradient(to top, @list-border 0px, @list-bg 1px) repeat;
@@ -177,17 +180,22 @@ body.is-blurred {
 
     &.selected {
       .checkmark .inner {
+        position: relative;
         background-color: @accent-primary;
-        background-image: url(images/thread-list/checkbox-checkmark@2x.png);
         border: none;
         border-radius: 2px;
+        &::after {
+          content: '';
+          position: absolute;
+          inset: 0;
+          .nido-mask-icon(@icon-check; 12px; @text-color-inverse);
+        }
       }
     }
 
     &.selected.focused {
       .checkmark .inner {
         background-color: @list-bg;
-        background-image: url(images/thread-list/checkbox-checkmark-activerow@2x.png);
         border: none;
         border-radius: 2px;
       }

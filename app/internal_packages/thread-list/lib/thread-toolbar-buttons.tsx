@@ -9,10 +9,12 @@ import {
   ChangeLabelsTask,
   CategoryStore,
   FocusedContentStore,
+  ThreadCountsStore,
   FocusedPerspectiveStore,
 } from 'mailspring-exports';
 
 import ThreadListStore from './thread-list-store';
+import { countThreads } from './thread-list-header';
 
 export class ArchiveButton extends React.Component<{ items: Thread[] }> {
   static displayName = 'ArchiveButton';
@@ -42,7 +44,7 @@ export class ArchiveButton extends React.Component<{ items: Thread[] }> {
       <BindGlobalCommands commands={{ 'core:archive-item': () => this._onArchive() }}>
         <button
           tabIndex={-1}
-          className="btn btn-toolbar"
+          className="btn btn-toolbar nido-labeled"
           title={localized('Archive')}
           aria-label={localized('Archive')}
           onClick={this._onArchive}
@@ -52,6 +54,7 @@ export class ArchiveButton extends React.Component<{ items: Thread[] }> {
             mode={RetinaImg.Mode.ContentIsMask}
             aria-hidden="true"
           />
+          <span className="nido-btn-label">{localized('Archive')}</span>
         </button>
       </BindGlobalCommands>
     );
@@ -85,7 +88,7 @@ export class TrashButton extends React.Component<{ items: Thread[] }> {
       <BindGlobalCommands commands={{ 'core:delete-item': () => this._onRemove() }}>
         <button
           tabIndex={-1}
-          className="btn btn-toolbar"
+          className="btn btn-toolbar nido-labeled"
           title={localized('Move to Trash')}
           aria-label={localized('Move to Trash')}
           onClick={this._onRemove}
@@ -95,6 +98,7 @@ export class TrashButton extends React.Component<{ items: Thread[] }> {
             mode={RetinaImg.Mode.ContentIsMask}
             aria-hidden="true"
           />
+          <span className="nido-btn-label">{localized('Delete')}</span>
         </button>
       </BindGlobalCommands>
     );
@@ -232,7 +236,7 @@ export class MarkAsSpamButton extends React.Component<{ items: Thread[] }> {
         >
           <button
             tabIndex={-1}
-            className="btn btn-toolbar"
+            className="btn btn-toolbar nido-labeled nido-labeled-3"
             title={localized('Not Spam')}
             aria-label={localized('Not Spam')}
             onClick={this._onNotSpam}
@@ -242,6 +246,7 @@ export class MarkAsSpamButton extends React.Component<{ items: Thread[] }> {
               mode={RetinaImg.Mode.ContentIsMask}
               aria-hidden="true"
             />
+            <span className="nido-btn-label">{localized('Not Spam')}</span>
           </button>
         </BindGlobalCommands>
       );
@@ -258,7 +263,7 @@ export class MarkAsSpamButton extends React.Component<{ items: Thread[] }> {
       >
         <button
           tabIndex={-1}
-          className="btn btn-toolbar"
+          className="btn btn-toolbar nido-labeled nido-labeled-3"
           title={localized('Mark as Spam')}
           aria-label={localized('Mark as Spam')}
           onClick={this._onMarkAsSpam}
@@ -268,6 +273,7 @@ export class MarkAsSpamButton extends React.Component<{ items: Thread[] }> {
             mode={RetinaImg.Mode.ContentIsMask}
             aria-hidden="true"
           />
+          <span className="nido-btn-label">{localized('Spam')}</span>
         </button>
       </BindGlobalCommands>
     );
@@ -300,12 +306,13 @@ export class ToggleStarredButton extends React.Component<{ items: Thread[] }> {
       <BindGlobalCommands commands={{ 'core:star-item': () => this._onStar() }}>
         <button
           tabIndex={-1}
-          className="btn btn-toolbar"
+          className="btn btn-toolbar nido-labeled nido-labeled-3"
           title={title}
           aria-label={title}
           onClick={this._onStar}
         >
           <RetinaImg name={imageName} mode={RetinaImg.Mode.ContentIsMask} aria-hidden="true" />
+          <span className="nido-btn-label">{title}</span>
         </button>
       </BindGlobalCommands>
     );
@@ -351,7 +358,7 @@ export class ToggleUnreadButton extends React.Component<{ items: Thread[] }> {
       >
         <button
           tabIndex={-1}
-          className="btn btn-toolbar"
+          className="btn btn-toolbar nido-labeled nido-labeled-3"
           title={label}
           aria-label={label}
           onClick={this._onClick}
@@ -361,6 +368,7 @@ export class ToggleUnreadButton extends React.Component<{ items: Thread[] }> {
             mode={RetinaImg.Mode.ContentIsMask}
             aria-hidden="true"
           />
+          <span className="nido-btn-label">{fragment}</span>
         </button>
       </BindGlobalCommands>
     );
@@ -517,3 +525,53 @@ export const UpButton = () => {
 };
 UpButton.displayName = 'UpButton';
 UpButton.containerRequired = false;
+
+// Nido: «3 de 120» beside the arrows, so the full-page reader says where it is in the list.
+// The total is the header's count: the data source only knows the rows loaded so far.
+export class ThreadPosition extends React.Component<
+  Record<string, never>,
+  { index: number; total: number }
+> {
+  static displayName = 'ThreadPosition';
+  static containerRequired = false;
+
+  _unsubscribers: (() => void)[] = [];
+  _mounted = false;
+
+  state = { index: this._index(), total: 0 };
+
+  _index() {
+    return ThreadListStore.dataSource().indexOfId(FocusedContentStore.focusedId('thread'));
+  }
+
+  _recount = async () => {
+    const counts = await countThreads();
+    if (this._mounted && counts) this.setState({ total: counts.total });
+  };
+
+  componentDidMount() {
+    this._mounted = true;
+    const reindex = () => this.setState({ index: this._index() });
+    this._unsubscribers = [
+      ThreadListStore.listen(reindex),
+      FocusedContentStore.listen(reindex),
+      ThreadCountsStore.listen(this._recount),
+    ];
+    this._recount();
+  }
+
+  componentWillUnmount() {
+    this._mounted = false;
+    this._unsubscribers.forEach((unsubscribe) => unsubscribe());
+  }
+
+  render() {
+    const { index, total } = this.state;
+    if (index < 0 || !total) return null;
+    return (
+      <span className="message-toolbar-position">
+        {localized('%1$@ of %2$@', (index + 1).toLocaleString(), total.toLocaleString())}
+      </span>
+    );
+  }
+}

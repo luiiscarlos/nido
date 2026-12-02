@@ -14,6 +14,7 @@ import {
   SanitizeTransformer,
 } from 'mailspring-exports';
 import { Flexbox, EditableList } from 'mailspring-component-kit';
+import { Plus, Trash2 } from 'lucide-react';
 
 import { ResolveSignatureData, RenderSignatureData, DataShape } from './constants';
 import SignatureAccountDefaultPicker from './signature-account-default-picker';
@@ -25,6 +26,8 @@ interface SignatureEditorProps {
   signature: ISignature;
   defaults: IDefaultSignatures;
   accountsAndAliases: IAliasSet;
+  onAddSignature: () => void;
+  onDeleteSignature: (signature: ISignature) => void;
 }
 
 interface SignatureEditorState {}
@@ -87,7 +90,7 @@ class SignatureEditor extends React.Component<SignatureEditorProps, SignatureEdi
     Actions.upsertSignature({ ...sig, body }, sig.id);
   };
 
-  _onDataFieldChange = (event: { target: { id: string; value: string } }) => {
+  _onDataFieldChange = async (event: { target: { id: string; value: string } }) => {
     const { id, value } = event.target;
     const sig = this.props.signature;
 
@@ -98,7 +101,7 @@ class SignatureEditor extends React.Component<SignatureEditorProps, SignatureEdi
         (t) => sig.body === RenderSignatureData({ ...sig.data, templateName: t.name })
       );
       if (!htmlMatchesATemplate) {
-        const idx = require('@electron/remote').dialog.showMessageBoxSync({
+        const idx = await require('mailspring-component-kit').showNidoDialog({
           type: 'warning',
           buttons: [localized('Cancel'), localized('Continue')],
           message: localized('Revert custom HTML?'),
@@ -142,9 +145,56 @@ class SignatureEditor extends React.Component<SignatureEditorProps, SignatureEdi
     }
     const data = signature.data || {};
     const resolvedData = ResolveSignatureData(data);
+    const defaultCount = accountsAndAliases.filter(
+      (a) => defaults[a.email] === signature.id
+    ).length;
+
+    const band = (
+      <>
+        {/* Nido: the band and large title of Accounts (preferences.less .preferences-band) */}
+        <div className="preferences-band">
+          <button
+            type="button"
+            className="btn btn-toolbar preferences-band-new"
+            onClick={this.props.onAddSignature}
+          >
+            <Plus size={16} strokeWidth={1.8} aria-hidden="true" />
+            {localized('New Signature')}
+          </button>
+          <div className="preferences-band-actions">
+            <button
+              type="button"
+              className="btn btn-toolbar"
+              title={localized('Delete')}
+              aria-label={localized('Delete')}
+              disabled={empty}
+              onClick={() => this.props.onDeleteSignature(this.props.signature)}
+            >
+              <Trash2 size={16} strokeWidth={1.6} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      </>
+    );
+    if (empty) {
+      return (
+        <div className="signature-wrap">
+          {band}
+          <div className="preferences-empty">{localized('No signature open')}</div>
+        </div>
+      );
+    }
 
     return (
-      <div className={`signature-wrap ${empty && 'empty'}`}>
+      <div className="signature-wrap">
+        {band}
+        <header className="preferences-hero">
+          <h3 dir="auto">{signature.title || localized('Untitled')}</h3>
+          <p>
+            {localized('Default for:')} {defaultCount}{' '}
+            {defaultCount === 1 ? localized('Account') : localized('Accounts')}
+          </p>
+        </header>
         <div className="section basic-info">
           <label htmlFor="signature-title" className="sr-only">
             {localized('Signature Name')}
@@ -308,21 +358,31 @@ export default class PreferencesSignatures extends React.Component<
 
     return (
       <Flexbox>
-        <EditableList
-          showEditIcon
-          className="signature-list"
-          items={sigArr}
-          itemContent={(sig) => sig.title}
-          onCreateItem={this._onAddSignature}
-          onDeleteItem={this._onDeleteSignature}
-          onItemEdited={this._onEditSignatureTitle}
-          onSelectItem={this._onSelectSignature}
-          selected={this.state.selectedSignature}
-        />
+        <div className="preferences-list-column">
+          <header className="preferences-page-header">
+            <h2>{localized('Signatures')}</h2>
+            <span className="meta">
+              {localized('Preferences')} · {localized('Mail')}
+            </span>
+          </header>
+          <EditableList
+            showEditIcon
+            className="signature-list"
+            items={sigArr}
+            itemContent={(sig) => sig.title}
+            onCreateItem={this._onAddSignature}
+            onDeleteItem={this._onDeleteSignature}
+            onItemEdited={this._onEditSignatureTitle}
+            onSelectItem={this._onSelectSignature}
+            selected={this.state.selectedSignature}
+          />
+        </div>
         <SignatureEditor
           signature={this.state.selectedSignature}
           defaults={this.state.defaults}
           accountsAndAliases={this.state.accountsAndAliases}
+          onAddSignature={this._onAddSignature}
+          onDeleteSignature={this._onDeleteSignature}
         />
       </Flexbox>
     );

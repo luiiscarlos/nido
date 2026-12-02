@@ -1,27 +1,30 @@
 @import 'ui-variables';
 @import 'ui-mixins';
 
+// Nido: Lucide chevron at the left of a folder row; points right when collapsed and
+// turns 90deg to point down when open.
 .disclosure-triangle {
   flex-shrink: 0;
-  padding: 7px;
-  padding-top: 10px;
+  display: grid;
+  place-items: center;
   width: 20px;
   visibility: hidden;
+  color: @text-color-very-subtle;
 
-  div {
+  svg {
     transform: rotate(90deg);
-    transition: transform 90ms linear;
-    border-top: 4px solid transparent;
-    border-bottom: 4px solid transparent;
-    border-left: 7px solid @text-color-very-subtle;
+    transition: transform @duration-base @ease-nido;
   }
 
   &.visible {
     visibility: visible;
   }
-  &.collapsed {
-    div {
-      transform: rotate(0deg);
+  &.collapsed svg {
+    transform: rotate(0deg);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    svg {
+      transition: none;
     }
   }
 }

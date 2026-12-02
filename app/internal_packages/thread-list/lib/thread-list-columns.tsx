@@ -8,7 +8,14 @@ import {
   InjectedComponentSet,
 } from 'mailspring-component-kit';
 
-import { localized, FocusedPerspectiveStore, Utils, DateUtils, Thread } from 'mailspring-exports';
+import {
+  localized,
+  AccountStore,
+  FocusedPerspectiveStore,
+  Utils,
+  DateUtils,
+  Thread,
+} from 'mailspring-exports';
 
 import {
   ThreadArchiveQuickAction,
@@ -16,7 +23,9 @@ import {
   ThreadTrashQuickAction,
 } from './thread-list-quick-actions';
 import ThreadListParticipants from './thread-list-participants';
-import ThreadListIcon from './thread-list-icon';
+import PinMark from './pin-mark';
+import SizeMark from './size-mark';
+import ThreadListIcon, { ThreadListStar } from './thread-list-icon';
 import { highlight } from './search-highlight';
 import { ThreadWithMessagesMetadata } from './types';
 
@@ -26,8 +35,24 @@ const ThreadListTimestamp = function ({ thread }: { thread: Thread }) {
     ? thread.lastMessageSentTimestamp
     : thread.lastMessageReceivedTimestamp;
   const timestamp = rawTimestamp ? DateUtils.shortTimeString(rawTimestamp) : localized('No Date');
-  return <span className="timestamp">{timestamp}</span>;
+  const source = threadSource(thread);
+  return (
+    <span className="timestamp">
+      {source && <span className="thread-source">{source}</span>}
+      {timestamp}
+    </span>
+  );
 };
+
+// Where a thread lives, only in views that mix accounts: "Inbox - Work".
+function threadSource(thread: Thread) {
+  const perspective = FocusedPerspectiveStore.current();
+  if (perspective.accountIds.length < 2) return null;
+  const account = AccountStore.accountForId(thread.accountId);
+  if (!account) return null;
+  const mailbox = perspective.categories().find((c) => c.accountId === thread.accountId);
+  return mailbox ? `${mailbox.displayName} - ${account.label}` : account.label;
+}
 
 ThreadListTimestamp.containerRequired = false;
 
@@ -71,6 +96,7 @@ const c1 = new ListTabular.Column({
   resolver: (thread: ThreadWithMessagesMetadata) => {
     return [
       <ThreadListIcon key="thread-list-icon" thread={thread} />,
+      <ThreadListStar key="thread-list-star" thread={thread} />,
       <MailImportantIcon
         key="mail-important-icon"
         thread={thread}
@@ -206,6 +232,7 @@ const cNarrow = new ListTabular.Column({
       <div style={{ display: 'flex', alignItems: 'flex-start' }}>
         <div className="icons-column">
           <ThreadListIcon thread={thread} />
+          <ThreadListStar thread={thread} />
           <InjectedComponentSet
             inline={true}
             matchLimit={1}
@@ -224,6 +251,8 @@ const cNarrow = new ListTabular.Column({
             {pencil}
             <span style={{ flex: 1 }} />
             {attachment}
+            <PinMark threadId={thread.id} />
+            <SizeMark thread={thread} />
             <InjectedComponent
               key="thread-injected-timestamp"
               className="thread-injected-timestamp"
@@ -232,16 +261,14 @@ const cNarrow = new ListTabular.Column({
               matching={{ role: 'ThreadListTimestamp' }}
             />
           </div>
-          {/* Nido: two-line rows, "subject — snippet" on the second line (mockup). */}
+          {/* Nido: subject on its own line, then up to two lines of snippet. */}
           <div className="snippet-and-labels">
             <div className="subject" dir="auto">
               {subject(thread.subject)}
             </div>
             <div className="snippet" dir="auto">
-              — {highlight(getSnippet(thread))}&nbsp;
+              {highlight(getSnippet(thread))}
             </div>
-            <div style={{ flex: 1, flexShrink: 1 }} />
-            <MailLabelSet thread={thread} />
           </div>
         </div>
       </div>

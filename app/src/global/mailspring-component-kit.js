@@ -60,12 +60,17 @@ const lazyLoadFrom = (prop, path) => {
 };
 
 lazyLoad('Menu', 'menu');
+lazyLoadFrom('NidoMenu', 'nido-menu');
+lazyLoadFrom('NidoMenuItem', 'nido-menu');
+lazyLoadFrom('NidoSelect', 'nido-select');
+lazyLoadFrom('showNidoDialog', 'nido-dialog');
+lazyLoadFrom('nidoIconFor', 'nido-icons');
 lazyLoad('ContactProfilePhoto', 'contact-profile-photo');
 lazyLoad('DropZone', 'drop-zone');
 lazyLoad('Spinner', 'spinner');
 lazyLoad('Switch', 'switch');
 lazyLoad('FixedPopover', 'fixed-popover');
-lazyLoad('DatePickerPopover', 'date-picker-popover');
+lazyLoadFrom('popupDateMenu', 'date-picker-popover');
 lazyLoad('Modal', 'modal');
 lazyLoad('Webview', 'webview');
 lazyLoad('FeatureUsedUpModal', 'feature-used-up-modal');

@@ -1,4 +1,5 @@
 import React from 'react';
+import { ChevronRight } from 'lucide-react';
 
 type DisclosureTriangleProps = {
   collapsed?: boolean;
@@ -23,7 +24,7 @@ export class DisclosureTriangle extends React.Component<DisclosureTriangleProps>
     }
     return (
       <div className={classnames} aria-hidden="true" onClick={onCollapseToggled}>
-        <div />
+        <ChevronRight size={14} strokeWidth={1.6} />
       </div>
     );
   }

@@ -1,8 +1,12 @@
 import React from 'react';
 import { Account, localized, Actions } from 'mailspring-exports';
-import { RetinaImg } from 'mailspring-component-kit';
-import { ipcRenderer } from 'electron';
+import { Settings2 } from 'lucide-react';
+import { NidoMenu } from 'mailspring-component-kit';
+import OnboardingStore from '../../../onboarding/lib/onboarding-store';
 import * as AccountCommands from '../account-commands';
+import SidebarStore from '../sidebar-store';
+import { layoutEntries } from '../sidebar-section';
+import { showMailboxLayoutDialog } from './mailbox-layout-dialog';
 
 export default class AccountSwitcher extends React.Component<{
   accounts: Account[];
@@ -18,6 +22,7 @@ export default class AccountSwitcher extends React.Component<{
       { type: 'separator' },
       { label: `${localized('Add Account')}...`, click: this._onAddAccount },
       { label: `${localized('Manage Accounts')}...`, click: this._onManageAccounts },
+      { label: `${localized('Choose & Reorder Mailboxes')}...`, click: this._onChooseMailboxes },
     ]);
     return template;
   };
@@ -25,7 +30,9 @@ export default class AccountSwitcher extends React.Component<{
   // Handlers
 
   _onAddAccount = () => {
-    ipcRenderer.send('command', 'application:add-account');
+    Actions.switchPreferencesTab('Accounts');
+    Actions.openPreferences();
+    OnboardingStore.startEmbedded();
   };
 
   _onManageAccounts = () => {
@@ -33,8 +40,18 @@ export default class AccountSwitcher extends React.Component<{
     Actions.openPreferences();
   };
 
+  _onChooseMailboxes = () => {
+    const accounts = this.props.sidebarAccountIds
+      .map((id) => this.props.accounts.find((a) => a.id === id))
+      .filter(Boolean);
+    showMailboxLayoutDialog(
+      SidebarStore.mailboxEntries(),
+      layoutEntries(accounts).map((e) => e.key)
+    );
+  };
+
   _onShowMenu = () => {
-    const menu = require('@electron/remote').Menu.buildFromTemplate(this._makeMenuTemplate());
+    const menu = NidoMenu.buildFromTemplate(this._makeMenuTemplate());
     menu.popup({});
   };
 
@@ -47,22 +64,16 @@ export default class AccountSwitcher extends React.Component<{
 
   render() {
     return (
-      <div
+      <button
         className="account-switcher"
-        role="button"
-        tabIndex={0}
+        title={localized('Account switcher')}
         aria-label={localized('Account switcher')}
         aria-haspopup="menu"
         onMouseDown={this._onShowMenu}
         onKeyDown={this._onKeyDown}
       >
-        <RetinaImg
-          style={{ width: 13, height: 14 }}
-          name="account-switcher-dropdown.png"
-          mode={RetinaImg.Mode.ContentDark}
-          alt=""
-        />
-      </div>
+        <Settings2 size={16} strokeWidth={1.6} aria-hidden="true" />
+      </button>
     );
   }
 }

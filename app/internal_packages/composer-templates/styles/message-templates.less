@@ -145,3 +145,74 @@
     }
   }
 }
+
+// Nido: Templates as Contacts: a 320px list on the left and the editor filling the right.
+.preferences-wrap .preferences-templates-container {
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  & > section,
+  & > section > div {
+    height: 100%;
+  }
+  .template-list {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    .items-wrapper {
+      flex: 1;
+      height: auto;
+      border: 0;
+      border-radius: 0;
+      background: none;
+    }
+    .list-item {
+      min-height: 52px;
+      padding: 0 18px;
+      border-bottom: 1px solid @border-color-secondary;
+      font-weight: 550;
+    }
+  }
+  .template-wrap {
+    height: 100%;
+    margin: 0;
+    padding: 0 40px 40px;
+    gap: 12px;
+    .preferences-hero {
+      padding-top: 14px; // plus the column's 12px gap: the 26px of Accounts
+    }
+    .section {
+      margin: 0;
+    }
+    textarea.raw-html {
+      border: 1px solid @border-color-primary;
+      border-radius: 12px;
+      background: @background-primary;
+    }
+    // Open like Mail's composer: no card, the format bar between two hairlines as wide as the
+    // text, and one across the whole sheet below the body (its 40px padding cancelled, then
+    // restored inside).
+    .section.editor {
+      margin: 0 -40px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid @border-color-divider;
+    }
+    .RichEditor-root {
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+    .RichEditor-toolbar .floating-container {
+      width: auto;
+      margin-inline: 40px;
+      border-top: 1px solid @border-color-divider;
+    }
+    .RichEditor-content {
+      padding-inline: 40px;
+    }
+    .section.note {
+      font-size: 12px;
+    }
+  }
+}

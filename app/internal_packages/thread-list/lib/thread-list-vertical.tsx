@@ -12,7 +12,9 @@ class ThreadListVertical extends React.Component<
 
   render() {
     const minHeight = 100;
-    const initialHeight = AppEnv.getThreadListVerticalHeight() || 400;
+    // Nido: by default the list takes 40% and the reader the rest; a dragged height is kept.
+    const initialHeight =
+      AppEnv.getThreadListVerticalHeight() || Math.round(window.innerHeight * 0.4);
     return (
       <>
         <ResizableRegion
@@ -25,14 +27,7 @@ class ThreadListVertical extends React.Component<
         </ResizableRegion>
         <div style={{ flex: '1 1 0%' }}>
           <div className="thread-list-vertical">
-            <div className="sheet-toolbar" style={{ borderBottom: '0' }}>
-              <InjectedComponentSet
-                matching={{
-                  location: WorkspaceStore.Location.MessageList.Toolbar,
-                  modes: ['split'],
-                }}
-              />
-            </div>
+            {/* The reader's actions live in the window's action band (sheet.tsx). */}
             <InjectedComponentSet
               matching={{ location: WorkspaceStore.Location.MessageList, modes: ['split'] }}
             />

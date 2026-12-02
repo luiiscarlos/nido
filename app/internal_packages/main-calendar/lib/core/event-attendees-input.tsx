@@ -117,8 +117,7 @@ export class EventAttendeesInput extends React.Component<EventAttendeesInputProp
 
   _onShowContextMenu = (participant: EventAttendee): void => {
     // Warning: Menu is already initialized as Menu.cjsx!
-    const MenuClass = require('@electron/remote').Menu;
-    const MenuItem = require('@electron/remote').MenuItem;
+    const { NidoMenu: MenuClass, NidoMenuItem: MenuItem } = require('mailspring-component-kit');
     const clipboard = require('@electron/remote').clipboard;
 
     const menu = new MenuClass();

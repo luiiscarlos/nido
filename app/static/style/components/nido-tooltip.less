@@ -1,0 +1,31 @@
+@import 'ui-variables';
+
+// Nido: the tooltip of the mockup (.rb[data-tip]): ink surface, page-coloured text, radius 8,
+// 12px/500. Built by src/nido-tooltip.ts.
+.nido-tooltip {
+  position: fixed;
+  z-index: 10001;
+  max-width: 280px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: @text-color;
+  color: @background-primary;
+  font-family: @font-family;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: pre-line;
+  pointer-events: none;
+  box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.5);
+  animation: nido-tooltip-in 100ms ease-out;
+}
+@keyframes nido-tooltip-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nido-tooltip {
+    animation: none;
+  }
+}

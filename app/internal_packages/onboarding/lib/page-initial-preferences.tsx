@@ -1,10 +1,11 @@
 import React from 'react';
 import path from 'path';
 import fs from 'fs';
-import { RetinaImg, Flexbox, ConfigPropContainer } from 'mailspring-component-kit';
-import { localized, AccountStore, Account } from 'mailspring-exports';
+import { RetinaImg, Flexbox, ConfigPropContainer, NidoSelect } from 'mailspring-component-kit';
+import { localized, AccountStore, Account, Actions } from 'mailspring-exports';
 import { nido } from './onboarding-helpers';
 import NewsletterSignup from './newsletter-signup';
+import OnboardingStore from './onboarding-store';
 
 // NOTE: Temporarily copied from preferences module
 class AppearanceModeOption extends React.Component<{
@@ -128,17 +129,12 @@ class InitialPreferencesOptions extends React.Component<
               `We've picked a set of keyboard shortcuts based on your email account and platform. You can also pick another set:`
             )}
           </p>
-          <select
-            style={{ margin: 0 }}
+          <NidoSelect
+            label={localized('Shortcuts')}
             value={this.props.config.get('core.keymapTemplate')}
-            onChange={(event) => this.props.config.set('core.keymapTemplate', event.target.value)}
-          >
-            {this.state.templates.map((template) => (
-              <option key={template} value={template}>
-                {template}
-              </option>
-            ))}
-          </select>
+            options={this.state.templates.map((template) => ({ value: template, label: template }))}
+            onChange={(v) => this.props.config.set('core.keymapTemplate', v)}
+          />
           <div style={{ paddingTop: 20 }}>
             <NewsletterSignup
               emailAddress={this.props.account.emailAddress}
@@ -197,6 +193,12 @@ class InitialPreferencesPage extends React.Component<
   }
 
   _onFinished = () => {
+    // Inside Preferences (Nido's first run) the flow ends by going to Mail.
+    if (OnboardingStore.embedded()) {
+      OnboardingStore.stopEmbedded();
+      Actions.popSheet();
+      return;
+    }
     require('electron').ipcRenderer.send('account-setup-successful');
   };
 }

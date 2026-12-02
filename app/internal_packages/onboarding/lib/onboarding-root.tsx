@@ -4,8 +4,6 @@ import { Account } from 'mailspring-exports';
 import OnboardingStore from './onboarding-store';
 import PageTopBar from './page-top-bar';
 
-import WelcomePage from './page-welcome';
-import TutorialPage from './page-tutorial';
 import AuthenticatePage from './page-authenticate';
 import AccountChoosePage from './page-account-choose';
 import AccountSettingsPage from './page-account-settings';
@@ -16,9 +14,7 @@ import AccountOnboardingSuccess from './page-account-onboarding-success';
 import InitialPreferencesPage from './page-initial-preferences';
 import AccountSettingsPageOutlook from './page-account-settings-outlook';
 
-const PageComponents = {
-  welcome: WelcomePage,
-  tutorial: TutorialPage,
+export const PageComponents = {
   authenticate: AuthenticatePage,
   'account-choose': AccountChoosePage,
   'account-settings': AccountSettingsPage,

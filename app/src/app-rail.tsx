@@ -2,6 +2,7 @@ import React from 'react';
 import { Activity, Calendar, Mail, Settings, Users } from 'lucide-react';
 import {
   Actions,
+  AccountStore,
   FocusedPerspectiveStore,
   MailboxPerspective,
   WorkspaceStore,
@@ -64,23 +65,34 @@ function currentApp(): AppId {
 
 export default function AppRail() {
   const [current, setCurrent] = React.useState<AppId>(currentApp);
+  const [hasAccounts, setHasAccounts] = React.useState(() => AccountStore.accounts().length > 0);
   React.useEffect(() => {
-    const update = () => setCurrent(currentApp());
-    const subs = [FocusedPerspectiveStore.listen(update), WorkspaceStore.listen(update)];
+    const update = () => {
+      setCurrent(currentApp());
+      setHasAccounts(AccountStore.accounts().length > 0);
+    };
+    const subs = [
+      FocusedPerspectiveStore.listen(update),
+      WorkspaceStore.listen(update),
+      AccountStore.listen(update),
+    ];
     return () => subs.forEach((unsubscribe) => unsubscribe());
   }, []);
 
   const button = (id: AppId, label: string) => {
     const Icon = ICONS[id];
+    // Before the first account only Settings, where it is added, leads anywhere.
+    const off = !hasAccounts && id !== 'settings';
     return (
       <button
         key={id}
         type="button"
         className="app-rail-btn"
-        title={label}
+        title={off ? localized('Add an account first') : label}
         aria-label={label}
+        aria-disabled={off || undefined}
         aria-current={current === id ? 'page' : undefined}
-        onClick={OPEN[id]}
+        onClick={off ? undefined : OPEN[id]}
       >
         <Icon size={18} strokeWidth={current === id ? 1.9 : 1.6} aria-hidden="true" />
       </button>

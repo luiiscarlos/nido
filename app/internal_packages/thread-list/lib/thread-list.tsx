@@ -25,6 +25,7 @@ import {
   FolderSyncProgressStore,
   Thread,
   TaskFactory,
+  WorkspaceStore,
   localized,
 } from 'mailspring-exports';
 
@@ -33,11 +34,15 @@ import ThreadListScrollTooltip from './thread-list-scroll-tooltip';
 import ThreadListStore from './thread-list-store';
 import ThreadListContextMenu from './thread-list-context-menu';
 import { threadAriaLabel } from './thread-list-aria-utils';
+import ThreadListSections from './thread-list-sections';
+import ThreadListPinned from './thread-list-pinned';
+import { inSections, sortFor, sortKey } from './thread-list-sort';
 
-class ThreadList extends React.Component<
-  Record<string, unknown>,
-  { style: string; syncing: boolean }
-> {
+type ThreadListState = { style: string; syncing: boolean; sections: boolean };
+
+const sortedInSections = () => inSections(sortFor(FocusedPerspectiveStore.current()));
+
+class ThreadList extends React.Component<Record<string, unknown>, ThreadListState> {
   static displayName = 'ThreadList';
 
   static containerStyles = {
@@ -50,12 +55,16 @@ class ThreadList extends React.Component<
   };
 
   unsub?: () => void;
+  unsubSort?: () => void;
+  // The sections view draws its own rows and menus; only the regular list takes this handler.
+  _contextMenuNode?: Element | Text;
 
   constructor(props) {
     super(props);
     this.state = {
       style: 'unknown',
       syncing: false,
+      sections: sortedInSections(),
     };
   }
 
@@ -65,22 +74,37 @@ class ThreadList extends React.Component<
         syncing: FocusedPerspectiveStore.current().hasSyncingCategories(),
       })
     );
+    this.unsubSort = ThreadListStore.listen(() => this.setState({ sections: sortedInSections() }));
     window.addEventListener('resize', this._onResize, true);
-    ReactDOM.findDOMNode(this).addEventListener('contextmenu', this._onShowContextMenu);
+    this._attachContextMenu();
     this._onResize();
   }
 
-  shouldComponentUpdate(
-    nextProps: Record<string, unknown>,
-    nextState: { style: string; syncing: boolean }
-  ) {
+  componentDidUpdate(prevProps: Record<string, unknown>, prevState: ThreadListState) {
+    if (prevState.sections !== this.state.sections) this._attachContextMenu();
+  }
+
+  _attachContextMenu() {
+    if (this._contextMenuNode) {
+      this._contextMenuNode.removeEventListener('contextmenu', this._onShowContextMenu);
+    }
+    this._contextMenuNode = this.state.sections ? null : ReactDOM.findDOMNode(this);
+    if (this._contextMenuNode) {
+      this._contextMenuNode.addEventListener('contextmenu', this._onShowContextMenu);
+    }
+  }
+
+  shouldComponentUpdate(nextProps: Record<string, unknown>, nextState: ThreadListState) {
     return !Utils.isEqualReact(this.props, nextProps) || !Utils.isEqualReact(this.state, nextState);
   }
 
   componentWillUnmount() {
     this.unsub();
+    this.unsubSort();
     window.removeEventListener('resize', this._onResize, true);
-    ReactDOM.findDOMNode(this).removeEventListener('contextmenu', this._onShowContextMenu);
+    if (this._contextMenuNode) {
+      this._contextMenuNode.removeEventListener('contextmenu', this._onShowContextMenu);
+    }
   }
 
   _getFooter() {
@@ -94,13 +118,20 @@ class ThreadList extends React.Component<
   }
 
   render() {
+    if (this.state.sections) {
+      return <ThreadListSections key={sortKey(FocusedPerspectiveStore.current())} />;
+    }
     let columns, itemHeight;
     if (this.state.style === 'wide') {
       columns = ThreadListColumns.Wide;
       itemHeight = DOMUtils.getWorkspaceCssNumberProperty('thread-list-item-height-wide', 36);
     } else {
       columns = ThreadListColumns.Narrow;
-      itemHeight = DOMUtils.getWorkspaceCssNumberProperty('thread-list-item-height-narrow', 85);
+      // Nido: with the list full width (one panel, two stacked) each row is a single line.
+      itemHeight =
+        WorkspaceStore.layoutMode() === 'split'
+          ? DOMUtils.getWorkspaceCssNumberProperty('thread-list-item-height-narrow', 85)
+          : DOMUtils.getWorkspaceCssNumberProperty('thread-list-item-height-oneline', 44);
     }
 
     return (
@@ -113,6 +144,7 @@ class ThreadList extends React.Component<
         <FocusContainer collection="thread">
           <MultiselectList
             ref="list"
+            header={<ThreadListPinned />}
             footer={this._getFooter()}
             draggable
             columns={columns}

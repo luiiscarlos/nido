@@ -2,8 +2,10 @@ import React from 'react';
 import fs from 'fs';
 import classNames from 'classnames';
 
+import { Search } from 'lucide-react';
 import { RetinaImg } from 'mailspring-component-kit';
 import { Actions, PreferencesUIStoreTab, Utils, localized } from 'mailspring-exports';
+import { matchesQuery, searchSettings } from './settings-index';
 
 interface PreferencesTabItemProps {
   selection: {
@@ -42,11 +44,10 @@ class PreferencesTabItem extends React.Component<PreferencesTabItemProps> {
 
     const icon = (
       <RetinaImg
-        style={{ width: 40, height: 40 }}
         className="tab-icon"
         name={`icon-preferences-${tabId.toLowerCase().replace(' ', '-')}.png`}
-        fallback={`icon-preferences-general.png`}
-        mode={RetinaImg.Mode.ContentPreserve}
+        fallback="icon-preferences-general.png"
+        mode={RetinaImg.Mode.ContentIsMask}
       />
     );
 
@@ -76,26 +77,45 @@ interface PreferencesTabBarProps {
   };
 }
 
-// Nido: the settings navigation is grouped as in the mockup (Mail / Interface / System).
-// Tabs registered by other packages fall into the last group.
-const GROUPS: [string, string[]][] = [
-  [localized('Mail'), ['General', 'Accounts', 'Signatures', 'Templates', 'Mail Rules', 'Folders']],
-  [localized('Interface'), ['Appearance', 'Shortcuts']],
-  [localized('System'), []],
+// Nido: the settings navigation is grouped as in the mockup (Mail / Interface / System),
+// in this order. Tabs registered by other packages fall into the last group.
+export const GROUPS: [string, string[]][] = [
+  [
+    localized('Mail'),
+    [
+      'General',
+      'Accounts',
+      'Reading',
+      'Sending',
+      'Signatures',
+      'Templates',
+      'Mail Rules',
+      'Folders',
+    ],
+  ],
+  [localized('Interface'), ['Appearance', 'Notifications', 'Shortcuts']],
+  [localized('System'), ['Subscription', 'MCP', 'Advanced', 'About']],
 ];
-const groupOf = (tabId: string) => {
+export const groupOf = (tabId: string) => {
   const i = GROUPS.findIndex(([, ids]) => ids.includes(tabId));
   return i === -1 ? GROUPS.length - 1 : i;
 };
 
-class PreferencesTabsBar extends React.Component<PreferencesTabBarProps> {
+class PreferencesTabsBar extends React.Component<PreferencesTabBarProps, { query: string }> {
   static displayName = 'PreferencesTabsBar';
+
+  state = { query: '' };
 
   private _listRef = React.createRef<HTMLDivElement>();
 
   _orderedTabs() {
-    // Stable sort: keeps registration order inside each group.
-    return [...this.props.tabs].sort((a, b) => groupOf(a.tabId) - groupOf(b.tabId));
+    const rank = (tabId: string) => {
+      const group = groupOf(tabId);
+      const i = GROUPS[group][1].indexOf(tabId);
+      return group * 100 + (i === -1 ? 99 : i);
+    };
+    // Stable sort: unknown tabs keep their registration order at the end of their group.
+    return [...this.props.tabs].sort((a, b) => rank(a.tabId) - rank(b.tabId));
   }
 
   _onKeyDown = (e: React.KeyboardEvent) => {
@@ -144,20 +164,82 @@ class PreferencesTabsBar extends React.Component<PreferencesTabBarProps> {
     });
   }
 
+  _onPickResult = (tabId: string) => {
+    this.setState({ query: '' });
+    Actions.switchPreferencesTab(tabId);
+  };
+
+  // The pages whose name matches, then each matching setting with the page it lives on.
+  renderResults() {
+    const { query } = this.state;
+    const tabs = this._orderedTabs();
+    const nameOf = (tabId: string) => tabs.find((t) => t.tabId === tabId)?.displayName;
+    const hits = [
+      ...tabs
+        .filter((t) => matchesQuery(t.displayName, query))
+        .map((t) => ({
+          tabId: t.tabId,
+          label: t.displayName,
+          page: null,
+        })),
+      ...searchSettings(query)
+        .filter((h) => nameOf(h.tabId))
+        .map((h) => ({ ...h, page: nameOf(h.tabId) })),
+    ];
+    if (!hits.length) {
+      return <div className="preferences-search-empty">{localized('No results')}</div>;
+    }
+    return (
+      <div className="preferences-tabs" role="listbox" aria-label={localized('Search')}>
+        {hits.map((h) => (
+          <div
+            key={`${h.tabId}:${h.label}`}
+            className="item search-result"
+            role="option"
+            aria-selected={false}
+            tabIndex={0}
+            onClick={() => this._onPickResult(h.tabId)}
+            onKeyDown={(e) => e.key === 'Enter' && this._onPickResult(h.tabId)}
+          >
+            <div className="name">{h.label}</div>
+            {h.page ? <small>{h.page}</small> : null}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   render() {
+    const { query } = this.state;
     return (
       <div className="container-preference-tabs">
-        <h2 className="preferences-title">{localized('Preferences')}</h2>
-        <div
-          ref={this._listRef}
-          className="preferences-tabs"
-          role="tablist"
-          aria-label={localized('Preferences tabs')}
-          aria-orientation="vertical"
-          onKeyDown={this._onKeyDown}
-        >
-          {this.renderTabs()}
-        </div>
+        {/* Nido: an empty 52px row that drags the window, like the mail sidebar */}
+        <div className="preferences-tabs-top" />
+        <label className="preferences-search">
+          <Search size={15} strokeWidth={1.6} aria-hidden="true" />
+          <input
+            type="search"
+            value={query}
+            placeholder={localized('Search')}
+            aria-label={localized('Search')}
+            onChange={(e) => this.setState({ query: e.target.value })}
+            onKeyDown={(e) => e.key === 'Escape' && this.setState({ query: '' })}
+          />
+        </label>
+        {query.trim() ? (
+          this.renderResults()
+        ) : (
+          <div
+            ref={this._listRef}
+            className="preferences-tabs"
+            role="tablist"
+            aria-label={localized('Preferences tabs')}
+            aria-orientation="vertical"
+            onKeyDown={this._onKeyDown}
+          >
+            {this.renderTabs()}
+          </div>
+        )}
       </div>
     );
   }

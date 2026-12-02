@@ -1,4 +1,5 @@
 import React from 'react';
+import { Info, CircleCheck, TriangleAlert, OctagonAlert } from 'lucide-react';
 import { localized } from 'mailspring-exports';
 import { RetinaImg } from './retina-img';
 
@@ -12,6 +13,8 @@ type NotificationProps = {
   icon?: string;
   priority?: string;
   isError?: boolean;
+  // Tone of the card (info, ok, warn, bad); isError is shorthand for 'bad'.
+  tone?: 'info' | 'ok' | 'warn' | 'bad';
   isDismissable?: boolean;
   isPermanentlyDismissable?: boolean;
 };
@@ -19,6 +22,8 @@ type NotificationState = {
   loadingActions: any[];
   isDismissed: boolean;
 };
+
+const TONE_ICONS = { info: Info, ok: CircleCheck, warn: TriangleAlert, bad: OctagonAlert };
 
 export default class Notification extends React.Component<NotificationProps, NotificationState> {
   static containerRequired = false;
@@ -137,26 +142,33 @@ export default class Notification extends React.Component<NotificationProps, Not
     });
 
     const { className, isError, priority, icon, title } = this.props;
+    const tone = this.props.tone || (isError ? 'bad' : 'info');
     const subtitle = this._subtitle();
     const subtitleAction = this._subtitleAction();
 
-    let iconEl = null;
-    if (icon) {
-      iconEl = <RetinaImg className="icon" name={icon} mode={RetinaImg.Mode.ContentPreserve} />;
-    }
+    const ToneIcon = TONE_ICONS[tone];
+    const iconEl = icon ? (
+      <RetinaImg className="icon" name={icon} mode={RetinaImg.Mode.ContentPreserve} />
+    ) : (
+      <ToneIcon className="tone-icon" size={16} strokeWidth={1.6} aria-hidden="true" />
+    );
     return (
       <div
-        className={`notification${isError ? ' error' : ''} ${className}`}
+        className={`notification tone-${tone}${isError ? ' error' : ''} ${className}`}
         data-priority={priority}
       >
         <div className="title">
-          {iconEl} {title} <br />
-          <span
-            className={`subtitle ${subtitleAction ? 'has-action' : ''}`}
-            onClick={subtitleAction}
-          >
-            {subtitle}
-          </span>
+          {iconEl}
+          <div className="title-text">
+            {title}
+            <br />
+            <span
+              className={`subtitle ${subtitleAction ? 'has-action' : ''}`}
+              onClick={subtitleAction}
+            >
+              {subtitle}
+            </span>
+          </div>
         </div>
         {actionElems.length > 0 ? <div className="actions-wrapper">{actionElems}</div> : null}
       </div>

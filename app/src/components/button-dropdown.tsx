@@ -13,7 +13,14 @@ type ButtonDropdownProps = {
   primaryTitle?: string;
   primaryItem: React.ReactElement;
   primaryClick?: () => void;
-  menu: React.ReactElement;
+  menu?: React.ReactElement;
+  // Nido: when set, the picker opens the app's own popup menu (NidoMenu) under the button
+  // instead of rendering `menu` inline.
+  // Hides the picker when there is nothing to pick from.
+  hideSecondary?: boolean;
+  popupMenu?: () => {
+    popup: (at: { x: number; y: number; anchorRight: number; anchorTop: number }) => void;
+  };
   style?: CSSProperties;
   closeOnMenuClick?: boolean;
   attachment?: string;
@@ -68,23 +75,25 @@ export class ButtonDropdown extends React.Component<ButtonDropdownProps, ButtonD
           >
             {this.props.primaryItem}
           </div>
-          <div
-            role="button"
-            tabIndex={0}
-            aria-label={localized('More options')}
-            aria-haspopup="menu"
-            aria-expanded={this.state.open !== false}
-            className="secondary-picker"
-            onClick={this.toggleDropdown}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                this.toggleDropdown();
-              }
-            }}
-          >
-            <RetinaImg name={'icon-thread-disclosure.png'} mode={RetinaImg.Mode.ContentIsMask} />
-          </div>
+          {this.props.hideSecondary ? null : (
+            <div
+              role="button"
+              tabIndex={0}
+              aria-label={localized('More options')}
+              aria-haspopup="menu"
+              aria-expanded={this.state.open !== false}
+              className="secondary-picker"
+              onClick={this.toggleDropdown}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  this.toggleDropdown();
+                }
+              }}
+            >
+              <RetinaImg name={'icon-thread-disclosure.png'} mode={RetinaImg.Mode.ContentIsMask} />
+            </div>
+          )}
           <div role="menu" className="secondary-items" onMouseDown={this._onMenuClick}>
             {menu}
           </div>
@@ -100,9 +109,18 @@ export class ButtonDropdown extends React.Component<ButtonDropdownProps, ButtonD
           style={this.props.style}
         >
           <div
+            role="button"
+            tabIndex={0}
+            aria-haspopup="menu"
             className="only-item"
             title={this.props.primaryTitle || ''}
             onClick={this.toggleDropdown}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                this.toggleDropdown();
+              }
+            }}
           >
             {this.props.primaryItem}
             <RetinaImg
@@ -123,6 +141,16 @@ export class ButtonDropdown extends React.Component<ButtonDropdownProps, ButtonD
   }
 
   toggleDropdown = () => {
+    if (this.props.popupMenu) {
+      const r = (ReactDOM.findDOMNode(this) as HTMLElement).getBoundingClientRect();
+      this.props.popupMenu().popup({
+        x: r.left,
+        y: r.bottom + 4,
+        anchorRight: r.right,
+        anchorTop: r.top,
+      });
+      return;
+    }
     if (this.state.open !== false) {
       this.setState({ open: false });
     } else {

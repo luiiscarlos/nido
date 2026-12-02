@@ -1,8 +1,8 @@
 import { render, fireEvent, cleanup } from '@testing-library/react';
 import React from 'react';
 import { AccountStore, Account, Actions, KeyManager } from 'mailspring-exports';
-import { ipcRenderer } from 'electron';
 import AccountErrorNotification from '../lib/items/account-error-notif';
+import OnboardingStore from '../../onboarding/lib/onboarding-store';
 
 describe('AccountErrorNotif', function AccountErrorNotifTests() {
   afterEach(cleanup);
@@ -31,17 +31,19 @@ describe('AccountErrorNotif', function AccountErrorNotifTests() {
       expect(AppEnv.mailsyncBridge.forceRelaunchClient).toHaveBeenCalled();
     });
 
-    it('allows the user to reconnect the account', () => {
+    it('allows the user to reconnect the account in Preferences', () => {
       const { container } = render(<AccountErrorNotification />);
       spyOn(KeyManager, 'insertAccountSecrets').andCallFake((acct) => acct);
-      spyOn(ipcRenderer, 'send');
+      spyOn(Actions, 'openPreferences');
+      spyOn(OnboardingStore, 'startEmbedded');
       fireEvent.click(container.querySelector('#action-1'));
 
       waitsFor(() => {
-        return (ipcRenderer.send as any).callCount > 0;
+        return (OnboardingStore.startEmbedded as any).callCount > 0;
       });
       runs(() => {
-        expect(ipcRenderer.send).toHaveBeenCalledWith('command', 'application:add-account', {
+        expect(Actions.openPreferences).toHaveBeenCalled();
+        expect(OnboardingStore.startEmbedded).toHaveBeenCalledWith({
           existingAccountJSON: AccountStore.accounts()[0],
         });
       });

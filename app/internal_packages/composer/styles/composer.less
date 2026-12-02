@@ -2,6 +2,7 @@
 @import 'ui-variables';
 @import 'ui-mixins';
 @import 'buttons';
+@import 'nido-icons';
 
 @compose-width: 800px;
 @compose-min-height: 70px;
@@ -133,15 +134,16 @@
 
   .divider {
     width: 1px;
-    height: 22px;
+    height: 18px;
     border-right: 1px solid @border-color-divider;
-    margin-right: 1px;
-    padding-right: 1px;
+    margin: 0 6px;
   }
 
   button {
     cursor: pointer;
-    color: rgb(from color-mix(in srgb, @btn-default-text-color 88%, @component-active-color) r g b / 70%);
+    color: rgb(
+      from color-mix(in srgb, @btn-default-text-color 88%, @component-active-color) r g b / 70%
+    );
     padding: 4px 4.7px;
     border: none;
     background: none;
@@ -150,9 +152,13 @@
     flex-shrink: 0;
     max-width: 32px;
 
+    border-radius: 999px;
+
     &:hover {
-      color: rgb(from color-mix(in srgb, @btn-default-text-color 88%, @component-active-color) r g b / 95%);
-      background: none;
+      color: rgb(
+        from color-mix(in srgb, @btn-default-text-color 88%, @component-active-color) r g b / 95%
+      );
+      background: @background-hover;
     }
 
     &.with-select {
@@ -175,25 +181,97 @@
     }
   }
 
+  // Nido: font and size open a NidoMenu; the button shows the value and a chevron.
+  button.with-select {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    // Natural width: flex: 1 stretched both selects to max-width and left a gap.
+    flex: none;
+    max-width: 140px;
+    padding: 4px 8px;
+    color: @text-color;
+    font-family: @font-family;
+    font-size: @font-size-small;
+    .with-select-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    svg {
+      flex: none;
+      color: @text-color-very-subtle;
+    }
+  }
+
+  // Nido: the Font Awesome glyphs become the app's Lucide masks (nido-icons.less).
+  i.fa {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    vertical-align: middle;
+    &::before {
+      content: none;
+    }
+    &.fa-bold {
+      .nido-mask-icon(@icon-bold);
+    }
+    &.fa-italic {
+      .nido-mask-icon(@icon-italic);
+    }
+    &.fa-underline {
+      .nido-mask-icon(@icon-underline);
+    }
+    &.fa-strikethrough {
+      .nido-mask-icon(@icon-strikethrough);
+    }
+    &.fa-quote-left {
+      .nido-mask-icon(@icon-quote);
+    }
+    &.fa-sticky-note-o {
+      .nido-mask-icon(@icon-code);
+    }
+    &.fa-list-ol {
+      .nido-mask-icon(@icon-list-ordered);
+    }
+    &.fa-list-ul {
+      .nido-mask-icon(@icon-list);
+    }
+    &.fa-text-height {
+      .nido-mask-icon(@icon-text-size);
+    }
+    &.fa-link {
+      .nido-mask-icon(@icon-link);
+    }
+    &.fa-smile-o {
+      .nido-mask-icon(@icon-smile);
+    }
+    &.fa-tag {
+      .nido-mask-icon(@icon-tag);
+    }
+  }
+
   button.active {
     color: @component-active-color;
   }
 
+  // Nido: color and link panels share NidoMenu's surface (nido-menu.less).
   .dropdown {
     z-index: 4;
     position: absolute;
+    padding: 8px;
     background: @background-primary;
-    border-radius: @border-radius-base @border-radius-base 0 @border-radius-base;
-    box-shadow: 0 0.5px 0 @standard-shadow-color, 0 -0.5px 0 @standard-shadow-color,
-      0.5px 0 0 @standard-shadow-color, -0.5px 0 0 @standard-shadow-color,
-      0 -3px 12px @standard-shadow-color;
+    border: 1px solid @border-color-primary;
+    border-radius: 12px;
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.18),
+      0 16px 36px -12px rgba(0, 0, 0, 0.55);
   }
 
   .color-picker {
     display: inline-block;
     position: relative;
 
-    &>button {
+    & > button {
       cursor: pointer;
       width: 20px;
       height: 14px;
@@ -209,19 +287,64 @@
     }
   }
 
+  // Nido: react-color draws a white card with inline styles; only its swatches and
+  // fields stay, on the panel above.
+  .color-picker .dropdown {
+    > div > div:first-child {
+      display: none;
+    }
+    .compact-picker {
+      span > div {
+        border-radius: 4px;
+      }
+      input {
+        color: @text-color !important;
+        background: none !important;
+      }
+    }
+  }
+
   .link-picker {
+    position: relative;
     flex: 1;
     flex-shrink: 0;
     max-width: 32px;
     text-align: center;
 
+    // Hangs from the button's right edge so it stays inside the composer.
     .dropdown {
-      padding: 5px;
+      top: calc(100% + 4px);
+      right: 0;
       display: flex;
       flex-direction: row;
+      align-items: center;
+      gap: 6px;
 
+      input {
+        width: 240px;
+        height: 32px;
+        padding: 0 10px;
+        border: 1px solid @border-color-primary;
+        border-radius: 8px;
+        background: @background-secondary;
+        color: @text-color;
+        &:focus {
+          border-color: @accent-primary;
+        }
+      }
       button {
-        max-width: 50px;
+        flex: none;
+        max-width: none;
+        height: 32px;
+        padding: 0 14px;
+        border-radius: 999px;
+        background: @accent-primary;
+        color: @text-color-inverse;
+        font-weight: 500;
+        &:hover {
+          background: @accent-primary;
+          color: @text-color-inverse;
+        }
       }
     }
   }
@@ -324,12 +447,17 @@ body.platform-win32 {
       white-space: nowrap;
 
       img.content-mask {
-        background-color: rgb(from color-mix(in srgb, @btn-default-text-color 88%, @component-active-color) r g b / 70%);
+        background-color: rgb(
+          from color-mix(in srgb, @btn-default-text-color 88%, @component-active-color) r g b / 70%
+        );
       }
 
       &:hover {
         img.content-mask {
-          background-color: rgb(from color-mix(in srgb, @btn-default-text-color 88%, @component-active-color) r g b / 95%);
+          background-color: rgb(
+            from color-mix(in srgb, @btn-default-text-color 88%, @component-active-color) r g b /
+              95%
+          );
         }
       }
 
@@ -351,6 +479,7 @@ body.platform-win32 {
       display: flex;
       margin: 0 auto;
       flex-direction: row;
+      align-items: center;
       padding: 9px 22.5px;
 
       &.restrict-width {
@@ -359,6 +488,7 @@ body.platform-win32 {
 
       .composer-action-bar-plugins {
         flex-wrap: wrap;
+        align-items: center;
       }
     }
 
@@ -428,10 +558,13 @@ body.platform-win32 {
   .composer-header-actions {
     position: relative;
     float: right;
+    display: flex;
+    align-items: center;
     z-index: 2;
     cursor: default;
     padding-right: @spacing-standard + @spacing-half;
-    padding-top: 12px;
+    // Centres the 28px pills on the From row.
+    padding-top: 9px;
 
     .action {
       color: @text-color-very-subtle;
@@ -440,22 +573,24 @@ body.platform-win32 {
         background-color: @text-color-very-subtle;
       }
 
+      // Nido: monochrome pill on hover, like the other text buttons (no link blue).
+      display: inline-flex;
+      align-items: center;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 999px;
       font-size: @font-size-small;
-      padding: 10px 6px;
 
       &:first-child {
-        padding-left: @spacing-standard;
-      }
-
-      &:last-child {
-        padding-right: 0;
+        margin-left: @spacing-half;
       }
 
       &:hover {
-        color: @text-color-link;
+        background: @background-hover;
+        color: @text-color;
 
         img.content-mask {
-          background-color: @text-color-link;
+          background-color: @text-color;
         }
 
         cursor: default;
@@ -677,9 +812,11 @@ body.platform-win32 {
       }
 
       .show-more-fade {
-        background: linear-gradient(to right,
-            fade(@blurred-primary-color, 0%) 0%,
-            fade(@blurred-primary-color, 100%) 40%);
+        background: linear-gradient(
+          to right,
+          fade(@blurred-primary-color, 0%) 0%,
+          fade(@blurred-primary-color, 100%) 40%
+        );
       }
 
       .composer-action-bar-wrap {
@@ -694,14 +831,18 @@ body.platform-win32 {
     }
 
     .message-item-white-wrap.composer-outer-wrap.focused {
-      box-shadow: 0 0 0.5px rgba(0, 0, 0, 0.28), 0 1px 1.5px rgba(0, 0, 0, 0.08),
+      box-shadow:
+        0 0 0.5px rgba(0, 0, 0, 0.28),
+        0 1px 1.5px rgba(0, 0, 0, 0.08),
         0 0 3px @accent-primary;
       background-color: @background-primary;
 
       .show-more-fade {
-        background: linear-gradient(to right,
-            fade(@background-primary, 0%) 0%,
-            fade(@background-primary, 100%) 40%);
+        background: linear-gradient(
+          to right,
+          fade(@background-primary, 0%) 0%,
+          fade(@background-primary, 100%) 40%
+        );
       }
 
       .composer-action-bar-wrap {
@@ -763,22 +904,37 @@ body.platform-win32 {
     }
   }
 
+  // Nido: the account to send from (account-contact-field.tsx), a NidoSelect with the
+  // account's colour as a dot before the address.
+  .from-account-select {
+    margin: 7px 0 0 4px;
+    max-width: 420px;
+  }
+  .from-account-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
   .button-dropdown {
     margin-left: 10px;
     padding-top: 11px;
     vertical-align: -webkit-baseline-middle;
 
+    // Nido: a borderless pill like the action band's dropdowns (Move to, Date).
     .primary-item,
     .only-item {
       line-height: 2em;
-    }
-
-    &:hover {
-
-      .primary-item,
-      .only-item {
-        border-radius: @border-radius-base;
+      border-radius: 999px;
+      box-shadow: none;
+      background: none;
+      &:hover {
+        background: @background-hover;
       }
+    }
+    &.open .only-item {
+      background: @background-selected;
     }
 
     .secondary-items {
@@ -906,14 +1062,90 @@ body.platform-win32 {
       background: @background-hover;
     }
   }
-  .button-dropdown.btn-send {
-    border: 0;
-    border-radius: 999px;
-    overflow: hidden;
+  // Same pill as the reader's Reply (.nido-reply): 30px, chevron split by a 1px line. The
+  // win32 emphasis box-shadows are dropped because they cover that line; .btn-emphasis is
+  // in the selector to outrank body.platform-win32 in button-dropdown.less.
+  .button-dropdown.btn-send.btn-emphasis {
+    display: inline-flex;
     .primary-item,
     .secondary-picker {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 30px;
+      padding: 0;
       border: 0;
-      border-radius: 0;
+      box-shadow: none;
+      left: 0;
+      right: 0;
+      background: @accent-primary;
+      color: @text-color-inverse;
+      img.content-mask {
+        background-color: @text-color-inverse;
+      }
+      &:hover {
+        box-shadow: none;
+        background: @accent-primary;
+        filter: brightness(1.08);
+      }
     }
+    .primary-item {
+      padding: 0 14px;
+      border-radius: 999px 0 0 999px;
+      font-weight: 500;
+      font-size: @font-size-small;
+      > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+    }
+    &:not(:has(.secondary-picker)) .primary-item {
+      border-radius: 999px;
+    }
+    .secondary-picker {
+      width: 28px;
+      min-width: 28px;
+      padding-right: 4px;
+      border-radius: 0 999px 999px 0;
+      border-left: 1px solid fade(@text-color-inverse, 25%);
+    }
+  }
+}
+
+// Nido: popout composer window. With no native title bar, its first row is the composer's
+// "New Message" heading (as in the reader column, message-list.less): it leaves room for the
+// caption buttons and is where the window is dragged from.
+.nido-composer-window {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: @background-primary;
+
+  .composer-full-window {
+    flex: 1;
+    min-height: 0;
+    height: auto;
+  }
+}
+
+.nido-composer-window-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 22px calc(12px + var(--nido-caption-width)) 6px 22px;
+  -webkit-app-region: drag;
+  user-select: none;
+  h2 {
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-family: @font-family-heading;
+    font-size: 30px;
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    color: @text-color-heading;
   }
 }

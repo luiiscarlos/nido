@@ -1,6 +1,7 @@
 import React from 'react';
 import { Range, Editor, Mark, Value, Block, Selection } from 'slate';
 import CompactPicker from 'react-color/lib/Compact';
+import { ChevronDown } from 'lucide-react';
 import { ComposerEditorPluginToolbarComponentProps } from './types';
 
 // Helper Functions
@@ -337,17 +338,39 @@ export function BuildColorPicker(config) {
   };
 }
 
+// Nido: font and size open the app's own menu instead of a native <select> popup.
 export function BuildFontPicker(config) {
   return class FontPicker extends React.Component<ComposerEditorPluginToolbarComponentProps> {
-    _onSetValue = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    _onSetValue = (picked: string | number) => {
       const { editor } = this.props;
-      let markValue: string | number | null =
-        e.target.value !== config.default ? e.target.value : null;
+      let markValue: string | number | null = picked !== config.default ? picked : null;
       if (!(typeof config.options[0].value === 'string')) {
         markValue = Number(markValue);
       }
       applyValueForMark(editor, config.type, markValue);
     };
+
+    _onOpen = (e: React.MouseEvent) => {
+      e.preventDefault(); // keeps the editor's selection, which the mark applies to
+      const { NidoMenu, NidoMenuItem } = require('mailspring-component-kit');
+      const displayed = this._displayed();
+      const menu = new NidoMenu();
+      config.options.forEach(({ name, value }) =>
+        menu.append(
+          new NidoMenuItem({
+            label: name,
+            type: 'radio',
+            checked: String(value) === String(displayed),
+            click: () => this._onSetValue(value),
+          })
+        )
+      );
+      menu.popup({});
+    };
+
+    _displayed() {
+      return config.convert(getActiveValueForMark(this.props.value, config.type) || config.default);
+    }
 
     shouldComponentUpdate(nextProps) {
       return (
@@ -357,22 +380,14 @@ export function BuildFontPicker(config) {
     }
 
     render() {
-      const value = getActiveValueForMark(this.props.value, config.type) || config.default;
-      const displayed = config.convert(value);
+      const displayed = this._displayed();
+      const option = config.options.find(({ value }) => String(value) === String(displayed));
 
       return (
-        <button
-          style={{ padding: 0, paddingRight: 6 }}
-          className={`${this.props.className} with-select`}
-        >
-          <i className={config.iconClass} />
-          <select value={displayed} onChange={this._onSetValue} tabIndex={-1}>
-            {config.options.map(({ name, value }) => (
-              <option key={value} value={value}>
-                {name}
-              </option>
-            ))}
-          </select>
+        <button className={`${this.props.className} with-select`} onMouseDown={this._onOpen}>
+          {config.iconClass && <i className={config.iconClass} />}
+          <span className="with-select-label">{option ? option.name : displayed}</span>
+          <ChevronDown size={12} strokeWidth={1.6} aria-hidden="true" />
         </button>
       );
     }

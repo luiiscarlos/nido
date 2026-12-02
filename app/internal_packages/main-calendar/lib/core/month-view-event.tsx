@@ -9,6 +9,7 @@ import {
 } from './calendar-data-source';
 import { calcEventColors, formatShortTime } from './calendar-helpers';
 import { HitZone } from './calendar-drag-types';
+import { SearchMatchContext } from './search-match-context';
 import { detectHitZone, canMoveEvent, formatDragPreviewTime } from './calendar-drag-utils';
 
 interface MonthViewEventProps {
@@ -33,6 +34,8 @@ interface MonthViewEventState {
 
 export class MonthViewEvent extends React.Component<MonthViewEventProps, MonthViewEventState> {
   static displayName = 'MonthViewEvent';
+  static contextType = SearchMatchContext;
+  declare context: React.ContextType<typeof SearchMatchContext>;
 
   static defaultProps = {
     isDragging: false,
@@ -181,6 +184,7 @@ export class MonthViewEvent extends React.Component<MonthViewEventProps, MonthVi
       dragging: isDragging,
       draggable: this._canDrag(),
       'drag-preview': event.isDragPreview,
+      'search-match': this.context?.has(event.id),
     });
 
     const style: React.CSSProperties & {

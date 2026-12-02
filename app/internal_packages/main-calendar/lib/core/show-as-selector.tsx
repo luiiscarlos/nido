@@ -1,4 +1,6 @@
+import { Eye } from 'lucide-react';
 import React from 'react';
+import { NidoSelect } from 'mailspring-component-kit';
 import { localized } from 'mailspring-exports';
 import { EventPropertyRow } from './event-property-row';
 
@@ -17,18 +19,14 @@ interface ShowAsSelectorProps {
 
 export const ShowAsSelector: React.FC<ShowAsSelectorProps> = ({ value, onChange }) => {
   return (
-    <EventPropertyRow label={localized('show as:')}>
-      <select
+    <EventPropertyRow label={localized('show as:')} icon={<Eye size={16} strokeWidth={1.6} />}>
+      <NidoSelect
         className="show-as-select"
+        label={localized('show as:').replace(/:$/, '')}
         value={value}
-        onChange={(e) => onChange(e.target.value as ShowAsOption)}
-      >
-        {SHOW_AS_OPTIONS.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </select>
+        options={SHOW_AS_OPTIONS}
+        onChange={(v: ShowAsOption) => onChange(v)}
+      />
     </EventPropertyRow>
   );
 };

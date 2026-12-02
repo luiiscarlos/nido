@@ -64,7 +64,7 @@ export class DefaultClientHelperWindows implements DCH {
       },
       async (err, didMakeDefault) => {
         if (err) {
-          await require('@electron/remote').dialog.showMessageBox({
+          await require('mailspring-component-kit').showNidoDialog({
             type: 'error',
             buttons: [localized('OK')],
             message: localized('An error has occurred'),
@@ -74,7 +74,7 @@ export class DefaultClientHelperWindows implements DCH {
         }
 
         if (!didMakeDefault) {
-          const { response } = await require('@electron/remote').dialog.showMessageBox({
+          const response = await require('mailspring-component-kit').showNidoDialog({
             type: 'info',
             buttons: [localized('Open Settings'), localized('Cancel')],
             defaultId: 0,

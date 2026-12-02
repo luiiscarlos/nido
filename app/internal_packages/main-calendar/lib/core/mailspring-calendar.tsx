@@ -21,17 +21,22 @@ import {
   KeyCommandsRegion,
   MiniMonthView,
 } from 'mailspring-component-kit';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { CalendarMenuCommands } from '../calendar-menu-commands';
+import { QuickEventButton } from '../quick-event-button';
+import { EventSearchBar } from './event-search-bar';
+import { SearchMatchContext } from './search-match-context';
+import { DayIndicator, dayMark } from './day-chip';
 import { DayView } from './day-view';
 import { WeekView } from './week-view';
 import { MonthView } from './month-view';
-import { AgendaView } from './agenda-view';
 import { CalendarSourceList } from './calendar-source-list';
 import {
   CalendarDataSource,
   EventOccurrence,
   FocusedEventInfo,
   coveredDates,
+  eventCoversDate,
   occurrenceStartUnix,
   occurrenceEndUnix,
 } from './calendar-data-source';
@@ -74,7 +79,6 @@ const VIEWS = {
   [CalendarView.DAY]: DayView,
   [CalendarView.WEEK]: WeekView,
   [CalendarView.MONTH]: MonthView,
-  [CalendarView.AGENDA]: AgendaView,
 };
 
 export interface EventRendererProps {
@@ -91,6 +95,8 @@ export interface MailspringCalendarViewProps extends EventRendererProps {
   focusedMoment: Moment;
   onChangeView: (view: CalendarView) => void;
   onChangeFocusedMoment: (moment: Moment) => void;
+  /** Opens a day in the day view (a day heading was clicked). */
+  onOpenDay: (day: Moment) => void;
   onCalendarMouseUp: (args: CalendarEventArgs) => void;
   onCalendarMouseDown: (args: CalendarEventArgs) => void;
   onCalendarMouseMove: (args: CalendarEventArgs) => void;
@@ -130,6 +136,9 @@ interface MailspringCalendarState {
   calendarListVisible: boolean;
   readOnlyCalendarIds: Set<string>;
   themeVersion: number;
+  searchMatches: EventOccurrence[] | null;
+  searchMatchIds: Set<string> | null;
+  miniEvents: EventOccurrence[];
 }
 
 export class MailspringCalendar extends React.Component<
@@ -149,6 +158,8 @@ export class MailspringCalendar extends React.Component<
   _themeDisposable?: { dispose(): void };
   _unlisten?: () => void;
   _dataSource = new CalendarDataSource();
+  _miniDataSource = new CalendarDataSource();
+  _miniSub?: Disposable;
 
   constructor(props: MailspringCalendarProps) {
     super(props);
@@ -157,18 +168,25 @@ export class MailspringCalendar extends React.Component<
       calendarsLoaded: false,
       focusedEvent: null,
       selectedEvents: [],
-      view: AppEnv.config.get(CALENDAR_VIEW) || CalendarView.WEEK,
+      // A view saved before Agenda was removed falls back to the week.
+      view: VIEWS[AppEnv.config.get(CALENDAR_VIEW)]
+        ? AppEnv.config.get(CALENDAR_VIEW)
+        : CalendarView.WEEK,
       focusedMoment: moment(),
       disabledCalendars: AppEnv.config.get(DISABLED_CALENDARS) || [],
       dragState: null,
       calendarListVisible: AppEnv.config.get(CALENDAR_LIST_VISIBLE) !== false,
       readOnlyCalendarIds: new Set<string>(),
       themeVersion: 0,
+      searchMatches: null,
+      searchMatchIds: null,
+      miniEvents: [],
     };
   }
 
   componentDidMount() {
     this._disposable = this._subscribeToCalendars();
+    this._subscribeMiniMonth();
     this._unlisten = Actions.focusCalendarEvent.listen(this._focusEvent);
     this._themeDisposable = AppEnv.themes.onDidChangeActiveThemes(() => {
       invalidateThemeTextColorCache();
@@ -176,8 +194,31 @@ export class MailspringCalendar extends React.Component<
     });
   }
 
+  componentDidUpdate(_prevProps: MailspringCalendarProps, prevState: MailspringCalendarState) {
+    if (
+      !prevState.focusedMoment.isSame(this.state.focusedMoment, 'month') ||
+      prevState.disabledCalendars !== this.state.disabledCalendars
+    ) {
+      this._subscribeMiniMonth();
+    }
+  }
+
+  // The mini month's six weeks, for its per-day event indicator.
+  _subscribeMiniMonth() {
+    const start = moment(this.state.focusedMoment).startOf('month').startOf('week');
+    this._miniSub?.dispose();
+    this._miniSub = this._miniDataSource
+      .buildObservable({
+        disabledCalendars: this.state.disabledCalendars,
+        startUnix: start.unix(),
+        endUnix: moment(start).add(6, 'weeks').unix(),
+      })
+      .subscribe(({ events }) => this.setState({ miniEvents: events }));
+  }
+
   componentWillUnmount() {
     // The component is unmounting, dispose subscriptions
+    this._miniSub?.dispose();
     this._disposable?.dispose();
     this._themeDisposable?.dispose();
     if (this._unlisten) {
@@ -236,6 +277,17 @@ export class MailspringCalendar extends React.Component<
     AppEnv.config.set(CALENDAR_VIEW, view);
   };
 
+  // A day picked in the mini month or in a day heading opens in the day view.
+  _openDay = (day: Moment) => {
+    this.setState({
+      view: CalendarView.DAY,
+      focusedMoment: day,
+      focusedEvent: null,
+      dragState: null,
+    });
+    AppEnv.config.set(CALENDAR_VIEW, CalendarView.DAY);
+  };
+
   onChangeFocusedMoment = (focusedMoment: Moment) => {
     this.setState({ focusedMoment, focusedEvent: null });
   };
@@ -261,6 +313,7 @@ export class MailspringCalendar extends React.Component<
       <CalendarEventPopover
         event={eventModel}
         isCalendarReadOnly={this._isCalendarReadOnly(eventModel.calendarId)}
+        calendarName={this.state.calendars.find((c) => c.id === eventModel.calendarId)?.name}
       />,
       {
         originRect: eventEl.getBoundingClientRect(),
@@ -413,8 +466,8 @@ export class MailspringCalendar extends React.Component<
     const skipped = selected.length - deletable.length;
 
     // Show initial confirmation dialog
-    const response = require('@electron/remote').dialog.showMessageBoxSync({
-      type: 'warning',
+    const response = await require('mailspring-component-kit').showNidoDialog({
+      kind: 'danger',
       buttons: [localized('Delete'), localized('Cancel')],
       message: localized('Delete or decline these events?'),
       detail: skipped
@@ -880,9 +933,6 @@ export class MailspringCalendar extends React.Component<
       case CalendarView.MONTH:
         newMoment = moment(focusedMoment).add(1, 'month');
         break;
-      case CalendarView.AGENDA:
-        newMoment = moment(focusedMoment).add(14, 'days');
-        break;
       default:
         return;
     }
@@ -904,9 +954,6 @@ export class MailspringCalendar extends React.Component<
         break;
       case CalendarView.MONTH:
         newMoment = moment(focusedMoment).subtract(1, 'month');
-        break;
-      case CalendarView.AGENDA:
-        newMoment = moment(focusedMoment).subtract(14, 'days');
         break;
       default:
         return;
@@ -931,6 +978,97 @@ export class MailspringCalendar extends React.Component<
     return this.state.calendarsLoaded && this.state.calendars.length === 0;
   }
 
+  _onSearchMatchesChange = (matches: EventOccurrence[] | null) => {
+    this.setState({
+      searchMatches: matches,
+      searchMatchIds: matches ? new Set(matches.map((m) => m.id)) : null,
+    });
+  };
+
+  // The week view's week shows as a band in the mini month; while searching, days without a
+  // match dim.
+  _miniDayClassName = (day: Moment) => {
+    const { searchMatches, view, focusedMoment } = this.state;
+    const classes: string[] = [];
+    if (view === CalendarView.WEEK && day.isSame(focusedMoment, 'week')) {
+      classes.push('in-week');
+      if (day.weekday() === 0) classes.push('week-start');
+      if (day.weekday() === 6) classes.push('week-end');
+    }
+    if (searchMatches) {
+      const date = CalendarDateUtils.calendarDateFromParts(day.year(), day.month() + 1, day.date());
+      if (!searchMatches.some((m) => eventCoversDate(m, date))) classes.push('search-miss');
+    }
+    return classes.join(' ') || undefined;
+  };
+
+  _onGoToToday = () => {
+    this.onChangeFocusedMoment(moment());
+  };
+
+  // The visible month and its ‹ Today › controls. It heads the calendar list, like the folder
+  // title over the mail list; with the list hidden it moves into the bar.
+  _renderDateHeader() {
+    const { focusedMoment } = this.state;
+    return (
+      <div className="calendar-date-header">
+        <div className="calendar-date-nav">
+          <button
+            className="btn btn-icon"
+            aria-label={localized('Previous')}
+            title={localized('Previous')}
+            onClick={this._onNavigatePrevious}
+          >
+            <ChevronLeft size={14} strokeWidth={1.6} aria-hidden="true" />
+          </button>
+          <button className="btn calendar-today" onClick={this._onGoToToday}>
+            {localized('Today')}
+          </button>
+          <button
+            className="btn btn-icon"
+            aria-label={localized('Next')}
+            title={localized('Next')}
+            onClick={this._onNavigateNext}
+          >
+            <ChevronRight size={14} strokeWidth={1.6} aria-hidden="true" />
+          </button>
+        </div>
+        <h2 className="calendar-date-title">
+          {focusedMoment.format('MMMM')} <span>{focusedMoment.format('YYYY')}</span>
+        </h2>
+      </div>
+    );
+  }
+
+  // New event | search | view. The gaps are where the window is dragged from (no title bar).
+  _renderToolbar() {
+    const { view, calendarListVisible } = this.state;
+    return (
+      <div className="calendar-toolbar">
+        {!calendarListVisible && this._renderDateHeader()}
+        <QuickEventButton />
+        <span className="calendar-toolbar-gap" />
+        <EventSearchBar
+          calendars={this.state.calendars}
+          onMatchesChange={this._onSearchMatchesChange}
+        />
+        <span className="calendar-toolbar-gap" />
+        <div className="calendar-view-tabs" role="tablist" aria-label={localized('View')}>
+          {[CalendarView.DAY, CalendarView.WEEK, CalendarView.MONTH].map((v) => (
+            <button
+              key={v}
+              role="tab"
+              aria-selected={v === view}
+              onClick={() => this.onChangeView(v)}
+            >
+              {localized(v)}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   _renderMainContent() {
     if (this._shouldShowEmptyState()) {
       return <CalendarEmptyState />;
@@ -938,28 +1076,32 @@ export class MailspringCalendar extends React.Component<
 
     const CurrentView = VIEWS[this.state.view];
     return (
-      <CurrentView
-        key={`view-colors-${getColorCacheVersion()}-theme-${this.state.themeVersion}`}
-        dataSource={this._dataSource}
-        focusedMoment={this.state.focusedMoment}
-        focusedEvent={this.state.focusedEvent}
-        selectedEvents={this.state.selectedEvents}
-        disabledCalendars={this.state.disabledCalendars}
-        onChangeView={this.onChangeView}
-        onChangeFocusedMoment={this.onChangeFocusedMoment}
-        onCalendarMouseUp={this._onCalendarMouseUp}
-        onCalendarMouseDown={this._onCalendarMouseDown}
-        onCalendarMouseMove={this._onCalendarMouseMove}
-        onCalendarClick={this._onCalendarClick}
-        onCalendarDoubleClick={this._onCalendarDoubleClick}
-        onEventClick={this._onEventClick}
-        onEventDoubleClick={this._onEventDoubleClick}
-        onEventFocused={this._onEventFocused}
-        dragState={this.state.dragState}
-        onEventDragStart={this._onEventDragStart}
-        readOnlyCalendarIds={this.state.readOnlyCalendarIds}
-        isCalendarReadOnly={this._isCalendarReadOnly}
-      />
+      <div className="calendar-main">
+        {this._renderToolbar()}
+        <CurrentView
+          key={`view-colors-${getColorCacheVersion()}-theme-${this.state.themeVersion}`}
+          dataSource={this._dataSource}
+          focusedMoment={this.state.focusedMoment}
+          focusedEvent={this.state.focusedEvent}
+          selectedEvents={this.state.selectedEvents}
+          disabledCalendars={this.state.disabledCalendars}
+          onChangeView={this.onChangeView}
+          onChangeFocusedMoment={this.onChangeFocusedMoment}
+          onOpenDay={this._openDay}
+          onCalendarMouseUp={this._onCalendarMouseUp}
+          onCalendarMouseDown={this._onCalendarMouseDown}
+          onCalendarMouseMove={this._onCalendarMouseMove}
+          onCalendarClick={this._onCalendarClick}
+          onCalendarDoubleClick={this._onCalendarDoubleClick}
+          onEventClick={this._onEventClick}
+          onEventDoubleClick={this._onEventDoubleClick}
+          onEventFocused={this._onEventFocused}
+          dragState={this.state.dragState}
+          onEventDragStart={this._onEventDragStart}
+          readOnlyCalendarIds={this.state.readOnlyCalendarIds}
+          isCalendarReadOnly={this._isCalendarReadOnly}
+        />
+      </div>
     );
   }
 
@@ -975,7 +1117,7 @@ export class MailspringCalendar extends React.Component<
         hasSelectedEvents={this.state.selectedEvents.length > 0}
       >
         <KeyCommandsRegion
-          className="mailspring-calendar"
+          className={`mailspring-calendar${this.state.searchMatches ? ' is-searching' : ''}`}
           localHandlers={{
             'core:remove-from-view': this._onDeleteSelectedEvents,
             'calendar:move-event-up': () => this._onMoveSelectedEvent('up', false),
@@ -997,6 +1139,7 @@ export class MailspringCalendar extends React.Component<
               handle={ResizableRegion.Handle.Right}
               style={{ flexDirection: 'column' }}
             >
+              {this._renderDateHeader()}
               <ScrollRegion style={{ flex: 1 }}>
                 <CalendarSourceList
                   accounts={this.state.accounts}
@@ -1004,15 +1147,21 @@ export class MailspringCalendar extends React.Component<
                   disabledCalendars={this.state.disabledCalendars}
                 />
               </ScrollRegion>
-              <div style={{ width: '100%' }}>
+              <div className="calendar-mini-month">
                 <MiniMonthView
                   value={this.state.focusedMoment}
-                  onChange={this.onChangeFocusedMoment}
+                  onChange={this._openDay}
+                  dayClassName={this._miniDayClassName}
+                  renderDayExtra={(day) => (
+                    <DayIndicator mark={dayMark(this.state.miniEvents, day)} />
+                  )}
                 />
               </div>
             </ResizableRegion>
           )}
-          {this._renderMainContent()}
+          <SearchMatchContext.Provider value={this.state.searchMatchIds}>
+            {this._renderMainContent()}
+          </SearchMatchContext.Provider>
         </KeyCommandsRegion>
       </CalendarMenuCommands>
     );

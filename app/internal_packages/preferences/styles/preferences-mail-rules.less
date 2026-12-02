@@ -1,137 +1,128 @@
 @import 'ui-variables';
 
-.container-mail-rules {
-  max-width: 800px;
-  margin: 0 auto;
+// Nido: Mail Rules as Signatures (artifact «Nido · Ajustes»): a 320px list with the account
+// picker on the left, and the sheet on the right with the band, the rule's name and its wells.
+.preferences-wrap .container-mail-rules {
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  & > div {
+    height: 100%;
+  }
 
-  .empty-list {
-    height: 376px;
-    width: inherit;
-    background-color: @background-secondary;
-    border: 1px solid @border-color-divider;
-    text-align: center;
-
-    .icon-mail-rules {
-      margin-top: 80px;
-    }
-
-    h2 {
+  .rules-account {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 12px 18px;
+    border-bottom: 1px solid @border-color-secondary;
+    small {
+      font-size: 12px;
       color: @text-color-very-subtle;
-    }
-
-    .btn {
-      margin-top: 10px;
     }
   }
 
   .rule-list {
-    position: relative;
-    height: inherit;
-    width: inherit;
-
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
     .items-wrapper {
-      min-width: 200px;
-      height: 350px;
+      flex: 1;
+      height: auto;
+      border: 0;
+      border-radius: 0;
+      background: none;
     }
-    .editable-item {
-      padding: 8px 10px;
-      border-bottom: none;
+    .list-item {
+      min-height: 52px;
+      padding: 0 18px;
+      border-bottom: 1px solid @border-color-secondary;
+      font-weight: 550;
     }
     .item-rule-disabled {
       color: @color-error;
-      padding: 4px 10px;
-      border-bottom: 1px solid @border-color-divider;
-    }
-    .selected .item-rule-disabled {
-      color: @component-active-bg;
-    }
-    .btn-editable-list {
-      height: 37px;
-      width: 37px;
-      line-height: 37px;
-      font-size: 1em;
     }
   }
-  .rule-detail {
+
+  .rule-wrap {
+    display: flex;
+    flex-direction: column;
     flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0 40px 40px;
+    overflow-y: auto;
+    gap: 12px;
     cursor: default;
-    background-color: @background-secondary;
-    border: 1px solid @border-color-divider;
-    border-left: 0;
-
-    .disabled-reason {
-      padding: @padding-base-vertical * 2 @padding-base-vertical * 2;
-      background-color: fade(@background-color-error, 30%);
-      border-bottom: 1px solid @background-color-error;
-      margin-bottom: @padding-base-vertical;
-      .btn {
-        margin-left: @padding-base-horizontal * 2;
-        float: right;
-      }
+    & > :not(.preferences-band) {
+      max-width: 720px;
     }
-    .inner {
-      padding: @padding-base-vertical @padding-base-horizontal;
+    .preferences-hero {
+      padding-top: 14px; // plus the column's 12px gap: the 26px of Accounts
     }
-    .no-selection {
-      color: @text-color-very-subtle;
-      text-align: center;
-      padding: 100px;
-    }
-
-    .well {
-      background-color: @background-primary;
-      border: 1px solid @border-color-divider;
-      margin: @padding-base-vertical 0;
-      font-size: 0.9em;
-
-      .well-row {
-        padding: @padding-base-vertical @padding-base-horizontal;
-        border-bottom: 1px solid @border-color-divider;
-        select,
-        input {
-          margin: @padding-base-vertical / 4 @padding-base-horizontal / 2;
-          &:first-child {
-            margin-left: 0;
-          }
-          &:last-child {
-            margin-right: 0;
-          }
-        }
-        select {
-          max-width: 170px;
-        }
-        input {
-          flex: 1;
-          max-width: 200px;
-          min-width: 100px;
-        }
-        .actions {
-          white-space: nowrap;
-          vertical-align: middle;
-          .btn {
-            padding: 0;
-            border-radius: 100%;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            margin-left: 10px;
-            margin-top: 1px;
-            width: 24px;
-            height: 24px;
-          }
-        }
-      }
-      .well-row:last-child {
-        border-bottom: none;
-      }
+    .preferences-empty {
+      min-height: 160px;
     }
   }
-  .footer {
-    border-top: 1px solid @border-color-divider;
-    background-color: @background-secondary;
-    padding: @padding-base-vertical*3 @padding-base-horizontal;
+
+  .disabled-reason {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: @background-hover;
     .btn {
-      margin-right: @padding-base-horizontal;
+      float: right;
+      margin-left: 12px;
+    }
+  }
+
+  .well {
+    margin: 8px 0;
+    border: 1px solid @border-color-secondary;
+    border-radius: 10px;
+    background-color: @background-primary;
+    font-size: 13px;
+
+    .well-row {
+      padding: @padding-base-vertical @padding-base-horizontal;
+      border-bottom: 1px solid @border-color-secondary;
+      select,
+      input {
+        margin: @padding-base-vertical / 4 @padding-base-horizontal / 2;
+        &:first-child {
+          margin-left: 0;
+        }
+        &:last-child {
+          margin-right: 0;
+        }
+      }
+      select {
+        max-width: 170px;
+      }
+      input {
+        flex: 1;
+        max-width: 200px;
+        min-width: 100px;
+      }
+      .actions {
+        white-space: nowrap;
+        vertical-align: middle;
+        .btn {
+          padding: 0;
+          border-radius: 100%;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          margin-left: 10px;
+          margin-top: 1px;
+          width: 24px;
+          height: 24px;
+        }
+      }
+    }
+    .well-row:last-child {
+      border-bottom: none;
     }
   }
 }

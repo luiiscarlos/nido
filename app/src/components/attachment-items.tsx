@@ -47,7 +47,7 @@ function buildContextMenu(fns: {
       label: localized('Save Into...'),
     });
   }
-  require('@electron/remote').Menu.buildFromTemplate(template).popup({});
+  require('./nido-menu').NidoMenu.buildFromTemplate(template).popup();
 }
 
 const ProgressBar: React.FunctionComponent<{

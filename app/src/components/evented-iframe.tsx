@@ -312,7 +312,8 @@ export class EventedIFrame extends React.Component<
     event.preventDefault();
 
     const { shell, ipcRenderer } = require('electron');
-    const { Menu, MenuItem, clipboard } = require('@electron/remote');
+    const { clipboard } = require('@electron/remote');
+    const { NidoMenu: Menu, NidoMenuItem: MenuItem } = require('./nido-menu');
     const menu = new Menu();
 
     // Menu actions for links
@@ -463,8 +464,8 @@ export class EventedIFrame extends React.Component<
     if (process.platform === 'darwin') {
       menu.append(new MenuItem({ type: 'separator' }));
     }
-    // Services menu appears here automatically
-
-    menu.popup({});
+    // The event comes from the iframe's document: offset it into the window.
+    const frame = (ReactDOM.findDOMNode(this) as HTMLElement).getBoundingClientRect();
+    menu.popup({ x: frame.left + event.clientX, y: frame.top + event.clientY });
   };
 }

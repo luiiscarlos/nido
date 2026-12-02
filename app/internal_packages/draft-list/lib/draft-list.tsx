@@ -1,5 +1,5 @@
 import React from 'react';
-import { Actions, Message } from 'mailspring-exports';
+import { Actions, Message, DOMUtils } from 'mailspring-exports';
 import {
   FluxContainer,
   FocusContainer,
@@ -9,9 +9,14 @@ import {
 import DraftListStore from './draft-list-store';
 import * as DraftListColumns from './draft-list-columns';
 
-class DraftList extends React.Component {
+class DraftList extends React.Component<Record<string, never>> {
   static displayName = 'DraftList';
   static containerRequired = false;
+  // Same bounds as the thread list, so the reader column is the one that grows.
+  static containerStyles = {
+    minWidth: DOMUtils.getWorkspaceCssNumberProperty('thread-list-min-width', 100),
+    maxWidth: DOMUtils.getWorkspaceCssNumberProperty('thread-list-max-width', 3000),
+  };
 
   render() {
     return (
@@ -23,13 +28,15 @@ class DraftList extends React.Component {
       >
         <FocusContainer collection="draft">
           <MultiselectList
-            className="draft-list"
-            columns={DraftListColumns.Wide}
-            onDoubleClick={this._onDoubleClick}
+            className="thread-list thread-list-narrow draft-list"
+            columns={DraftListColumns.Narrow}
             EmptyComponent={EmptyListState}
             keymapHandlers={this._keymapHandlers()}
             itemPropsProvider={this._itemPropsProvider}
-            itemHeight={39}
+            itemHeight={DOMUtils.getWorkspaceCssNumberProperty(
+              'thread-list-item-height-narrow',
+              85
+            )}
           />
         </FocusContainer>
       </FluxContainer>
@@ -49,12 +56,6 @@ class DraftList extends React.Component {
       'core:gmail-remove-from-view': this._onRemoveFromView,
       'core:remove-from-view': this._onRemoveFromView,
     };
-  };
-
-  _onDoubleClick = (draft: Message) => {
-    if (!(draft as any).uploadTaskId) {
-      Actions.composePopoutDraft(draft.headerMessageId);
-    }
   };
 
   _onRemoveFromView = () => {

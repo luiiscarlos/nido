@@ -1,4 +1,6 @@
+import { Bell } from 'lucide-react';
 import React from 'react';
+import { NidoSelect } from 'mailspring-component-kit';
 import { localized } from 'mailspring-exports';
 import { EventPropertyRow } from './event-property-row';
 
@@ -34,18 +36,14 @@ const ALERT_OPTIONS: { value: AlertTiming; label: string }[] = [
 
 export const AlertSelector: React.FC<AlertSelectorProps> = ({ value, onChange }) => {
   return (
-    <EventPropertyRow label={localized('alert:')}>
-      <select
+    <EventPropertyRow label={localized('alert:')} icon={<Bell size={16} strokeWidth={1.6} />}>
+      <NidoSelect
         className="alert-select"
+        label={localized('alert:').replace(/:$/, '')}
         value={value}
-        onChange={(e) => onChange(e.target.value as AlertTiming)}
-      >
-        {ALERT_OPTIONS.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </select>
+        options={ALERT_OPTIONS}
+        onChange={(v: AlertTiming) => onChange(v)}
+      />
     </EventPropertyRow>
   );
 };

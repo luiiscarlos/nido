@@ -6,12 +6,13 @@ import {
   SyncbackContactTask,
   AccountStore,
   ContactGroup,
+  TaskQueue,
 } from 'mailspring-exports';
 import { isEqual } from 'underscore';
 import { FocusContainer, ListensToFluxStore, ScrollRegion } from 'mailspring-component-kit';
 import { parse, ContactBase, ContactInteractorMetadata, apply } from './ContactInfoMapping';
 import { ContactDetailRead } from './ContactDetailRead';
-import { ContactDetailEdit } from './ContactDetailEdit';
+import { ContactDetailEdit, ContactEditError, withoutEmptyRows } from './ContactDetailEdit';
 import { Store, ContactsPerspective } from './Store';
 
 interface ContactDetailProps {
@@ -26,6 +27,30 @@ interface ContactDetailState {
   contact: Contact | null;
   data: ContactBase | null;
   metadata: ContactInteractorMetadata | null;
+  error?: ContactEditError;
+}
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// A contact needs a name or an email address, and every address has to look like one.
+function validationError(data: ContactBase): ContactEditError | undefined {
+  const emails = (data.emailAddresses || []).map((e) => e.value.trim()).filter(Boolean);
+  const name = `${data.name.givenName || ''}${data.name.familyName || ''}`.trim();
+  if (!name && !emails.length) {
+    return {
+      field: 'name',
+      message: localized('Add a name or an email address to save the contact.'),
+    };
+  }
+  const bad = emails.find((e) => !EMAIL.test(e));
+  if (bad) {
+    return {
+      field: 'email',
+      value: bad,
+      message: localized('"%@" is not a valid email address.', bad),
+    };
+  }
+  return undefined;
 }
 
 function emptyContactForAccountId(accountId: string) {
@@ -54,9 +79,20 @@ function emptyContactForAccountId(accountId: string) {
 }
 
 class ContactDetailWithFocus extends React.Component<ContactDetailProps, ContactDetailState> {
+  _unlisten: () => void;
+
   constructor(props: ContactDetailProps) {
     super(props);
     this.state = this.getStateForProps();
+  }
+
+  componentDidMount() {
+    // Checked contacts replace the sheet with a summary; the selection lives on the data source.
+    this._unlisten = Store.listSource().listen(() => this.forceUpdate(), null);
+  }
+
+  componentWillUnmount() {
+    this._unlisten?.();
   }
 
   componentDidUpdate(prevProps: ContactDetailProps) {
@@ -69,15 +105,15 @@ class ContactDetailWithFocus extends React.Component<ContactDetailProps, Contact
   }
 
   getStateForProps() {
-    const { editing, contacts, focusedId, perspective } = this.props;
+    const { editing, contacts, focusedId } = this.props;
 
     const contact =
-      editing === 'new' && 'accountId' in perspective
-        ? emptyContactForAccountId(perspective.accountId)
+      editing === 'new' && Store.newAccountId()
+        ? emptyContactForAccountId(Store.newAccountId())
         : contacts?.find((c) => c.id === focusedId);
 
     if (!contact) {
-      return { metadata: null, data: null, contact: null };
+      return { metadata: null, data: null, contact: null, error: undefined };
     }
 
     const { metadata, data } = parse(contact);
@@ -86,6 +122,7 @@ class ContactDetailWithFocus extends React.Component<ContactDetailProps, Contact
       contact: contact,
       data,
       metadata,
+      error: undefined,
     };
   }
 
@@ -94,28 +131,50 @@ class ContactDetailWithFocus extends React.Component<ContactDetailProps, Contact
   };
 
   onSaveChanges = () => {
-    const { perspective } = this.props;
-    const contact = apply(this.state.contact, this.state.data);
-
-    if (!('accountId' in perspective)) return;
+    const error = validationError(this.state.data);
+    if (error) {
+      this.setState({ error });
+      return;
+    }
+    const data = withoutEmptyRows(this.state.data, parse(this.state.contact).data);
+    const contact = apply(this.state.contact, data);
 
     const task = contact.id
       ? SyncbackContactTask.forUpdating({ contact })
-      : SyncbackContactTask.forCreating({ contact, accountId: perspective.accountId });
+      : SyncbackContactTask.forCreating({ contact, accountId: contact.accountId });
     Actions.queueTask(task);
     Store.setEditing(false);
+
+    // A new contact gets its id from the sync engine; open it once it exists.
+    if (!contact.id) {
+      TaskQueue.waitForPerformLocal(task).then(({ contact: created }) => {
+        if (created?.id) Actions.setFocus({ collection: 'contact', item: created });
+      });
+    }
   };
+
+  _renderSelection(contacts: Contact[]) {
+    return (
+      <div className="contact-detail-column contact-selection">
+        <h3>{localized('%@ contacts', contacts.length)}</h3>
+        <p>{contacts.map((c) => (c.name || c.email).split(' ')[0]).join(', ')}</p>
+      </div>
+    );
+  }
 
   render() {
     const { editing, groups } = this.props;
-    const { data, metadata, contact } = this.state;
+    const { data, metadata, contact, error } = this.state;
+    const picked = Store.listSource().selection.items() as Contact[];
 
+    if (!editing && picked.length > 1) {
+      return this._renderSelection(picked);
+    }
     if (!data) {
+      // As the reader with no thread open (message-list.less .nido-reader-empty).
       return (
         <div className="contact-detail-column">
-          <div className="contacts-empty-state">
-            <div className="message">No contact selected.</div>
-          </div>
+          <div className="contacts-empty-state">{localized('No contact open')}</div>
         </div>
       );
     }
@@ -127,7 +186,10 @@ class ContactDetailWithFocus extends React.Component<ContactDetailProps, Contact
             <ContactDetailEdit
               data={data}
               contact={contact}
-              onChange={(changes) => this.setState({ data: { ...data, ...changes } })}
+              error={error}
+              onChange={(changes) =>
+                this.setState({ data: { ...data, ...changes }, error: undefined })
+              }
             />
           ) : (
             <ContactDetailRead data={data} contact={contact} metadata={metadata} groups={groups} />
@@ -135,12 +197,11 @@ class ContactDetailWithFocus extends React.Component<ContactDetailProps, Contact
         </ScrollRegion>
         {editing && (
           <div className="contact-edit-footer">
-            <button className={`btn`} onClick={this.onCancel}>
+            <button type="button" className="btn" onClick={this.onCancel}>
               {localized('Cancel')}
             </button>
-            <div style={{ flex: 1 }} />
-            <button className={`btn btn-emphasis`} onClick={this.onSaveChanges}>
-              {localized('Save Changes')}
+            <button type="button" className="btn btn-emphasis" onClick={this.onSaveChanges}>
+              {editing === 'new' ? localized('Create Contact') : localized('Save Changes')}
             </button>
           </div>
         )}

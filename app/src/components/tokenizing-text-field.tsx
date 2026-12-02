@@ -758,9 +758,9 @@ export class TokenizingTextField<T> extends React.Component<
   };
 
   _showDefaultTokenMenu = (token: T) => {
-    const menu = require('@electron/remote').Menu();
+    const menu = new (require('./nido-menu').NidoMenu)();
     menu.append(
-      require('@electron/remote').MenuItem({
+      new (require('./nido-menu').NidoMenuItem)({
         click: () => this._removeTokens([token]),
         label: localized('Remove'),
       })
@@ -768,7 +768,7 @@ export class TokenizingTextField<T> extends React.Component<
 
     if (this.props.onEditMotion) {
       menu.append(
-        require('@electron/remote').MenuItem({
+        new (require('./nido-menu').NidoMenuItem)({
           label: localized('Edit'),
           click: () => this.props.onEditMotion(token),
         })

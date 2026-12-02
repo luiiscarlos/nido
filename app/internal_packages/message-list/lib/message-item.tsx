@@ -67,17 +67,16 @@ export default class MessageItem extends React.Component<MessageItemProps, Messa
     }
   }
 
+  // The whole collapsed From/To line opens the details; closing is the chevron's job so
+  // text in the open details stays selectable.
   _onClickParticipants = (e: React.MouseEvent<any>) => {
-    let el = e.target as HTMLElement;
-    while (el !== e.currentTarget) {
-      if (el.classList.contains('collapsed-participants')) {
-        this.setState({ detailedHeaders: true });
-        e.stopPropagation();
-        return;
-      }
-      el = el.parentElement;
-    }
-    return;
+    if (this.state.detailedHeaders) return;
+    this.setState({ detailedHeaders: true });
+    e.stopPropagation();
+  };
+
+  _onToggleDetails = () => {
+    this.setState({ detailedHeaders: !this.state.detailedHeaders });
   };
 
   _onClickHeader = (e: React.MouseEvent<HTMLElement>) => {
@@ -204,6 +203,7 @@ export default class MessageItem extends React.Component<MessageItemProps, Messa
         </div>
         <MessageParticipants
           from={message.from}
+          onToggle={pending ? undefined : this._onToggleDetails}
           onClick={this._onClickParticipants}
           isDetailed={this.state.detailedHeaders}
         />
@@ -217,44 +217,7 @@ export default class MessageItem extends React.Component<MessageItemProps, Messa
         />
         {this._renderSubject()}
         {this._renderFolder()}
-        {this._renderHeaderDetailToggle()}
       </header>
-    );
-  }
-
-  _renderHeaderDetailToggle() {
-    if (this.props.pending) {
-      return null;
-    }
-    if (this.state.detailedHeaders) {
-      return (
-        <div
-          className="header-toggle-control"
-          style={{ top: 18, left: -14 }}
-          onClick={(e) => {
-            this.setState({ detailedHeaders: false });
-            e.stopPropagation();
-          }}
-        >
-          <RetinaImg
-            name={'message-disclosure-triangle-active.png'}
-            mode={RetinaImg.Mode.ContentIsMask}
-          />
-        </div>
-      );
-    }
-
-    return (
-      <div
-        className="header-toggle-control inactive"
-        style={{ top: 18 }}
-        onClick={(e) => {
-          this.setState({ detailedHeaders: true });
-          e.stopPropagation();
-        }}
-      >
-        <RetinaImg name={'message-disclosure-triangle.png'} mode={RetinaImg.Mode.ContentIsMask} />
-      </div>
     );
   }
 

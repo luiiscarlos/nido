@@ -5,12 +5,9 @@ import {
   AccountStore,
   localized,
 } from 'mailspring-exports';
-import { ContactsFilter } from './ContactsFilter';
 import { ContactDetailToolbar } from './ContactDetailToolbar';
-import { AddContactToolbar } from './AddContactToolbar';
-import { ContactList, ContactListSearch } from './ContactList';
+import { ContactList } from './ContactList';
 import { ContactDetail } from './ContactDetail';
-import { FoundInMailEnabledBar } from './FoundInMailEnabledBar';
 import { Store } from './Store';
 import { exportContactsToFile, importContactsFromFile } from './VCFImportExport';
 
@@ -97,7 +94,7 @@ export function activate() {
       if (accountId) {
         importContactsFromFile(accountId);
       } else {
-        require('@electron/remote').dialog.showMessageBox({
+        require('mailspring-component-kit').showNidoDialog({
           type: 'info',
           title: localized('No Compatible Account'),
           message: localized(
@@ -113,18 +110,10 @@ export function activate() {
     },
   });
 
-  ComponentRegistry.register(ContactsFilter, {
-    location: WorkspaceStore.Location.ContactsList,
-  });
-  ComponentRegistry.register(FoundInMailEnabledBar, {
-    location: WorkspaceStore.Location.ContactsList,
-  });
-
+  // Nido: as Mail's list, the contact list draws its own header (title, search, Select and
+  // Filter) and has no toolbar row, so it reaches the top; the band sits over the contact.
   ComponentRegistry.register(ContactList, {
     location: WorkspaceStore.Location.ContactsList,
-  });
-  ComponentRegistry.register(ContactListSearch, {
-    location: WorkspaceStore.Location.ContactsList.Toolbar,
   });
   ComponentRegistry.register(ContactDetail, {
     location: WorkspaceStore.Location.ContactsDetail,
@@ -132,19 +121,12 @@ export function activate() {
   ComponentRegistry.register(ContactDetailToolbar, {
     location: WorkspaceStore.Location.ContactsDetail.Toolbar,
   });
-  ComponentRegistry.register(AddContactToolbar, {
-    location: WorkspaceStore.Location.ContactsList.Toolbar,
-  });
 }
 
 export function deactivate() {
-  ComponentRegistry.unregister(ContactsFilter);
   ComponentRegistry.unregister(ContactList);
-  ComponentRegistry.unregister(FoundInMailEnabledBar);
-  ComponentRegistry.unregister(ContactListSearch);
   ComponentRegistry.unregister(ContactDetail);
   ComponentRegistry.unregister(ContactDetailToolbar);
-  ComponentRegistry.unregister(AddContactToolbar);
   _commandDisposable?.dispose();
   _commandDisposable = null;
 }

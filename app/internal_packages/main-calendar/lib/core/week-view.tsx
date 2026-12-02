@@ -3,7 +3,6 @@ import moment, { Moment } from 'moment-timezone';
 import classnames from 'classnames';
 import React from 'react';
 import { ScrollRegion, InjectedComponentSet } from 'mailspring-component-kit';
-import { HeaderControls } from './header-controls';
 import { EventOccurrence } from './calendar-data-source';
 import { centerGridScroll } from './calendar-helpers';
 import { EventGridBackground } from './event-grid-background';
@@ -12,7 +11,8 @@ import { WeekViewAllDayEvents } from './week-view-all-day-events';
 import { CalendarEventContainer } from './calendar-event-container';
 import { CurrentTimeIndicator } from './current-time-indicator';
 import { Disposable } from 'rx-core';
-import { CalendarView } from './calendar-constants';
+import { DAY_HEADING_HEIGHT } from './calendar-constants';
+import { DayChip, dayMark } from './day-chip';
 import {
   overlapForEvents,
   maxConcurrentEvents,
@@ -23,6 +23,7 @@ import {
 } from './week-view-helpers';
 import { MailspringCalendarViewProps } from './mailspring-calendar';
 import { getEventsWithDragPreview } from './calendar-drag-utils';
+import { SwipePager } from './swipe-pager';
 
 const BUFFER_DAYS = 7; // in each direction
 const DAYS_IN_VIEW = 7;
@@ -35,7 +36,6 @@ export class WeekView extends React.Component<
 > {
   static displayName = 'WeekView';
 
-  _waitingForShift = 0;
   _mounted = false;
   _pendingInitialCenter = false;
   _scrollbar = React.createRef<any>();
@@ -44,6 +44,11 @@ export class WeekView extends React.Component<
   _legendWrapEl = React.createRef<HTMLDivElement>();
   _calendarWrapEl = React.createRef<HTMLDivElement>();
   _gridScrollRegion = React.createRef<ScrollRegion>();
+  // The headings and the grid slide together; the hours legend stays put.
+  _pager = new SwipePager(
+    () => Array.from(this._calendarWrapEl.current?.children || []) as HTMLElement[],
+    (dir) => this.props.onChangeFocusedMoment(moment(this.props.focusedMoment).add(dir, 'week'))
+  );
 
   constructor(props) {
     super(props);
@@ -68,10 +73,8 @@ export class WeekView extends React.Component<
   }
 
   componentDidUpdate(prevProps: MailspringCalendarViewProps) {
-    if (this._waitingForShift) {
-      const wrap = this._calendarWrapEl.current;
-      wrap.scrollLeft += this._waitingForShift;
-      this._waitingForShift = 0;
+    if (prevProps.focusedMoment !== this.props.focusedMoment) {
+      this._pager.enterIfPending();
     }
     if (
       prevProps.focusedMoment !== this.props.focusedMoment ||
@@ -83,6 +86,7 @@ export class WeekView extends React.Component<
 
   componentWillUnmount() {
     this._mounted = false;
+    this._pager.dispose();
     this._sub && this._sub.dispose();
   }
 
@@ -130,16 +134,19 @@ export class WeekView extends React.Component<
     };
   }
 
+  // A heading opens its day in the day view.
   _renderDateLabel = (day: Moment, idx: number) => {
-    const className = classnames({
-      'day-label-wrap': true,
-      'is-today': this._isToday(day),
-      'is-hard-stop': day.weekday() == 1,
+    const className = classnames('day-label-wrap', {
+      'is-week-start': idx % DAYS_IN_VIEW === 0,
     });
     return (
       <div className={className} key={idx}>
-        <span className="date-label">{day.format('D')}</span>
-        <span className="weekday-label">{day.format('ddd')}</span>
+        <DayChip
+          day={day}
+          today={this._isToday(day)}
+          mark={dayMark(this.state.events, day)}
+          onClick={this.props.onOpenDay}
+        />
       </div>
     );
   };
@@ -161,20 +168,6 @@ export class WeekView extends React.Component<
     }
     return days;
   }
-
-  _onClickToday = () => {
-    this.props.onChangeFocusedMoment(this._now());
-  };
-
-  _onClickNextWeek = () => {
-    const newMoment = moment(this.props.focusedMoment).add(1, 'week');
-    this.props.onChangeFocusedMoment(newMoment);
-  };
-
-  _onClickPrevWeek = () => {
-    const newMoment = moment(this.props.focusedMoment).subtract(1, 'week');
-    this.props.onChangeFocusedMoment(newMoment);
-  };
 
   _centerScrollRegion() {
     centerGridScroll(this._gridScrollRegion.current.viewportEl, this.props.selectedEvents?.[0]);
@@ -204,8 +197,9 @@ export class WeekView extends React.Component<
     );
   };
 
-  _onScrollCalendarArea = (_event: React.UIEvent) => {
-    // Placeholder for scroll handling - infinite scroll disabled for now
+  // Only sideways gestures turn the week; vertical ones scroll the hours.
+  _onWheel = (e: React.WheelEvent) => {
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) this._pager.onWheel(e.deltaX);
   };
 
   _renderEventGridLabels() {
@@ -234,15 +228,11 @@ export class WeekView extends React.Component<
 
     const range = this._calculateMomentRange();
 
-    const headerText = [
-      range.visibleStart.format('MMMM D'),
-      range.visibleEnd.format('MMMM D YYYY'),
-    ].join(' - ');
-
     const allDayOverlap = overlapForEvents(eventsByDay.allDay);
-    const allDayBarHeight = eventsByDay.allDay.length
-      ? maxConcurrentEvents(allDayOverlap) * MIN_INTERVAL_HEIGHT + 1
-      : 0;
+    // At least one all-day row, even empty, so the grid starts at the same height in the day
+    // and week views whatever all-day events each one holds.
+    const allDayRows = eventsByDay.allDay.length ? maxConcurrentEvents(allDayOverlap) : 1;
+    const allDayBarHeight = allDayRows * MIN_INTERVAL_HEIGHT + 1;
 
     return (
       <div className="calendar-view week-view">
@@ -257,21 +247,12 @@ export class WeekView extends React.Component<
             <InjectedComponentSet matching={{ role: 'Calendar:Week:Banner' }} direction="row" />
           </div>
 
-          <HeaderControls
-            title={headerText}
-            nextAction={this._onClickNextWeek}
-            prevAction={this._onClickPrevWeek}
-            onChangeView={this.props.onChangeView}
-            disabledViewButton={CalendarView.WEEK}
-          >
-            <button key="today" className="btn" onClick={this._onClickToday}>
-              Today
-            </button>
-          </HeaderControls>
-
           <div className="calendar-body-wrap">
             <div className="calendar-legend">
-              <div className="date-label-legend" style={{ height: allDayBarHeight + 75 + 1 }}>
+              <div
+                className="date-label-legend"
+                style={{ height: allDayBarHeight + DAY_HEADING_HEIGHT + 1 }}
+              >
                 <span className="legend-text">All Day</span>
               </div>
               <div className="event-grid-legend-wrap" ref={this._legendWrapEl}>
@@ -281,11 +262,7 @@ export class WeekView extends React.Component<
               </div>
             </div>
 
-            <div
-              className="calendar-area-wrap"
-              ref={this._calendarWrapEl}
-              onScroll={this._onScrollCalendarArea}
-            >
+            <div className="calendar-area-wrap" ref={this._calendarWrapEl} onWheel={this._onWheel}>
               <div className="week-header" style={{ width: `${this._bufferRatio() * 100}%` }}>
                 <div className="date-labels">{days.map(this._renderDateLabel)}</div>
 

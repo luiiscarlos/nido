@@ -522,13 +522,12 @@ END:VCALENDAR`;
 // ---------------------------------------------------------------------------
 
 describe('modifyEventWithRecurringSupport', function () {
-  // Spy on the underlying Electron dialog that showRecurringEventDialog calls.
-  // This is the same pattern used by draft-store-spec.ts. We control what button
-  // index the dialog returns (0=this-occurrence, 1=all-occurrences, 2=cancel).
+  // Spy on the dialog that showRecurringEventDialog opens. We control what button
+  // index it resolves with (0=this-occurrence, 1=all-occurrences, 2=cancel).
   let dialogSpy: jasmine.Spy;
 
   beforeEach(function () {
-    dialogSpy = spyOn(require('@electron/remote').dialog, 'showMessageBoxSync').andReturn(2); // default: cancel
+    dialogSpy = spyOn(AppEnv, 'showDialog').andReturn(Promise.resolve(2)); // default: cancel
 
     // Stub ICS helpers so we can verify which branch is taken without real ICS parsing
     spyOn(ICSEventHelpers, 'createRecurrenceException').andCallFake(() => ({
@@ -606,7 +605,7 @@ describe('modifyEventWithRecurringSupport', function () {
 
   describe('when isException is false/undefined and event is recurring (shows dialog)', function () {
     it('returns cancelled when the user dismisses the dialog (button index 2)', async function () {
-      dialogSpy.andReturn(2); // 2 = Cancel
+      dialogSpy.andReturn(Promise.resolve(2)); // 2 = Cancel
 
       const event = makeEvent(RECURRING_ICS);
       const result = await modifyEventWithRecurringSupport(
@@ -630,7 +629,7 @@ describe('modifyEventWithRecurringSupport', function () {
     });
 
     it('calls createOccurrenceException when dialog returns "this-occurrence" (button index 0)', async function () {
-      dialogSpy.andReturn(0); // 0 = This occurrence only
+      dialogSpy.andReturn(Promise.resolve(0)); // 0 = This occurrence only
 
       const event = makeEvent(RECURRING_ICS);
       const result = await modifyEventWithRecurringSupport(
@@ -651,7 +650,7 @@ describe('modifyEventWithRecurringSupport', function () {
     });
 
     it('calls modifyAllOccurrences when dialog returns "all-occurrences" (button index 1)', async function () {
-      dialogSpy.andReturn(1); // 1 = All occurrences
+      dialogSpy.andReturn(Promise.resolve(1)); // 1 = All occurrences
 
       const event = makeEvent(RECURRING_ICS);
       const result = await modifyEventWithRecurringSupport(

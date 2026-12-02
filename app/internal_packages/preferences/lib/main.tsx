@@ -1,6 +1,8 @@
 /* eslint global-require: 0 */
 import {
   localized,
+  Actions,
+  AccountStore,
   PreferencesUIStore,
   WorkspaceStore,
   ComponentRegistry,
@@ -58,6 +60,19 @@ export function activate() {
     })
   );
 
+  const sections = () => require('./tabs/preferences-sections');
+  [
+    ['Reading', localized('Reading'), () => sections().PreferencesReading],
+    ['Sending', localized('Composing & Sending'), () => sections().PreferencesSending],
+    ['Notifications', localized('Notifications'), () => sections().PreferencesNotifications],
+    ['Advanced', localized('Advanced'), () => sections().PreferencesAdvanced],
+    ['About', localized('About'), () => sections().PreferencesAbout],
+  ].forEach(([tabId, displayName, componentClassFn]: [string, string, () => any], i) => {
+    PreferencesUIStore.registerPreferencesTab(
+      new PreferencesUIStore.TabItem({ tabId, displayName, componentClassFn, order: 7 + i })
+    );
+  });
+
   WorkspaceStore.defineSheet(
     'Preferences',
     {},
@@ -71,6 +86,13 @@ export function activate() {
   ComponentRegistry.register(PreferencesRoot, {
     location: WorkspaceStore.Location.Preferences,
   });
+
+  // Nido: with no accounts the main window opens on Accounts with the add-account flow.
+  if (AppEnv.isMainWindow() && AccountStore.accounts().length === 0) {
+    require('../../onboarding/lib/onboarding-store').default.startEmbedded({ firstRun: true });
+    Actions.switchPreferencesTab('Accounts');
+    Actions.openPreferences();
+  }
 }
 
 export function deactivate() {}

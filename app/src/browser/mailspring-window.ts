@@ -128,10 +128,10 @@ export default class MailspringWindow extends EventEmitter {
         // Note: @electron/remote is enabled via remote.initialize() in main process
       },
       autoHideMenuBar,
-      // Nido on Windows: hide the native title bar but keep the native caption buttons
-      // (Snap Layouts, resize borders); src/window-titlebar.tsx paints icon + name.
+      // Nido on Windows: no title bar, only the native caption buttons (Snap Layouts,
+      // resize borders) over the app; src/window-titlebar.tsx sizes and colors them.
       ...(process.platform === 'win32' && frame !== false
-        ? { titleBarStyle: 'hidden' as const, titleBarOverlay: { height: 32 } }
+        ? { titleBarStyle: 'hidden' as const, titleBarOverlay: { height: 52 } }
         : {}),
     };
 

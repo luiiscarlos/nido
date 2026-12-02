@@ -5,7 +5,6 @@ import AccountSwitcher from './account-switcher';
 import SyncStatusLine from './sync-status-line';
 import SidebarStore from '../sidebar-store';
 import { ISidebarSection } from '../types';
-import { CirclePlus } from 'lucide-react';
 
 interface AccountSidebarState {
   accounts: Account[];
@@ -69,24 +68,20 @@ export default class AccountSidebar extends React.Component<
 
     return (
       <Flexbox direction="column" style={{ order: 0, flexShrink: 1, flex: 1 }}>
-        <ScrollRegion className="account-sidebar" style={{ order: 2 }}>
+        {/* Nido: a fixed 52px row, as tall as the list's title and the actions band; its
+            empty space drags the window (no title bar). */}
+        <div className="account-sidebar-head" style={{ order: 1 }}>
           <AccountSwitcher accounts={accounts} sidebarAccountIds={sidebarAccountIds} />
+        </div>
+        <ScrollRegion className="account-sidebar" style={{ order: 2 }}>
           <nav className="account-sidebar-sections" aria-label={localized('Mailboxes')}>
             <OutlineView {...standardSection} />
             {this._renderUserSections(userSections)}
           </nav>
         </ScrollRegion>
-        {/* Nido: sync status and Add account always visible at the foot of the sidebar (mockup). */}
+        {/* Nido: sync status always visible at the foot of the sidebar; adding an account
+            lives in the account switcher menu. */}
         <SyncStatusLine />
-        <button
-          type="button"
-          className="account-sidebar-add"
-          style={{ order: 3 }}
-          onClick={() => require('electron').ipcRenderer.send('command', 'application:add-account')}
-        >
-          <CirclePlus size={16} strokeWidth={1.6} aria-hidden="true" />
-          {localized('Add Account')}
-        </button>
       </Flexbox>
     );
   }

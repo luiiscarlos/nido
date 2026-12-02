@@ -9,8 +9,15 @@ import ThreadListHeader from './thread-list-header';
 import MessageListToolbar from './message-list-toolbar';
 import SelectedItemsStack from './selected-items-stack';
 import * as ThreadPermalinkHandler from './thread-permalink-handler';
+import { PinMenuItem } from './pinned-threads';
 
-import { UpButton, DownButton, MoveButtons, FlagButtons } from './thread-toolbar-buttons';
+import {
+  UpButton,
+  DownButton,
+  ThreadPosition,
+  MoveButtons,
+  FlagButtons,
+} from './thread-toolbar-buttons';
 
 export function activate() {
   ThreadPermalinkHandler.activate();
@@ -63,6 +70,11 @@ export function activate() {
     modes: ['list'],
   });
 
+  ComponentRegistry.register(ThreadPosition, {
+    location: WorkspaceStore.Location.MessageList.Toolbar,
+    modes: ['list'],
+  });
+
   ComponentRegistry.register(MoveButtons, {
     role: 'ThreadActionsToolbarButton',
   });
@@ -70,6 +82,8 @@ export function activate() {
   ComponentRegistry.register(FlagButtons, {
     role: 'ThreadActionsToolbarButton',
   });
+
+  ComponentRegistry.register(PinMenuItem, { role: 'MessageActionMenuItem' });
 }
 
 export function deactivate() {
@@ -79,6 +93,8 @@ export function deactivate() {
   ComponentRegistry.unregister(MessageListToolbar);
   ComponentRegistry.unregister(MoveButtons);
   ComponentRegistry.unregister(FlagButtons);
+  ComponentRegistry.unregister(PinMenuItem);
   ComponentRegistry.unregister(UpButton);
   ComponentRegistry.unregister(DownButton);
+  ComponentRegistry.unregister(ThreadPosition);
 }

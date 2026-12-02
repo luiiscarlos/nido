@@ -186,7 +186,8 @@ xdescribe('MessageItem', function () {
         this.component,
         'expanded-participants'
       );
-      expect(participants.length).toBe(2);
+      // The From line is the name button (no expanded block); only To/Cc/Bcc expands.
+      expect(participants.length).toBe(1);
       expect(function () {
         return ReactTestUtils.findRenderedDOMComponentWithClass(
           this.component,

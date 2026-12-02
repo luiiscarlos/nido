@@ -1,5 +1,7 @@
 import { Utils, localized } from 'mailspring-exports';
 import React, { Component, CSSProperties } from 'react';
+import { ChevronRight } from 'lucide-react';
+import classnames from 'classnames';
 import { DropZone } from './drop-zone';
 import { RetinaImg } from './retina-img';
 import OutlineViewItem from './outline-view-item';
@@ -190,7 +192,6 @@ export class OutlineView extends Component<OutlineViewProps, OutlineViewState> {
     collapsed: boolean,
     collapsible: ((props: OutlineViewProps) => void) | undefined
   ) {
-    const collapseLabel = collapsed ? localized('Show') : localized('Hide');
     let style: CSSProperties = {};
     if (this.props.titleColor) {
       style = {
@@ -203,7 +204,8 @@ export class OutlineView extends Component<OutlineViewProps, OutlineViewState> {
     }
     return (
       <DropZone
-        className="heading"
+        className={classnames('heading', { toggleable: !!collapsible })}
+        onClick={collapsible ? this._onCollapseToggled : undefined}
         onDrop={() => true}
         onDragStateChange={this._onDragStateChange}
         shouldAcceptDrop={() => true}
@@ -211,7 +213,9 @@ export class OutlineView extends Component<OutlineViewProps, OutlineViewState> {
         <span style={style} className="text" title={this.props.title}>
           {this.props.title}
         </span>
-        {allowCreate ? this._renderCreateButton() : null}
+        {/* Nido: a collapsible section (one per account) is only opened and closed, with a
+            chevron at the right edge; folders are created from the folder context menu. */}
+        {allowCreate && !collapsible ? this._renderCreateButton() : null}
         {collapsible ? (
           <span
             className="collapse-button"
@@ -223,7 +227,6 @@ export class OutlineView extends Component<OutlineViewProps, OutlineViewState> {
                 ? localized('Expand %@', this.props.title)
                 : localized('Collapse %@', this.props.title)
             }
-            onClick={this._onCollapseToggled}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
@@ -231,7 +234,7 @@ export class OutlineView extends Component<OutlineViewProps, OutlineViewState> {
               }
             }}
           >
-            {collapseLabel}
+            <ChevronRight size={14} strokeWidth={1.6} aria-hidden="true" />
           </span>
         ) : null}
       </DropZone>
@@ -346,15 +349,16 @@ export class OutlineView extends Component<OutlineViewProps, OutlineViewState> {
   };
 
   _renderOutline(allowCreate: boolean, collapsed: boolean) {
-    if (collapsed) {
-      return <span />;
-    }
-
     const showInput = allowCreate && this.state.showCreateInput;
     return (
-      <div role="tree" aria-label={this.props.title} onKeyDown={this._onTreeKeyDown}>
-        {showInput ? this._renderCreateInput() : null}
-        {this._renderItems(this.props.title || undefined)}
+      <div
+        className={classnames('collapsible', { closed: collapsed })}
+        {...(collapsed ? { inert: '' } : {})}
+      >
+        <div role="tree" aria-label={this.props.title} onKeyDown={this._onTreeKeyDown}>
+          {showInput ? this._renderCreateInput() : null}
+          {this._renderItems(this.props.title || undefined)}
+        </div>
       </div>
     );
   }
@@ -366,7 +370,11 @@ export class OutlineView extends Component<OutlineViewProps, OutlineViewState> {
 
     return (
       <div className="outline-view nylas-outline-view">
-        {this._renderHeading(allowCreate, collapsed, collapsible)}
+        {/* Nido: a fixed section (the unified mailboxes) has nothing to toggle or create,
+            so it goes without a heading; its title still labels the tree. */}
+        {collapsible || allowCreate
+          ? this._renderHeading(allowCreate, collapsed, collapsible)
+          : null}
         {this._renderOutline(allowCreate, collapsed)}
       </div>
     );

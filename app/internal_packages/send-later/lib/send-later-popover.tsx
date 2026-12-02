@@ -1,6 +1,6 @@
-import React from 'react';
+import moment from 'moment';
 import { localized, DateUtils } from 'mailspring-exports';
-import { DatePickerPopover } from 'mailspring-component-kit';
+import { popupDateMenu } from 'mailspring-component-kit';
 
 const SendLaterOptions = {
   [localized('In 1 hour')]: DateUtils.in1Hour,
@@ -12,35 +12,28 @@ const SendLaterOptions = {
   [localized('Next Week')]: DateUtils.nextWeek,
 };
 
-function SendLaterPopover(props: {
+export function popupSendLaterMenu({
+  sendLaterDate,
+  onAssignSendLaterDate,
+  onCancelSendLater,
+}: {
   sendLaterDate?: Date;
   onAssignSendLaterDate: (date: Date) => void;
   onCancelSendLater: () => void;
 }) {
-  let footer;
-  const { onAssignSendLaterDate, onCancelSendLater, sendLaterDate } = props;
-  const header = <span key="send-later-header">{localized('Send Later')}:</span>;
-  if (sendLaterDate) {
-    footer = [
-      <div key="divider-unschedule" className="divider" />,
-      <div className="section" key="cancel-section">
-        <button className="btn btn-cancel" onClick={onCancelSendLater}>
-          {localized('Unschedule Send')}
-        </button>
-      </div>,
-    ];
-  }
-
-  return (
-    <DatePickerPopover
-      className="send-later-popover"
-      header={header}
-      footer={footer}
-      dateOptions={SendLaterOptions}
-      onSelectDate={onAssignSendLaterDate}
-    />
-  );
+  popupDateMenu({
+    title: localized('Send Later'),
+    dateOptions: SendLaterOptions,
+    onSelectDate: onAssignSendLaterDate,
+    footer: sendLaterDate
+      ? [
+          { type: 'separator' },
+          {
+            label: localized('Unschedule Send'),
+            detail: DateUtils.format(moment(sendLaterDate), DateUtils.DATE_FORMAT_SHORT),
+            click: onCancelSendLater,
+          },
+        ]
+      : [],
+  });
 }
-SendLaterPopover.displayName = 'SendLaterPopover';
-
-export default SendLaterPopover;

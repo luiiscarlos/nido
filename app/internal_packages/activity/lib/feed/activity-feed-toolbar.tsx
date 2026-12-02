@@ -1,7 +1,7 @@
 import React from 'react';
 import classnames from 'classnames';
 import { localized } from 'mailspring-exports';
-import { DropdownMenu } from 'mailspring-component-kit';
+import { NidoSelect } from 'mailspring-component-kit';
 import { eventCountLabel } from '../activity-events';
 import { SegmentedControl } from '../segmented-control';
 
@@ -54,15 +54,11 @@ export function ActivityFeedToolbar({
       />
       <div className="group-by">
         <span className="group-by-label">{localized('Group by')}</span>
-        <DropdownMenu
-          intitialSelectionItem={groupByOptions.find((o) => o.id === groupBy)}
-          defaultSelectedIndex={groupByOptions.findIndex((o) => o.id === groupBy)}
-          headerComponents={[]}
-          footerComponents={[]}
-          items={groupByOptions}
-          itemKey={(item) => item.id}
-          itemContent={(item) => item.name}
-          onSelect={(item) => onChange({ groupBy: item.id })}
+        <NidoSelect
+          label={localized('Group by')}
+          value={groupBy}
+          options={groupByOptions.map((o) => ({ value: o.id, label: o.name }))}
+          onChange={(v) => onChange({ groupBy: v })}
         />
       </div>
       <label className="toolbar-checkbox">

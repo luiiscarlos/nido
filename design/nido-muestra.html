@@ -82,6 +82,26 @@ h1, h2, h3 { font-family: var(--disp); margin: 0; text-wrap: balance; font-weigh
 .app > * { background: var(--g1); min-height: 0; min-width: 0; }
 .app.full { grid-template-columns: 56px 236px 1fr; }
 .app.nosb { grid-template-columns: 56px 1fr; }
+/* Franja de acciones: una fila sobre barra lateral, lista y lector (solo en Correo) */
+.app { grid-template-rows: 48px minmax(0, 1fr); }
+.app > .rail { grid-row: 1 / -1; }
+.app > .side, #main > * { grid-row: 2; }
+.app.nosb { grid-template-rows: 0 minmax(0, 1fr); row-gap: 0; }
+.app.nosb > .band { display: none; }
+.app.sbhide { grid-template-columns: 56px 380px 1fr; }
+.app.sbhide.full { grid-template-columns: 56px 1fr; }
+.app.sbhide > .side { display: none; }
+.band { grid-column: 2 / -1; grid-row: 1; display: flex; align-items: center; gap: 2px; flex-wrap: nowrap; padding: 0 12px 0 8px; overflow: hidden; container: band / inline-size; }
+/* Con correos marcados, las acciones dicen cuántos: «N seleccionados ✕» */
+.band .slot { flex: none; display: flex; align-items: center; padding-left: 4px; font-size: 12.5px; white-space: nowrap; }
+.band .tgt { display: inline-flex; align-items: center; gap: 2px; height: 28px; padding: 0 2px 0 12px; border-radius: 999px; background: var(--g3); color: var(--ink); font-weight: 600; }
+.band .tgt .ib { width: 24px; height: 24px; }
+.band .grow { flex: 1; }
+.band .compose { margin: 0; height: 34px; padding: 0 14px; flex: none; }
+.band .ib:disabled { opacity: .4; cursor: default; background: none; }
+@container band (min-width: 920px) { .band .ib.lbl.l1 { width: auto; padding: 0 12px 0 9px; } .band .ib.lbl.l1 > span { display: inline; } }
+@container band (min-width: 1060px) { .band .ib.lbl.l2 { width: auto; padding: 0 12px 0 9px; } .band .ib.lbl.l2 > span { display: inline; } .band .ib.mnu.l2 { padding-right: 8px; } }
+@container band (min-width: 1460px) { .band .ib.lbl.l3 { width: auto; padding: 0 12px 0 9px; } .band .ib.lbl.l3 > span { display: inline; } .band .ib.mnu.l3 { padding-right: 8px; } }
 /* app rail: Outlook-style switch between mail, calendar, contacts, activity and settings; replaces the app menu */
 .rail { background: var(--g0); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0; }
 .rail .gap { flex: 1; }
@@ -95,7 +115,7 @@ h1, h2, h3 { font-family: var(--disp); margin: 0; text-wrap: balance; font-weigh
 .app.nosb > .side { display: none; }
 
 /* sidebar */
-.side { display: grid; grid-template-rows: auto 1fr auto; }
+.side { display: grid; grid-template-rows: 1fr auto; padding-top: 10px; }
 .sync { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 2px 0 12px; font-size: 12px; color: var(--dim); }
 .sync .st { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .sync .st b { font-weight: 600; color: var(--bad); }
@@ -120,9 +140,57 @@ h1, h2, h3 { font-family: var(--disp); margin: 0; text-wrap: balance; font-weigh
 .sec { padding: 16px 12px 4px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); display: flex; align-items: center; gap: 8px; }
 .foot { border-top: 1px solid var(--seam); padding: 8px; display: grid; gap: 1px; }
 .foot .node { color: var(--ink); }
+.devwrap { padding: 0 0 6px; }
+.sec .ib { width: 26px; height: 26px; margin: -6px -6px -6px auto; border-radius: 8px; }
+.sec .ib svg.i { width: 15px; height: 15px; }
+.sec.top { padding-top: 6px; }
+.tree .node > .dot { margin: 0 4px; } /* ocupa lo mismo que un icono: las etiquetas quedan alineadas */
+/* Cabecera de cuenta: misma tipografía que las demás secciones, pero despliega sus carpetas */
+button.sec { width: 100%; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; border-radius: 10px; }
+button.sec:hover { color: var(--ink); }
+button.sec .tw { width: 12px; display: grid; place-items: center; }
+button.sec .tw svg { width: 11px; height: 11px; transition: transform .18s cubic-bezier(.2,.8,.2,1); }
+button.sec.open .tw svg { transform: rotate(90deg); }
+button.sec .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+button.sec:focus-visible { outline: 2px solid var(--sig); outline-offset: -2px; }
+
+/* Elegir y ordenar bandejas: cuadro bloqueante con lista arrastrable */
+.dlg.cust { width: min(460px, calc(100% - 48px)); gap: 10px; }
+.dlg.cust .db { margin: 0; }
+.cu-n { margin: 0; font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.cu-list { list-style: none; margin: 0 -8px; padding: 6px 4px; max-height: min(52vh, 430px); overflow-y: auto; position: relative; display: grid; gap: 2px; border-block: 1px solid var(--seam); scrollbar-width: thin; scrollbar-color: var(--g3) transparent; }
+.cu-list li { display: grid; grid-template-columns: 28px 16px 1fr auto; align-items: center; gap: 10px; height: 38px; padding: 0 10px 0 2px; border-radius: 10px; background: var(--g1); position: relative; transition: transform .18s cubic-bezier(.2,.8,.2,1), box-shadow .18s, background .18s; }
+.cu-list li:hover { background: var(--g2); }
+.cu-list li > svg.i { color: var(--mut); }
+.cu-list li .dot { justify-self: center; }
+.cu-list label { font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.cu-list li.off label, .cu-list li.off > svg.i { color: var(--dim); }
+.cu-list li.off .dot { opacity: .45; }
+.cu-list .grip { width: 28px; height: 30px; border: 0; background: none; color: var(--dim); display: grid; place-items: center; border-radius: 8px; cursor: grab; touch-action: none; }
+.cu-list .grip:hover { color: var(--ink); background: var(--g3); }
+.cu-list li.dragging { z-index: 1; background: var(--g2); box-shadow: 0 1px 2px rgba(0,0,0,.2), 0 14px 30px -12px rgba(0,0,0,.6); transition: box-shadow .18s, background .18s; }
+.cu-list li.dragging .grip { cursor: grabbing; color: var(--ink); }
+/* mismo interruptor que Ajustes (.sw), aquí como checkbox nativo */
+.cu-list input.sw { appearance: none; margin: 0; width: 36px; height: 20px; }
+.cu-list input.sw:checked { background: var(--sig); }
+.cu-list input.sw:checked::after { transform: translateX(16px); background: var(--sig-ink); }
+.sw:disabled { opacity: .5; cursor: not-allowed; }
+.cu-list .grip:focus-visible, .sw:focus-visible { outline: 2px solid var(--sig); outline-offset: 2px; }
+.dlg .pill.ghost { border-color: transparent; background: none; color: var(--mut); }
+.dlg .pill.ghost:hover { background: var(--g2); color: var(--ink); }
+.dlg .da .grow { flex: 1; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .cu-list li { transition: none; } }
 
 /* list */
 .list { display: grid; grid-template-rows: auto 1fr; }
+/* Anclados: bloque fijo de hasta 3 correos sobre la lista de Entrada; siguen también en su sitio por fecha */
+.list:has(> .pins) { grid-template-rows: auto auto 1fr; }
+.pins { border-bottom: 1px solid var(--seam); overflow: visible; }
+.pins-h { display: flex; align-items: center; gap: 6px; padding: 8px 18px 2px; font-size: 11.5px; color: var(--mut); }
+.pins-h svg.i { width: 13px; height: 13px; }
+.pins-h span { margin-left: auto; color: var(--dim); }
+.row .pinmark { width: 12px; height: 12px; margin-right: 5px; vertical-align: -1px; color: var(--mut); }
 .lh { padding: 18px 18px 12px; display: grid; gap: 12px; border-bottom: 1px solid var(--seam); }
 .lh .top { display: flex; align-items: baseline; gap: 12px; }
 .lh h2 { font-size: 40px; line-height: 1; letter-spacing: -.025em; font-variation-settings: "opsz" 72; transition: font-weight .4s cubic-bezier(.2,.8,.2,1); }
@@ -178,6 +246,36 @@ h1, h2, h3 { font-family: var(--disp); margin: 0; text-wrap: balance; font-weigh
 .cwin { position: absolute; z-index: 4; top: 60px; right: 40px; width: 720px; height: 630px; display: grid; grid-template-rows: 32px 1fr; grid-template-columns: minmax(0, 1fr); background: var(--g1); border: 1px solid var(--g3); border-radius: 10px; overflow: hidden; box-shadow: 0 32px 70px -18px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.15); }
 .cwin .comp { min-height: 0; padding-top: 10px; }
 .cwin .wc [role="button"] { cursor: pointer; }
+/* Confirmación propia (sustituye al cuadro nativo de Windows): bloqueante, con el foco atrapado en el cuadro */
+.dlg-scrim { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: color-mix(in srgb, var(--g0) 62%, transparent); backdrop-filter: blur(2px); animation: dlg-fade .12s ease-out; }
+.dlg-scrim[hidden] { display: none; }
+.dlg { width: min(420px, calc(100% - 48px)); padding: 20px 20px 16px; border-radius: 16px; background: var(--g1); border: 1px solid var(--g3); box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 24px 60px -16px rgba(0,0,0,.6); display: grid; gap: 6px; animation: dlg-in .14s cubic-bezier(.2,.8,.2,1); }
+.dlg .dt { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 650; }
+.dlg .dt svg { width: 18px; height: 18px; flex: none; color: var(--est); }
+.dlg.danger .dt svg, .dlg.error .dt svg { color: var(--bad); }
+.dlg .db { margin: 0 0 0 28px; color: var(--mut); font-size: 13px; line-height: 1.5; }
+.dlg .da { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.dlg .pill.bad { background: var(--bad); border-color: var(--bad); color: #fff; font-weight: 650; }
+.dlg .pill.bad:hover { filter: brightness(1.08); }
+@keyframes dlg-fade { from { opacity: 0; } }
+@keyframes dlg-in { from { opacity: 0; transform: scale(.97) translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .dlg-scrim, .dlg { animation: none; } }
+/* Redactar dentro del detalle: nuevo mensaje ocupa la columna del lector; responder se abre bajo el hilo */
+.cpane { display: grid; grid-template-rows: auto 1fr; min-width: 0; min-height: 0; background: var(--g1); }
+.cpane .ch { padding: 22px 32px 6px; display: flex; align-items: center; gap: 12px; }
+.cpane .ch h3 { font-size: 30px; font-weight: 300; letter-spacing: -.02em; margin: 0; }
+.cpane .ch .ib { margin-left: auto; }
+.cpane .comp { min-height: 0; }
+.rcomp { margin: 18px 0 24px; border: 1px solid var(--g3); border-radius: 14px; background: var(--g1); display: grid; overflow: hidden; }
+.rcomp .rc-to { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--seam); color: var(--dim); font-size: 12.5px; }
+.rcomp .rc-to .chip { margin: 0; }
+.rcomp .rc-to .cc { margin-left: auto; display: flex; gap: 2px; }
+.rcomp .rc-to .cc button { border: 0; background: none; color: var(--dim); font-size: 12px; padding: 4px 9px; border-radius: 999px; cursor: pointer; }
+.rcomp .rc-to .cc button:hover { background: var(--g2); color: var(--ink); }
+.rcomp textarea { margin: 0; width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; box-sizing: border-box; padding: 14px 16px 8px; min-height: 130px; border: 0; background: none; outline: none; resize: none; line-height: 1.65; font-size: 14px; color: var(--body); }
+.rcomp .quote { margin: 0 16px 12px; padding: 2px 0 2px 14px; border-left: 2px solid var(--g3); color: var(--dim); font-size: 13px; line-height: 1.55; }
+.rcomp .quote b { color: var(--mut); font-weight: 600; }
+.rcomp .cbar { margin: 0; padding: 10px 12px; }
 /* signatures */
 .sigs { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; max-width: 900px; margin-top: 16px; }
 .siglist { display: grid; gap: 6px; align-content: start; }
@@ -212,6 +310,17 @@ h1, h2, h3 { font-family: var(--disp); margin: 0; text-wrap: balance; font-weigh
 .ibar .sep { width: 1px; height: 18px; background: var(--seam); margin: 0 6px; }
 .ib { width: 32px; height: 32px; border-radius: 999px; border: 0; background: none; color: var(--mut); display: grid; place-items: center; cursor: pointer; flex: none; }
 .ib:hover { background: var(--g2); color: var(--ink); }
+/* Acciones principales del lector: icono + texto; el texto se pliega cuando el lector se estrecha */
+.rh .top { container-type: inline-size; }
+.ib.lbl { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: 13px; font-weight: 500; }
+.ib.lbl > span { display: none; }
+/* Mover a y Etiquetar abren un menú: llevan siempre chevron, con o sin nombre */
+.ib.mnu { width: auto; padding: 0 6px 0 8px; gap: 2px; }
+.ib .cv { width: 12px; height: 12px; }
+/* El nombre aparece por prioridad según el ancho, como en la app: Archivar y Eliminar, luego Mover a y Posponer, luego el resto */
+@container (min-width: 580px) { .rh .ib.lbl.l1 { width: auto; padding: 0 12px 0 9px; } .rh .ib.lbl.l1 > span { display: inline; } }
+@container (min-width: 720px) { .rh .ib.lbl.l2 { width: auto; padding: 0 12px 0 9px; } .rh .ib.lbl.l2 > span { display: inline; } .rh .ib.mnu.l2 { padding-right: 8px; } }
+@container (min-width: 1000px) { .rh .ib.lbl.l3 { width: auto; padding: 0 12px 0 9px; } .rh .ib.lbl.l3 > span { display: inline; } .rh .ib.mnu.l3 { padding-right: 8px; } }
 .ib[aria-pressed="true"] { color: var(--ink); }
 .ib[data-rb="star"][aria-pressed="true"] svg { fill: currentColor; }
 .chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: -4px; }
@@ -227,13 +336,38 @@ h1, h2, h3 { font-family: var(--disp); margin: 0; text-wrap: balance; font-weigh
 .msg.open .mtools { display: flex; }
 .mtools .ib { width: 28px; height: 28px; }
 svg.down { transform: rotate(90deg); }
-/* list tools: select (left) + filter (right) under search */
+/* list tools: select (left) + filter and order (right) under search */
 .ltools { display: flex; align-items: center; gap: 8px; min-height: 30px; margin-bottom: -2px; }
 .chk { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--mut); cursor: pointer; }
 input[type="checkbox"] { accent-color: var(--sig); width: 15px; height: 15px; margin: 0; cursor: pointer; }
 .bulk { display: flex; gap: 0; }
 .bulk .ib { width: 28px; height: 28px; }
-.ltools .filt { margin-left: auto; height: 28px; }
+/* Saltar a y Filtrar (solo icono), alternador de sentido y menú del criterio, a la derecha */
+.ltools .chk { white-space: nowrap; }
+.ltools .jump { margin-left: auto; width: 28px; height: 28px; }
+.ltools .filt { position: relative; width: 28px; height: 28px; }
+.ltools .filt .cnt { position: absolute; top: -3px; right: -3px; }
+.ltools .sortdir { width: 28px; height: 28px; }
+.ltools .sortby { height: 28px; }
+.ltools .sortby svg.cv { width: 12px; height: 12px; margin: 0 -2px 0 -2px; opacity: .7; }
+/* secciones plegables (ordenar por etiqueta o por marca): cabecera = botón con chevron que gira */
+.lsec + .lsec { border-top: 1px solid var(--g3); }
+.sec-h { display: flex; align-items: center; gap: 6px; width: 100%; padding: 12px 18px 6px 12px; border: 0; background: none; font: inherit; font-size: 11.5px; color: var(--mut); text-align: left; cursor: pointer; }
+.sec-h:hover { background: var(--g2); color: var(--ink); }
+.sec-h b { font-weight: 600; }
+.sec-h svg.i { width: 13px; height: 13px; }
+.sec-h svg.fold { width: 14px; height: 14px; transition: transform 180ms cubic-bezier(.2,.8,.2,1); }
+.sec-h.open svg.fold { transform: rotate(90deg); }
+.sec-h span { margin-left: auto; color: var(--dim); }
+.collapsible { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 200ms cubic-bezier(.2,.8,.2,1); }
+.collapsible > * { min-height: 0; overflow: hidden; }
+.collapsible.closed { grid-template-rows: 0fr; }
+.ctx-menu .mh { padding: 6px 10px 2px; font-size: 11.5px; color: var(--dim); }
+/* Saltar a: lista larga (las iniciales del asunto) con altura máxima; el rótulo se queda arriba */
+.ctx-menu.capped { max-height: 360px; overflow-y: auto; }
+.ctx-menu.capped > .mh:first-child { position: sticky; top: -5px; z-index: 1; margin: -5px -5px 0; padding: 11px 15px 2px; background: var(--g1); }
+@media (prefers-reduced-motion: reduce) { .sec-h svg.fold, .collapsible { transition: none; } }
+.row .t .kb { color: var(--dim); }
 .cnt { font-size: 11px; font-weight: 650; background: var(--sig); color: var(--sig-ink); border-radius: 999px; padding: 0 6px; line-height: 16px; }
 .rchk { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); display: none; z-index: 1; }
 .rows .row:hover .rchk, .rows.selecting .rchk { display: block; }
@@ -429,6 +563,13 @@ kbd { font: 12px var(--ui); background: var(--g2); border: 1px solid var(--g3); 
 .kv { display: grid; grid-template-columns: 120px 1fr; gap: 8px 16px; max-width: 560px; }
 .kv dt { color: var(--dim); } .kv dd { margin: 0; }
 
+/* Cards de aviso: un solo componente con cuatro tonos (info, ok, aviso, peligro); icono y borde toman el tono */
+.alert { --t: var(--est); display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 2px 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--t) 30%, transparent); background: color-mix(in srgb, var(--t) 12%, var(--g1)); color: var(--ink); font-size: 12.5px; line-height: 1.4; }
+.alert.ok { --t: var(--per); } .alert.warn { --t: var(--warn); } .alert.bad { --t: var(--bad); }
+.alert > svg { grid-row: 1 / span 2; width: 16px; height: 16px; margin-top: 1px; color: var(--t); }
+.alert .at { font-weight: 600; } .alert .ad { color: var(--mut); grid-column: 2; margin: 0; }
+.alert .aa { grid-column: 2; display: flex; gap: 6px; margin-top: 6px; } .alert .aa .pill { height: 26px; }
+.alerts { display: grid; gap: 8px; max-width: 420px; margin-top: 12px; }
 /* toast + context menu */
 .toast { position: absolute; left: 252px; bottom: 18px; display: flex; align-items: center; gap: 14px; padding: 10px 12px 10px 16px; border-radius: 999px; background: var(--ink); color: var(--g0); font-weight: 500; box-shadow: 0 10px 30px -8px rgba(0,0,0,.6); transform: translateY(14px); opacity: 0; pointer-events: none; transition: transform .25s cubic-bezier(.2,.8,.2,1), opacity .25s; }
 .toast.show { transform: none; opacity: 1; pointer-events: auto; }
@@ -597,6 +738,71 @@ svg.up { transform: rotate(-90deg); }
 .map td:last-child { color: var(--mut); }
 .foot-note { color: var(--dim); font-size: 12.5px; margin: 0; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Paneles: dos en vertical (lista arriba, lector abajo) y un panel (lista o lector a todo el ancho) */
+.stack { display: grid; grid-template-rows: minmax(0, 44%) minmax(0, 1fr); gap: 1px; background: var(--seam); min-height: 0; min-width: 0; }
+.stack > * { background: var(--g1); min-height: 0; min-width: 0; }
+.app:is([data-panes="list"], [data-panes="vertical"]) .rows .row { grid-template-columns: 8px 28px minmax(120px, 210px) minmax(0, 1fr) auto; align-items: center; gap: 0 14px; padding-top: 9px; padding-bottom: 9px; }
+.app:is([data-panes="list"], [data-panes="vertical"]) .rows .row .u, .app:is([data-panes="list"], [data-panes="vertical"]) .rows .row .sic { grid-row: auto; }
+.app:is([data-panes="list"], [data-panes="vertical"]) .rows .row .sic { width: 28px; height: 28px; }
+.app:is([data-panes="list"], [data-panes="vertical"]) .rows .row .s { grid-column: 4; grid-row: 1; }
+.app:is([data-panes="list"], [data-panes="vertical"]) .rows .row .t { grid-column: 5; grid-row: 1; }
+.win.noicons .app:is([data-panes="list"], [data-panes="vertical"]) .rows .row { grid-template-columns: 8px minmax(120px, 210px) minmax(0, 1fr) auto; }
+.win.noicons .app:is([data-panes="list"], [data-panes="vertical"]) .rows .row .s { grid-column: 3; }
+.win.noicons .app:is([data-panes="list"], [data-panes="vertical"]) .rows .row .t { grid-column: 4; }
+.app[data-panes="list"] .reader .rh, .app[data-panes="list"] .reader .thread, .app[data-panes="list"] .reader .reply { padding-left: max(40px, calc((100% - 880px) / 2)); padding-right: max(40px, calc((100% - 880px) / 2)); }
+.app[data-panes="vertical"] .reader .rh { padding-top: 14px; gap: 10px; }
+.app[data-panes="vertical"] .reader .rh h3 { font-size: 24px; }
+.back1 { border: 0; background: none; color: var(--mut); display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; padding: 6px 10px 6px 4px; border-radius: 999px; cursor: pointer; margin-right: 6px; }
+.back1:hover { background: var(--g2); color: var(--ink); }
+.back1 svg.left { transform: rotate(180deg); }
+/* Botón Responder del mensaje: pill de acento partida; la mitad del chevron abre el resto de respuestas */
+.rsplit { display: inline-flex; }
+.rsplit button { height: 30px; border: 0; background: var(--sig); color: var(--sig-ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.rsplit button:hover { filter: brightness(1.08); }
+.rsplit .main { gap: 7px; padding: 0 10px 0 14px; border-radius: 999px 0 0 999px; font-weight: 650; font-size: 12.5px; }
+.rsplit .more { width: 28px; padding-right: 2px; border-radius: 0 999px 999px 0; border-left: 1px solid color-mix(in srgb, var(--sig-ink) 25%, transparent); }
+.mtools { gap: 8px; align-items: center; }
+.msg.open .mh { grid-template-columns: 32px 1fr auto auto; }
+/* Menú contextual (propuesta): mismo componente para clic derecho y para los menús de botón */
+.ctx-menu { min-width: 232px; max-width: 320px; padding: 5px; border-radius: 12px; background: var(--g1); border: 1px solid var(--g3); box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 16px 36px -12px rgba(0,0,0,.55); gap: 1px; font-size: 13px; transform-origin: top left; animation: ctx-in .12s cubic-bezier(.2,.8,.2,1); }
+@keyframes ctx-in { from { opacity: 0; transform: scale(.98) translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .ctx-menu { animation: none; } }
+.ctx-menu button { height: 32px; padding: 0 10px; border-radius: 8px; color: var(--ink); gap: 10px; font: inherit; }
+.ctx-menu button svg.i { width: 16px; height: 16px; color: var(--mut); flex: none; }
+.ctx-menu button:hover, .ctx-menu button:focus-visible { background: var(--g2); outline: none; }
+.ctx-menu button:hover svg.i { color: var(--ink); }
+.ctx-menu kbd { color: var(--dim); border: 0; background: none; font: 11.5px var(--ui); letter-spacing: .02em; }
+.ctx-menu hr { border-top-color: var(--seam); margin: 4px 6px; }
+.ctx-menu .lbl { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--dim); padding: 8px 10px 4px; }
+.ctx-menu button.on::after { content: ""; margin-left: auto; width: 14px; height: 14px; background: var(--sig); -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M20 6 9 17l-5-5'/></svg>") center / 14px no-repeat; }
+.ctx-menu button .sub { margin-left: auto; color: var(--dim); }
+.ctx-menu button.danger { color: var(--bad); }
+.ctx-menu button.danger svg.i { color: var(--bad); }
+.ctx-menu button[aria-disabled="true"] { color: var(--dim); cursor: default; }
+.ctx-menu button[aria-disabled="true"]:hover { background: none; }
+.ctx-menu .acc-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; margin: 0 4px; }
+.ctx-menu small { color: var(--dim); font-size: 11.5px; margin-left: 4px; }
+.menus { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.menus figure { margin: 0; display: grid; gap: 10px; }
+.menus figcaption { font-size: 12px; color: var(--mut); max-width: 260px; }
+.menus .ctx-menu.static { margin: 0; animation: none; box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 16px 36px -12px rgba(0,0,0,.45); }
+.spec-list { columns: 2 280px; gap: 32px; font-size: 13px; color: var(--mut); margin: 18px 0 0; padding-left: 18px; }
+.spec-list li { margin-bottom: 6px; break-inside: avoid; }
+.spec-list b { color: var(--ink); font-weight: 600; }
+/* Iconos */
+.iconset { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px 16px; }
+.iconset div { display: flex; align-items: center; gap: 10px; font-size: 13px; padding: 6px 0; border-bottom: 1px solid var(--seam); }
+.iconset svg { width: 18px; height: 18px; color: var(--ink); flex: none; }
+.iconset small { color: var(--dim); margin-left: auto; font-size: 11.5px; }
+.picks { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; }
+.pick { display: grid; justify-items: center; gap: 8px; padding: 14px 16px 12px; border: 1px solid var(--g3); border-radius: 12px; min-width: 120px; font-size: 12.5px; }
+.pick .key { font: 600 11px var(--ui); color: var(--dim); }
+.pick .demo { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 16px; border-radius: 999px; background: var(--sig); color: var(--sig-ink); font-weight: 650; font-size: 14px; }
+.pick .demo svg, .pick .acct-demo svg { width: 16px; height: 16px; }
+.pick .acct-demo { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 600; color: var(--mut); }
+.pick .acct-demo span.b { width: 24px; height: 24px; border-radius: 999px; display: grid; place-items: center; background: var(--g2); color: var(--mut); }
+.lu { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -612,6 +818,7 @@ svg.up { transform: rotate(-90deg); }
   <symbol id="i-plus" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 5v6M5 8h6"/></symbol>
   <symbol id="i-gear" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/></symbol>
   <symbol id="i-pen" viewBox="0 0 16 16"><path d="M11 2l3 3-8 8H3v-3z"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M6 2.5v11"/></symbol>
   <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></symbol>
   <symbol id="i-archive" viewBox="0 0 16 16"><path d="M2 3h12v3H2zM3 6v7h10V6M6.5 9h3"/></symbol>
   <symbol id="i-trash" viewBox="0 0 16 16"><path d="M3 4h10M6 4V2.5h4V4M4.5 4l.8 9.5h5.4l.8-9.5"/></symbol>
@@ -628,6 +835,10 @@ svg.up { transform: rotate(-90deg); }
   <symbol id="i-bell" viewBox="0 0 16 16"><path d="M4 11V7a4 4 0 018 0v4l1.5 1.5h-11zM6.5 14h3"/></symbol>
   <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7"/></symbol>
   <symbol id="i-filter" viewBox="0 0 16 16"><path d="M2 3.5h12M4.5 8h7M7 12.5h2"/></symbol>
+  <symbol id="i-jump" viewBox="0 0 16 16"><path d="M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 16 16"><path d="M5 13V3M2.5 5.5L5 3l2.5 2.5M11 3v10M8.5 10.5L11 13l2.5-2.5"/></symbol>
+  <symbol id="i-sortdesc" viewBox="0 0 16 16"><path d="M4 3v10M1.5 10.5L4 13l2.5-2.5M8.5 4h6M8.5 8h4M8.5 12h2"/></symbol>
+  <symbol id="i-sortasc" viewBox="0 0 16 16"><path d="M4 13V3M1.5 5.5L4 3l2.5 2.5M8.5 4h2M8.5 8h4M8.5 12h6"/></symbol>
   <symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></symbol>
   <symbol id="i-moon" viewBox="0 0 16 16"><path d="M13.5 9.5A5.5 5.5 0 016.5 2.5a5.5 5.5 0 107 7z"/></symbol>
   <symbol id="i-popout" viewBox="0 0 16 16"><path d="M9 2.5h4.5V7M13.5 2.5L8 8M12 9.5v4H2.5V4h4"/></symbol>
@@ -639,6 +850,22 @@ svg.up { transform: rotate(-90deg); }
   <symbol id="i-sync" viewBox="0 0 16 16"><path d="M13 6a5.2 5.2 0 00-9.6-1M3 10a5.2 5.2 0 009.6 1M13 2.5V6H9.5M3 13.5V10h3.5"/></symbol>
   <symbol id="i-link" viewBox="0 0 16 16"><path d="M7 9a3 3 0 004.2 0l2-2a3 3 0 00-4.2-4.2l-.8.8M9 7a3 3 0 00-4.2 0l-2 2a3 3 0 004.2 4.2l.8-.8"/></symbol>
   <symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path stroke-width="2.2" d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
+  <symbol id="i-share" viewBox="0 0 16 16"><path d="M8 2v8M5 4.5L8 2l3 2.5M3.5 8v5.5h9V8"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 16 16"><path d="M3.5 14V2.5h8.5l-1.6 3 1.6 3H3.5"/></symbol>
+  <symbol id="i-at" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.6"/><path d="M10.6 5.4v3.4a1.9 1.9 0 0 0 3.8 0V8a6.4 6.4 0 1 0-2.5 5"/></symbol>
+  <symbol id="i-set" viewBox="0 0 16 16"><path d="M13.3 4.7H7.3M9.3 11.3H2.7"/><circle cx="11.3" cy="11.3" r="2"/><circle cx="4.7" cy="4.7" r="2"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 16 16"><circle cx="6" cy="4" r=".7"/><circle cx="10" cy="4" r=".7"/><circle cx="6" cy="8" r=".7"/><circle cx="10" cy="8" r=".7"/><circle cx="6" cy="12" r=".7"/><circle cx="10" cy="12" r=".7"/></symbol>
+  <symbol id="i-chevd" viewBox="0 0 16 16"><path d="M4.5 6.5L8 10l3.5-3.5"/></symbol>
+  <symbol id="l-pen-line" viewBox="0 0 24 24" class="lu"><path d="M12 20h9"/><path d="M16.38 3.62a1 1 0 0 1 3 3L7.37 18.64a2 2 0 0 1-.86.5l-2.87.84a.5.5 0 0 1-.62-.62l.84-2.87a2 2 0 0 1 .5-.85z"/></symbol>
+  <symbol id="l-pencil" viewBox="0 0 24 24" class="lu"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></symbol>
+  <symbol id="l-mail-plus" viewBox="0 0 24 24" class="lu"><path d="M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h8"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/><path d="M19 16v6"/><path d="M16 19h6"/></symbol>
+  <symbol id="l-plus" viewBox="0 0 24 24" class="lu"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="l-ellipsis" viewBox="0 0 24 24" class="lu"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+  <symbol id="l-settings2" viewBox="0 0 24 24" class="lu"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+  <symbol id="l-circle-user" viewBox="0 0 24 24" class="lu"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.66V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.66"/></symbol>
+  <symbol id="l-chevron-down" viewBox="0 0 24 24" class="lu"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="l-users" viewBox="0 0 24 24" class="lu"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
 </svg>
 
 <div class="wrap">
@@ -653,16 +880,17 @@ svg.up { transform: rotate(-90deg); }
 
   <div class="scroller">
     <div class="win" id="win">
-      <div class="tb"><span class="appic" role="img" aria-label="Icono de Mailspring"></span><span class="nm">Mailspring</span><div class="wc" aria-hidden="true"><span>&#8211;</span><span>&#9633;</span><span>&#10005;</span></div></div>
+      <div class="tb"><span class="appic" role="img" aria-label="Icono de Nido"></span><span class="nm">Nido</span><div class="wc" aria-hidden="true"><span>&#8211;</span><span>&#9633;</span><span>&#10005;</span></div></div>
       <div class="app" id="app">
         <nav class="rail" id="rail" aria-label="Aplicaciones"></nav>
-        <aside class="side">
-          <button class="compose" type="button" data-go="redactar"><svg class="i"><use href="#i-pen"/></svg>Redactar</button>
+        <div class="band" id="band" role="toolbar" aria-label="Acciones del correo"></div>
+        <aside class="side" id="side">
           <nav class="tree" id="tree" aria-label="Carpetas"></nav>
           <div class="foot" id="foot"></div>
         </aside>
         <div id="main" style="display:contents"></div>
       </div>
+      <div class="dlg-scrim" id="dlg" hidden></div>
       <div class="toast" id="toast" role="status"><span id="toast-t"></span><button type="button" id="toast-undo">Deshacer</button></div>
     </div>
   </div>
@@ -740,6 +968,79 @@ svg.up { transform: rotate(-90deg); }
     </section>
 
     <section>
+      <h2>Iconos</h2>
+      <p class="sub">Un solo set (Lucide, trazo fino redondeado) y un icono fijo por acción: la papelera es siempre la misma en la fila, la cabecera, el menú y el compositor. En la app la tabla vive en <code>docs/nido/iconos.md</code>; los bitmaps de Mailspring desaparecen salvo las ilustraciones.</p>
+      <div class="iconset">
+        <div><svg class="i"><use href="#i-pen"/></svg>Redactar<small>PenLine</small></div><div><svg class="i"><use href="#i-reply"/></svg>Responder<small>Reply</small></div><div><svg class="i"><use href="#i-fwd"/></svg>Reenviar<small>Forward</small></div>
+        <div><svg class="i"><use href="#i-archive"/></svg>Archivar<small>Archive</small></div><div><svg class="i"><use href="#i-trash"/></svg>Eliminar<small>Trash</small></div><div><svg class="i"><use href="#i-spam"/></svg>Spam<small>OctagonAlert</small></div>
+        <div><svg class="i"><use href="#i-clock"/></svg>Posponer<small>Clock</small></div><div><svg class="i"><use href="#i-bell"/></svg>Recordatorio<small>Bell</small></div><div><svg class="i"><use href="#i-star"/></svg>Destacar<small>Star</small></div>
+        <div><svg class="i"><use href="#i-unread"/></svg>Leído / no leído<small>MailOpen · Mail</small></div><div><svg class="i"><use href="#i-folder"/></svg>Mover a carpeta<small>FolderInput</small></div><div><svg class="i"><use href="#i-tag"/></svg>Etiquetar<small>Tag</small></div>
+        <div><svg class="i"><use href="#i-clip"/></svg>Adjunto<small>Paperclip</small></div><div><svg class="i"><use href="#i-print"/></svg>Imprimir<small>Printer</small></div><div><svg class="i"><use href="#i-popout"/></svg>Abrir en ventana<small>ExternalLink</small></div>
+        <div><svg class="i"><use href="#i-search"/></svg>Buscar<small>Search</small></div><div><svg class="i"><use href="#i-sync"/></svg>Sincronizar<small>RefreshCw</small></div><div><svg class="i"><use href="#i-x"/></svg>Cerrar<small>X</small></div>
+      </div>
+      <h3 style="margin:28px 0 4px;font-size:15px">Para elegir: icono de Redactar</h3>
+      <div class="picks">
+        <div class="pick"><span class="key">R1 · ahora</span><span class="demo"><svg class="i"><use href="#l-pen-line"/></svg>Redactar</span>PenLine</div>
+        <div class="pick"><span class="key">R2</span><span class="demo"><svg class="i"><use href="#l-pencil"/></svg>Redactar</span>Pencil</div>
+        <div class="pick"><span class="key">R3</span><span class="demo"><svg class="i"><use href="#l-mail-plus"/></svg>Redactar</span>MailPlus</div>
+        <div class="pick"><span class="key">R4</span><span class="demo"><svg class="i"><use href="#l-plus"/></svg>Redactar</span>Plus</div>
+        <div class="pick"><span class="key">R5</span><span class="demo">Redactar</span>Sin icono</div>
+      </div>
+      <h3 style="margin:28px 0 4px;font-size:15px">Para elegir: botón del menú de cuentas</h3>
+      <div class="picks">
+        <div class="pick"><span class="key">C1 · ahora</span><span class="acct-demo">Todas las cuentas <span class="b"><svg class="i"><use href="#l-ellipsis"/></svg></span></span>Ellipsis</div>
+        <div class="pick"><span class="key">C2</span><span class="acct-demo">Todas las cuentas <span class="b"><svg class="i"><use href="#l-chevron-down"/></svg></span></span>ChevronDown</div>
+        <div class="pick"><span class="key">C3</span><span class="acct-demo">Todas las cuentas <span class="b"><svg class="i"><use href="#l-settings2"/></svg></span></span>Settings2</div>
+        <div class="pick"><span class="key">C4</span><span class="acct-demo">Todas las cuentas <span class="b"><svg class="i"><use href="#l-users"/></svg></span></span>Users</div>
+        <div class="pick"><span class="key">C5</span><span class="acct-demo">Todas las cuentas <span class="b"><svg class="i"><use href="#l-circle-user"/></svg></span></span>CircleUser</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Menú contextual</h2>
+      <p class="sub">Propuesta: un único menú propio de Nido en lugar del menú nativo de Windows, igual para el clic derecho y para los botones que abren opciones (cuentas, «más» del mensaje, Seleccionar, Filtrar, Posponer). Haz clic derecho en una fila de la ventana de arriba para verlo en vivo.</p>
+      <div class="menus">
+        <figure><div class="ctx-menu static" role="presentation">
+          <div class="lbl">Ver</div>
+          <button type="button" tabindex="-1" class="on"><svg class="i"><use href="#i-inbox"/></svg>Todas las cuentas</button>
+          <button type="button" tabindex="-1"><span class="acc-dot" style="background:var(--est)"></span>estudio@example.com</button>
+          <button type="button" tabindex="-1"><span class="acc-dot" style="background:var(--per)"></span>personal@example.com</button>
+          <hr>
+          <button type="button" tabindex="-1"><svg class="i"><use href="#i-plus"/></svg>Añadir cuenta…</button>
+          <button type="button" tabindex="-1"><svg class="i"><use href="#i-gear"/></svg>Gestionar cuentas…</button>
+        </div><figcaption>Menú de cuentas: la vista actual lleva la marca de acento a la derecha.</figcaption></figure>
+        <figure><div class="ctx-menu static" role="presentation">
+          <button type="button" tabindex="-1"><svg class="i"><use href="#i-reply"/></svg>Responder<kbd>R</kbd></button>
+          <button type="button" tabindex="-1"><svg class="i"><use href="#i-fwd"/></svg>Reenviar<kbd>F</kbd></button>
+          <button type="button" tabindex="-1"><svg class="i"><use href="#i-fwd"/></svg>Reenviar como adjunto</button>
+          <hr>
+          <button type="button" tabindex="-1"><svg class="i"><use href="#i-search"/></svg>Buscar en el hilo<kbd>Ctrl F</kbd></button>
+          <button type="button" tabindex="-1"><svg class="i"><use href="#i-code"/></svg>Ver original</button>
+          <button type="button" tabindex="-1"><svg class="i"><use href="#i-down"/></svg>Guardar como .eml…</button>
+          <button type="button" tabindex="-1" aria-disabled="true"><svg class="i"><use href="#i-link"/></svg>Copiar enlace<small>sin conexión</small></button>
+        </div><figcaption>«Más» del mensaje: atajos a la derecha, en gris; lo no disponible, atenuado.</figcaption></figure>
+        <figure><div class="ctx-menu static" role="presentation">
+          <button type="button" tabindex="-1"><svg class="i"><use href="#i-archive"/></svg>Archivar<kbd>E</kbd></button>
+          <button type="button" tabindex="-1"><svg class="i"><use href="#i-clock"/></svg>Posponer<span class="sub"><svg class="i"><use href="#i-chev"/></svg></span></button>
+          <button type="button" tabindex="-1"><svg class="i"><use href="#i-folder"/></svg>Mover a<span class="sub"><svg class="i"><use href="#i-chev"/></svg></span></button>
+          <button type="button" tabindex="-1"><svg class="i"><use href="#i-unread"/></svg>Marcar como no leído<kbd>U</kbd></button>
+          <hr>
+          <button type="button" tabindex="-1" class="danger"><svg class="i"><use href="#i-trash"/></svg>Eliminar<kbd>Supr</kbd></button>
+        </div><figcaption>Clic derecho en una fila: submenús con chevron; eliminar en rojo y al final.</figcaption></figure>
+      </div>
+      <ul class="spec-list">
+        <li><b>Superficie</b>: fondo del panel, borde de 1 px, radio 12, sombra corta más una difusa. Igual en claro y oscuro.</li>
+        <li><b>Filas</b> de 32 px, radio 8, icono de 16 en gris que pasa a tinta al pasar por encima.</li>
+        <li><b>Atajos</b> alineados a la derecha en Inter 11,5 gris, sin cajas de tecla.</li>
+        <li><b>Separadores</b> finos con margen lateral; <b>etiquetas de grupo</b> en versalitas de 11 px solo si hacen falta.</li>
+        <li><b>Seleccionado</b>: marca de acento a la derecha, no casilla a la izquierda.</li>
+        <li><b>Peligro</b> (eliminar, salir) en rojo y siempre al final del menú.</li>
+        <li><b>Apertura</b>: pegado al borde del botón, 120 ms de fundido y escala desde 98 %; sin animación con movimiento reducido.</li>
+        <li><b>Teclado</b>: flechas, Inicio/Fin, Intro y Esc; el foco vuelve al botón al cerrar.</li>
+      </ul>
+    </section>
+
+    <section>
       <h2>Dónde va cada cosa del menú y de la toolbar</h2>
       <p class="sub">En Nido no hay menú de la app ni toolbar. Cada opción tiene un sitio concreto y conserva su atajo.</p>
       <div class="map-wrap"><table class="map">
@@ -788,7 +1089,7 @@ const ACCENTS = [["cobalto", "Cobalto"], ["pino", "Pino"], ["ciruela", "Ciruela"
 const accentPicker = (cs = getComputedStyle($("#win"))) => `<span class="accs">${ACCENTS.map(([k, n]) => `<button class="acc" type="button" data-accent-set="${k}" aria-pressed="${M.accent === k}" aria-label="${n}" title="${n}" style="background:${cs.getPropertyValue("--a-" + k).trim()}"></button>`).join("")}</span>`;
 const AV = ["#82a7cc", "#97b682", "#d4a373", "#c7a4d6", "#e0b04a", "#8fc0b5"];
 const MAILS = [
-  { id: 1, acc: "est", from: "Laura Méndez", subj: "Presupuesto del salón para el 14 de marzo", ex: "Te adjunto el presupuesto revisado para 120 invitados…", t: "9:42", unread: true, thread: 4, att: true, labels: ["clientes"] },
+  { id: 1, acc: "est", from: "Laura Méndez", subj: "Presupuesto del salón para el 14 de marzo", ex: "Te adjunto el presupuesto revisado para 120 invitados…", t: "9:42", unread: true, thread: 4, att: true, labels: ["clientes"], kb: 2400 },
   { id: 2, acc: "est", from: "Hacienda del Olivar", subj: "¿Podemos mover la entrega de la app al viernes?", ex: "Nos han cambiado la fecha de la presentación y…", t: "9:15", unread: true, labels: ["clientes"] },
   { id: 3, acc: "est", from: "App Store Connect", group: 14, subj: "14 avisos de compilación", t: "8:31", unread: true, aviso: true },
   { id: 4, acc: "per", from: "Pedro Ruiz", subj: "Fotos del sábado", ex: "Te paso el enlace con todas, hay algunas muy buenas", t: "8:05" },
@@ -796,8 +1097,8 @@ const MAILS = [
   { id: 6, acc: "est", from: "Marta Gil", subj: "Re: Propuesta de logotipo, versión 3", ex: "Me encaja mucho más esta, solo ajustaría el verde", t: "Ayer", starred: true, labels: ["clientes"] },
   { id: 7, acc: "est", from: "Catering Robles", subj: "Menú degustación y número de invitados", ex: "Para cerrar el menú necesitamos el número final", t: "Lun", unread: true, labels: ["clientes"] },
   { id: 8, acc: "per", from: "Banco Ejemplo", subj: "Tu extracto de noviembre está disponible", ex: "Ya puedes consultar tu extracto en la app", t: "Lun" },
-  { id: 9, acc: "est", from: "Finca Las Encinas", subj: "Contrato firmado y calendario de pagos", ex: "Adjuntamos el contrato firmado por ambas partes", t: "Dom", att: true, starred: true, labels: ["clientes"] },
-  { id: 10, acc: "per", from: "Viajes Sur", subj: "Confirmación de reserva: Sevilla, 6–8 dic", ex: "Tu localizador es KX42P. Te esperamos el día 6", t: "Dom", unread: true, labels: ["viajes"] },
+  { id: 9, acc: "est", from: "Finca Las Encinas", subj: "Contrato firmado y calendario de pagos", ex: "Adjuntamos el contrato firmado por ambas partes", t: "Dom", att: true, starred: true, labels: ["clientes"], kb: 860 },
+  { id: 10, acc: "per", from: "Viajes Sur", subj: "Confirmación de reserva: Sevilla, 6–8 dic", ex: "Tu localizador es KX42P. Te esperamos el día 6", t: "Dom", unread: true, att: true, labels: ["viajes"], kb: 310 },
   { id: 11, acc: "per", from: "Boletín Dev", subj: "Novedades de Electron este mes", ex: "Cambios en el empaquetado para Windows y…", t: "Sáb" }
 ];
 const SCREENS = [
@@ -805,12 +1106,12 @@ const SCREENS = [
   ["vacia", "Bandeja vacía"], ["cuenta", "Añadir cuenta"], ["calendario", "Calendario"], ["contactos", "Contactos"], ["actividad", "Actividad"], ["ajustes", "Ajustes"], ["estados", "Estados"]
 ];
 const NOTES = {
-  bandeja: "<b>Vista principal.</b> A la izquierda, la barra de apps (Correo, Calendario, Contactos, Actividad y Ajustes) sustituye al menú de la app. La bandeja une todas las cuentas; despliégala para ver solo una. Pasa el ratón por un correo para archivar, eliminar o posponer, y haz clic derecho para el resto. Abajo, el estado de sincronización con su botón (F5).",
+  bandeja: "<b>Vista principal.</b> A la izquierda, la barra de apps (Correo, Calendario, Contactos, Actividad y Ajustes) sustituye al menú de la app. Encima de todo, la franja de acciones: el botón para plegar la barra lateral (Ctrl B); con correos marcados, «N seleccionados ✕» (Esc quita la selección); las acciones, que actúan sobre lo marcado o, si no hay nada, sobre el correo abierto, que muestran texto cuando hay sitio; y Redactar, siempre a la derecha. En la barra lateral, arriba, las bandejas que unen todas las cuentas; el botón junto a «Todas las cuentas» abre «Elegir y ordenar bandejas» para decidir cuáles ves y en qué orden (arrastrando). Debajo, cada cuenta se despliega con sus carpetas y etiquetas. Pasa el ratón por un correo para archivar, eliminar o posponer, y haz clic derecho para el resto. Abajo, el estado de sincronización con su botón (F5). Ancla hasta 3 correos con la chincheta del lector o el clic derecho: quedan fijos arriba de Entrada; al anclar un cuarto se desancla el más antiguo.",
   hilo: "<b>Hilo abierto.</b> Arriba, las acciones; debajo, el asunto en grande y, bajo él, remitente, destinatario y etiquetas. Los mensajes anteriores aparecen plegados en una línea. <b>Ctrl F</b> busca dentro del hilo. Abre también Banco Ejemplo (aviso de suplantación), Boletín Dev (imágenes bloqueadas y darse de baja) y Hacienda del Olivar (invitación de calendario).",
   ventana: "<b>Hilo en ventana.</b> «Abrir en ventana nueva» saca el hilo a su propia ventana, con la misma barra mínima. Ciérrala con su botón de cerrar.",
   agrupado: "<b>Avisos agrupados.</b> Los remitentes automáticos (App Store Connect, GitHub) ocupan una sola fila. Al abrirla ves la lista compacta y puedes archivarlos todos de una vez.",
-  redactar: "<b>Redactar.</b> Ventana aparte, como hoy en Mailspring, con la misma barra mínima. Enviar tiene un desplegable (más tarde, enviar y archivar). La barra inferior reúne adjuntos, plantillas, firma, seguimiento de aperturas y de enlaces y el recordatorio si no responden. Cc y Cco aparecen al pulsarlos.",
-  buscar: "<b>Búsqueda.</b> Escribe en el campo de la lista (Ctrl K). Debajo del buscador están siempre «Seleccionar» (con su menú: leídos, no leídos, destacados, marcar todo como leído) y «Filtrar»; los mismos filtros sirven para la bandeja y para la búsqueda.",
+  redactar: "<b>Redactar.</b> Ya no es una ventana aparte: «Redactar» abre el mensaje nuevo en la columna del detalle, con la lista a la izquierda. Para <b>responder</b>, pulsa «Responder» o la franja bajo el hilo (pruébalo en «Hilo abierto»): el borrador se abre bajo el último mensaje, con el mensaje original siempre visible. Enviar tiene un desplegable (más tarde, enviar y archivar); la barra inferior reúne adjuntos, plantillas, firma y seguimiento.",
+  buscar: "<b>Búsqueda.</b> Escribe en el campo de la lista (Ctrl K). Debajo del buscador están siempre «Seleccionar» (con su menú: leídos, no leídos, destacados, marcar todo como leído), «Filtrar» (el embudo) y el orden (la flecha cambia el sentido; el botón elige Fecha, Etiqueta, Marca, Tamaño o Asunto, cada uno con sus dos sentidos; por etiqueta y por marca la lista se parte en secciones plegables; se recuerda por buzón); los mismos filtros sirven para la bandeja y para la búsqueda.",
   vacia: "<b>Bandeja vacía.</b> Un único estado que ocupa la lista y el lector. «Entrada» en su peso más fino es el protagonista: sin no leídos, la letra se queda en lo mínimo. Los contadores de la barra lateral también se ponen a cero.",
   cuenta: "<b>Añadir cuenta.</b> En el pie de la barra lateral y en Ajustes › Cuentas. Tres pasos: proveedor, acceso y sincronización. IMAP / SMTP pide además los servidores.",
   calendario: "<b>Calendario.</b> El «Calendar Preview» de Mailspring, ahora en la barra de apps. Día, semana o mes; los calendarios de cada cuenta se activan a la izquierda. Pulsa un evento para ver sus datos. La reunión rayada del viernes es una invitación pendiente de respuesta.",
@@ -819,9 +1120,9 @@ const NOTES = {
   contactos: "<b>Contactos.</b> Desde la barra de apps. Lista alfabética con buscador que filtra al escribir; la ficha muestra datos y conversaciones con esa persona (se abren en la bandeja). «Nuevo» y «Editar» usan el mismo formulario con validación."
 };
 
-const S = { route: "bandeja", folder: "inbox", acc: "all", sel: 1, open: { inbox: true, unread: false, more: false }, gone: new Set(), snoozed: new Set(), q: "", flt: { unread: false, att: false, people: false }, set: "general", step: 1, prov: "Gmail", contact: 0, threadAll: false, state: "ok", mailMode: null, icons: true, sigAcc: "est", sigSel: 0, picked: new Set(), listIds: [], find: false, fq: "", fi: 0, syncing: false, synced: "hace 1 min", calView: "Semana", cals: new Set(["est", "per", "fest"]), tplSel: 0, rsvp: null, imgs: false, cc: false, csig: "Por defecto" };
+const S = { pins: [3], panes: "split", reading: false, route: "bandeja", folder: "inbox", acc: "all", sel: 1, open: { est: true, per: false }, uni: null, gone: new Set(), snoozed: new Set(), q: "", flt: { unread: false, att: false, people: false }, sort: {}, folded: {}, set: "general", step: 1, prov: "Gmail", contact: 0, threadAll: false, state: "ok", mailMode: null, icons: true, sigAcc: "est", sigSel: 0, picked: new Set(), listIds: [], find: false, fq: "", fi: 0, syncing: false, synced: "hace 1 min", calView: "Semana", cals: new Set(["est", "per", "fest"]), tplSel: 0, rsvp: null, imgs: false, cc: false, csig: "Por defecto" };
 const STATES = [["loading", "Cargando"], ["offline", "Sin conexión"], ["autherr", "Error de cuenta"], ["senderr", "Error al enviar"]];
-const statesNote = () => `<b>Estados.</b> Cómo se ven la carga, la falta de conexión, una cuenta que ha dejado de sincronizar y un envío fallido. Los estados vacíos están en «Bandeja vacía», en la búsqueda sin resultados y en carpetas vacías como Facturas.<br><span class="seg" style="margin-top:8px">${STATES.map(([k, l]) => `<button type="button" data-state="${k}" aria-pressed="${S.state === k}">${l}</button>`).join("")}</span>`;
+const statesNote = () => `<b>Estados.</b> Cómo se ven la carga, la falta de conexión, una cuenta que ha dejado de sincronizar y un envío fallido, más los cuatro tonos de las cards de aviso y los cuadros de confirmación propios (bloqueantes).<br><span class="seg" style="margin-top:8px"><button type="button" data-dlg="confirm">Confirmar</button><button type="button" data-dlg="danger">Destructiva</button><button type="button" data-dlg="error">Aviso de error</button></span> Los estados vacíos están en «Bandeja vacía», en la búsqueda sin resultados y en carpetas vacías como Facturas.<br><span class="seg" style="margin-top:8px">${STATES.map(([k, l]) => `<button type="button" data-state="${k}" aria-pressed="${S.state === k}">${l}</button>`).join("")}</span><div class="alerts" aria-label="Cards de aviso"><div class="alert"><svg class="i"><use href="#i-spam"/></svg><span class="at">Información</span><p class="ad">Estás en modo desarrollo; la app puede ir más lenta.</p></div><div class="alert ok"><svg class="i"><use href="#i-check"/></svg><span class="at">Hecho</span><p class="ad">Cuenta añadida y sincronizada.</p></div><div class="alert warn"><svg class="i"><use href="#i-spam"/></svg><span class="at">Atención</span><p class="ad">Sin conexión. Lo que hagas se enviará al reconectar.</p><span class="aa"><button class="pill" type="button">Reintentar</button></span></div><div class="alert bad"><svg class="i"><use href="#i-block"/></svg><span class="at">Error</span><p class="ad">No se pudo enviar: el servidor SMTP no responde.</p><span class="aa"><button class="pill" type="button">Reintentar</button></span></div></div>`;
 
 const visible = () => MAILS.filter(m => !S.gone.has(m.id));
 function inFolder(m, f = S.folder, a = S.acc) {
@@ -830,16 +1131,19 @@ function inFolder(m, f = S.folder, a = S.acc) {
   if (f === "unread") return m.unread && !S.snoozed.has(m.id);
   if (f === "starred") return m.starred;
   if (f === "snoozed") return S.snoozed.has(m.id);
+  if (f === "att") return !!m.att;
+  if (f === "today") return m.t.includes(":") && !S.snoozed.has(m.id);
+  if (f === "tocc") return m.from in PEOPLE;
   if (f === "clientes" || f === "viajes" || f === "facturas" || f === "notas") return (m.labels || []).includes(f);
   return false;
 }
 const unreadIn = (f, a = "all") => S.route === "vacia" ? 0 : visible().filter(m => inFolder(m, f, a) && m.unread).length;
-const FNAME = { inbox: "Entrada", unread: "No leídos", starred: "Destacados", snoozed: "Pospuestos", sent: "Enviados", drafts: "Borradores", clientes: "Clientes", facturas: "Facturas", viajes: "Viajes", notas: "Notas", important: "Importantes", all: "Todos", spam: "Spam", trash: "Papelera" };
+const FNAME = { inbox: "Entrada", unread: "No leídos", starred: "Destacados", snoozed: "Pospuestos", sent: "Enviados", drafts: "Borradores", clientes: "Clientes", facturas: "Facturas", viajes: "Viajes", notas: "Notas", important: "Importantes", all: "Todos los correos", tocc: "Para mí o en copia", att: "Con adjuntos", today: "Hoy", archive: "Archivados", spam: "Spam", trash: "Papelera" };
 
-function node({ key, label, icon, count, child, acc, toggle, on, unread }) {
+function node({ key, label, icon, count, child, acc, a, toggle, on, unread }) {
   const tw = toggle ? `<span class="tw" data-tog="${toggle}">${ico("chev")}</span>` : `<span class="tw"></span>`;
   const lead = acc ? `<span class="dot" style="background:${ACC[acc].color}"></span>` : icon ? ico(icon) : "";
-  return `<button type="button" class="node${child ? " child" : ""}${on ? " on" : ""}${toggle && S.open[toggle] ? " open" : ""}${unread ? " has-unread" : ""}" data-f="${key}" data-a="${acc || "all"}">${child ? "" : tw}${lead}<span class="lbl">${label}</span>${count ? `<span class="ct">${count}</span>` : ""}</button>`;
+  return `<button type="button" class="node${child ? " child" : ""}${on ? " on" : ""}${toggle && S.open[toggle] ? " open" : ""}${unread ? " has-unread" : ""}" data-f="${key}" data-a="${a || acc || "all"}">${child ? "" : tw}${lead}<span class="lbl">${label}</span>${count ? `<span class="ct">${count}</span>` : ""}</button>`;
 }
 const RAIL = [["mail", "unread", "Correo"], ["calendario", "cal", "Calendario"], ["contactos", "people", "Contactos"], ["actividad", "pulse", "Actividad"]];
 const appOf = r => ["calendario", "contactos", "actividad", "ajustes"].includes(r) ? r : "mail";
@@ -853,33 +1157,47 @@ function syncHTML() {
   const st = S.syncing ? "Sincronizando…" : S.state === "loading" ? "Sincronizando 1.240 de 3.812" : S.state === "offline" ? "Sin conexión · reintentando" : S.state === "autherr" ? "<b>1 cuenta</b> sin sincronizar" : `Sincronizado ${S.synced}`;
   return `<div class="sync${busy ? " busy" : ""}" role="status"><span class="st">${st}</span><button class="ib" type="button" data-sync aria-label="Sincronizar ahora (F5)" title="Sincronizar ahora (F5)">${ico("sync")}</button></div>`;
 }
-const footHTML = () => syncHTML() + `<button class="node${S.route === "cuenta" ? " on" : ""}" type="button" data-go="cuenta"><span class="tw"></span>${ico("plus")}<span class="lbl">Añadir cuenta</span></button>`;
+const devCard = `<div class="alert" role="note">${ico("code")}<span class="at">Modo desarrollo</span><p class="ad">Esta compilación puede ir más lenta.</p></div>`;
+const footHTML = () => `<div class="devwrap">${devCard}</div>` + syncHTML() + `<button class="node${S.route === "cuenta" ? " on" : ""}" type="button" data-go="cuenta"><span class="tw"></span>${ico("plus")}<span class="lbl">Añadir cuenta</span></button>`;
 function syncNow() {
   if (S.syncing) return;
   S.syncing = true; renderTree();
   setTimeout(() => { S.syncing = false; S.synced = "ahora mismo"; if (S.state === "offline") S.state = "ok"; renderTree(); }, 1400);
 }
+/* Bandejas de «Todas las cuentas»: orden por defecto el de la petición; visibles por defecto solo las habituales */
+const UNI = {
+  inbox: () => ["Bandeja de entrada", "inbox", "inbox", "all"], unread: () => ["No leídos", "unread", "unread", "all"],
+  starred: () => ["Destacados", "star", "starred", "all"], snoozed: () => ["Pospuestos", "clock", "snoozed", "all"],
+  sent: () => ["Enviados", "send", "sent", "all"], trash: () => ["Papelera", "trash", "trash", "all"],
+  important: () => ["Importantes", "flag", "important", "all"], tocc: () => ["Para mí o en copia", "at", "tocc", "all"],
+  att: () => ["Con adjuntos", "clip", "att", "all"], today: () => ["Hoy", "cal", "today", "all"],
+  archive: () => ["Archivados", "archive", "archive", "all"], drafts: () => ["Borradores", "draft", "drafts", "all"],
+  spam: () => ["Spam", "spam", "spam", "all"],
+  "inbox:est": () => [ACC.est.mail, null, "inbox", "est"], "inbox:per": () => [ACC.per.mail, null, "inbox", "per"]
+};
+const UNI_ON = ["inbox", "unread", "starred", "snoozed", "sent", "drafts", "inbox:est", "inbox:per"];
+const uniDefault = () => ({ order: Object.keys(UNI), on: new Set(UNI_ON) });
+const uniState = () => S.uni || (S.uni = uniDefault());
+const ACC_FOLDERS = [["inbox", "Entrada", "inbox"], ["drafts", "Borradores", "draft"], ["sent", "Enviados", "send"], ["spam", "Spam", "spam"], ["trash", "Papelera", "trash"], ["all", "Todos los correos", "archive"]];
+const LABELS = { est: ["clientes", "facturas"], per: ["viajes", "notas"] };
 function renderTree() {
   const mailRoute = ["bandeja", "hilo", "ventana", "agrupado", "buscar", "vacia", "redactar", "estados"].includes(S.route);
   const isOn = (f, a = "all") => mailRoute && S.folder === f && S.acc === a;
-  const t = [];
-  const u = unreadIn("inbox");
-  t.push(node({ key: "inbox", label: "Bandeja de entrada", icon: "inbox", count: u || "", toggle: "inbox", on: isOn("inbox"), unread: u }));
-  if (S.open.inbox) for (const a in ACC) { const n = unreadIn("inbox", a); t.push(node({ key: "inbox", label: ACC[a].mail + (S.state === "autherr" && a === "est" ? '<span class="warnmark">· sin sincronizar</span>' : ""), acc: a, child: true, count: n || "", on: isOn("inbox", a), unread: n })); }
-  const uu = unreadIn("unread");
-  t.push(node({ key: "unread", label: "No leídos", icon: "unread", count: uu || "", on: isOn("unread"), unread: uu }));
-  t.push(node({ key: "starred", label: "Destacados", icon: "star", on: isOn("starred") }));
-  t.push(node({ key: "snoozed", label: "Pospuestos", icon: "clock", count: S.snoozed.size || "", on: isOn("snoozed") }));
-  t.push(node({ key: "sent", label: "Enviados", icon: "send", on: isOn("sent") }));
-  t.push(node({ key: "drafts", label: "Borradores", icon: "draft", count: 1, on: isOn("drafts") }));
-  t.push(node({ key: "more", label: "Más", icon: "more", toggle: "more" }).replace('data-f="more"', 'data-f="more" data-tog-row="more"'));
-  if (S.open.more) ["important", "all", "spam", "trash"].forEach(k => t.push(node({ key: k, label: FNAME[k], child: true, on: isOn(k) })));
-  t.push(`<div class="sec"><span class="dot" style="background:var(--est)"></span>${ACC.est.mail}</div>`);
-  t.push(node({ key: "clientes", label: "Clientes", icon: "tag", count: unreadIn("clientes") || "", on: isOn("clientes"), unread: unreadIn("clientes") }));
-  t.push(node({ key: "facturas", label: "Facturas", icon: "tag", on: isOn("facturas") }));
-  t.push(`<div class="sec"><span class="dot" style="background:var(--per)"></span>${ACC.per.mail}</div>`);
-  t.push(node({ key: "viajes", label: "Viajes", icon: "tag", count: unreadIn("viajes") || "", on: isOn("viajes"), unread: unreadIn("viajes") }));
-  t.push(node({ key: "notas", label: "Notas", icon: "tag", on: isOn("notas") }));
+  const t = [`<div class="sec top">Todas las cuentas<button class="ib" type="button" data-accmenu aria-haspopup="menu" aria-label="Cuentas y bandejas" title="Cuentas y bandejas">${ico("set")}</button></div>`];
+  for (const k of uniState().order) {
+    if (!S.uni.on.has(k)) continue;
+    const [label, icon, f, a] = UNI[k](), n = ["inbox", "unread"].includes(f) ? unreadIn(f, a) : 0;
+    const count = n || (f === "snoozed" ? S.snoozed.size : f === "drafts" ? 1 : 0) || "";
+    const warn = S.state === "autherr" && a === "est" ? '<span class="warnmark">· sin sincronizar</span>' : "";
+    t.push(node({ key: f, label: label + warn, icon, acc: a === "all" ? undefined : a, count, on: isOn(f, a), unread: n }));
+  }
+  for (const a in ACC) {
+    const open = S.open[a];
+    t.push(`<button type="button" class="sec${open ? " open" : ""}" data-tog-acc="${a}" aria-expanded="${open}"><span class="tw">${ico("chev")}</span><span class="dot" style="background:${ACC[a].color}"></span><span class="lbl">${ACC[a].mail}</span></button>`);
+    if (!open) continue;
+    for (const [f, label, icon] of ACC_FOLDERS) { const n = f === "inbox" ? unreadIn(f, a) : 0; t.push(node({ key: f, label, icon, a, count: n || "", on: isOn(f, a), unread: n })); }
+    for (const f of LABELS[a]) { const n = unreadIn(f, a); t.push(node({ key: f, label: FNAME[f], icon: "tag", a, count: n || "", on: isOn(f, a), unread: n })); }
+  }
   $("#tree").innerHTML = t.join("");
   $("#foot").innerHTML = footHTML();
   $("#rail").innerHTML = railHTML();
@@ -903,6 +1221,58 @@ function bannerHTML() {
   if (S.state === "autherr") return `<div class="banner bad" role="alert">${ico("spam")}<span>${ACC.est.mail} ha dejado de sincronizar: Google pide iniciar sesión de nuevo.</span><button class="pill" type="button" data-reconnect>Reconectar</button></div>`;
   return "";
 }
+// Ordenar: criterio y sentido por buzón. Cada criterio nombra sus dos sentidos; `asc` dice cuál
+// de los dos es ascendente, para el icono del alternador. MAILS va de más reciente a más antiguo.
+const SORTS = {
+  fecha: { name: "Fecha", dirs: ["Más recientes primero", "Más antiguos primero"], asc: 1 },
+  etiqueta: { name: "Etiqueta", dirs: ["De la A a la Z", "De la Z a la A"], asc: 0 },
+  marca: { name: "Marca", dirs: ["Marcados arriba", "Marcados abajo"], asc: 1 },
+  tamano: { name: "Tamaño", dirs: ["Más grandes primero", "Más pequeños primero"], asc: 1 },
+  asunto: { name: "Asunto", dirs: ["De la A a la Z", "De la Z a la A"], asc: 0 },
+};
+const sortKey = () => (S.route === "buscar" ? "buscar" : S.folder);
+const sortOf = () => S.sort[sortKey()] || { by: "fecha", dir: 0 };
+const recency = m => MAILS.indexOf(m);
+const bySubj = (a, b) => a.subj.localeCompare(b.subj, "es") || recency(a) - recency(b);
+const kbText = kb => (kb >= 1000 ? `${(kb / 1000).toFixed(1).replace(".", ",")} MB` : `${kb} KB`);
+// Devuelve la lista ordenada o, por etiqueta y por marca, secciones [{ key, name, items }]. Por
+// etiqueta, cada sección va por su correo más reciente, dentro los correos por asunto, y «Sin
+// etiqueta» al final; un correo con varias etiquetas sale en cada una. Por marca (destacado e
+// importante son la misma marca IMAP), «Marcados» arriba o abajo y dentro lo más reciente primero.
+function sortItems(items) {
+  const { by, dir } = sortOf(), flip = (cmp) => (a, b) => (dir ? -cmp(a, b) : cmp(a, b));
+  if (by === "etiqueta") {
+    const names = [...new Set(items.flatMap(m => m.labels || []))];
+    const secs = names.map(l => ({ key: l, icon: "tag", name: FNAME[l], items: items.filter(m => (m.labels || []).includes(l)) }))
+      .sort((a, b) => Math.min(...a.items.map(recency)) - Math.min(...b.items.map(recency)));
+    const none = items.filter(m => !(m.labels || []).length);
+    if (none.length) secs.push({ key: "sin-etiqueta", icon: "tag", name: "Sin etiqueta", items: none });
+    secs.forEach(sec => sec.items.sort(flip(bySubj)));
+    return secs;
+  }
+  if (by === "marca") {
+    const secs = [{ key: "marcados", icon: "flag", name: "Marcados", items: items.filter(m => m.starred) },
+      { key: "sin-marcar", icon: "flag", name: "Sin marcar", items: items.filter(m => !m.starred) }].filter(sec => sec.items.length);
+    return dir ? secs.reverse() : secs;
+  }
+  const cmp = {
+    fecha: (a, b) => recency(a) - recency(b),
+    asunto: bySubj,
+    tamano: (a, b) => (b.kb || 0) - (a.kb || 0) || recency(a) - recency(b),
+  }[by];
+  return [...items].sort(flip(cmp));
+}
+// Saltar a: los grupos del orden actual en el orden de la lista, cada uno con su primera fila
+// (o la cabecera de su sección). Solo desplaza la lista; no oculta nada.
+function jumpTargets() {
+  if ($("#rows .lsec")) return [...document.querySelectorAll("#rows .sec-h")].map(h => [h.querySelector("b").textContent, h]);
+  const by = sortOf().by, out = new Map();
+  const group = m => by === "fecha" ? (/\d:/.test(m.t) ? "Hoy" : m.t === "Ayer" ? "Ayer" : "Esta semana")
+    : by === "tamano" ? (!m.kb ? "Sin adjuntos" : m.kb >= 10000 ? "Más de 10 MB" : m.kb >= 1000 ? "De 1 a 10 MB" : "Menos de 1 MB")
+    : (/^[a-z]/i.test(m.subj.normalize("NFD")) ? m.subj.normalize("NFD")[0].toUpperCase() : "#");
+  document.querySelectorAll("#rows .row[data-id]").forEach(row => { const g = group(MAILS.find(m => m.id === +row.dataset.id)); if (!out.has(g)) out.set(g, row); });
+  return [...out];
+}
 function rowHTML(m) {
   const dot = S.acc === "all" ? `<span class="dot" style="background:${ACC[m.acc].color}"></span>` : "";
   const sic = senderIcon(m.from);
@@ -910,7 +1280,7 @@ function rowHTML(m) {
   const chk = `<input type="checkbox" class="rchk" data-chk="${m.id}" aria-label="Seleccionar correo de ${esc(m.from)}"${S.picked.has(m.id) ? " checked" : ""}>`;
   const cls = `${m.unread ? " unread" : ""}${S.sel === m.id ? " sel" : ""}${S.picked.has(m.id) ? " picked" : ""}`;
   if (m.group) return `<div class="row group${cls}" data-id="${m.id}">${chk}<span class="u"></span>${sic}<span class="who">${dot}${hl(m.from)} <span class="n">${m.group}</span></span><span class="t">${m.t}</span>${hov}</div>`;
-  return `<div class="row${cls}" data-id="${m.id}">${chk}<span class="u"></span>${sic}<span class="who">${dot}${hl(m.from)}${m.thread ? ` <span class="n">${m.thread}</span>` : ""}</span><span class="t">${m.t}</span><span class="s">${m.att ? ico("clip") : ""}<span>${hl(m.subj)}</span><span class="ex">— ${hl(m.ex || "")}</span></span>${hov}</div>`;
+  return `<div class="row${cls}" data-id="${m.id}">${chk}<span class="u"></span>${sic}<span class="who">${dot}${hl(m.from)}${m.thread ? ` <span class="n">${m.thread}</span>` : ""}</span><span class="t">${S.pins.includes(m.id) ? ico("pin", "i pinmark") : ""}${sortOf().by === "tamano" && m.kb ? `<span class="kb">${kbText(m.kb)} · </span>` : ""}${m.t}</span><span class="s">${m.att ? ico("clip") : ""}<span>${hl(m.subj)}</span><span class="ex">— ${hl(m.ex || "")}</span></span>${hov}</div>`;
 }
 const es = (icon, title, text, action = "", left = false) => `<div class="es${left ? " left" : ""}"><span class="ic">${ico(icon)}</span><h3>${title}</h3><p>${text}</p>${action}</div>`;
 function folderEmpty(title) {
@@ -921,6 +1291,8 @@ function folderEmpty(title) {
   if (f === "sent") return ["send", "Nada enviado todavía", "Los correos que envíes desde esta vista aparecerán aquí.", compose];
   if (f === "drafts") return ["draft", "Sin borradores", "Lo que empieces a escribir y no envíes se guarda aquí.", compose];
   if (["clientes", "facturas", "viajes", "notas"].includes(f)) return ["tag", `Nada en ${title}`, `Los correos con la etiqueta ${title} aparecerán aquí. Etiqueta uno con L.`];
+  if (f === "important") return ["flag", "Nada importante", "Marca un correo como importante con + y lo tendrás aquí."];
+  if (f === "archive" || f === "all") return ["archive", "Nada archivado", "Lo que archives con E sale de la entrada y se guarda aquí."];
   if (["spam", "trash"].includes(f)) return [f === "spam" ? "spam" : "trash", `${title} vacía`, "No hay nada aquí. Se vacía sola a los 30 días."];
   return ["inbox", "Todo al día", `No queda nada en ${title}.`, compose];
 }
@@ -939,17 +1311,26 @@ function listHTML() {
   scope = S.acc === "all" ? "Todas las cuentas" : `<span class="dot" style="background:${ACC[S.acc].color}"></span>${ACC[S.acc].mail}`;
   const w = 300 + Math.min(unread, 10) * 45;
   const nf = Object.values(S.flt).filter(Boolean).length, np = S.picked.size, all = np && np === items.length;
+  const st = sortOf(), so = SORTS[st.by], sorted = sortItems(items);
   const tools = `<div class="ltools"><label class="chk"><input type="checkbox" id="selall" data-selall${all ? " checked" : ""}${!items.length ? " disabled" : ""}><span>${np ? `${np} seleccionado${np > 1 ? "s" : ""}` : "Seleccionar"}</span></label><button class="ib selmenu" type="button" data-selmenu aria-haspopup="menu" aria-label="Opciones de selección" title="Seleccionar leídos, no leídos…"${!items.length ? " disabled" : ""}>${ico("chev", "i down")}</button>
-    ${np ? `<span class="bulk"><button class="ib" type="button" data-bulk="archive" aria-label="Archivar seleccionados" title="Archivar">${ico("archive")}</button><button class="ib" type="button" data-bulk="trash" aria-label="Eliminar seleccionados" title="Eliminar">${ico("trash")}</button><button class="ib" type="button" data-bulk="read" aria-label="Marcar seleccionados como leídos" title="Marcar como leído">${ico("unread")}</button></span>` : ""}
-    <button class="pill filt" type="button" data-filtmenu aria-haspopup="menu">${ico("filter")}Filtrar${nf ? ` <span class="cnt">${nf}</span>` : ""}</button></div>`;
+    <button class="ib jump" type="button" data-jumpmenu aria-haspopup="menu" aria-label="Saltar a" title="Saltar a"${!items.length ? " disabled" : ""}>${ico("jump")}</button>
+    <button class="ib filt" type="button" data-filtmenu aria-haspopup="menu" aria-label="Filtrar" title="Filtrar">${ico("filter")}${nf ? `<span class="cnt">${nf}</span>` : ""}</button>
+    <button class="ib sortdir" type="button" data-sortdir aria-label="${so.dirs[st.dir]}. Cambiar a ${so.dirs[1 - st.dir]}" title="${so.dirs[st.dir]} (clic: ${so.dirs[1 - st.dir].toLowerCase()})"${!items.length ? " disabled" : ""}>${ico(st.dir === so.asc ? "sortasc" : "sortdesc")}</button>
+    <button class="pill sortby" type="button" data-sortmenu aria-haspopup="menu" aria-label="Ordenar por ${so.name.toLowerCase()}" title="Ordenar por…">${ico("sort")}${so.name}${ico("chevd", "i cv")}</button>
+    </div>`;
   let body;
   if (S.state === "loading") body = `<p class="loadline" role="status">Cargando ${esc(title.toLowerCase())}… 1.240 de 3.812 mensajes</p>${SKEL}`;
-  else if (items.length) body = items.map(rowHTML).join("");
+  else if (items.length) body = ["etiqueta", "marca"].includes(st.by)
+    ? sorted.map(sec => { const open = !(S.folded[sortKey()] || []).includes(sec.key);
+      return `<div class="lsec"><button class="sec-h${open ? " open" : ""}" type="button" data-fold="${sec.key}" aria-expanded="${open}">${ico("chev", "i fold")}${ico(sec.icon)}<b>${esc(sec.name)}</b><span>${sec.items.length}</span></button><div class="collapsible${open ? "" : " closed"}"><div${open ? "" : " inert"}>${sec.items.map(rowHTML).join("")}</div></div></div>`; }).join("")
+    : sorted.map(rowHTML).join("");
   else if (nf) body = es("filter", "Sin coincidencias", `Ningún correo${S.route === "buscar" ? ` con «${esc(S.q)}»` : ""} cumple los filtros activos.`, `<button class="pill" type="button" data-clearflt>Quitar filtros</button>`);
   else if (S.route === "buscar") body = es("search", "Sin resultados", `Nada coincide con «${esc(S.q)}» en tus dos cuentas. Prueba con el remitente o una palabra del asunto.`, `<button class="pill" type="button" data-clearq>Limpiar búsqueda</button>`);
   else { const [ic, h, txt, act] = folderEmpty(title); body = es(ic, h, txt, act); }
+  const pinned = S.route === "bandeja" && S.folder === "inbox" && S.state !== "loading" ? S.pins.map(id => visible().find(m => m.id === id && inFolder(m))).filter(Boolean) : [];
+  const pins = pinned.length ? `<div class="pins rows" role="group" aria-label="Anclados"><div class="pins-h">${ico("pin")}Anclados<span>${pinned.length} de ${PIN_MAX}</span></div>${pinned.map(rowHTML).join("")}</div>` : "";
   return `<section class="list"><div class="lh"><div class="top"><h2 style="font-weight:${w}">${esc(title)}</h2><span class="num${unread ? "" : " zero"}">${unread}</span><span class="scope">${scope}</span></div>
-    <label class="search">${ico("search")}<input id="q" type="search" placeholder="Buscar en todas las cuentas" value="${esc(S.q)}" aria-label="Buscar"><kbd>Ctrl K</kbd></label>${tools}${bannerHTML()}</div>
+    <label class="search">${ico("search")}<input id="q" type="search" placeholder="Buscar en todas las cuentas" value="${esc(S.q)}" aria-label="Buscar"><kbd>Ctrl K</kbd></label>${tools}${bannerHTML()}</div>${pins}
     <div class="rows${np ? " selecting" : ""}" id="rows">${body}</div></section>`;
 }
 
@@ -965,13 +1346,16 @@ function readerHTML(inWin = false) {
   if (!S.listIds.length || S.route === "vacia") return `<section class="reader" aria-hidden="true"></section>`;
   if (!m) return `<section class="reader blank">${es("unread", "Ningún correo abierto", `Elige uno de los ${S.listIds.length} de la lista para leerlo aquí.`)}</section>`;
   const ib = (k, icon, label, extra = "") => `<button class="ib" type="button" data-rb="${k}" data-id="${m.id}" aria-label="${label}" title="${label}" ${extra}>${ico(icon)}</button>`;
+  // Botón de la barra con nombre que aparece según el ancho (l1, l2, l3); "mnu" añade el chevron de menú.
+  const lb = (k, icon, name, label, cls, attr = "rb", extra = "") => `<button class="ib lbl ${cls}" type="button" data-${attr}="${k}" data-id="${m.id}" aria-label="${label}" title="${label}" ${extra}>${ico(icon)}<span>${name}</span>${cls.includes("mnu") ? ico("chevd", "i cv") : ""}</button>`;
   const chips = ["Bandeja de entrada", ...(m.labels || []).map(l => FNAME[l])].map(c => `<span class="lchip">${c}</span>`).join("");
-  const head = `<div class="rh"><div class="top"><div class="ibar main" role="toolbar" aria-label="Acciones del correo"><button class="pill pri" type="button" data-go="redactar">${ico("reply")}Responder</button>
-      <button class="ib" type="button" data-act="archive" data-id="${m.id}" aria-label="Archivar (E)" title="Archivar (E)">${ico("archive")}</button>${ib("spam", "spam", "Marcar como spam (!)")}<button class="ib" type="button" data-act="trash" data-id="${m.id}" aria-label="Eliminar (Supr)" title="Eliminar (Supr)">${ico("trash")}</button><span class="sep"></span>
-      ${ib("star", "star", m.starred ? "Quitar destacado (S)" : "Destacar (S)", `aria-pressed="${!!m.starred}"`)}${ib("unread", "unread", "Marcar como no leído (U)")}<span class="sep"></span>
-      ${ib("move", "folder", "Mover a carpeta (V)")}${ib("label", "tag", "Etiquetar (L)")}<span class="sep"></span>
-      <button class="ib" type="button" data-act="snooze" data-id="${m.id}" aria-label="Posponer (H)" title="Posponer (H)">${ico("clock")}</button></div>
-</div>${S.find && !inWin ? findbarHTML() : ""}
+  const back = S.panes === "list" ? `<button class="back1" type="button" data-back1>${ico("chev", "i left")}Entrada</button>` : "";
+  const bar = `<div class="ibar main" role="toolbar" aria-label="Acciones del correo">
+      ${lb("archive", "archive", "Archivar", "Archivar (E)", "l1", "act")}${lb("spam", "spam", "Spam", "Marcar como spam (!)", "l3")}${lb("trash", "trash", "Eliminar", "Eliminar (Supr)", "l1", "act")}<span class="sep"></span>
+      ${lb("star", "star", m.starred ? "Quitar destacado" : "Destacar", m.starred ? "Quitar destacado (S)" : "Destacar (S)", "l3", "rb", `aria-pressed="${!!m.starred}"`)}${lb("unread", "unread", "No leído", "Marcar como no leído (U)", "l3")}${lb("pin", "pin", S.pins.includes(m.id) ? "Desanclar" : "Anclar", S.pins.includes(m.id) ? "Desanclar" : "Anclar arriba de la bandeja", "l3", "rb", `aria-pressed="${S.pins.includes(m.id)}"`)}<span class="sep"></span>
+      ${lb("move", "folder", "Mover a", "Mover a carpeta (V)", "l2 mnu")}${lb("label", "tag", "Etiquetar", "Etiquetar (L)", "l3 mnu")}${lb("share", "share", "Compartir", "Compartir", "l3", "rb", `data-toast="Enlace para compartir copiado"`)}<span class="sep"></span>
+      ${lb("snooze", "clock", "Posponer", "Posponer (H)", "l2", "act")}</div>`;
+  const head = `<div class="rh">${back || inWin ? `<div class="top">${back}${inWin ? bar : ""}</div>` : ""}${S.find && !inWin ? findbarHTML() : ""}
     <h3>${esc(m.subj)}</h3>
     <div class="minfo"><span class="who-to"><span><b>${esc(m.from)}</b> <span class="addr">&lt;${senderMail(m.from)}&gt;</span>${m.aviso || m.id === 11 ? `<button class="unsub" type="button" data-toast="Baja solicitada a ${esc(m.from)}. Dejarás de recibir estos correos.">Darse de baja</button>` : ""}</span><span class="to">Para: Ana (${ACC[m.acc].mail})</span></span><time class="fdate">${fullDate(m)}</time></div>
     <div class="chips">${chips}
@@ -985,12 +1369,12 @@ function readerHTML(inWin = false) {
   }
   const prev = m.thread ? THREAD.map((p, i) => `<div class="msg${S.threadAll ? " open" : ""}"><div class="mh">${avatar(p.who)}<span><b>${p.who}</b><span class="ex">${p.ex}</span></span><time>${p.t}</time></div><div class="mb"><p>${p.ex}</p></div></div>`).join("") : "";
   const last = `<div class="msg open"><div class="mh">${avatar(m.from)}<span><b>${esc(m.from)}</b></span><time>Hoy ${m.t}</time>
-    <span class="mtools"><button class="ib" type="button" data-go="redactar" aria-label="Responder" title="Responder">${ico("reply")}</button><button class="ib" type="button" data-msgmenu="${m.id}" aria-label="Más opciones del mensaje" title="Más opciones">${ico("chev", "i down")}</button></span></div><div class="mb">
+    <span class="mtools"><span class="rsplit"><button class="main" type="button" data-reply>${ico("reply")}${m.thread ? "Responder a todos" : "Responder"}</button><button class="more" type="button" data-msgmenu="${m.id}" aria-label="Otras respuestas" title="Otras respuestas">${ico("chev", "i down")}</button></span><button class="ib" type="button" data-msgmenu="${m.id}" aria-label="Más opciones del mensaje" title="Más opciones">${ico("more")}</button></span></div><div class="mb">
     <p>Hola Ana,</p><p>${esc(m.ex || "")} Hemos incluido el montaje del jardín y la carpa por si llueve.</p><p>¿Lo vemos el jueves a las 11:00 por videollamada?</p><p>Un saludo,<br>${esc(m.from.split(" ")[0])}</p>
     ${m.id === 11 ? `<div class="imgph${S.imgs ? " shown" : ""}">${S.imgs ? "Cabecera del boletín" : "Imagen remota bloqueada"}</div>` : ""}
     ${m.id === 2 ? inviteHTML() : ""}
     ${m.att ? `<span class="att"><i>PDF</i><span>Presupuesto_marzo.pdf<small>2,4 MB</small></span></span>` : ""}</div></div>`;
-  return `<section class="reader">${head}<div class="thread"${S.mailMode && appDark() ? ` data-mail="${S.mailMode}"` : ""}>${noteHTML(m)}${prev}${last}</div><div class="reply" data-go="redactar">${ico("reply")}Responder a ${esc(m.from.split(" ")[0])}…</div></section>`;
+  return `<section class="reader">${head}<div class="thread"${S.mailMode && appDark() ? ` data-mail="${S.mailMode}"` : ""}>${noteHTML(m)}${prev}${last}${S.replying ? replyCompHTML() : ""}</div>${S.replying ? "<div></div>" : `<div class="reply" data-reply>${ico("reply")}Responder a ${esc(m.from.split(" ")[0])}…</div>`}</section>`;
 }
 function noteHTML(m) {
   if (m.id === 8) return `<div class="rnote bad" role="alert">${ico("spam")}<span>Cuidado: este correo dice venir de Banco Ejemplo, pero la dirección de respuesta es de otro dominio. No abras enlaces ni descargues adjuntos.</span><button class="pill" type="button" data-rb="spam" data-id="${m.id}">Marcar como spam</button></div>`;
@@ -1001,7 +1385,7 @@ function inviteHTML() {
   const r = (k, l) => `<button class="pill" type="button" data-rsvp="${k}" aria-pressed="${S.rsvp === k}">${l}</button>`;
   return `<div class="invite"><span class="dt" aria-hidden="true"><span><small>nov</small>20</span></span><b>Seguimiento de la entrega</b><span>Viernes 20 de noviembre · 11:00–12:00 · Videollamada</span><div class="acts">${r("yes", "Asistiré")}${r("maybe", "Quizá")}${r("no", "No asistiré")}<button class="pill" type="button" data-go="calendario">${ico("cal")}Ver en el calendario</button></div></div>`;
 }
-const winBar = (back) => `<div class="tb"><span class="appic" role="img" aria-label="Icono de Mailspring"></span><span class="nm">Mailspring</span><div class="wc"><span aria-hidden="true">&#8211;</span><span aria-hidden="true">&#9633;</span><span role="button" tabindex="0" aria-label="Cerrar ventana" data-go="${back}">&#10005;</span></div></div>`;
+const winBar = (back) => `<div class="tb"><span class="appic" role="img" aria-label="Icono de Nido"></span><span class="nm">Nido</span><div class="wc"><span aria-hidden="true">&#8211;</span><span aria-hidden="true">&#9633;</span><span role="button" tabindex="0" aria-label="Cerrar ventana" data-go="${back}">&#10005;</span></div></div>`;
 const popHTML = () => `<div class="cwin pop" role="dialog" aria-label="Hilo en ventana nueva">${winBar("hilo")}${readerHTML(true)}</div>`;
 function findMarks() {
   const box = document.querySelector("#main > .reader .thread"), ct = $("#fct");
@@ -1015,23 +1399,33 @@ function findMarks() {
   if (ct) ct.textContent = !q ? "" : n ? `${S.fi + 1} de ${n}` : "Sin coincidencias";
 }
 function openFind() { S.find = true; render(); const f = $("#fq"); if (f) { f.focus(); f.select(); } }
-function composeHTML() {
-  return `<div class="cwin" role="dialog" aria-label="Ventana Nuevo mensaje">${winBar(S.route === "estados" ? "estados" : "bandeja")}<section class="comp">
+const cbarHTML = () => `<div class="cbar"><span class="split"><button class="pill pri" type="button" data-sent>${ico("send")}Enviar</button><button class="pill pri" type="button" data-sendmenu aria-haspopup="menu" aria-label="Más opciones de envío">${ico("chev", "i down")}</button></span>
+    <button class="ghost" type="button" aria-label="Adjuntar archivo" title="Adjuntar archivo">${ico("clip")}</button><button class="ghost" type="button" data-tplmenu aria-haspopup="menu" aria-label="Insertar plantilla" title="Insertar plantilla">${ico("draft")}</button><span class="vsep"></span>
+    <button class="ghost" type="button" aria-pressed="false" data-press aria-label="Seguimiento de aperturas" title="Seguimiento de aperturas">${ico("eye")}</button><button class="ghost" type="button" aria-pressed="false" data-press aria-label="Seguimiento de enlaces" title="Seguimiento de enlaces">${ico("link")}</button><button class="ghost" type="button" aria-pressed="false" data-press aria-label="Recordarme si no responden en 3 días" title="Recordarme si no responden">${ico("bell")}</button><span class="vsep"></span>
+    <button class="sigsel" type="button" data-sigmenu aria-haspopup="menu" aria-label="Firma: ${esc(S.csig)}" title="Firma">${ico("pen")}${esc(S.csig)}${ico("chev", "i down")}</button>
+    <small style="white-space:nowrap">Guardado · 9:44</small><button class="ghost" type="button" aria-label="Descartar borrador" title="Descartar borrador" data-discard>${ico("trash")}</button></div>`;
+const QUOTE = () => `<div class="quote"><b>Laura Méndez</b> escribió el jue, 12 mar, 10:12:<br>Hola Ana, ¿lo vemos el jueves a las 11:00 por videollamada? Hemos incluido el montaje del jardín y la carpa por si llueve.</div>`;
+/* Nuevo mensaje: ocupa la columna del lector */
+function compPaneHTML() {
+  return `<section class="cpane" aria-label="Nuevo mensaje"><div class="ch"><h3>Nuevo mensaje</h3><button class="ib" type="button" data-discard aria-label="Cerrar y descartar" title="Cerrar y descartar">${ico("x")}</button></div><div class="comp">
   <div class="fld"><label for="c-from">De</label><select id="c-from"><option>Estudio · estudio@example.com</option><option>Personal · personal@example.com</option></select></div>
-  <div class="fld"><label>Para</label><div><span class="chip">${avatar("Laura Méndez")}Laura Méndez</span><input id="c-to" aria-label="Añadir destinatario" placeholder="Añadir…" style="width:120px"><span class="cc"><button type="button" data-cc aria-pressed="${S.cc}">Cc</button><button type="button" data-cc aria-pressed="${S.cc}">Cco</button></span></div></div>
+  <div class="fld"><label for="c-to">Para</label><div><input id="c-to" aria-label="Añadir destinatario" placeholder="Añadir…" style="width:100%"><span class="cc"><button type="button" data-cc aria-pressed="${S.cc}">Cc</button><button type="button" data-cc aria-pressed="${S.cc}">Cco</button></span></div></div>
   ${S.cc ? `<div class="fld"><label for="c-cc">Cc</label><input id="c-cc" placeholder="Añadir…"></div><div class="fld"><label for="c-bcc">Cco</label><input id="c-bcc" placeholder="Añadir…"></div>` : ""}
-  <div class="fld"><label for="c-subj">Asunto</label><input id="c-subj" value="Re: Presupuesto del salón para el 14 de marzo"></div>
-  <textarea id="c-body" aria-label="Mensaje">Hola Laura,
+  <div class="fld"><label for="c-subj">Asunto</label><input id="c-subj" placeholder="Asunto"></div>
+  <textarea id="c-body" aria-label="Mensaje" placeholder="Escribe tu mensaje…"></textarea>
+  ${cbarHTML()}</div></section>`;
+}
+const isComposing = () => S.route === "redactar" || (S.route === "estados" && S.state === "senderr");
+const RD = () => (isComposing() ? compPaneHTML() : readerHTML());
+/* Responder: se abre bajo el hilo, con el mensaje original siempre visible */
+function replyCompHTML() {
+  return `<div class="rcomp" role="group" aria-label="Responder a Laura Méndez"><div class="rc-to">Para<span class="chip">${avatar("Laura Méndez")}Laura Méndez</span><span class="cc"><button type="button" data-cc aria-pressed="${S.cc}">Cc</button><button type="button" data-cc aria-pressed="${S.cc}">Cco</button></span></div>
+  <textarea id="c-body" aria-label="Respuesta">Hola Laura,
 
 Perfecto, el jueves a las 11:00 me va bien. Te envío el enlace de la videollamada.
 
 Un saludo,
-Ana</textarea>
-  <div class="cbar"><span class="split"><button class="pill pri" type="button" data-sent>${ico("send")}Enviar</button><button class="pill pri" type="button" data-sendmenu aria-haspopup="menu" aria-label="Más opciones de envío">${ico("chev", "i down")}</button></span>
-    <button class="ghost" type="button" aria-label="Adjuntar archivo" title="Adjuntar archivo">${ico("clip")}</button><button class="ghost" type="button" data-tplmenu aria-haspopup="menu" aria-label="Insertar plantilla" title="Insertar plantilla">${ico("draft")}</button><span class="vsep"></span>
-    <button class="ghost" type="button" aria-pressed="false" data-press aria-label="Seguimiento de aperturas" title="Seguimiento de aperturas">${ico("eye")}</button><button class="ghost" type="button" aria-pressed="false" data-press aria-label="Seguimiento de enlaces" title="Seguimiento de enlaces">${ico("link")}</button><button class="ghost" type="button" aria-pressed="false" data-press aria-label="Recordarme si no responden en 3 días" title="Recordarme si no responden">${ico("bell")}</button><span class="vsep"></span>
-    <button class="sigsel" type="button" data-sigmenu aria-haspopup="menu" aria-label="Firma: ${esc(S.csig)}" title="Firma">${ico("pen")}${esc(S.csig)}${ico("chev", "i down")}</button>
-    <small style="white-space:nowrap">Guardado · 9:44</small><button class="ghost" type="button" aria-label="Descartar borrador" title="Descartar borrador" data-go="bandeja">${ico("trash")}</button></div></section></div>`;
+Ana</textarea>${QUOTE()}${cbarHTML()}</div>`;
 }
 
 /* signatures: several per account, each = top text + middle image + bottom text */
@@ -1287,11 +1681,30 @@ function zeroHTML() {
     <p class="meta">Sincronizado hace 1 min · estudio@example.com · personal@example.com</p></section>`;
 }
 
+// Franja de acciones: plegar · [N seleccionados] · acciones · … · Redactar. Con filas marcadas actúa sobre ellas; si no, sobre el correo abierto.
+function bandHTML() {
+  const n = S.picked.size;
+  const m = n ? null : MAILS.find(x => x.id === S.sel && !S.gone.has(x.id));
+  const off = !n && (!m || isComposing() || !S.listIds.length || ["vacia", "cuenta"].includes(S.route));
+  const lb = (k, icon, name, label, cls, { attr = "rb", single = false, extra = "" } = {}) => `<button class="ib lbl ${cls}" type="button" data-${n ? "bulk" : attr}="${k}"${m ? ` data-id="${m.id}"` : ""} aria-label="${label}" title="${label}"${off || (n && single) ? " disabled" : ""} ${extra}>${ico(icon)}<span>${name}</span>${cls.includes("mnu") ? ico("chevd", "i cv") : ""}</button>`;
+  const slot = n ? `<span class="slot" aria-live="polite"><span class="tgt">${n} seleccionado${n > 1 ? "s" : ""}<button class="ib" type="button" data-clearsel aria-label="Quitar selección" title="Quitar selección (Esc)">${ico("x")}</button></span></span><span class="sep"></span>` : "";
+  const starred = m && m.starred, pinned = m && S.pins.includes(m.id);
+  const tip = `${S.sbHide ? "Mostrar" : "Ocultar"} la barra lateral (Ctrl B)`;
+  return `<button class="ib" type="button" data-sbtoggle aria-expanded="${!S.sbHide}" aria-controls="side" aria-label="${tip}" title="${tip}">${ico("panel")}</button><span class="sep"></span>
+    ${slot}
+    ${lb("archive", "archive", "Archivar", "Archivar (E)", "l1", { attr: "act" })}${lb("spam", "spam", "Spam", "Marcar como spam (!)", "l3")}${lb("trash", "trash", "Eliminar", "Eliminar (Supr)", "l1", { attr: "act" })}<span class="sep"></span>
+    ${lb("star", "star", starred ? "Quitar destacado" : "Destacar", starred ? "Quitar destacado (S)" : "Destacar (S)", "l3", { extra: `aria-pressed="${!!starred}"` })}${lb(n ? "read" : "unread", "unread", n ? "Leído" : "No leído", n ? "Marcar como leído" : "Marcar como no leído (U)", "l3")}${lb("pin", "pin", pinned ? "Desanclar" : "Anclar", pinned ? "Desanclar" : "Anclar arriba de la bandeja", "l3", { single: true, extra: `aria-pressed="${!!pinned}"` })}<span class="sep"></span>
+    ${lb("move", "folder", "Mover a", "Mover a carpeta (V)", "l2 mnu")}${lb("label", "tag", "Etiquetar", "Etiquetar (L)", "l3 mnu")}${lb("share", "share", "Compartir", "Compartir", "l3", { single: true, extra: `data-toast="Enlace para compartir copiado"` })}<span class="sep"></span>
+    ${lb("snooze", "clock", "Posponer", "Posponer (H)", "l2", { attr: "act" })}
+    <span class="grow"></span><button class="compose" type="button" data-go="redactar">${ico("pen")}Redactar</button>`;
+}
 function render() {
   const app = $("#app"), main = $("#main");
   const nosb = ["ajustes", "actividad", "contactos", "calendario"].includes(S.route);
-  app.classList.toggle("full", nosb || ["cuenta", "vacia"].includes(S.route));
+  app.classList.toggle("full", nosb || ["cuenta", "vacia"].includes(S.route) || S.panes !== "split");
+  app.dataset.panes = S.panes;
   app.classList.toggle("nosb", nosb);
+  app.classList.toggle("sbhide", !!S.sbHide);
   closeCtx();
   if (S.route === "ajustes") main.innerHTML = settingsHTML();
   else if (S.route === "calendario") main.innerHTML = calendarHTML();
@@ -1299,9 +1712,10 @@ function render() {
   else if (S.route === "actividad") main.innerHTML = activityHTML();
   else if (S.route === "contactos") main.innerHTML = contactsHTML();
   else if (S.route === "vacia") main.innerHTML = zeroHTML();
-  else main.innerHTML = listHTML() + readerHTML() + (S.route === "redactar" || (S.route === "estados" && S.state === "senderr") ? composeHTML() : "") + (S.route === "ventana" ? popHTML() : "");
+  else main.innerHTML = (S.panes === "vertical" ? `<div class="stack">${listHTML()}${RD()}</div>` : S.panes === "list" ? (S.reading || isComposing() ? RD() : listHTML()) : listHTML() + RD()) + (S.route === "ventana" ? popHTML() : "");
   $("#win").classList.toggle("noicons", !S.icons);
   renderTree();
+  if (!nosb) $("#band").innerHTML = bandHTML();
   const sa = $("#selall"); if (sa) sa.indeterminate = S.picked.size > 0 && S.picked.size < S.listIds.length;
   $("#screens").innerHTML = SCREENS.map(([k, l]) => `<button type="button" data-screen="${k}" aria-current="${S.route === k}">${l}</button>`).join("");
   $("#note").innerHTML = S.route === "estados" ? statesNote() : NOTES[S.route];
@@ -1309,6 +1723,7 @@ function render() {
   findMarks();
 }
 function go(route, keepHash) {
+  S.replying = false;
   S.route = route; S.threadAll = route === "hilo" || route === "ventana"; S.find = false; S.fq = "";
   if (route === "ventana") { S.folder = "inbox"; S.acc = "all"; if (!MAILS.find(m => m.id === S.sel && !S.gone.has(m.id))) S.sel = 1; }
   if (route === "bandeja" || route === "hilo") { if (S.route !== "buscar") S.q = ""; if (!MAILS.find(m => m.id === S.sel && !S.gone.has(m.id))) S.sel = visible()[0]?.id; if (route === "hilo") { S.folder = "inbox"; S.acc = "all"; S.sel = 1; } }
@@ -1328,6 +1743,92 @@ function startSync() {
   syncTimer = setInterval(() => { p = Math.min(100, p + 7); if (!bar) return clearInterval(syncTimer); bar.style.width = p + "%"; t.textContent = p < 100 ? `Sincronizando… ${Math.round(3812 * p / 100).toLocaleString("es-ES")} de 3.812 mensajes` : "Cuenta lista. Ya aparece en la bandeja de entrada unificada."; if (p >= 100) clearInterval(syncTimer); }, 160);
 }
 
+/* Confirmación propia: bloquea la ventana hasta elegir; Esc cancela, Intro confirma, Tab no sale del cuadro */
+let dlgReturn;
+function dialog({ title, body, ok = "Aceptar", cancel = "Cancelar", kind = "confirm", onOk }) {
+  const scrim = $("#dlg"), icon = kind === "danger" ? "trash" : kind === "error" ? "block" : "spam";
+  dlgReturn = document.activeElement;
+  scrim.innerHTML = `<div class="dlg ${kind}" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-b"><div class="dt" id="dlg-t">${ico(icon)}${esc(title)}</div><p class="db" id="dlg-b">${esc(body)}</p><div class="da">${cancel ? `<button class="pill" type="button" data-dlg-no>${esc(cancel)}</button>` : ""}<button class="pill ${kind === "danger" ? "bad" : "pri"}" type="button" data-dlg-ok>${esc(ok)}</button></div></div>`;
+  scrim.hidden = false; scrim._ok = onOk;
+  scrim.querySelector(cancel && kind === "danger" ? "[data-dlg-no]" : "[data-dlg-ok]").focus();
+}
+function closeDialog(accept) {
+  const scrim = $("#dlg"); if (scrim.hidden) return false;
+  const fn = scrim._ok; scrim.hidden = true; scrim.innerHTML = ""; scrim._ok = null;
+  if (dlgReturn && document.contains(dlgReturn)) dlgReturn.focus();
+  if (accept && fn) fn();
+  return true;
+}
+function openCustomize() {
+  const scrim = $("#dlg"), st = uniState();
+  dlgReturn = document.activeElement;
+  const li = (k, on) => { const [l, ic, , a] = UNI[k](), id = "cu-" + k.replace(":", "-");
+    return `<li data-k="${k}"${on ? "" : ' class="off"'}><button type="button" class="grip" aria-label="Mover ${esc(l)} (flechas arriba y abajo)" title="Arrastra para ordenar">${ico("grip")}</button>${a === "all" ? ico(ic) : `<span class="dot" style="background:${ACC[a].color}"></span>`}<label for="${id}">${esc(l)}</label><input type="checkbox" class="sw" id="${id}"${on ? " checked" : ""}></li>`; };
+  scrim.innerHTML = `<div class="dlg cust" role="dialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-b"><div class="dt" id="dlg-t">${ico("set")}Elegir y ordenar bandejas</div><p class="db" id="dlg-b">Marca las que quieres ver en «Todas las cuentas» y arrástralas para cambiar el orden. Las carpetas de cada cuenta no cambian.</p><p class="cu-n"></p><ul class="cu-list" aria-label="Bandejas"></ul><span class="vh" aria-live="polite"></span><div class="da"><button class="pill ghost" type="button" data-cu-reset>Restablecer</button><span class="grow"></span><button class="pill" type="button" data-dlg-no>Cancelar</button><button class="pill pri" type="button" data-dlg-ok>Guardar</button></div></div>`;
+  const list = scrim.querySelector(".cu-list"), live = scrim.querySelector(".vh");
+  const fill = ({ order, on }) => { list.innerHTML = order.map(k => li(k, on.has(k))).join(""); count(); };
+  function count() {
+    const boxes = [...list.querySelectorAll(".sw")], n = boxes.filter(b => b.checked).length;
+    boxes.forEach(b => { b.disabled = b.checked && n === 1; b.closest("li").classList.toggle("off", !b.checked); });
+    scrim.querySelector(".cu-n").textContent = n === 1 ? `1 de ${boxes.length} visible · deja al menos una` : `${n} de ${boxes.length} visibles`;
+  }
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function flip(mutate, skip) {
+    const items = [...list.children], y0 = new Map(items.map(x => [x, x.getBoundingClientRect().top]));
+    mutate();
+    if (!reduce) items.forEach(x => { const d = y0.get(x) - x.getBoundingClientRect().top; if (x !== skip && d && x.isConnected) x.animate([{ transform: `translateY(${d}px)` }, { transform: "none" }], { duration: 180, easing: "cubic-bezier(.2,.8,.2,1)" }); });
+  }
+  const say = x => { live.textContent = `${x.querySelector("label").textContent}: posición ${[...list.children].indexOf(x) + 1} de ${list.children.length}`; };
+  let drag = null;
+  list.addEventListener("pointerdown", e => {
+    const g = e.target.closest(".grip"); if (!g || e.button) return;
+    e.preventDefault(); g.focus(); g.setPointerCapture(e.pointerId);
+    const x = g.closest("li"); drag = { x, y0: e.clientY, top0: x.offsetTop }; x.classList.add("dragging");
+  });
+  list.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const { x } = drag, next = [...list.children].find(o => o !== x && e.clientY < o.getBoundingClientRect().top + o.offsetHeight / 2) || null;
+    if (next !== x.nextElementSibling) flip(() => list.insertBefore(x, next), x);
+    x.style.transform = `translateY(${e.clientY - drag.y0 - (x.offsetTop - drag.top0)}px)`;
+  });
+  const drop = () => { if (!drag) return; const { x } = drag; drag = null; x.classList.remove("dragging"); x.style.transform = ""; say(x); };
+  list.addEventListener("pointerup", drop); list.addEventListener("pointercancel", drop);
+  list.addEventListener("keydown", e => {
+    const g = e.target.closest(".grip"); if (!g || !["ArrowUp", "ArrowDown"].includes(e.key)) return;
+    e.preventDefault(); e.stopPropagation();
+    const x = g.closest("li"), up = e.key === "ArrowUp";
+    if (up ? !x.previousElementSibling : !x.nextElementSibling) return;
+    flip(() => list.insertBefore(x, up ? x.previousElementSibling : x.nextElementSibling.nextElementSibling));
+    g.focus(); say(x);
+  });
+  list.addEventListener("change", count);
+  scrim.querySelector("[data-cu-reset]").addEventListener("click", () => { fill(uniDefault()); live.textContent = "Orden y bandejas por defecto"; });
+  fill(st);
+  scrim.hidden = false;
+  scrim._ok = () => {
+    S.uni = { order: [...list.children].map(x => x.dataset.k), on: new Set([...list.querySelectorAll(".sw:checked")].map(b => b.closest("li").dataset.k)) };
+    renderTree(); toast("Barra lateral actualizada");
+  };
+  list.querySelector(".grip").focus();
+}
+const DIALOGS = {
+  confirm: { title: "¿Enviar sin asunto?", body: "El mensaje no tiene asunto. Puedes enviarlo así o volver para añadirlo.", ok: "Enviar", cancel: "Volver" },
+  danger: { title: "¿Descartar este borrador?", body: "Se eliminará el borrador y no podrás recuperarlo.", ok: "Descartar", cancel: "Cancelar", kind: "danger" },
+  error: { title: "No se pudo abrir el archivo", body: "El adjunto ya no está en el servidor. Pide al remitente que lo envíe de nuevo.", ok: "Entendido", cancel: "", kind: "error" }
+};
+document.addEventListener("click", e => {
+  const t = e.target;
+  if (t.closest("[data-dlg-ok]")) return void closeDialog(true);
+  if (t.closest("[data-dlg-no]")) return void closeDialog(false);
+  if (t.closest("#dlg") === $("#dlg") && t === $("#dlg")) return; /* el fondo no cierra: es bloqueante */
+  const d = t.closest("[data-dlg]"); if (d) dialog({ ...DIALOGS[d.dataset.dlg], onOk: () => toast(d.dataset.dlg === "danger" ? "Borrador descartado" : "Hecho") });
+}, true);
+document.addEventListener("keydown", e => {
+  const scrim = $("#dlg"); if (scrim.hidden) return;
+  if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); closeDialog(false); }
+  else if (e.key === "Tab") { const f = [...scrim.querySelectorAll("button:not(:disabled), input:not(:disabled)")]; const i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
+}, true);
+
 let toastTimer, undo;
 function toast(msg, undoFn, btn = "Deshacer", isErr = false) {
   $("#toast-t").textContent = msg; undo = undoFn; $("#toast-undo").hidden = !undoFn; $("#toast-undo").textContent = btn;
@@ -1336,10 +1837,23 @@ function toast(msg, undoFn, btn = "Deshacer", isErr = false) {
 }
 $("#toast-undo").addEventListener("click", () => { const fn = undo; $("#toast").classList.remove("show"); if (fn) fn(); render(); });
 
+// Anclar: máximo 3; al anclar un cuarto se desancla el que lleva más tiempo anclado.
+const PIN_MAX = 3;
+const unpin = id => { S.pins = S.pins.filter(x => x !== id); };
+function togglePin(id) {
+  const m = MAILS.find(x => x.id === id);
+  if (S.pins.includes(id)) { unpin(id); render(); toast("Desanclado", () => { S.pins.push(id); }); return; }
+  const before = [...S.pins];
+  S.pins.push(id);
+  const outId = S.pins.length > PIN_MAX ? S.pins.shift() : null;
+  const out = outId && MAILS.find(x => x.id === outId);
+  render();
+  toast(out ? `Anclado. Se desancló «${out.subj || out.from}» (máximo ${PIN_MAX})` : "Anclado", () => { S.pins = before; });
+}
 function act(kind, id, when = "mañana a las 8:00") {
   const m = MAILS.find(x => x.id === id); if (!m) return;
   if (kind === "snooze") { S.snoozed.add(id); toast(`Pospuesto hasta ${when}`, () => S.snoozed.delete(id)); }
-  else { S.gone.add(id); toast(kind === "trash" ? "Movido a la papelera" : m.group ? `${m.group} avisos archivados` : "Archivado", () => S.gone.delete(id)); }
+  else { S.gone.add(id); unpin(id); toast(kind === "trash" ? "Movido a la papelera" : m.group ? `${m.group} avisos archivados` : "Archivado", () => S.gone.delete(id)); }
   if (S.sel === id) S.sel = visible().find(x => inFolder(x))?.id;
   render();
 }
@@ -1347,11 +1861,11 @@ function act(kind, id, when = "mañana a las 8:00") {
 function closeCtx() { document.querySelectorAll("#win .ctx-menu, .evpop").forEach(e => e.remove()); }
 const SNOOZE = [["Esta tarde · 18:00", "esta tarde a las 18:00"], ["Mañana · 8:00", "mañana a las 8:00"], ["Este fin de semana · sáb 9:00", "el sábado a las 9:00"], ["La próxima semana · lun 8:00", "el lunes 23 a las 8:00"], ["Elegir fecha y hora…", "el jueves 26 a las 9:00"]];
 const snoozeMenu = (id, x, y) => openMenu(x, y, SNOOZE.map(([l], i) => [i === 4 ? "cal" : "clock", l]), l => act("snooze", id, SNOOZE.find(s => s[0] === l)[1]));
-function openMenu(x, y, items, onPick) {
+function openMenu(x, y, items, onPick, capped) {
   closeCtx();
   const win = $("#win").getBoundingClientRect();
-  const menu = document.createElement("div"); menu.className = "ctx-menu"; menu.setAttribute("role", "menu");
-  menu.innerHTML = items.map(([icon, label]) => `<button type="button" role="menuitem" data-l="${esc(label)}">${ico(icon)}${esc(label)}</button>`).join("");
+  const menu = document.createElement("div"); menu.className = "ctx-menu" + (capped ? " capped" : ""); menu.setAttribute("role", "menu");
+  menu.innerHTML = items.map(it => !it ? "<hr>" : typeof it === "string" ? `<div class="mh">${esc(it)}</div>` : `<button type="button" role="menuitem" data-l="${esc(it[1])}">${ico(it[0])}${esc(it[1])}</button>`).join("");
   $("#win").appendChild(menu);
   menu.style.left = Math.max(8, Math.min(x - win.left, win.width - menu.offsetWidth - 8)) + "px";
   menu.style.top = Math.min(y - win.top, win.height - menu.offsetHeight - 8) + "px";
@@ -1362,7 +1876,7 @@ function openCtx(id, x, y) {
   closeCtx();
   const win = $("#win").getBoundingClientRect();
   const menu = document.createElement("div"); menu.className = "ctx-menu"; menu.setAttribute("role", "menu");
-  const items = [["reply", "Responder", "R"], ["reply", "Responder a todos", "A"], ["fwd", "Reenviar", "F"], ["fwd", "Reenviar como adjunto", ""], null, ["archive", "Archivar", "E", "archive"], ["trash", "Eliminar", "Supr", "trash"], ["clock", "Posponer…", "H", "snooze"], null, ["spam", "Marcar como spam", "!"], ["star", "Destacar", "S"], ["unread", "Marcar como no leído", "U"], ["check", "Marcar como importante", "+"], ["folder", "Mover a carpeta…", "V"], ["tag", "Etiquetar…", "L"], null, ["popout", "Abrir en ventana nueva", "", "popout"], ["link", "Copiar enlace al correo", ""], ["people", "Compartir hilo…", ""], ["down", "Guardar como .eml…", ""], ["print", "Imprimir", "Ctrl P"]];
+  const items = [["check", S.picked.has(id) ? "Deseleccionar" : "Seleccionar", "", "select"], null, ["reply", "Responder", "R"], ["reply", "Responder a todos", "A"], ["fwd", "Reenviar", "F"], ["fwd", "Reenviar como adjunto", ""], null, ["archive", "Archivar", "E", "archive"], ["trash", "Eliminar", "Supr", "trash"], ["clock", "Posponer…", "H", "snooze"], null, ["spam", "Marcar como spam", "!"], ["star", "Destacar", "S"], ["unread", "Marcar como no leído", "U"], ["pin", S.pins.includes(id) ? "Desanclar" : "Anclar", "", "pin"], ["check", "Marcar como importante", "+"], ["folder", "Mover a carpeta…", "V"], ["tag", "Etiquetar…", "L"], null, ["popout", "Abrir en ventana nueva", "", "popout"], ["link", "Copiar enlace al correo", ""], ["people", "Compartir hilo…", ""], ["down", "Guardar como .eml…", ""], ["print", "Imprimir", "Ctrl P"]];
   menu.innerHTML = items.map(it => it ? `<button type="button" role="menuitem" data-m="${it[3] || it[1]}">${ico(it[0])}${it[1]}${it[2] ? `<kbd>${it[2]}</kbd>` : ""}</button>` : "<hr>").join("");
   $("#win").appendChild(menu);
   const left = Math.min(x - win.left, win.width - 240), top = Math.min(y - win.top, win.height - menu.offsetHeight - 8);
@@ -1370,8 +1884,10 @@ function openCtx(id, x, y) {
   menu.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const k = b.dataset.m; closeCtx();
     if (["archive", "trash"].includes(k)) act(k, id);
     else if (k === "snooze") snoozeMenu(id, x, y);
+    else if (k === "pin") togglePin(id);
+    else if (k === "select") { S.picked.has(id) ? S.picked.delete(id) : S.picked.add(id); render(); }
     else if (k === "popout") { S.sel = id; go("ventana"); }
-    else if (/^Responder|^Reenviar/.test(k)) { go("redactar"); toast("Borrador creado"); }
+    else if (/^Responder|^Reenviar/.test(k)) { S.replying = true; render(); toast("Borrador creado"); }
     else toast(`${k.replace("…", "")}: hecho`); });
   menu.querySelector("button").focus();
 }
@@ -1404,24 +1920,46 @@ document.addEventListener("click", e => {
   const sgm = t.closest("[data-sigmenu]"); if (sgm) { const r = sgm.getBoundingClientRect(); openMenu(r.left, r.top - 130, [...SIGS.est.map(x => ["pen", x.name]), ["x", "Sin firma"], ["gear", "Editar firmas…"]], l => { if (l === "Editar firmas…") { S.set = "firmas"; return go("ajustes"); } S.csig = l; render(); }); return; }
   const mr = t.closest("[data-markread]"); if (mr) { const m = MAILS.find(x => x.id === +mr.dataset.markread); m.unread = false; render(); toast(m.group ? `${m.group} avisos marcados como leídos` : "Marcado como leído", () => { m.unread = true; }); return; }
   const ck = t.closest("[data-chk]"); if (ck) { e.stopPropagation(); const id = +ck.dataset.chk; S.picked.has(id) ? S.picked.delete(id) : S.picked.add(id); render(); return; }
+  const am = t.closest("[data-accmenu]"); if (am) { const r = am.getBoundingClientRect(); openMenu(r.left, r.bottom + 6, [["inbox", "Todas las cuentas"], ...Object.values(ACC).map(a => ["people", a.mail]), ["plus", "Añadir cuenta…"], ["gear", "Gestionar cuentas…"], ["set", "Elegir y ordenar bandejas…"]], x => x.startsWith("Elegir") ? openCustomize() : x.startsWith("Añadir") ? go("cuenta") : x.startsWith("Gestionar") ? (S.set = "cuentas", go("ajustes")) : toast(x === "Todas las cuentas" ? "Mostrando todas las cuentas" : `Mostrando solo ${x}`)); return; }
+  const ta = t.closest("[data-tog-acc]"); if (ta) { S.open[ta.dataset.togAcc] = !S.open[ta.dataset.togAcc]; renderTree(); return; }
   const tog = t.closest("[data-tog]"); if (tog) { S.open[tog.dataset.tog] = !S.open[tog.dataset.tog]; renderTree(); return; }
-  const togRow = t.closest("[data-tog-row]"); if (togRow) { S.open.more = !S.open.more; renderTree(); return; }
   const scr = t.closest("[data-screen]"); if (scr) return go(scr.dataset.screen);
+  if (t.closest("[data-reply]")) { S.replying = true; render(); return; }
+  if (t.closest("[data-discard]")) return dialog({ ...DIALOGS.danger, onOk: () => { S.replying = false; go("bandeja"); toast("Borrador descartado"); } });
   const g = t.closest("[data-go]"); if (g) return go(g.dataset.go);
   const f = t.closest("[data-f]"); if (f) { S.folder = f.dataset.f; S.acc = f.dataset.a; S.q = ""; S.route = "bandeja"; S.state = "ok"; S.sel = visible().find(m => inFolder(m))?.id; try { history.replaceState(null, "", "#bandeja"); } catch (er) {} render(); return; }
   const a = t.closest("[data-act]"); if (a) { e.stopPropagation(); const id = +(a.dataset.id || a.closest("[data-id]").dataset.id); if (a.dataset.act === "snooze") { const r = a.getBoundingClientRect(); return snoozeMenu(id, r.right - 250, r.bottom + 6); } return act(a.dataset.act, id); }
   const cx = t.closest("[data-ctx]"); if (cx) { const r = cx.getBoundingClientRect(); return openCtx(+cx.dataset.ctx, r.left - 180, r.bottom + 6); }
-  const row = t.closest(".rows .row"); if (row) { S.sel = +row.dataset.id; const m = MAILS.find(x => x.id === S.sel); if (S.route === "vacia") S.route = "bandeja"; if (m.unread) { setTimeout(() => { m.unread = false; render(); }, 2000); } render(); return; }
+  const row = t.closest(".rows .row"); if (row) { S.sel = +row.dataset.id; if (S.panes === "list") S.reading = true; const m = MAILS.find(x => x.id === S.sel); if (S.route === "vacia") S.route = "bandeja"; if (m.unread) { setTimeout(() => { m.unread = false; render(); }, 2000); } render(); return; }
   const mh = t.closest(".msg .mh"); if (mh) { mh.parentElement.classList.toggle("open"); return; }
   const flt = t.closest("[data-flt]"); if (flt) { S.flt[flt.dataset.flt] = !S.flt[flt.dataset.flt]; render(); return; }
   const st = t.closest("[data-set]"); if (st) { S.set = st.dataset.set; render(); return; }
   if (t.closest("[data-selall]")) { const all = S.picked.size && S.picked.size === S.listIds.length; S.picked = new Set(all ? [] : S.listIds); render(); return; }
+  if (t.closest("[data-clearsel]")) { S.picked.clear(); render(); return; }
+  if (t.closest("[data-sbtoggle]")) { S.sbHide = !S.sbHide; render(); return; }
   const bk = t.closest("[data-bulk]"); if (bk) {
-    const ids = [...S.picked], k = bk.dataset.bulk; S.picked.clear();
+    const ids = [...S.picked], k = bk.dataset.bulk, n = ids.length, r = bk.getBoundingClientRect();
+    if (k === "move" || k === "label") return openMenu(r.left, r.bottom + 6, (k === "move" ? ["Bandeja de entrada", "Clientes", "Facturas", "Viajes", "Notas", "Papelera"] : ["Clientes", "Facturas", "Viajes", "Notas", "Nueva etiqueta…"]).map(x => [k === "move" ? "folder" : "tag", x]), x => { S.picked.clear(); render(); toast(k === "move" ? `${n} movidos a ${x}` : `Etiqueta «${x}» en ${n} correos`); });
+    if (k === "star") { const was = ids.filter(id => !MAILS.find(m => m.id === id).starred); was.forEach(id => MAILS.find(m => m.id === id).starred = true); S.picked.clear(); render(); return toast(`${n} destacados`, () => was.forEach(id => MAILS.find(m => m.id === id).starred = false)); }
+    if (k === "snooze") { ids.forEach(id => S.snoozed.add(id)); S.picked.clear(); render(); return toast(`${n} pospuestos hasta mañana a las 8:00`, () => ids.forEach(id => S.snoozed.delete(id))); }
+    S.picked.clear();
     if (k === "read") { const was = ids.filter(id => MAILS.find(m => m.id === id).unread); was.forEach(id => MAILS.find(m => m.id === id).unread = false); render(); toast(`${ids.length} marcados como leídos`, () => was.forEach(id => MAILS.find(m => m.id === id).unread = true)); }
-    else { ids.forEach(id => S.gone.add(id)); if (ids.includes(S.sel)) S.sel = visible().find(x => inFolder(x))?.id; render(); toast(`${ids.length} ${k === "trash" ? "movidos a la papelera" : "archivados"}`, () => ids.forEach(id => S.gone.delete(id))); }
+    else { ids.forEach(id => { S.gone.add(id); unpin(id); }); if (ids.includes(S.sel)) S.sel = visible().find(x => inFolder(x))?.id; render(); toast(`${ids.length} ${k === "trash" ? "movidos a la papelera" : k === "spam" ? "movidos a Spam" : "archivados"}`, () => ids.forEach(id => S.gone.delete(id))); }
     return;
   }
+  const fo = t.closest("[data-fold]"); if (fo) { const k = sortKey(), f = S.folded[k] || [], key = fo.dataset.fold;
+    S.folded[k] = f.includes(key) ? f.filter(x => x !== key) : [...f, key];
+    const open = !S.folded[k].includes(key); fo.classList.toggle("open", open); fo.setAttribute("aria-expanded", open);
+    const c = fo.nextElementSibling; c.classList.toggle("closed", !open); c.firstElementChild.toggleAttribute("inert", !open); return; }
+  if (t.closest("[data-sortdir]")) { const st = sortOf(); S.sort[sortKey()] = { by: st.by, dir: 1 - st.dir }; render(); return; }
+  const sm = t.closest("[data-sortmenu]"); if (sm) { const r = sm.getBoundingClientRect(), st = sortOf(), so = SORTS[st.by];
+    openMenu(r.left - 40, r.bottom + 6, ["Ordenar por", ...Object.values(SORTS).map(x => [x === so ? "check" : "none", x.name]), null, "Sentido", ...so.dirs.map((d, i) => [i === st.dir ? "check" : "none", d])], l => {
+      const by = Object.keys(SORTS).find(k => SORTS[k].name === l);
+      S.sort[sortKey()] = by ? { by, dir: by === st.by ? st.dir : 0 } : { by: st.by, dir: so.dirs.indexOf(l) };
+      render(); }); return; }
+  const jm = t.closest("[data-jumpmenu]"); if (jm) { const r = jm.getBoundingClientRect(), targets = jumpTargets();
+    openMenu(r.right - 232, r.bottom + 6, ["Saltar a", ...targets.map(([name]) => ["none", name])], l => {
+      targets.find(([name]) => name === l)[1].scrollIntoView({ block: "start" }); }, true); return; }
   const fm = t.closest("[data-filtmenu]"); if (fm) { const r = fm.getBoundingClientRect(); const F = [["unread", "No leídos"], ["att", "Con adjuntos"], ["people", "Solo personas (sin avisos automáticos)"]];
     openMenu(r.right - 280, r.bottom + 6, [...F.map(([k, l]) => [S.flt[k] ? "check" : "none", l]), ["trash", "Quitar filtros"]], l => { const f = F.find(x => x[1] === l); if (f) S.flt[f[0]] = !S.flt[f[0]]; else S.flt = { unread: false, att: false, people: false }; render(); }); return; }
   if (t.closest("[data-clearq]")) { S.q = ""; go("bandeja"); return; }
@@ -1429,8 +1967,9 @@ document.addEventListener("click", e => {
   const rb = t.closest("[data-rb]"); if (rb) {
     const m = MAILS.find(x => x.id === +rb.dataset.id), k = rb.dataset.rb, r = rb.getBoundingClientRect();
     if (k === "star") { m.starred = !m.starred; render(); toast(m.starred ? "Destacado" : "Ya no está destacado"); }
+    else if (k === "pin") togglePin(m.id);
     else if (k === "unread") { m.unread = true; render(); toast("Marcado como no leído", () => { m.unread = false; }); }
-    else if (k === "spam") { S.gone.add(m.id); S.sel = visible().find(x => inFolder(x))?.id; render(); toast("Movido a Spam", () => S.gone.delete(m.id)); }
+    else if (k === "spam") { S.gone.add(m.id); unpin(m.id); S.sel = visible().find(x => inFolder(x))?.id; render(); toast("Movido a Spam", () => S.gone.delete(m.id)); }
     else if (k === "move" || k === "label") openMenu(r.left, r.bottom + 6, (k === "move" ? ["Bandeja de entrada", "Clientes", "Facturas", "Viajes", "Notas", "Papelera"] : ["Clientes", "Facturas", "Viajes", "Notas", "Nueva etiqueta…"]).map(x => [k === "move" ? "folder" : "tag", x]), x => toast(k === "move" ? `Movido a ${x}` : `Etiqueta «${x}» añadida`));
     else if (k === "mailmode") { S.mailMode = S.mailMode ? null : (appDark() ? "light" : "dark"); render(); }
     else if (k === "print") toast("Preparando la impresión del hilo…");
@@ -1452,6 +1991,8 @@ document.addEventListener("click", e => {
   if (t.closest("[data-sigdel]")) { const list = SIGS[S.sigAcc]; const [gone] = list.splice(S.sigSel, 1); const at = S.sigSel; if (gone.def && list[0]) list[0].def = true; S.sigSel = 0; render(); toast(`Firma «${gone.name}» eliminada`, () => { list.splice(at, 0, gone); if (gone.def) list.forEach(x => x.def = x === gone); S.sigSel = at; }); return; }
   if (t.closest("[data-sigimgdel]")) { SIGS[S.sigAcc][S.sigSel].img = null; render(); return; }
   const sw = t.closest(".sw"); if (sw) { sw.setAttribute("aria-checked", sw.getAttribute("aria-checked") !== "true"); return; }
+  const ps = t.closest("[data-panes-set]"); if (ps) { S.panes = ps.dataset.panesSet; S.reading = false; look(); render(); return; }
+  if (t.closest("[data-back1]")) { S.reading = false; render(); return; }
   const ms = t.closest("[data-mode-set]"); if (ms) { M.mode = ms.dataset.modeSet; look(); if (S.route === "ajustes") render(); return; }
   const as = t.closest("[data-accent-set]"); if (as) { M.accent = as.dataset.accentSet; look(); if (S.route === "ajustes") render(); return; }
   const sg = t.closest("[data-seg]"); if (sg) { sg.parentElement.querySelectorAll("[data-seg]").forEach(b => b.setAttribute("aria-pressed", b === sg)); return; }
@@ -1472,12 +2013,14 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("contextmenu", e => { const row = e.target.closest(".rows .row"); if (!row || !$("#win").contains(row)) return; e.preventDefault(); openCtx(+row.dataset.id, e.clientX, e.clientY); });
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape") { closeCtx(); if (S.find) { S.find = false; S.fq = ""; render(); } return; }
+  if (e.key === "Escape") { closeCtx(); if (S.find) { S.find = false; S.fq = ""; render(); } else if (S.picked.size && !e.target.closest("input, textarea, [contenteditable]")) { S.picked.clear(); render(); } return; }
   const inWin = $("#win").matches(":hover") || $("#win").contains(document.activeElement);
   if (!inWin) return;
   const k = e.key.toLowerCase();
   if (e.ctrlKey && k === "f" && document.querySelector("#main > .reader .thread")) { e.preventDefault(); openFind(); }
   else if (e.ctrlKey && k === "k" && $("#q")) { e.preventDefault(); $("#q").focus(); }
+  // Ctrl B pliega la barra lateral; dentro de un campo de texto es negrita y no se toca.
+  else if (e.ctrlKey && !e.shiftKey && k === "b" && $("#band").offsetParent && !e.target.closest("input, textarea, [contenteditable]")) { e.preventDefault(); S.sbHide = !S.sbHide; render(); }
   else if (e.key === "F5") { e.preventDefault(); syncNow(); }
   else if (e.key === "Enter" && e.target.id === "fq") { e.preventDefault(); S.fi += e.shiftKey ? -1 : 1; render(); const f = $("#fq"); f.focus(); }
 });
@@ -1535,7 +2078,8 @@ function look() {
   w.dataset.accent = M.accent;
   const cs = getComputedStyle(w);
   $("#ctrls").innerHTML = `<span class="lab">Modo</span><span class="seg">${[["system", "Como Windows"], ["light", "Claro"], ["dark", "Oscuro"]].map(([k, l]) => `<button type="button" data-mode-set="${k}" aria-pressed="${M.mode === k}">${l}</button>`).join("")}</span>
-    <span class="lab">Acento</span>${accentPicker(cs)}`;
+    <span class="lab">Acento</span>${accentPicker(cs)}
+    <span class="lab">Paneles</span><span class="seg">${[["split", "Tres paneles"], ["vertical", "Dos en vertical"], ["list", "Un panel"]].map(([k, l]) => `<button type="button" data-panes-set="${k}" aria-pressed="${S.panes === k}">${l}</button>`).join("")}</span>`;
   swatches();
 }
 const specR = $("#spec-r");

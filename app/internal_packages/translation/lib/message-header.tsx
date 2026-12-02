@@ -12,7 +12,8 @@ import {
 } from 'mailspring-exports';
 
 import { translateMessageBody, AllLanguages, TranslationsUsedLexicon } from './service';
-import { Menu, ButtonDropdown, RetinaImg } from 'mailspring-component-kit';
+import { Languages } from 'lucide-react';
+import { ButtonDropdown, RetinaImg } from 'mailspring-component-kit';
 
 interface TranslateMessageHeaderProps {
   message: Message;
@@ -260,11 +261,10 @@ export class TranslateMessageHeader extends React.Component<
     this._onTranslate('manual');
   };
 
-  _onNeverForLanguage = () => {
+  _onNeverForLanguage = async () => {
     if (!this.state.detected) return;
 
-    const response = require('@electron/remote').dialog.showMessageBoxSync({
-      type: 'warning',
+    const response = await require('mailspring-component-kit').showNidoDialog({
       buttons: [localized('Yes'), localized('Cancel')],
       message: localized('Are you sure?'),
       detail: localized(
@@ -286,18 +286,47 @@ export class TranslateMessageHeader extends React.Component<
     this.forceUpdate();
   };
 
+  _optionsMenu(fromLanguage: string, prefs: ReturnType<typeof getPrefs>) {
+    const { NidoMenu, NidoMenuItem } = require('mailspring-component-kit');
+    const always = prefs.automatic.includes(this.state.detected);
+    const menu = new NidoMenu();
+    menu.append(
+      new NidoMenuItem(
+        always
+          ? {
+              label: localized('Stop translating %@', fromLanguage),
+              click: this._onDisableAlwaysForLanguage,
+            }
+          : {
+              label: localized('Always translate %@', fromLanguage) + ` (Pro)`,
+              click: this._onAlwaysForLanguage,
+            }
+      )
+    );
+    menu.append(
+      new NidoMenuItem({
+        label: localized('Never translate %@', fromLanguage),
+        click: this._onNeverForLanguage,
+      })
+    );
+    menu.append(new NidoMenuItem({ type: 'separator' }));
+    menu.append(
+      new NidoMenuItem({ label: localized('Reset translation settings'), click: this._onReset })
+    );
+    return menu;
+  }
+
   render() {
+    const icon = <Languages className="tone-icon" size={16} strokeWidth={1.6} aria-hidden="true" />;
     const result = RecentlyTranslatedBodies.find((o) => o.id === this.props.message.id);
 
     if (result && result.enabled) {
       return (
         <div className="translate-message-header">
-          <div className="message with-actions">
+          {icon}
+          <div className="message">
             <div className="message-centered">
-              {localized(
-                'Mailspring has translated this message into %@.',
-                AllLanguages[result.toLang]
-              )}
+              {localized('Nido has translated this message into %@.', AllLanguages[result.toLang])}
             </div>
           </div>
           <div className="actions">
@@ -328,6 +357,7 @@ export class TranslateMessageHeader extends React.Component<
     if (this.state.translating === 'auto') {
       return (
         <div className="translate-message-header">
+          {icon}
           <div className="message">
             <div className="message-centered">
               {localized('Translating from %1$@ to %2$@.', fromLanguage, toLanguage)}
@@ -344,7 +374,8 @@ export class TranslateMessageHeader extends React.Component<
     }
     return (
       <div className="translate-message-header">
-        <div className="message with-actions">
+        {icon}
+        <div className="message">
           <div className="message-centered">
             {localized('Translate from %1$@ to %2$@?', fromLanguage, toLanguage)}
             <div className="note">
@@ -358,43 +389,9 @@ export class TranslateMessageHeader extends React.Component<
           </button>
           <ButtonDropdown
             bordered={false}
-            attachment="right"
-            closeOnMenuClick={true}
             primaryItem={<span>{localized('Options')}</span>}
             className="action"
-            menu={
-              <Menu
-                items={[
-                  prefs.automatic.includes(this.state.detected)
-                    ? {
-                        key: 'always',
-                        label: localized('Stop translating %@', fromLanguage),
-                        select: this._onDisableAlwaysForLanguage,
-                      }
-                    : {
-                        key: 'always',
-                        label: localized('Always translate %@', fromLanguage) + ` (Pro)`,
-                        select: this._onAlwaysForLanguage,
-                      },
-                  {
-                    key: 'never',
-                    label: localized('Never translate %@', fromLanguage),
-                    select: this._onNeverForLanguage,
-                  },
-                  { key: 'divider' },
-                  {
-                    key: 'reset',
-                    label: localized('Reset translation settings'),
-                    select: this._onReset,
-                  },
-                ]}
-                itemKey={(item) => item.key}
-                itemContent={(item) =>
-                  item.label ? item.label : <Menu.Item key={item.key} divider={true} />
-                }
-                onSelect={(item) => item.select()}
-              />
-            }
+            popupMenu={() => this._optionsMenu(fromLanguage, prefs)}
           />
         </div>
       </div>

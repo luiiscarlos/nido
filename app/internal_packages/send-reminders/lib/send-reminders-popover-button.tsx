@@ -1,23 +1,17 @@
 import React, { Component } from 'react';
-import ReactDOM from 'react-dom';
-import { localized, Actions, DatabaseStore, Message, Thread } from 'mailspring-exports';
+import { localized, DatabaseStore, Message, Thread } from 'mailspring-exports';
 import { RetinaImg } from 'mailspring-component-kit';
-import SendRemindersPopover from './send-reminders-popover';
+import { popupSendRemindersMenu } from './send-reminders-popover';
 import { updateReminderMetadata, reminderDateFor } from './send-reminders-utils';
 
 export default class SendRemindersPopoverButton extends Component<{
   className: string;
   thread: Thread;
-  direction: string;
-  getBoundingClientRect: (me: SendRemindersPopoverButton) => ClientRect;
 }> {
   static displayName = 'SendRemindersPopoverButton';
 
   static defaultProps = {
-    direction: 'down',
     className: 'btn btn-toolbar',
-    getBoundingClientRect: (inst) =>
-      (ReactDOM.findDOMNode(inst) as HTMLElement).getBoundingClientRect(),
   };
 
   onSetReminder = async (expiration: Date | null) => {
@@ -37,24 +31,16 @@ export default class SendRemindersPopoverButton extends Component<{
         : {};
 
       updateReminderMetadata(thread, metadata);
-
-      Actions.closePopover();
     });
   };
 
   onClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
-    const { direction, thread, getBoundingClientRect } = this.props;
-    const reminderDate = reminderDateFor(thread);
-    const buttonRect = getBoundingClientRect(this);
-    Actions.openPopover(
-      <SendRemindersPopover
-        reminderDate={reminderDate}
-        onRemind={(date) => this.onSetReminder(date)}
-        onCancelReminder={() => this.onSetReminder(null)}
-      />,
-      { originRect: buttonRect, direction }
-    );
+    popupSendRemindersMenu({
+      reminderDate: reminderDateFor(this.props.thread),
+      onRemind: (date) => this.onSetReminder(date),
+      onCancelReminder: () => this.onSetReminder(null),
+    });
   };
 
   render() {

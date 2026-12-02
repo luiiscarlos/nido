@@ -1,4 +1,6 @@
+import { Globe } from 'lucide-react';
 import React from 'react';
+import { NidoSelect } from 'mailspring-component-kit';
 import { localized, DateUtils } from 'mailspring-exports';
 import { EventPropertyRow } from './event-property-row';
 import moment from 'moment-timezone';
@@ -55,14 +57,14 @@ export const TimeZoneSelector: React.FC<TimeZoneSelectorProps> = ({ value, onCha
     : [value, ...COMMON_TIMEZONES];
 
   return (
-    <EventPropertyRow label={localized('time zone:')}>
-      <select className="timezone-select" value={value} onChange={(e) => onChange(e.target.value)}>
-        {timezones.map((tz) => (
-          <option key={tz} value={tz}>
-            {formatTimezone(tz)}
-          </option>
-        ))}
-      </select>
+    <EventPropertyRow label={localized('time zone:')} icon={<Globe size={16} strokeWidth={1.6} />}>
+      <NidoSelect
+        className="timezone-select"
+        label={localized('time zone:').replace(/:$/, '')}
+        value={value}
+        options={timezones.map((tz) => ({ value: tz, label: formatTimezone(tz) }))}
+        onChange={onChange}
+      />
     </EventPropertyRow>
   );
 };
