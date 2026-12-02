@@ -880,13 +880,15 @@ mailspring-workspace {
   .list-item:is(.focused, .selected):hover .list-column-HoverActions .inner {
     background: linear-gradient(90deg, transparent, @background-selected 48px);
   }
-  // The header doesn't stretch: the scope sits by the title and the search field stops at 460px.
+}
+// The header doesn't stretch: the scope sits by the title and the search field stops at 460px.
+:is(.layout-mode-list, .layout-mode-splitVertical) .column-ThreadList {
+  .thread-search-bar {
+    max-width: 460px;
+  }
   .thread-list-header-scope {
     margin-left: 0;
   }
-}
-:is(.layout-mode-list, .layout-mode-splitVertical) .column-ThreadList .thread-search-bar {
-  max-width: 460px;
 }
 // Nido: the handle between the list and the reader (Bottom) shows as a small pill.
 .layout-mode-splitVertical .flexbox-handle-bottom::after {
