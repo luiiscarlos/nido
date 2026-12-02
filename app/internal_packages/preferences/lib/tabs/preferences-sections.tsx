@@ -125,7 +125,7 @@ export const PreferencesAdvanced = () => (
         note={localized('Deletes the local cache and syncs every account again.')}
       >
         <Action
-          label={localized('Reset Cache')}
+          label={localized('Reset')}
           onClick={() => appCommand('application:reset-database')}
         />
       </Row>

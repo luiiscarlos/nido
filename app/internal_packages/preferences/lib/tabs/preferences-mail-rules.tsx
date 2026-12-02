@@ -371,7 +371,7 @@ class PreferencesMailRules extends React.Component<
                   className="btn"
                   onClick={this._onReprocessRules}
                 >
-                  {localized('Process entire inbox')}
+                  {localized('Process')}
                 </button>
               </div>
               {this._renderTasks()}
