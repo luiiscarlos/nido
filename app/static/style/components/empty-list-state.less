@@ -55,13 +55,32 @@
       max-width: 100%;
       height: auto;
       margin-bottom: -30px;
-      color: @text-color;
+      color: @text-color-subtle;
+      opacity: 0.8;
     }
-    // As the reader with no thread open (message-list.less .nido-reader-empty).
+    &.loading canvas {
+      opacity: 0.45;
+    }
     .message {
       margin-top: 0;
       font-size: 22px;
-      color: @text-color-subtle;
+      color: @text-color-very-subtle;
+    }
+    .sync-progress {
+      margin-top: 2px;
+      padding: 4px 6px;
+      border: 0;
+      background: none;
+      font-size: 12.5px;
+      color: @text-color-very-subtle;
+      text-decoration: underline;
+      text-decoration-color: @border-color-secondary;
+      text-underline-offset: 3px;
+      cursor: pointer;
+      &:hover {
+        color: @text-color-subtle;
+        text-decoration-color: currentColor;
+      }
     }
   }
 

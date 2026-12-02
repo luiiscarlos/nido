@@ -4,12 +4,12 @@ import ReactDOM from 'react-dom';
 import classNames from 'classnames';
 import { RetinaImg } from './retina-img';
 import {
+  Actions,
   localized,
   MailboxPerspective,
   FolderSyncProgressStore,
   FocusedPerspectiveStore,
 } from 'mailspring-exports';
-import { SyncingListState } from 'mailspring-component-kit';
 
 type EmptyPerspectiveStateProps = {
   perspective?: MailboxPerspective;
@@ -45,6 +45,7 @@ class EmptyPerspectiveState extends React.Component<EmptyPerspectiveStateProps> 
 
 const NEST_WEAVE_MS = 1800;
 const FEATHER_FALL_MS = 3600;
+const LOADING_CYCLE_MS = 3800;
 
 // mulberry32: the same seed always weaves the same nest.
 function seededRandom(seed: number) {
@@ -142,8 +143,11 @@ function drawFeather(
   ctx.restore();
 }
 
-/** Weaves the day's nest into the canvas and drops a feather on it. Returns a cancel function. */
-function playNest(canvas: HTMLCanvasElement) {
+/**
+ * Weaves the day's nest into the canvas and drops a feather on it, or, with `loop`, keeps
+ * re-weaving it without the feather while messages load. Returns a cancel function.
+ */
+function playNest(canvas: HTMLCanvasElement, loop: boolean) {
   const now = new Date();
   const daySeed = Math.floor((now.getTime() - now.getTimezoneOffset() * 6e4) / 8.64e7);
   const dpr = window.devicePixelRatio || 1;
@@ -163,13 +167,14 @@ function playNest(canvas: HTMLCanvasElement) {
   let raf = 0;
 
   const frame = (t: number) => {
-    const elapsed = reduceMotion ? end : t - start;
+    const elapsed = reduceMotion ? end : loop ? (t - start) % LOADING_CYCLE_MS : t - start;
+    const fade = loop && !reduceMotion ? Math.min(1, (LOADING_CYCLE_MS - elapsed) / 600) : 1;
     ctx.clearRect(0, 0, w, h);
     for (const twig of twigs) {
       const p = Math.min(1, Math.max(0, (elapsed / NEST_WEAVE_MS - twig.delay) / 0.3));
       const n = Math.ceil(p * (twig.pts.length - 1));
       if (!n) continue;
-      ctx.globalAlpha = twig.alpha;
+      ctx.globalAlpha = twig.alpha * fade;
       ctx.lineWidth = twig.width;
       ctx.beginPath();
       ctx.moveTo(twig.pts[0][0], twig.pts[0][1]);
@@ -177,7 +182,7 @@ function playNest(canvas: HTMLCanvasElement) {
       ctx.stroke();
     }
     const f = Math.min(1, Math.max(0, (elapsed - NEST_WEAVE_MS * 0.8) / FEATHER_FALL_MS));
-    if (f > 0) {
+    if (f > 0 && !loop) {
       const e = 1 - Math.pow(1 - f, 3);
       const sway = Math.sin(f * Math.PI * 3);
       const x = featherRest[0] + sway * w * 0.12 * (1 - e);
@@ -187,20 +192,20 @@ function playNest(canvas: HTMLCanvasElement) {
       drawFeather(ctx, x, y, angle, h * 0.07);
     }
     ctx.globalAlpha = 1;
-    if (elapsed < end) raf = window.requestAnimationFrame(frame);
+    if ((loop && !reduceMotion) || elapsed < end) raf = window.requestAnimationFrame(frame);
   };
   raf = window.requestAnimationFrame(frame);
   return () => window.cancelAnimationFrame(raf);
 }
 
-class EmptyInboxState extends React.Component<Record<string, unknown>> {
+class EmptyInboxState extends React.Component<{ loading?: boolean }> {
   static displayName = 'EmptyInboxState';
 
   _canvas = React.createRef<HTMLCanvasElement>();
   _cancel: () => void;
 
   componentDidMount() {
-    this._cancel = playNest(this._canvas.current);
+    this._cancel = playNest(this._canvas.current, !!this.props.loading);
   }
 
   componentWillUnmount() {
@@ -208,10 +213,20 @@ class EmptyInboxState extends React.Component<Record<string, unknown>> {
   }
 
   render() {
+    const { loading } = this.props;
     return (
-      <div className="perspective-empty-state inbox-zero">
+      <div className={classNames('perspective-empty-state inbox-zero', { loading })}>
         <canvas ref={this._canvas} width={420} height={300} />
-        <div className="message">{localized('Inbox empty')}</div>
+        {loading ? (
+          <>
+            <div className="message">{localized('Loading Messages')}&hellip;</div>
+            <button className="sync-progress" onClick={Actions.expandSyncState}>
+              {localized('Show Progress')}
+            </button>
+          </>
+        ) : (
+          <div className="message">{localized('Inbox empty')}</div>
+        )}
       </div>
     );
   }
@@ -278,24 +293,22 @@ class EmptyListState extends React.Component<
     if (!this.props.visible) {
       return <span />;
     }
-    let ContentComponent: React.ComponentType<any> = EmptyPerspectiveState;
     const current = FocusedPerspectiveStore.current();
-
-    let messageContent = current.emptyMessage();
-    if (this.state.syncing) {
-      messageContent = <SyncingListState empty />;
-    } else if (current.isInbox()) {
-      ContentComponent = EmptyInboxState;
-    }
+    const { syncing } = this.state;
 
     const classes = classNames({
       'empty-state': true,
       active: this.state.active,
     });
 
+    // `key` remounts the nest so it switches between the loading loop and the one-off weave.
     return (
       <div className={classes}>
-        <ContentComponent perspective={current} messageContent={messageContent} />
+        {syncing || current.isInbox() ? (
+          <EmptyInboxState key={syncing ? 'loading' : 'empty'} loading={syncing} />
+        ) : (
+          <EmptyPerspectiveState perspective={current} messageContent={current.emptyMessage()} />
+        )}
       </div>
     );
   }
