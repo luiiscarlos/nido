@@ -199,7 +199,13 @@
       border-radius: 12px;
       background: @background-primary;
     }
-    // Open like Mail's composer: no card, the format bar between two hairlines.
+    // Open like Mail's composer: no card, and hairlines across the whole sheet around the
+    // format bar and below the body (the sheet's 40px padding is cancelled, then restored).
+    .section.editor {
+      margin: 0 -40px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid @border-color-divider;
+    }
     .RichEditor-root {
       padding: 0;
       border: 0;
@@ -207,6 +213,10 @@
     }
     .RichEditor-toolbar .floating-container {
       border-top: 1px solid @border-color-divider;
+    }
+    .RichEditor-toolbar .inner,
+    .RichEditor-content {
+      padding-inline: 40px;
     }
     .section.note {
       font-size: 12px;
