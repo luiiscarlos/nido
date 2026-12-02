@@ -1,5 +1,5 @@
 import React from 'react';
-import { localized, Actions, Message } from 'mailspring-exports';
+import { localized, Actions, Message, Utils } from 'mailspring-exports';
 import { NidoMenu, RetinaImg } from 'mailspring-component-kit';
 import TemplateStore from './template-store';
 
@@ -10,21 +10,32 @@ class TemplatePicker extends React.Component<{
   static displayName = 'TemplatePicker';
 
   // Nido: the templates in the app menu (NidoMenu) with its search field; saving the draft as a
-  // template and managing them close the list.
+  // template and managing them close the list, and stay there while searching.
   _onClickButton = () => {
     const { headerMessageId } = this.props;
-    NidoMenu.buildFromTemplate([
-      ...TemplateStore.items().map((template) => ({
-        label: template.name,
-        click: () => Actions.insertTemplateId({ templateId: template.id, headerMessageId }),
-      })),
-      { type: 'separator' as const },
+    const templates = TemplateStore.items().map((template) => ({
+      label: template.name,
+      click: () => Actions.insertTemplateId({ templateId: template.id, headerMessageId }),
+    }));
+    const actions = [
       {
         label: localized('Save Draft as Template...'),
         click: () => Actions.createTemplate({ headerMessageId }),
       },
       { label: localized('Manage Templates...'), click: () => Actions.showTemplates() },
-    ]).popup({ search: { placeholder: localized('Search') }, maxHeight: 360 });
+    ];
+    const separator = { type: 'separator' as const };
+    // The search keeps the rows that match; this adds back the actions it filtered out.
+    const extra = (query: string) => {
+      const re = Utils.wordSearchRegExp(query);
+      const missing = actions.filter((a) => !re.test(a.label));
+      const above = [...templates, ...actions].some((i) => re.test(i.label));
+      return missing.length && above ? [separator, ...missing] : missing;
+    };
+    NidoMenu.buildFromTemplate([...templates, separator, ...actions]).popup({
+      search: { placeholder: localized('Search'), extra },
+      maxHeight: 360,
+    });
   };
 
   render() {
