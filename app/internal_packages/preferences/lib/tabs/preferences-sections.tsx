@@ -32,7 +32,7 @@ const Action = ({
   onClick: () => void;
   danger?: boolean;
 }) => (
-  <button type="button" className={`btn${danger ? ' btn-danger' : ''}`} onClick={onClick}>
+  <button type="button" className={`btn${danger ? ' is-danger' : ''}`} onClick={onClick}>
     {label}
   </button>
 );
@@ -192,8 +192,9 @@ export const PreferencesAdvanced = () => (
 export const PreferencesAbout = () => (
   <div className="container-general">
     <div className="preferences-about">
-      <h4>Nido</h4>
-      <p>{localized('Based on Mailspring %@', AppEnv.getVersion())}</p>
+      <h4>Nido {AppEnv.getVersion().split('-')[0]}</h4>
+      {/* Nido is a fork frozen at this Mailspring tag (docs/nido/anotaciones.md) */}
+      <p>{localized('Based on Mailspring %@', '1.26.2')}</p>
     </div>
     <section>
       <h4>{localized('Help')}</h4>

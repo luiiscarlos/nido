@@ -317,3 +317,5 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [ ] 2026-12-02 · Ajustes: verificar en la app (claro y oscuro, todas las páginas, órdenes de Avanzado y Acerca de, panel de lectura al elegir)
 - [ ] 2026-12-02 · Ajustes: Cuentas, Firmas, Plantillas y Reglas como lista + ficha con la franja de Contactos (artefacto versión 5)
 - [x] 2026-12-02 · Ajustes: el diseño no llega al contenido de las secciones (Cuentas y muchas más se ven igual); aplicarlo en todas · lista + ficha en Cuentas, Firmas y Plantillas; estilos en Reglas, Carpetas, Atajos, Suscripción y MCP; sin verificar en la app · commit 99aecdb
+- [x] 2026-12-02 · Ajustes: examinar artefacto y app; corregir errores y que Cuentas muestre las dos cuentas · listas con alto 0 (Cuentas, Firmas, Plantillas), botón de peligro sin texto, versión en Acerca de, desplegable de Atajos cortado, avatar en fila elegida, interruptor de MCP, «:» en Carpetas; verificado con capturas en oscuro
+- [x] 2026-12-02 · Ajustes: los botones sin borde ni fondo, como las herramientas de la lista de Correo (también en el artefacto, versión 7) · verificado con capturas

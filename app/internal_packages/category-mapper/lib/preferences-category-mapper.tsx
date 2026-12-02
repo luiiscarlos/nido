@@ -99,7 +99,7 @@ export default class PreferencesCategoryMapper extends React.Component<
 
     return (
       <div className="role-section" key={`${account.id}-${role}`}>
-        <div className="col-left">{Category.LocalizedStringForRole[role]}:</div>
+        <div className="col-left">{Category.LocalizedStringForRole[role]}</div>
         <div className="col-right">
           <CategorySelection
             all={all}
