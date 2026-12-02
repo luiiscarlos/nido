@@ -294,3 +294,5 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-02 · Contactos: botones del pie del formulario iguales al formulario de evento del calendario · 30 px, sin borde, Cancelar transparente, hover secundario; medido en la app
 - [x] 2026-12-02 · Correo: quitar el espacio sobre la lista de correos · era la fila de 52 px (9804d42); vuelve a 18 px; sin verificar en la app
 - [x] 2026-12-02 · Contactos: quitar el espacio sobre la lista de contactos · fila de 52 px vuelve a 18 px, como en Correo; sin verificar en la app
+- [x] 2026-12-02 · Contactos: el ancho actual de la lista de contactos (347 px) como el por defecto · commit pendiente
+- [ ] 2026-12-02 · Paneles: que los anchos de las columnas crezcan con el tamaño de la ventana (ahora quedan fijos en px al agrandarla)

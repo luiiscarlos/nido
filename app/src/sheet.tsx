@@ -15,7 +15,7 @@ const BAND_SHEETS = ['Threads', 'Drafts', 'Thread'];
 const NIDO_COLUMN_WIDTHS: Record<string, number> = {
   RootSidebar: 188,
   ThreadList: 378,
-  ContactsList: 320,
+  ContactsList: 347,
 };
 
 // The drafts list is the mail list for drafts: both keep one shared width.
