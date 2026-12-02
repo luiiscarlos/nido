@@ -2,6 +2,7 @@ import fs from 'fs';
 import React from 'react';
 import ReactDOM from 'react-dom';
 import { Flexbox, EditableList, ComposerEditor, ComposerSupport } from 'mailspring-component-kit';
+import { FolderOpen, Plus, Trash2 } from 'lucide-react';
 import { Actions, localized, localizedReactFragment } from 'mailspring-exports';
 import { Value } from 'slate';
 
@@ -15,6 +16,8 @@ const {
 interface TemplateEditorProps {
   template: TemplateItem;
   onEditTitle: (title: string) => void;
+  onAdd: () => void;
+  onDelete: () => void;
 }
 class TemplateEditor extends React.Component<
   TemplateEditorProps,
@@ -67,6 +70,46 @@ class TemplateEditor extends React.Component<
 
     return (
       <div className={`template-wrap ${readOnly && 'empty'}`}>
+        {/* Nido: the band and large title of Accounts (preferences.less .preferences-band) */}
+        <div className="preferences-band">
+          <button
+            type="button"
+            className="btn btn-toolbar preferences-band-new"
+            onClick={this.props.onAdd}
+          >
+            <Plus size={16} strokeWidth={1.8} aria-hidden="true" />
+            {localized('New Template')}
+          </button>
+          <div className="preferences-band-actions">
+            <button
+              type="button"
+              className="btn btn-toolbar"
+              title={localized('Show Templates Folder...')}
+              aria-label={localized('Show Templates Folder...')}
+              onClick={() =>
+                require('@electron/remote').shell.showItemInFolder(TemplateStore.directory())
+              }
+            >
+              <FolderOpen size={16} strokeWidth={1.6} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="btn btn-toolbar"
+              title={localized('Delete')}
+              aria-label={localized('Delete')}
+              disabled={readOnly}
+              onClick={this.props.onDelete}
+            >
+              <Trash2 size={16} strokeWidth={1.6} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+        {template && (
+          <header className="preferences-hero">
+            <h3 dir="auto">{template.name}</h3>
+            {subject ? <p dir="auto">{subject}</p> : null}
+          </header>
+        )}
         <div className="section fields">
           <div className="field name">
             <label htmlFor="template-title" className="sr-only">
@@ -191,7 +234,13 @@ export default class PreferencesTemplates extends React.Component<
       <div className="preferences-templates-container">
         <section>
           <Flexbox>
-            <div>
+            <div className="preferences-list-column">
+              <header className="preferences-page-header">
+                <h2>{localized('Templates')}</h2>
+                <span className="meta">
+                  {localized('Preferences')} · {localized('Mail')}
+                </span>
+              </header>
               <EditableList
                 showEditIcon
                 className="template-list"
@@ -203,17 +252,11 @@ export default class PreferencesTemplates extends React.Component<
                 onSelectItem={this._onSelect}
                 selected={this.state.selected}
               />
-              <a
-                className="templates-folder-link"
-                onClick={() =>
-                  require('@electron/remote').shell.showItemInFolder(TemplateStore.directory())
-                }
-              >
-                {localized('Show Templates Folder...')}
-              </a>
             </div>
             <TemplateEditor
               onEditTitle={this._onEditTitle}
+              onAdd={this._onAdd}
+              onDelete={this._onDelete}
               key={selected ? selected.name : 'empty'}
               template={selected}
             />
