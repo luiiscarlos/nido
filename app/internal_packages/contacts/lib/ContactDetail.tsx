@@ -6,6 +6,7 @@ import {
   SyncbackContactTask,
   AccountStore,
   ContactGroup,
+  TaskQueue,
 } from 'mailspring-exports';
 import { isEqual } from 'underscore';
 import { FocusContainer, ListensToFluxStore, ScrollRegion } from 'mailspring-component-kit';
@@ -143,6 +144,13 @@ class ContactDetailWithFocus extends React.Component<ContactDetailProps, Contact
       : SyncbackContactTask.forCreating({ contact, accountId: contact.accountId });
     Actions.queueTask(task);
     Store.setEditing(false);
+
+    // A new contact gets its id from the sync engine; open it once it exists.
+    if (!contact.id) {
+      TaskQueue.waitForPerformLocal(task).then(({ contact: created }) => {
+        if (created?.id) Actions.setFocus({ collection: 'contact', item: created });
+      });
+    }
   };
 
   _renderSelection(contacts: Contact[]) {
