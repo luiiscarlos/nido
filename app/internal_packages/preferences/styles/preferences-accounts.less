@@ -199,6 +199,7 @@
         height: auto;
         border: 0;
         border-radius: 0;
+        background: none;
       }
       .list-item {
         min-height: 56px;
@@ -260,6 +261,14 @@
       }
       & > input {
         font-size: 13px;
+      }
+      // Field names as the Contacts form captions, not section titles.
+      & > label h4 {
+        padding: 18px 0 6px;
+        font-family: @font-family;
+        font-size: 12.5px;
+        font-weight: 400;
+        color: @text-color-subtle;
       }
       .items-wrapper {
         height: 110px;
