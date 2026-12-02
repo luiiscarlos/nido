@@ -50,7 +50,7 @@ describe('EmailFrameStylesStore', () => {
     // Inversion needs a known input, otherwise a transparent email using the theme's light
     // text would invert to dark-on-dark. Nido picks the inverse of the reader's colors.
     expect(renderModeStyles).toContain(
-      '#inbox-html-wrapper, #inbox-html-wrapper.has-background { color: #11151f; background: #e0e0e2; }'
+      '#inbox-html-wrapper, #inbox-html-wrapper.has-background { color: #131313; background: #ebebeb; }'
     );
     expect(renderModeStyles).toContain('body { filter: invert(100%) hue-rotate(180deg)');
     expect(renderModeStyles).toContain('img { filter: invert(100%) hue-rotate(180deg)');
