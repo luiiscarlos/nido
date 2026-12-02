@@ -238,7 +238,7 @@ class PreferencesAppearance extends React.Component<{ config: ConfigLike; config
     const { config, configSchema } = this.props;
     const theme = AppEnv.themes.getActiveThemeSetting().name;
     const themes: [string, string][] = [
-      ['ui-automatic', localized('Like Windows')],
+      ['ui-automatic', localized('System')],
       ['ui-light', localized('Light')],
       ['ui-dark', localized('Dark')],
     ];
@@ -248,7 +248,6 @@ class PreferencesAppearance extends React.Component<{ config: ConfigLike; config
           <div className="item">
             <div className="item-label">
               <label>{localized('Theme')}</label>
-              <small>{localized('«Like Windows» follows the system mode.')}</small>
             </div>
             <div className="segmented" role="radiogroup" aria-label={localized('Theme')}>
               {themes.map(([name, label]) => (
