@@ -315,7 +315,7 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-02 · Ajustes (propuesta): volver a poner el hueco superior de 52 px en la navegación (arrastra la ventana) · artefacto versión 4
 - [x] 2026-12-02 · Ajustes: aplicar en la app el diseño del artefacto «Nido · Ajustes» · navegación, cabecera, filas y controles, General partido, Avanzado y Acerca de, Apariencia; tipos y lint OK, sin verificar en la app · commit dffaad0
 - [x] 2026-12-02 · Ajustes: verificar en la app (claro y oscuro, todas las páginas, órdenes de Avanzado y Acerca de, panel de lectura al elegir) · 15 páginas capturadas en claro y oscuro sin roturas; Derecha/Abajo/Oculto se aplican al pulsar; «Toggle Component Regions» funciona; las órdenes que abren web, relanzan o borran no se pulsaron; hallazgos al final de la cola
-- [ ] 2026-12-02 · Ajustes: Cuentas, Firmas, Plantillas y Reglas como lista + ficha con la franja de Contactos (artefacto versión 5)
+- [x] 2026-12-02 · Ajustes: Cuentas, Firmas, Plantillas y Reglas como lista + ficha con la franja de Contactos (artefacto versión 5) · Cuentas, Firmas y Plantillas ya lo estaban (99aecdb); Reglas hecha, verificada con capturas en oscuro (vacía, con una regla de prueba creada y borrada) · commit 67641fd
 - [x] 2026-12-02 · Ajustes: el diseño no llega al contenido de las secciones (Cuentas y muchas más se ven igual); aplicarlo en todas · lista + ficha en Cuentas, Firmas y Plantillas; estilos en Reglas, Carpetas, Atajos, Suscripción y MCP; sin verificar en la app · commit 99aecdb
 - [x] 2026-12-02 · Ajustes: examinar artefacto y app; corregir errores y que Cuentas muestre las dos cuentas · listas con alto 0 (Cuentas, Firmas, Plantillas), botón de peligro sin texto, versión en Acerca de, desplegable de Atajos cortado, avatar en fila elegida, interruptor de MCP, «:» en Carpetas; verificado con capturas en oscuro
 - [x] 2026-12-02 · Ajustes: los botones sin borde ni fondo, como las herramientas de la lista de Correo (también en el artefacto, versión 7) · verificado con capturas
@@ -374,3 +374,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [ ] 2026-12-02 · Ajustes › General: «Use Nido as default mail client» sale como botón suelto arriba, no como fila con etiqueta y control
 - [ ] 2026-12-02 · Ajustes › Redactar y enviar: «Send new messages from» muestra el desplegable sin valor
 - [ ] 2026-12-02 · Ajustes › Firmas: no queda ninguna firma (la «Untitled» ya no está) y la papelera de la franja se ve sin firma elegida
+- [ ] 2026-12-02 · Ajustes › Reglas: la fila «Process entire inbox» repite su etiqueta en el botón (como los de Avanzado); decidir el texto del botón
