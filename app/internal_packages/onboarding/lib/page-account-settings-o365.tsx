@@ -7,6 +7,7 @@ import { buildO365AccountFromAuthResponse, buildO365AuthURL } from './onboarding
 import OAuthSignInPage from './oauth-signin-page';
 import FormErrorMessage from './form-error-message';
 import * as OnboardingActions from './onboarding-actions';
+import OnboardingStore from './onboarding-store';
 import AccountProviders from './account-providers';
 
 interface AccountSettingsPageO365State {
@@ -26,9 +27,9 @@ export default class AccountSettingsPageO365 extends React.Component<
 
   state: AccountSettingsPageO365State = {
     sharedMailbox: '',
-    // Preferences > Accounts > "Add Shared Mailbox..." opens the onboarding window
-    // with this flag so the user lands directly on the shared mailbox form.
-    showSharedMailboxForm: !!AppEnv.getWindowProps().o365SharedMailbox,
+    // Preferences > Accounts > "Add Shared Mailbox..." starts the flow with this flag
+    // so the user lands directly on the shared mailbox form.
+    showSharedMailboxForm: OnboardingStore.o365SharedMailbox(),
     fieldValue: '',
     errorMessage: null,
   };

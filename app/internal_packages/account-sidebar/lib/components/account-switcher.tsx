@@ -2,7 +2,7 @@ import React from 'react';
 import { Account, localized, Actions } from 'mailspring-exports';
 import { Settings2 } from 'lucide-react';
 import { NidoMenu } from 'mailspring-component-kit';
-import { ipcRenderer } from 'electron';
+import OnboardingStore from '../../../onboarding/lib/onboarding-store';
 import * as AccountCommands from '../account-commands';
 import SidebarStore from '../sidebar-store';
 import { layoutEntries } from '../sidebar-section';
@@ -30,7 +30,9 @@ export default class AccountSwitcher extends React.Component<{
   // Handlers
 
   _onAddAccount = () => {
-    ipcRenderer.send('command', 'application:add-account');
+    Actions.switchPreferencesTab('Accounts');
+    Actions.openPreferences();
+    OnboardingStore.startEmbedded();
   };
 
   _onManageAccounts = () => {

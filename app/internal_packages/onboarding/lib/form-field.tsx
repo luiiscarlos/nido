@@ -19,7 +19,7 @@ const FormField = (props: {
   }
   return (
     <span>
-      <label htmlFor={props.field}>{props.title}:</label>
+      <label htmlFor={props.field}>{props.title}</label>
       <input
         type={props.type || 'text'}
         id={props.field}

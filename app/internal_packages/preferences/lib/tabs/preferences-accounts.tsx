@@ -1,13 +1,15 @@
 import React from 'react';
-import { ipcRenderer } from 'electron';
 import { AccountStore, Actions, Account, OnlineStatusStore, localized } from 'mailspring-exports';
 import PreferencesAccountList from './preferences-account-list';
 import PreferencesAccountDetails from './preferences-account-details';
+import AddAccountSheet from './add-account-sheet';
+import OnboardingStore from '../../../onboarding/lib/onboarding-store';
 
 interface PreferencesAccountsState {
   accounts: Account[];
   selected: Account;
   offlineAccountIds: string[];
+  adding: boolean;
 }
 
 class PreferencesAccounts extends React.Component<
@@ -27,6 +29,7 @@ class PreferencesAccounts extends React.Component<
     this.unsubscribers = [
       AccountStore.listen(this._onAccountsChanged),
       OnlineStatusStore.listen(this._onAccountsChanged),
+      OnboardingStore.listen(this._onOnboardingChanged),
     ];
   }
 
@@ -49,6 +52,7 @@ class PreferencesAccounts extends React.Component<
       accounts,
       selected: selectedAccount,
       offlineAccountIds: OnlineStatusStore.offlineAccountIds(),
+      adding: OnboardingStore.embedded(),
     };
   }
 
@@ -56,9 +60,16 @@ class PreferencesAccounts extends React.Component<
     this.setState(this.getStateFromStores(this.state));
   };
 
+  // The flow closes itself once the account is added; open the new account's sheet.
+  _onOnboardingChanged = () => {
+    const added = OnboardingStore.addedEmail();
+    const account = added && AccountStore.accounts().find((a) => a.emailAddress === added);
+    this.setState({ adding: OnboardingStore.embedded(), selected: account || this.state.selected });
+  };
+
   // Update account list actions
   _onAddAccount() {
-    ipcRenderer.send('command', 'application:add-account');
+    OnboardingStore.startEmbedded();
   }
 
   _onReorderAccount(account: Account, oldIdx: number, newIdx: number) {
@@ -92,7 +103,7 @@ class PreferencesAccounts extends React.Component<
             </header>
             <PreferencesAccountList
               accounts={this.state.accounts}
-              selected={this.state.selected}
+              selected={this.state.adding ? null : this.state.selected}
               offlineAccountIds={this.state.offlineAccountIds}
               onAddAccount={this._onAddAccount}
               onReorderAccount={this._onReorderAccount}
@@ -100,14 +111,18 @@ class PreferencesAccounts extends React.Component<
               onRemoveAccount={this._onRemoveAccount}
             />
           </div>
-          {this.state.selected && (
-            <PreferencesAccountDetails
-              account={this.state.selected}
-              isOffline={this.state.offlineAccountIds.includes(this.state.selected.id)}
-              onAccountUpdated={this._onAccountUpdated}
-              onAddAccount={this._onAddAccount}
-              onRemoveAccount={this._onRemoveAccount}
-            />
+          {this.state.adding ? (
+            <AddAccountSheet canCancel={this.state.accounts.length > 0} />
+          ) : (
+            this.state.selected && (
+              <PreferencesAccountDetails
+                account={this.state.selected}
+                isOffline={this.state.offlineAccountIds.includes(this.state.selected.id)}
+                onAccountUpdated={this._onAccountUpdated}
+                onAddAccount={this._onAddAccount}
+                onRemoveAccount={this._onRemoveAccount}
+              />
+            )
           )}
         </div>
       </div>

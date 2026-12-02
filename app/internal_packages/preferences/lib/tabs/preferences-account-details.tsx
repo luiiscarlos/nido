@@ -1,9 +1,10 @@
 /* eslint global-require: 0 */
 import fs from 'fs';
 import React, { Component } from 'react';
-import { shell, ipcRenderer } from 'electron';
+import { shell } from 'electron';
 import { DatabaseZap, KeyRound, MailPlus, Plus, Trash2 } from 'lucide-react';
 import { EditableList, NidoSelect } from 'mailspring-component-kit';
+import OnboardingStore from '../../../onboarding/lib/onboarding-store';
 import {
   localized,
   RegExpUtils,
@@ -172,7 +173,7 @@ class PreferencesAccountDetails extends Component<
   };
 
   _onReconnect = async () => {
-    ipcRenderer.send('command', 'application:add-account', {
+    OnboardingStore.startEmbedded({
       existingAccountJSON: await KeyManager.insertAccountSecrets(this.state.account),
     });
   };
@@ -184,7 +185,7 @@ class PreferencesAccountDetails extends Component<
   _onAddSharedMailbox = () => {
     // Intentionally omits account secrets — the shared mailbox flow runs a fresh
     // OAuth sign-in and only needs the provider to route to the right settings page.
-    ipcRenderer.send('command', 'application:add-account', {
+    OnboardingStore.startEmbedded({
       existingAccountJSON: this.state.account.toJSON(),
       o365SharedMailbox: true,
     });

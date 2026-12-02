@@ -4,6 +4,7 @@ import { localized, Account } from 'mailspring-exports';
 import { NidoSelect } from 'mailspring-component-kit';
 import CreatePageForForm from './decorators/create-page-for-form';
 import FormField from './form-field';
+import OnboardingStore from './onboarding-store';
 
 const StandardIMAPPorts = [143, 993];
 const StandardSMTPPorts = [25, 465, 587];
@@ -60,7 +61,10 @@ class AccountIMAPSettingsForm extends React.Component<AccountIMAPSettingsFormPro
   };
 
   componentDidMount() {
-    ipcRenderer.send('resize-window', { width: 900, height: 660 });
+    // Inside Preferences (Nido) the page lives in the main window, which keeps its size.
+    if (!OnboardingStore.embedded()) {
+      ipcRenderer.send('resize-window', { width: 900, height: 660 });
+    }
   }
 
   renderPortDropdown(protocol) {
@@ -111,7 +115,7 @@ class AccountIMAPSettingsForm extends React.Component<AccountIMAPSettingsFormPro
 
     return (
       <span>
-        <label htmlFor={`settings.${field}`}>{localized('Port')}:</label>
+        <label htmlFor={`settings.${field}`}>{localized('Port')}</label>
         <NidoSelect
           id={`settings.${field}`}
           label={localized('Port')}
@@ -162,7 +166,7 @@ class AccountIMAPSettingsForm extends React.Component<AccountIMAPSettingsFormPro
     return (
       <div>
         <span>
-          <label htmlFor={`settings.${protocol}_security`}>{localized('Security')}:</label>
+          <label htmlFor={`settings.${protocol}_security`}>{localized('Security')}</label>
           <NidoSelect
             id={`settings.${protocol}_security`}
             label={localized('Security')}
@@ -229,11 +233,11 @@ class AccountIMAPSettingsForm extends React.Component<AccountIMAPSettingsFormPro
     return (
       <div className="twocol">
         <div className="col">
-          <div className="col-heading">{localized('Incoming Mail')} (IMAP):</div>
+          <div className="col-heading">{localized('Incoming Mail')} (IMAP)</div>
           {this.renderFieldsForType('imap')}
         </div>
         <div className="col">
-          <div className="col-heading">{localized('Outgoing Mail')} (SMTP):</div>
+          <div className="col-heading">{localized('Outgoing Mail')} (SMTP)</div>
           {this.renderFieldsForType('smtp')}
         </div>
       </div>

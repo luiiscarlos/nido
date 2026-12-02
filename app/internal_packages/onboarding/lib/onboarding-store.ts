@@ -13,6 +13,10 @@ import * as OnboardingActions from './onboarding-actions';
 class OnboardingStore extends MailspringStore {
   _account: Account;
   _pageStack: string[];
+  _o365SharedMailbox: boolean;
+  // Nido: Preferences › Accounts runs this flow in its sheet instead of the onboarding window.
+  _embedded = false;
+  _addedEmail: string = null;
 
   constructor() {
     super();
@@ -24,32 +28,17 @@ class OnboardingStore extends MailspringStore {
     this.listenTo(OnboardingActions.finishAndAddAccount, this._onFinishAndAddAccount);
     this.listenTo(OnboardingActions.identityJSONReceived, this._onIdentityJSONReceived);
 
-    const { existingAccountJSON, addingAccount } = AppEnv.getWindowProps();
+    const { existingAccountJSON, addingAccount, o365SharedMailbox } = AppEnv.getWindowProps();
 
     const hasAccounts = AccountStore.accounts().length > 0;
     const identity = IdentityStore.identity();
 
-    this._account = new Account({
-      name: identity ? `${identity.firstName || ''} ${identity.lastName || ''}` : '',
-      emailAddress: identity ? identity.emailAddress : '',
-      settings: {},
-    });
+    this._o365SharedMailbox = !!o365SharedMailbox;
+    this._account = this._newAccountFromIdentity();
 
     if (existingAccountJSON) {
-      // Used when re-adding an account after re-connecting, take the user back
-      // to the best page with the most details
       this._account = new Account({}).fromJSON(existingAccountJSON);
-      if (this._account.provider === 'gmail') {
-        this._pageStack = ['account-choose', 'account-settings-gmail'];
-      } else if (this._account.provider === 'office365') {
-        this._pageStack = ['account-choose', 'account-settings-o365'];
-      } else if (this._account.provider === 'outlook') {
-        this._pageStack = ['account-choose', 'account-settings-outlook'];
-      } else if (this._account.provider === 'imap') {
-        this._pageStack = ['account-choose', 'account-settings', 'account-settings-imap'];
-      } else {
-        this._pageStack = ['account-choose', 'account-settings'];
-      }
+      this._pageStack = this._pageStackForExisting(this._account);
     } else if (addingAccount) {
       // Adding a new, unknown account
       this._pageStack = ['account-choose'];
@@ -67,6 +56,52 @@ class OnboardingStore extends MailspringStore {
       // Standard new user onboarding flow. Nido skips Mailspring's welcome and tutorial.
       this._pageStack = ['authenticate'];
     }
+  }
+
+  _newAccountFromIdentity() {
+    const identity = IdentityStore.identity();
+    return new Account({
+      name: identity ? `${identity.firstName || ''} ${identity.lastName || ''}` : '',
+      emailAddress: identity ? identity.emailAddress : '',
+      settings: {},
+    });
+  }
+
+  // Used when re-adding an account after re-connecting, take the user back
+  // to the best page with the most details
+  _pageStackForExisting(account: Account) {
+    const page = {
+      gmail: 'account-settings-gmail',
+      office365: 'account-settings-o365',
+      outlook: 'account-settings-outlook',
+    }[account.provider];
+    if (page) return ['account-choose', page];
+    if (account.provider === 'imap') {
+      return ['account-choose', 'account-settings', 'account-settings-imap'];
+    }
+    return ['account-choose', 'account-settings'];
+  }
+
+  startEmbedded({
+    existingAccountJSON,
+    o365SharedMailbox,
+  }: { existingAccountJSON?: object; o365SharedMailbox?: boolean } = {}) {
+    this._embedded = true;
+    this._addedEmail = null;
+    this._o365SharedMailbox = !!o365SharedMailbox;
+    if (existingAccountJSON) {
+      this._account = new Account({}).fromJSON(existingAccountJSON);
+      this._pageStack = this._pageStackForExisting(this._account);
+    } else {
+      this._account = this._newAccountFromIdentity();
+      this._pageStack = ['account-choose'];
+    }
+    this.trigger();
+  }
+
+  stopEmbedded() {
+    this._embedded = false;
+    this.trigger();
   }
 
   _onOnboardingComplete = () => {
@@ -148,6 +183,26 @@ class OnboardingStore extends MailspringStore {
   _onFinishAndAddAccount = async (account: Account) => {
     const isFirstAccount = AccountStore.accounts().length === 0;
 
+    if (this._embedded) {
+      try {
+        await AccountStore.addAccount(account);
+      } catch (e) {
+        AppEnv.reportError(e);
+        AppEnv.showErrorDialog({
+          title: localized('Unable to Add Account'),
+          message: localized(
+            'Sorry, something went wrong when this account was added to Mailspring. If you do not see the account, try linking it again. %@',
+            e.toString()
+          ),
+        });
+        return;
+      }
+      this._embedded = false;
+      this._addedEmail = account.emailAddress;
+      this.trigger();
+      return;
+    }
+
     try {
       AccountStore.addAccount(account);
     } catch (e) {
@@ -184,6 +239,18 @@ class OnboardingStore extends MailspringStore {
 
   account() {
     return this._account;
+  }
+
+  embedded() {
+    return this._embedded;
+  }
+
+  addedEmail() {
+    return this._addedEmail;
+  }
+
+  o365SharedMailbox() {
+    return this._o365SharedMailbox;
   }
 }
 

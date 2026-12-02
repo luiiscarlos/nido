@@ -1,7 +1,8 @@
-import { shell, ipcRenderer } from 'electron';
+import { shell } from 'electron';
 import React from 'react';
 import { localized, Account, AccountStore, Actions, KeyManager } from 'mailspring-exports';
 import { Notification } from 'mailspring-component-kit';
+import OnboardingStore from '../../../onboarding/lib/onboarding-store';
 
 export default class AccountErrorNotification extends React.Component<
   Record<string, unknown>,
@@ -50,7 +51,9 @@ export default class AccountErrorNotification extends React.Component<
   };
 
   _onReconnect = async (account: Account) => {
-    ipcRenderer.send('command', 'application:add-account', {
+    Actions.switchPreferencesTab('Accounts');
+    Actions.openPreferences();
+    OnboardingStore.startEmbedded({
       existingAccountJSON: await KeyManager.insertAccountSecrets(account),
     });
   };

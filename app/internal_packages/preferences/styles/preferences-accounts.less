@@ -334,3 +334,227 @@
     }
   }
 }
+
+// Nido: the onboarding pages inside the Accounts sheet (add-account-sheet.tsx). The window's
+// onboarding.less does not load here; these rules give them the sheet's large title and the
+// fields and buttons of Preferences.
+.preferences-wrap .add-account-sheet {
+  .preferences-band .btn.btn-toolbar.preferences-band-cancel {
+    width: auto;
+    padding: 0 14px;
+    font-size: 12.5px;
+  }
+  .add-account-steps {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12.5px;
+    color: @text-color-very-subtle;
+    li + li::before {
+      content: '';
+      display: inline-block;
+      width: 18px;
+      height: 1px;
+      margin-right: 8px;
+      vertical-align: middle;
+      background: @border-color-primary;
+    }
+    .done {
+      color: @text-color-subtle;
+    }
+    [aria-current='step'] {
+      color: @text-color;
+      font-weight: 600;
+    }
+  }
+  & > .onboarding-embedded {
+    max-width: 720px;
+  }
+
+  .page {
+    display: grid;
+    gap: 18px;
+    padding-top: 26px;
+    text-align: left;
+    h2 {
+      margin: 0;
+      font-family: @font-family-heading;
+      font-size: 30px;
+      font-weight: 560;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+    h3 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 400;
+      color: @text-color-subtle;
+    }
+  }
+  .logo-container {
+    display: none;
+  }
+  .message {
+    margin: -6px 0 0;
+    font-size: 13px;
+    color: @text-color-subtle;
+    white-space: pre-line;
+    &.empty:empty {
+      display: none;
+    }
+    &.error {
+      color: @color-danger;
+    }
+    a {
+      color: inherit;
+      text-decoration: underline;
+    }
+  }
+
+  // Providers: two columns of 56px rows, as the lists of the app.
+  .provider-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 8px;
+  }
+  .provider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 56px;
+    padding: 0 12px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 550;
+    cursor: pointer;
+    &:hover {
+      background: @background-hover;
+    }
+    .icon-container {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      img {
+        max-width: 32px;
+        max-height: 32px;
+      }
+    }
+  }
+
+  // Forms: captions over the pill fields in two columns, as the account sheet.
+  form.settings,
+  .twocol {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 12px;
+    align-items: start;
+  }
+  .twocol {
+    gap: 24px;
+  }
+  form.settings > span:last-child:nth-child(odd) {
+    grid-column: ~'1 / -1';
+  }
+  .settings span,
+  .col span {
+    display: grid;
+    gap: 6px;
+  }
+  .settings label,
+  .col label {
+    font-size: 12.5px;
+    color: @text-color-subtle;
+  }
+  .settings input,
+  .col input:not([type='checkbox']) {
+    width: 100%;
+  }
+  input.error {
+    border-color: @color-danger;
+  }
+  .col,
+  .col > div {
+    display: grid;
+    gap: 10px;
+    align-content: start;
+  }
+  .col > div > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    align-items: start;
+  }
+  .col span:has(> input[type='checkbox']) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 !important;
+  }
+  .col-heading {
+    font-family: @font-family-heading;
+    font-size: 16px;
+    font-weight: 500;
+  }
+
+  // Connect first, as the accent pill of the band; Back after it, as a plain tool.
+  .page > div:has(> .btn-add-account) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn.btn-large {
+    height: 40px;
+    line-height: 40px;
+    padding: 0 20px;
+  }
+  .btn.btn-add-account {
+    order: -1;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: @accent-primary;
+    color: @text-color-inverse;
+    font-weight: 500;
+    &:hover {
+      background: @accent-primary;
+      color: @text-color-inverse;
+      filter: brightness(1.08);
+    }
+    &.btn-disabled {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+  }
+
+  // OAuth: the browser opens on its own; the link to copy shows up if it did not.
+  .alternative-auth .input {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+    opacity: 0;
+    transition: opacity @duration-base @ease-nido;
+    &.fadein {
+      opacity: 1;
+    }
+    & > div {
+      grid-column: ~'1 / -1';
+      margin: 0 !important;
+      font-size: 12.5px;
+      color: @text-color-subtle;
+    }
+  }
+  .error-region {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+    .btn {
+      margin-top: 0 !important;
+    }
+  }
+}

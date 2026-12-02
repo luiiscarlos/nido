@@ -14,7 +14,7 @@ import AccountOnboardingSuccess from './page-account-onboarding-success';
 import InitialPreferencesPage from './page-initial-preferences';
 import AccountSettingsPageOutlook from './page-account-settings-outlook';
 
-const PageComponents = {
+export const PageComponents = {
   authenticate: AuthenticatePage,
   'account-choose': AccountChoosePage,
   'account-settings': AccountSettingsPage,
