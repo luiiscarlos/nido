@@ -64,19 +64,27 @@ export class ContactListContextMenu {
     };
   }
 
-  writeItem(): TemplateItem {
+  get withEmail() {
+    return this.contacts.filter((c) => c.email);
+  }
+
+  writeItem(): TemplateItem | null {
+    const to = this.withEmail;
+    if (!to.length) return null;
     return {
       label: localized('Write'),
       icon: Mail,
-      click: () => composeTo(this.contacts),
+      click: () => composeTo(to),
     };
   }
 
-  copyItem(): TemplateItem {
+  copyItem(): TemplateItem | null {
+    const to = this.withEmail;
+    if (!to.length) return null;
     return {
       label: localized('Copy Email Address'),
       icon: Copy,
-      click: () => clipboard.writeText(this.contacts.map((c) => c.email).join(', ')),
+      click: () => clipboard.writeText(to.map((c) => c.email).join(', ')),
     };
   }
 
