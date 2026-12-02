@@ -286,7 +286,7 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-02 · NidoMenu en la app: ancho fijo en vez de 220–340 px según el contenido; «Búsqueda para <correo>» del menú de la lista lo ensancha · 240 px, etiqueta con tooltip; verificado (orden de Correo y periodo de Actividad miden 240) · commit f981ceb
 - [x] 2026-12-02 · Contactos (propuesta): volver a «Buscar correos de <correo>», truncado con … en el menú de ancho fijo · versión 10 del artefacto
 - [x] 2026-12-02 · Contactos: aplicar el diseño aprobado (artefacto «Nido · Contactos», versión 10) · verificado en la app con capturas (lista, ficha, selección, menú, formulario, abrir hilo); sin probar: crear contacto, guardar, exportar, eliminar, arrastrar · commit dab7458
-- [ ] 2026-12-02 · Contactos: probar a crear, guardar, exportar, eliminar y arrastrar contactos en la app
+- [x] 2026-12-02 · Contactos: probar a crear, guardar, exportar, eliminar y arrastrar contactos en la app · con «Nido Prueba» en Secondary (Google), ya eliminado: crear, editar y guardar, exportar y eliminar sincronizan bien; arrastrar genera el .vcf para el escritorio; tres hallazgos añadidos al final
 - [x] 2026-12-02 · Contactos: estructurar mejor el formulario de crear y editar · secciones con título, «+» para lo opcional, errores junto al campo; verificado en la app (editar, añadir web, validación); sin guardar de verdad · commit e030f1a
 - [x] 2026-12-02 · Contactos: centrar el formulario · pie alineado con el formulario; verificado en la app · commit 6b2a879
 - [x] 2026-12-02 · Contactos: quitar el avatar de iniciales (dejar solo fotos reales) · ficha, formulario y varios seleccionados; verificado en la app · commit a61e0b3
@@ -359,3 +359,9 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-02 · Primer arranque en la ventana principal: abrir en Ajustes › Cuentas con el flujo y las apps apagadas hasta tener cuenta (preguntar antes qué pasa con las preferencias iniciales) · preferencias iniciales se mantienen (decisión del usuario); probado con carpeta de datos vacía: abre en Cuentas, Mailspring ID, saltarlo lleva a Proveedor, apps apagadas; sin probar las preferencias iniciales ni el alta real (necesitan una cuenta) · commit f00e437
 - [ ] 2026-12-02 · Añadir cuenta: probar Gmail/Outlook (OAuth), dar de alta una cuenta real, Volver a autenticar, el menú de cuentas y el aviso de error; ver la alineación de Puerto/Seguridad en IMAP tras relanzar
 - [ ] 2026-12-02 · Primer arranque: con una cuenta real en una carpeta de datos vacía, probar el alta, las preferencias iniciales dentro de la ficha (llevan estilos en línea de la ventana de 900 px) y que «Looks Good!» lleve a Correo; y qué hace Esc en Ajustes sin cuentas
+- [ ] 2026-12-02 · Contactos: al crear un contacto la ficha queda en «No contact open»; abrir el contacto recién creado
+- [ ] 2026-12-02 · Contactos: arrastrar contactos a un grupo ya no tiene dónde soltarse (se perdió con el filtro de origen, 98ab05c); decidir si se recupera y dónde
+- [ ] 2026-12-02 · Contactos: el .vcf exportado (y el de arrastrar) lleva 
+; contactToVCFString convierte a 
+ lo que la librería ya da en 
+
