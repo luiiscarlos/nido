@@ -300,7 +300,7 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-02 · Bandeja vacía (propuesta): texto «Nido vacío» con el subtítulo «No queda nada por leer» · versión 2 del artefacto
 - [x] 2026-12-02 · Bandeja vacía (propuesta): texto neutro «Bandeja vacía», sin subtítulo · versión 3 del artefacto
 - [x] 2026-12-02 · Bandeja vacía: aplicar el diseño aprobado (artefacto «Nido · Bandeja vacía», versión 3) y quitar las animaciones de inbox-zero · tipos y lint OK; sin verificar en la app · commit d054560
-- [ ] 2026-12-02 · Bandeja vacía: verificar en la app (dibujo, tema claro y oscuro, columna estrecha)
+- [x] 2026-12-02 · Bandeja vacía: verificar en la app (dibujo, tema claro y oscuro, columna estrecha) · el componente real montado sobre la lista: bien en oscuro y claro, a 384, 300 y 240 px (el dibujo se escala); un hallazgo al final
 - [x] 2026-12-02 · Bandeja vacía: nido más pequeño (280 px), texto pegado al dibujo y en gris como el lector vacío (22 px, @text-color-subtle) · artefacto versión 4; sin verificar en la app · commit c489454
 - [x] 2026-12-02 · Bandeja vacía: averiguar por qué sale «Loading Messages… / Show Progress» en vez del nido · el estado vacío cambia a ese texto mientras [Gmail]/Todos está `busy` (cada pasada de sincronización) o al arrancar; captura con el nido bien tras sincronizar
 - [x] 2026-12-02 · Bandeja vacía: decidir cuándo mostrar el aviso de carga en vez del nido · solo si la cuenta aún no ha sincronizado su lista de carpetas; tipos y lint OK, sin verificar en la app · commit 0d1b7b4
@@ -361,7 +361,12 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [ ] 2026-12-02 · Primer arranque: con una cuenta real en una carpeta de datos vacía, probar el alta, las preferencias iniciales dentro de la ficha (llevan estilos en línea de la ventana de 900 px) y que «Looks Good!» lleve a Correo; y qué hace Esc en Ajustes sin cuentas
 - [ ] 2026-12-02 · Contactos: al crear un contacto la ficha queda en «No contact open»; abrir el contacto recién creado
 - [ ] 2026-12-02 · Contactos: arrastrar contactos a un grupo ya no tiene dónde soltarse (se perdió con el filtro de origen, 98ab05c); decidir si se recupera y dónde
-- [ ] 2026-12-02 · Contactos: el .vcf exportado (y el de arrastrar) lleva 
-; contactToVCFString convierte a 
- lo que la librería ya da en 
+- [ ] 2026-12-02 · Contactos: el .vcf exportado (y el de arrastrar) lleva 
 
+
+; contactToVCFString convierte a 
+
+ lo que la librería ya da en 
+
+
+- [ ] 2026-12-02 · Bandeja vacía: al cambiar de tema con el nido a la vista, el trazo se queda con el color del tema anterior (se lee al montar); repintarlo al cambiar de tema
