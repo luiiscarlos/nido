@@ -74,7 +74,8 @@ class ConfigSchemaItem extends React.Component<ConfigSchemaItemProps> {
 
     if (configSchema.enum) {
       const options = _.zip(configSchema.enum, configSchema.enumLabels);
-      const value = config.get(keyPath);
+      // Schemas added at runtime (e.g. the sending account) have no stored default.
+      const value = config.get(keyPath) ?? configSchema.default;
       // Two choices read better side by side, like Day / Week / Month in the calendar.
       if (options.length === 2) {
         return (

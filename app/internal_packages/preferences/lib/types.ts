@@ -14,5 +14,6 @@ export interface ConfigSchemaLike {
   title?: string;
   enum?: string;
   enumLabels: string;
+  default?: unknown;
   platforms?: string[];
 }
