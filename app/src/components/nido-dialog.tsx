@@ -115,9 +115,10 @@ function DialogView({
 let queue: Promise<unknown> = Promise.resolve();
 
 export function showNidoDialog(raw: NidoDialogOptions): Promise<number> {
-  const options = raw.title && !raw.detail
-    ? { ...raw, message: raw.title, detail: raw.detail || raw.message }
-    : raw;
+  const options =
+    raw.title && !raw.detail
+      ? { ...raw, message: raw.title, detail: raw.detail || raw.message }
+      : raw;
   const run = () =>
     new Promise<number>((resolve) => {
       const host = document.createElement('div');

@@ -528,7 +528,10 @@ UpButton.containerRequired = false;
 
 // Nido: «3 de 120» beside the arrows, so the full-page reader says where it is in the list.
 // The total is the header's count: the data source only knows the rows loaded so far.
-export class ThreadPosition extends React.Component<{}, { index: number; total: number }> {
+export class ThreadPosition extends React.Component<
+  Record<string, never>,
+  { index: number; total: number }
+> {
   static displayName = 'ThreadPosition';
   static containerRequired = false;
 
