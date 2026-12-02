@@ -1,6 +1,8 @@
 /* eslint global-require: 0 */
 import {
   localized,
+  Actions,
+  AccountStore,
   PreferencesUIStore,
   WorkspaceStore,
   ComponentRegistry,
@@ -84,6 +86,13 @@ export function activate() {
   ComponentRegistry.register(PreferencesRoot, {
     location: WorkspaceStore.Location.Preferences,
   });
+
+  // Nido: with no accounts the main window opens on Accounts with the add-account flow.
+  if (AppEnv.isMainWindow() && AccountStore.accounts().length === 0) {
+    require('../../onboarding/lib/onboarding-store').default.startEmbedded({ firstRun: true });
+    Actions.switchPreferencesTab('Accounts');
+    Actions.openPreferences();
+  }
 }
 
 export function deactivate() {}

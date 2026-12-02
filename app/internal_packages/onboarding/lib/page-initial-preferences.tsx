@@ -2,9 +2,10 @@ import React from 'react';
 import path from 'path';
 import fs from 'fs';
 import { RetinaImg, Flexbox, ConfigPropContainer, NidoSelect } from 'mailspring-component-kit';
-import { localized, AccountStore, Account } from 'mailspring-exports';
+import { localized, AccountStore, Account, Actions } from 'mailspring-exports';
 import { nido } from './onboarding-helpers';
 import NewsletterSignup from './newsletter-signup';
+import OnboardingStore from './onboarding-store';
 
 // NOTE: Temporarily copied from preferences module
 class AppearanceModeOption extends React.Component<{
@@ -192,6 +193,12 @@ class InitialPreferencesPage extends React.Component<
   }
 
   _onFinished = () => {
+    // Inside Preferences (Nido's first run) the flow ends by going to Mail.
+    if (OnboardingStore.embedded()) {
+      OnboardingStore.stopEmbedded();
+      Actions.popSheet();
+      return;
+    }
     require('electron').ipcRenderer.send('account-setup-successful');
   };
 }

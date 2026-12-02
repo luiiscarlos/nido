@@ -16,6 +16,8 @@ class OnboardingStore extends MailspringStore {
   _o365SharedMailbox: boolean;
   // Nido: Preferences › Accounts runs this flow in its sheet instead of the onboarding window.
   _embedded = false;
+  _firstRun = false;
+  _withIdentityStep = false;
   _addedEmail: string = null;
 
   constructor() {
@@ -85,11 +87,17 @@ class OnboardingStore extends MailspringStore {
   startEmbedded({
     existingAccountJSON,
     o365SharedMailbox,
-  }: { existingAccountJSON?: object; o365SharedMailbox?: boolean } = {}) {
+    firstRun,
+  }: { existingAccountJSON?: object; o365SharedMailbox?: boolean; firstRun?: boolean } = {}) {
     this._embedded = true;
+    this._firstRun = !!firstRun;
+    this._withIdentityStep = this._firstRun && !IdentityStore.identity();
     this._addedEmail = null;
     this._o365SharedMailbox = !!o365SharedMailbox;
-    if (existingAccountJSON) {
+    if (this._withIdentityStep) {
+      this._account = this._newAccountFromIdentity();
+      this._pageStack = ['authenticate'];
+    } else if (existingAccountJSON) {
       this._account = new Account({}).fromJSON(existingAccountJSON);
       this._pageStack = this._pageStackForExisting(this._account);
     } else {
@@ -101,6 +109,7 @@ class OnboardingStore extends MailspringStore {
 
   stopEmbedded() {
     this._embedded = false;
+    this._firstRun = false;
     this.trigger();
   }
 
@@ -197,8 +206,12 @@ class OnboardingStore extends MailspringStore {
         });
         return;
       }
-      this._embedded = false;
       this._addedEmail = account.emailAddress;
+      if (isFirstAccount) {
+        this._pageStack.push('initial-preferences');
+      } else {
+        this._embedded = false;
+      }
       this.trigger();
       return;
     }
@@ -243,6 +256,14 @@ class OnboardingStore extends MailspringStore {
 
   embedded() {
     return this._embedded;
+  }
+
+  firstRun() {
+    return this._firstRun;
+  }
+
+  withIdentityStep() {
+    return this._withIdentityStep;
   }
 
   addedEmail() {

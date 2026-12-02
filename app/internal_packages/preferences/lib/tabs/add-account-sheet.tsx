@@ -9,7 +9,8 @@ interface AddAccountSheetState {
 }
 
 // Nido: the onboarding pages run inside the Accounts sheet, under Mail's band, instead of
-// in their own window. Two steps: the provider, then signing in (artifact «Nido · Ajustes»).
+// in their own window: the provider, then signing in (artifact «Nido · Ajustes»). The first run
+// adds the Mailspring ID before and the initial preferences after.
 export default class AddAccountSheet extends React.Component<
   { canCancel: boolean },
   AddAccountSheetState
@@ -32,9 +33,21 @@ export default class AddAccountSheet extends React.Component<
     return { page: OnboardingStore.page(), account: OnboardingStore.account() };
   }
 
+  _steps() {
+    const steps: [string, string][] = [
+      ['account-choose', localized('Provider')],
+      ['sign-in', localized('Sign In')],
+    ];
+    if (OnboardingStore.withIdentityStep()) steps.unshift(['authenticate', 'Mailspring ID']);
+    if (OnboardingStore.firstRun()) steps.push(['initial-preferences', localized('Preferences')]);
+    return steps;
+  }
+
   render() {
     const Page = PageComponents[this.state.page];
-    const choosing = this.state.page === 'account-choose';
+    const steps = this._steps();
+    let current = steps.findIndex(([page]) => page === this.state.page);
+    if (current === -1) current = steps.findIndex(([page]) => page === 'sign-in');
 
     return (
       <div className="account-details add-account-sheet">
@@ -50,10 +63,15 @@ export default class AddAccountSheet extends React.Component<
           )}
           <div className="preferences-band-actions">
             <ol className="add-account-steps">
-              <li className={choosing ? '' : 'done'} aria-current={choosing ? 'step' : undefined}>
-                {localized('Provider')}
-              </li>
-              <li aria-current={choosing ? undefined : 'step'}>{localized('Sign In')}</li>
+              {steps.map(([page, label], idx) => (
+                <li
+                  key={page}
+                  className={idx < current ? 'done' : ''}
+                  aria-current={idx === current ? 'step' : undefined}
+                >
+                  {label}
+                </li>
+              ))}
             </ol>
           </div>
         </div>

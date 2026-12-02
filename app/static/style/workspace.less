@@ -762,6 +762,13 @@ body {
     background: @background-selected;
     color: @text-color;
   }
+  &[aria-disabled='true'] {
+    opacity: 0.35;
+    &:hover {
+      background: none;
+      color: @text-color-subtle;
+    }
+  }
 }
 
 // Nido: the mail views' controls are one band over the reader (sheet.tsx): Compose as the
