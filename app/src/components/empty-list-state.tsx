@@ -301,7 +301,12 @@ class EmptyListState extends React.Component<
   }
 
   _getStateFromStores() {
-    return { syncing: FocusedPerspectiveStore.current().hasSyncingCategories() };
+    // Only a first sync warrants the loading notice: Gmail's All Mail goes busy on every
+    // sync pass, so tying it to `busy` would hide the empty state most of the time.
+    const { accountIds } = FocusedPerspectiveStore.current();
+    return {
+      syncing: accountIds.some((id) => !FolderSyncProgressStore.isCategoryListSynced(id)),
+    };
   }
 }
 
