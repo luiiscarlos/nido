@@ -280,7 +280,9 @@ function MenuView({
             ) : (
               hasIcons && <span className="nido-menu-icon" />
             )}
-            <span className="nido-menu-label">{label}</span>
+            <span className="nido-menu-label" title={label}>
+              {label}
+            </span>
             {(item.detail || item.accelerator) && (
               <span className="nido-menu-accelerator">
                 {item.detail || formatAccelerator(item.accelerator)}
