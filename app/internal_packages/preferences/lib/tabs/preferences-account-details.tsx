@@ -327,16 +327,16 @@ class PreferencesAccountDetails extends Component<
       <div className="account-details">
         {/* Nido: the band of Mail and Contacts: Add Account as the accent pill on the left, the
             account's actions as icons centred in the rest of the row */}
-        <div className="account-band">
+        <div className="preferences-band">
           <button
             type="button"
-            className="btn btn-toolbar account-new"
+            className="btn btn-toolbar preferences-band-new"
             onClick={this.props.onAddAccount}
           >
             <Plus size={16} strokeWidth={1.8} aria-hidden="true" />
             {localized('Add Account')}
           </button>
-          <div className="account-band-actions">
+          <div className="preferences-band-actions">
             {bandAction(
               account.provider === 'gmail'
                 ? localized('Re-authenticate...')
@@ -352,7 +352,7 @@ class PreferencesAccountDetails extends Component<
             )}
           </div>
         </div>
-        <header className="account-hero">
+        <header className="preferences-hero account-hero">
           <span className="account-avatar" aria-hidden="true">
             {(account.label || account.emailAddress || '?').trim()[0].toUpperCase()}
             {account.color ? <i style={{ background: account.color }} /> : null}

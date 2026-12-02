@@ -336,10 +336,8 @@
   .signature-list {
     display: flex;
     flex-direction: column;
-    flex: none;
-    width: 320px;
-    height: 100%;
-    border-right: 1px solid @border-color-secondary;
+    flex: 1;
+    min-height: 0;
     .items-wrapper {
       flex: 1;
       height: auto;
@@ -353,19 +351,27 @@
       border-bottom: 1px solid @border-color-secondary;
       font-weight: 550;
     }
-    .buttons-wrapper {
-      padding: 8px 12px;
-      border-top: 1px solid @border-color-secondary;
-    }
   }
   .signature-wrap {
     height: 100%;
     margin: 0;
-    padding: 22px 40px 48px;
+    padding: 0 40px 48px;
     overflow-y: auto;
     gap: 18px;
-    & > * {
+    & > :not(.preferences-band) {
       max-width: 720px;
+    }
+    // With no signature only the band stays usable: it creates the first one.
+    &.empty {
+      opacity: 1;
+      pointer-events: auto;
+      & > :not(.preferences-band) {
+        opacity: 0.5;
+        pointer-events: none;
+      }
+    }
+    .preferences-hero {
+      padding-top: 8px; // plus the column's 18px gap: the 26px of Accounts
     }
     .section {
       background: none;

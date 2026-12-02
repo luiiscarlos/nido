@@ -83,7 +83,7 @@ class PreferencesAccounts extends React.Component<
       <div className="container-accounts">
         <div className="accounts-content">
           {/* Nido: as Contacts, the list column reaches the top and carries the page title */}
-          <div className="accounts-list-column">
+          <div className="preferences-list-column">
             <header className="preferences-page-header">
               <h2>{localized('Accounts')}</h2>
               <span className="meta">
