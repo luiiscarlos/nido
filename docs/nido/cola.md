@@ -307,3 +307,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-02 · Bandeja vacía (propuesta): mejorar el diseño del aviso de carga («Loading Messages… / Show Progress») · nido tejiéndose en bucle, tenue, y «Ver progreso» como enlace pequeño; artefacto versión 5
 - [x] 2026-12-02 · Bandeja vacía (propuesta): nido y texto demasiado claros en modo oscuro · el trazo era @text-color (#eeeae0) con opacidad de hasta 0,95; pasa a @text-color-subtle al 80 % y el texto a @text-color-very-subtle; artefacto versión 5
 - [x] 2026-12-02 · Bandeja vacía: aplicar en la app los colores y el aviso de carga (artefacto versión 5) · verificado en la app con capturas (vacía y carga forzada), modo oscuro; sin probar modo claro · commit 379e2cf
+- [x] 2026-12-02 · Bandeja vacía: separar un poco el texto del nido · margen de -30 a -16 px; verificado en la app; artefacto versión 6 · commit 34d62e3
