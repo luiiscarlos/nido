@@ -64,8 +64,8 @@ class OnboardingStore extends MailspringStore {
       // We used to show "Welcome Back", but now just jump to sign in.
       this._pageStack = ['authenticate'];
     } else {
-      // Standard new user onboarding flow.
-      this._pageStack = ['welcome'];
+      // Standard new user onboarding flow. Nido skips Mailspring's welcome and tutorial.
+      this._pageStack = ['authenticate'];
     }
   }
 
