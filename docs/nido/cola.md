@@ -346,3 +346,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-02 · Ajustes › Plantillas: copiar el diseño de Cuentas (como Firmas) · cabecera con nombre grande y asunto; carpeta de plantillas como icono de la franja; verificado con captura en oscuro · commit a5aabb4
 - [x] 2026-12-02 · Ajustes: aún hay secciones con el título dos veces; revisarlas todas · revisadas todas con capturas: «Theme» en Apariencia, «Help» en Acerca de, «Shortcuts» en Atajos · commit 719bf33
 - [x] 2026-12-02 · Ajustes › Plantillas: el editor abierto, sin tarjeta, como el redactor de Correo · sin borde, fondo ni radio; barra de formato entre dos líneas; verificado con captura en oscuro · commit 19623d3
+- [x] 2026-12-02 · Ajustes › Plantillas: separadores del editor a todo el ancho y uno al final de la plantilla · verificado con captura en oscuro · commit 8d8baac
