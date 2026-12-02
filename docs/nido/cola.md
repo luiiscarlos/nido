@@ -324,3 +324,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-02 · Ajustes (propuesta): opciones de diseño para los campos de texto en el artefacto (buscador vs formulario) · A relleno sin borde (recomendada), B igual que el buscador, C con borde (ahora); artefacto versión 9; elegida B (píldora)
 - [x] 2026-12-02 · Campos de texto en píldora como el buscador (propuesta B) en Ajustes y en el formulario de Contactos · también la caja de alias; artefacto versión 10; verificado con capturas en oscuro · commit 5efc8dd
 - [x] 2026-12-02 · Ajustes › Cuentas: la lista y la ficha llegan arriba del todo (título dentro de la columna de la lista, como Contactos) · verificado con captura · commit ae81db2
+- [x] 2026-12-02 · Ajustes › Cuentas: scroll innecesario en el detalle de una cuenta; el contenido se va hacia abajo · la lista de alias heredaba el alto de la ficha; verificado con captura · commit 41f9b47
