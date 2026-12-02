@@ -5,7 +5,7 @@ import { execFile } from 'child_process';
 import { promisify } from 'util';
 import React from 'react';
 import { localized } from 'mailspring-exports';
-import { Switch, RetinaImg, CopyButton } from 'mailspring-component-kit';
+import { Switch, RetinaImg, CopyButton, NidoSelect } from 'mailspring-component-kit';
 import McpServerManager from './mcp-server-manager';
 import PreferencesMcpAccounts from './preferences-mcp-accounts';
 import PreferencesMcpAudit from './preferences-mcp-audit';
@@ -115,9 +115,9 @@ export default class PreferencesMcp extends React.Component<Record<string, never
     }
   };
 
-  _onAccessLevelChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    AppEnv.config.set('core.mcp.accessLevel', e.target.value);
-    this.setState({ accessLevel: e.target.value });
+  _onAccessLevelChange = (accessLevel: string) => {
+    AppEnv.config.set('core.mcp.accessLevel', accessLevel);
+    this.setState({ accessLevel } as any);
   };
 
   _onRegenerateToken = () => {
@@ -368,11 +368,16 @@ export default class PreferencesMcp extends React.Component<Record<string, never
                   </div>
                   <div className="mcp-field-row">
                     <label>{localized('Access Level')}</label>
-                    <select value={accessLevel} onChange={this._onAccessLevelChange}>
-                      <option value="read-only">{localized('Read Only')}</option>
-                      <option value="read-write">{localized('Read & Write')}</option>
-                      <option value="read-write-send">{localized('Read, Write & Send')}</option>
-                    </select>
+                    <NidoSelect
+                      label={localized('Access Level')}
+                      value={accessLevel}
+                      options={[
+                        { value: 'read-only', label: localized('Read Only') },
+                        { value: 'read-write', label: localized('Read & Write') },
+                        { value: 'read-write-send', label: localized('Read, Write & Send') },
+                      ]}
+                      onChange={this._onAccessLevelChange}
+                    />
                   </div>
                   <div className="mcp-field-row">
                     <label>{localized('Endpoint')}</label>

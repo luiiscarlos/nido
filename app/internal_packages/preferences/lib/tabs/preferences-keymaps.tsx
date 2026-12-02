@@ -2,7 +2,7 @@ import React from 'react';
 import path from 'path';
 import fs from 'fs';
 
-import { Flexbox } from 'mailspring-component-kit';
+import { Flexbox, NidoSelect } from 'mailspring-component-kit';
 import { localized } from 'mailspring-exports';
 
 import displayedKeybindings from './keymaps/displayed-keybindings';
@@ -109,21 +109,15 @@ export default class PreferencesKeymaps extends React.Component<
           <Flexbox className="container-dropdown">
             <div>{localized('Shortcuts')}</div>
             <div className="dropdown">
-              <select
-                style={{ margin: 0 }}
+              <NidoSelect
+                label={localized('Shortcuts')}
                 value={this.props.config.get('core.keymapTemplate')}
-                onChange={(event) =>
-                  this.props.config.set('core.keymapTemplate', event.target.value)
-                }
-              >
-                {this.state.templates.map((template) => {
-                  return (
-                    <option key={template} value={template}>
-                      {template}
-                    </option>
-                  );
-                })}
-              </select>
+                options={this.state.templates.map((template) => ({
+                  value: template,
+                  label: template,
+                }))}
+                onChange={(v) => this.props.config.set('core.keymapTemplate', v)}
+              />
             </div>
             <div style={{ flex: 1 }} />
             <button className="btn" onClick={this._onDeleteUserKeymap}>

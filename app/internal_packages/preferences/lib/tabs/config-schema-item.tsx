@@ -1,4 +1,5 @@
 import React from 'react';
+import { NidoSelect } from 'mailspring-component-kit';
 import _ from 'underscore';
 import _str from 'underscore.string';
 import { ConfigLike, ConfigSchemaLike } from '../types';
@@ -31,11 +32,6 @@ class ConfigSchemaItem extends React.Component<ConfigSchemaItemProps> {
 
   _onChangeChecked = (event: React.ChangeEvent<HTMLInputElement>) => {
     this.props.config.toggle(this.props.keyPath);
-    event.target.blur();
-  };
-
-  _onChangeValue = (event: React.ChangeEvent<HTMLSelectElement>) => {
-    this.props.config.set(this.props.keyPath, event.target.value);
     event.target.blur();
   };
 
@@ -102,13 +98,16 @@ class ConfigSchemaItem extends React.Component<ConfigSchemaItemProps> {
       return (
         <div className="item">
           {label}
-          <select id={keyPath} onChange={this._onChangeValue} value={value}>
-            {options.map(([optionValue, optionLabel]) => (
-              <option key={optionValue} value={optionValue}>
-                {optionLabel}
-              </option>
-            ))}
-          </select>
+          <NidoSelect
+            id={keyPath}
+            label={title}
+            value={value}
+            options={options.map(([optionValue, optionLabel]) => ({
+              value: optionValue,
+              label: optionLabel,
+            }))}
+            onChange={(v) => config.set(keyPath, v)}
+          />
         </div>
       );
     } else if (configSchema.type === 'boolean') {

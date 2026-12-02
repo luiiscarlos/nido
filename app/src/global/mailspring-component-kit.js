@@ -62,6 +62,7 @@ const lazyLoadFrom = (prop, path) => {
 lazyLoad('Menu', 'menu');
 lazyLoadFrom('NidoMenu', 'nido-menu');
 lazyLoadFrom('NidoMenuItem', 'nido-menu');
+lazyLoadFrom('NidoSelect', 'nido-select');
 lazyLoadFrom('showNidoDialog', 'nido-dialog');
 lazyLoadFrom('nidoIconFor', 'nido-icons');
 lazyLoad('ContactProfilePhoto', 'contact-profile-photo');

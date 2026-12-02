@@ -1,4 +1,5 @@
 import React from 'react';
+import { NidoSelect } from 'mailspring-component-kit';
 import { localized, getAvailableLanguages } from 'mailspring-exports';
 
 const LanguageSection = ({ config }: { config?: any; configSchema?: any }) => {
@@ -9,52 +10,29 @@ const LanguageSection = ({ config }: { config?: any; configSchema?: any }) => {
   const relaunchRequiredToUnset = !configValue && current.key !== automatic.key;
   const relaunchRequired = relaunchRequiredToSet || relaunchRequiredToUnset;
 
-  const onChangeValue = (event: React.ChangeEvent<HTMLSelectElement>) => {
-    config.set('core.intl.language', event.target.value);
-    event.target.blur();
-  };
-
   return (
     <section>
-      <h4>{localized('Interface Language')}</h4>
-
       <div className="item">
-        <label htmlFor="interface-language" className="sr-only">
-          {localized('Interface Language')}
-        </label>
-        <select
+        <div className="item-label">
+          <label htmlFor="interface-language">{localized('Interface Language')}</label>
+        </div>
+        <NidoSelect
           id="interface-language"
-          onChange={onChangeValue}
-          value={configValue}
-          style={{ marginLeft: 0, marginRight: 0 }}
-        >
-          <option key="auto" value="">
-            {localized('Automatic')} ({automatic.name})
-          </option>
-          <option key="sep1" disabled />
-          <option key="subtitle1" disabled>
-            {localized('Contributed:')}
-          </option>
-          {verified.map(({ key, name }) => (
-            <option key={key} value={key}>
-              {name}
-            </option>
-          ))}
-          <option key="sep2" disabled />
-          <option key="subtitle2" disabled>
-            {localized('Experimental:')}
-          </option>
-          {experimental.map(({ key, name }) => (
-            <option key={key} value={key}>
-              {name}
-            </option>
-          ))}
-        </select>
+          label={localized('Interface Language')}
+          value={configValue || ''}
+          options={[
+            { value: '', label: `${localized('Automatic')} (${automatic.name})` },
+            { label: localized('Contributed:').replace(/:$/, ''), heading: true },
+            ...verified.map(({ key, name }) => ({ value: key, label: name })),
+            { label: localized('Experimental:').replace(/:$/, ''), heading: true },
+            ...experimental.map(({ key, name }) => ({ value: key, label: name })),
+          ]}
+          onChange={(v) => config.set('core.intl.language', v)}
+        />
         {relaunchRequired && (
           <button
             type="button"
-            className="btn btn-small"
-            style={{ marginLeft: 9, marginRight: 9 }}
+            className="btn"
             onClick={() => {
               console.log('lang section relaunch');
               require('@electron/remote').app.relaunch();

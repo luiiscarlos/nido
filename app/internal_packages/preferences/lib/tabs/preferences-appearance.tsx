@@ -1,4 +1,4 @@
-import { RovingTabIndexToolbar } from 'mailspring-component-kit';
+import { RovingTabIndexToolbar, NidoSelect } from 'mailspring-component-kit';
 import { localized } from 'mailspring-exports';
 import React from 'react';
 import { isWaylandSession } from '../../../../src/browser/is-wayland';
@@ -155,10 +155,6 @@ const AppearanceModeSwitch = ({ config }: { config: ConfigLike }) => {
 export class TrayIconStylePicker extends React.Component<{ config: ConfigLike }> {
   kp = 'core.workspace.trayIconStyle';
 
-  onChangeTrayIconStyle = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    this.props.config.set(this.kp, e.target.value);
-  };
-
   render() {
     const val = this.props.config.get(this.kp) || 'blue';
     const options = [
@@ -171,13 +167,13 @@ export class TrayIconStylePicker extends React.Component<{ config: ConfigLike }>
         <div className="item-label">
           <label htmlFor="tray-icon-style">{localized('Tray icon for new messages')}</label>
         </div>
-        <select id="tray-icon-style" value={val} onChange={this.onChangeTrayIconStyle}>
-          {options.map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+        <NidoSelect
+          id="tray-icon-style"
+          label={localized('Tray icon for new messages')}
+          value={val}
+          options={options.map(([value, label]) => ({ value, label }))}
+          onChange={(v) => this.props.config.set(this.kp, v)}
+        />
       </div>
     );
   }

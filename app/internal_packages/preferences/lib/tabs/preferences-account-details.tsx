@@ -2,7 +2,7 @@
 import fs from 'fs';
 import React, { Component } from 'react';
 import { shell, ipcRenderer } from 'electron';
-import { EditableList } from 'mailspring-component-kit';
+import { EditableList, NidoSelect } from 'mailspring-component-kit';
 import {
   localized,
   RegExpUtils,
@@ -14,28 +14,27 @@ import {
 interface AutoaddressControlProps {
   autoaddress: AccountAutoaddress;
   onChange: (obj: AccountAutoaddress) => void;
+  onTypeChange: (type: 'cc' | 'bcc') => void;
   onSaveChanges: () => void;
 }
 
 class AutoaddressControl extends Component<AutoaddressControlProps> {
   render() {
-    const { autoaddress, onChange, onSaveChanges } = this.props;
+    const { autoaddress, onChange, onTypeChange, onSaveChanges } = this.props;
 
     return (
       <div>
-        <div style={{ display: 'flex', alignItems: 'baseline', marginBottom: 3 }}>
+        <div className="autoaddress-type">
           {localized('When composing, automatically')}
-          <select
-            aria-label={localized('Automatically CC or BCC recipients')}
-            style={{ marginTop: 0, marginLeft: 8 }}
+          <NidoSelect
+            label={localized('Automatically CC or BCC recipients')}
             value={autoaddress.type}
-            onChange={(e) => onChange({ ...autoaddress, type: e.target.value as 'cc' | 'bcc' })}
-            onBlur={onSaveChanges}
-          >
-            <option value="cc">{localized('Cc')}</option>
-            <option value="bcc">{localized('Bcc')}</option>
-          </select>
-          :
+            options={[
+              { value: 'cc', label: localized('Cc') },
+              { value: 'bcc', label: localized('Bcc') },
+            ]}
+            onChange={(type: 'cc' | 'bcc') => onTypeChange(type)}
+          />
         </div>
         <input
           type="text"
@@ -152,8 +151,8 @@ class PreferencesAccountDetails extends Component<
     this._setStateAndSave({ aliases, defaultAlias });
   };
 
-  _onDefaultAliasSelected = (event: React.ChangeEvent<HTMLSelectElement>) => {
-    const defaultAlias = event.target.value === 'None' ? null : event.target.value;
+  _onDefaultAliasSelected = (value: string) => {
+    const defaultAlias = value === 'None' ? null : value;
     this._setStateAndSave({ defaultAlias });
   };
 
@@ -353,6 +352,9 @@ class PreferencesAccountDetails extends Component<
         <AutoaddressControl
           autoaddress={account.autoaddress}
           onChange={this._onAccountAutoaddressUpdated}
+          onTypeChange={(type) =>
+            this._setStateAndSave({ autoaddress: { ...this.state.account.autoaddress, type } })
+          }
           onSaveChanges={this._saveChanges}
         />
         <h4>{localized('Aliases')}</h4>
@@ -372,14 +374,15 @@ class PreferencesAccountDetails extends Component<
         {aliases.length > 0 ? (
           <div className="default-alias-selector">
             <div>{localized('Default for new messages:')}</div>
-            <select value={defaultAlias} onChange={this._onDefaultAliasSelected}>
-              <option value="None">{`${account.name} <${account.emailAddress}>`}</option>
-              {aliases.map((alias, idx) => (
-                <option key={`alias-${idx}`} value={alias}>
-                  {alias}
-                </option>
-              ))}
-            </select>
+            <NidoSelect
+              label={localized('Default for new messages:').replace(/:$/, '')}
+              value={defaultAlias}
+              options={[
+                { value: 'None', label: `${account.name} <${account.emailAddress}>` },
+                ...aliases.map((alias) => ({ value: alias, label: alias })),
+              ]}
+              onChange={this._onDefaultAliasSelected}
+            />
           </div>
         ) : undefined}
         <label htmlFor="account-color">

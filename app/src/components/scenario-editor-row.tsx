@@ -1,4 +1,5 @@
 import React from 'react';
+import { NidoSelect } from './nido-select';
 import Rx, { Disposable } from 'rx-lite';
 import { Flexbox } from 'mailspring-component-kit';
 
@@ -62,8 +63,8 @@ class SourceSelect extends React.Component<SourceSelectProps, SourceSelectState>
     }
   }
 
-  _onChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
-    const value = event.target.value === SOURCE_SELECT_NULL ? null : event.target.value;
+  _onChange = (selected: string) => {
+    const value = selected === SOURCE_SELECT_NULL ? null : selected;
     const option = this.state.options.find((o) => o.value === value);
     this.props.onChange({
       target: {
@@ -74,19 +75,16 @@ class SourceSelect extends React.Component<SourceSelectProps, SourceSelectState>
   };
 
   render() {
-    // The React <select> component won't select the correct option if the value
-    // is null or undefined - it just leaves the selection whatever it was in the
-    // previous render. To work around this, we coerce null/undefined to SOURCE_SELECT_NULL.
-
+    // null/undefined is coerced to SOURCE_SELECT_NULL, the empty first choice.
     return (
-      <select value={this.props.value || SOURCE_SELECT_NULL} onChange={this._onChange}>
-        <option key={SOURCE_SELECT_NULL} value={SOURCE_SELECT_NULL} />
-        {this.state.options.map(({ value, name }) => (
-          <option key={value} value={value}>
-            {name}
-          </option>
-        ))}
-      </select>
+      <NidoSelect
+        value={this.props.value || SOURCE_SELECT_NULL}
+        options={[
+          { value: SOURCE_SELECT_NULL, label: '' },
+          ...this.state.options.map(({ value, name }) => ({ value, label: name })),
+        ]}
+        onChange={this._onChange}
+      />
     );
   }
 }
@@ -123,44 +121,42 @@ export default class ScenarioEditorRow extends React.Component<ScenarioEditorRow
     this.props.onChange(instance);
   };
 
-  _onChangeComparator = (event: React.ChangeEvent<HTMLSelectElement>) => {
+  _onChangeComparator = (comparatorKey: string) => {
     const instance = JSON.parse(JSON.stringify(this.props.instance));
-    instance.comparatorKey = event.target.value;
+    instance.comparatorKey = comparatorKey;
     this.props.onChange(instance);
   };
 
-  _onChangeTemplate = (event: React.ChangeEvent<HTMLSelectElement>) => {
+  _onChangeTemplate = (templateKey: string) => {
     const instance = JSON.parse(JSON.stringify(this.props.instance));
-    const newTemplate = this.props.templates.find((t) => t.key === event.target.value);
+    const newTemplate = this.props.templates.find((t) => t.key === templateKey);
     this.props.onChange(newTemplate.coerceInstance(instance));
   };
 
   _renderTemplateSelect() {
-    const options = this.props.templates.map(({ key, name }) => (
-      <option value={key} key={key}>
-        {name}
-      </option>
-    ));
     return (
-      <select value={this.props.instance.templateKey} onChange={this._onChangeTemplate}>
-        {options}
-      </select>
+      <NidoSelect
+        value={this.props.instance.templateKey}
+        options={this.props.templates.map(({ key, name }) => ({ value: key, label: name }))}
+        onChange={this._onChangeTemplate}
+      />
     );
   }
 
   _renderComparator(template: Template) {
-    const options = Object.keys(template.comparators).map((key) => (
-      <option key={key} value={key}>
-        {template.comparators[key].name}
-      </option>
-    ));
+    const options = Object.keys(template.comparators).map((key) => ({
+      value: key,
+      label: template.comparators[key].name,
+    }));
     if (options.length === 0) {
       return false;
     }
     return (
-      <select value={this.props.instance.comparatorKey} onChange={this._onChangeComparator}>
-        {options}
-      </select>
+      <NidoSelect
+        value={this.props.instance.comparatorKey}
+        options={options}
+        onChange={this._onChangeComparator}
+      />
     );
   }
 

@@ -17,6 +17,7 @@ import {
   RetinaImg,
   ScrollRegion,
   ScenarioEditor,
+  NidoSelect,
 } from 'mailspring-component-kit';
 
 const { ActionTemplatesForAccount, ConditionTemplatesForAccount } = MailRulesTemplates;
@@ -77,8 +78,7 @@ class PreferencesMailRules extends React.Component<
     };
   }
 
-  _onSelectAccount = (event: React.ChangeEvent<HTMLSelectElement>) => {
-    const accountId = event.target.value;
+  _onSelectAccount = (accountId: string) => {
     const currentAccount = this.state.accounts.find((acct) => acct.id === accountId);
     this.setState({ currentAccount: currentAccount }, () => {
       this.setState(this._getStateFromStores());
@@ -153,8 +153,8 @@ class PreferencesMailRules extends React.Component<
     Actions.updateMailRule(rule.id, { name: newName });
   };
 
-  _onRuleConditionModeEdited = (event: React.ChangeEvent<HTMLSelectElement>) => {
-    Actions.updateMailRule(this.state.selectedRule.id, { conditionMode: event.target.value });
+  _onRuleConditionModeEdited = (conditionMode: string) => {
+    Actions.updateMailRule(this.state.selectedRule.id, { conditionMode });
   };
 
   _onRuleEnabled = () => {
@@ -175,26 +175,17 @@ class PreferencesMailRules extends React.Component<
   };
 
   _renderAccountPicker() {
-    const options = this.state.accounts.map((account) => (
-      <option value={account.id} key={account.id}>
-        {account.label}
-      </option>
-    ));
-
     return (
-      <>
-        <label htmlFor="mail-rules-account" className="sr-only">
-          {localized('Account')}
-        </label>
-        <select
-          id="mail-rules-account"
-          value={this.state.currentAccount.id}
-          onChange={this._onSelectAccount}
-          style={{ margin: 0, minWidth: 200 }}
-        >
-          {options}
-        </select>
-      </>
+      <NidoSelect
+        id="mail-rules-account"
+        label={localized('Account')}
+        value={this.state.currentAccount.id}
+        options={this.state.accounts.map((account) => ({
+          value: account.id,
+          label: account.label,
+        }))}
+        onChange={this._onSelectAccount}
+      />
     );
   }
 
@@ -250,10 +241,15 @@ class PreferencesMailRules extends React.Component<
           <div className="inner">
             {localizedReactFragment(
               'If %@ of the following conditions are met:',
-              <select value={rule.conditionMode} onChange={this._onRuleConditionModeEdited}>
-                <option value="any">{localized('Any')}</option>
-                <option value="all">{localized('All')}</option>
-              </select>
+              <NidoSelect
+                label={localized('Conditions')}
+                value={rule.conditionMode}
+                options={[
+                  { value: 'any', label: localized('Any') },
+                  { value: 'all', label: localized('All') },
+                ]}
+                onChange={this._onRuleConditionModeEdited}
+              />
             )}
             <ScenarioEditor
               instances={rule.conditions}

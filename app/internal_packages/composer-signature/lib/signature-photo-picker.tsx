@@ -1,7 +1,7 @@
 import React from 'react';
 import { webUtils } from 'electron';
 import { localized, MailspringAPIRequest, IdentityStore, Utils } from 'mailspring-exports';
-import { RetinaImg, DropZone } from 'mailspring-component-kit';
+import { RetinaImg, DropZone, NidoSelect } from 'mailspring-component-kit';
 
 const MAX_IMAGE_RES = 250;
 
@@ -196,19 +196,18 @@ export default class SignaturePhotoPicker extends React.Component<
             </div>
           )}
           <div className="photo-options">
-            <select
+            <NidoSelect
               id="photoURL"
-              tabIndex={-1}
+              label={localized('Photo')}
               value={source || ''}
-              onChange={this.props.onChange}
-              style={{ display: 'block' }}
-            >
-              <option value="">{localized('None')}</option>
-              <option value="gravatar">{localized('Gravatar Profile Photo')}</option>
-              <option value="company">{localized('Company / Domain Logo')}</option>
-              <option disabled>──────────</option>
-              <option value="custom">{localized('Custom Image…')}</option>
-            </select>
+              options={[
+                { value: '', label: localized('None') },
+                { value: 'gravatar', label: localized('Gravatar Profile Photo') },
+                { value: 'company', label: localized('Company / Domain Logo') },
+                { value: 'custom', label: localized('Custom Image…') },
+              ]}
+              onChange={(value) => this.props.onChange({ target: { id: 'photoURL', value } })}
+            />
             {source === 'custom' &&
               (isMailspringURL ? (
                 <a
