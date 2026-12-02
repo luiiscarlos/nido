@@ -194,14 +194,19 @@
     .section {
       margin: 0;
     }
-    .RichEditor-root,
     textarea.raw-html {
       border: 1px solid @border-color-primary;
       border-radius: 12px;
       background: @background-primary;
     }
+    // Open like Mail's composer: no card, the format bar between two hairlines.
     .RichEditor-root {
-      padding: 10px 14px;
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+    .RichEditor-toolbar .floating-container {
+      border-top: 1px solid @border-color-divider;
     }
     .section.note {
       font-size: 12px;
