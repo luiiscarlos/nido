@@ -9,14 +9,23 @@ import {
   SquareMinus,
   Trash2,
   UserMinus,
+  UserPlus,
 } from 'lucide-react';
 import { localized, Contact } from 'mailspring-exports';
 import { Store } from './Store';
 import { exportContactsToFile } from './VCFImportExport';
 import { showGPeopleReadonlyNotice } from './GoogleSupport';
-import { composeTo, deleteContacts, removeFromGroup, searchMailFrom } from './ContactActions';
+import {
+  addToGroup,
+  composeTo,
+  deleteContacts,
+  removeFromGroup,
+  searchMailFrom,
+} from './ContactActions';
 
-type TemplateItem = { label: string; icon?: unknown; click: () => void } | { type: 'separator' };
+type TemplateItem =
+  | { label: string; icon?: unknown; click?: () => void; submenu?: TemplateItem[] }
+  | { type: 'separator' };
 
 // Nido: the order of the mail list's menu (thread-list-context-menu.ts): Select first, then
 // search, write and copy, edit, export and group, and delete last. What does not apply is left
@@ -96,6 +105,22 @@ export class ContactListContextMenu {
     };
   }
 
+  // Groups belong to one account, so this needs every contact from the same one.
+  addToGroupItem(): TemplateItem | null {
+    const own = this.own;
+    const accountId = own[0]?.accountId;
+    if (!own.length || own.some((c) => c.accountId !== accountId)) return null;
+    const perspective = Store.perspective();
+    const current = perspective.type === 'group' ? perspective.groupId : null;
+    const groups = Store.groups().filter((g) => g.accountId === accountId && g.id !== current);
+    if (!groups.length) return null;
+    return {
+      label: localized('Add to Group'),
+      icon: UserPlus,
+      submenu: groups.map((group) => ({ label: group.name, click: () => addToGroup(own, group) })),
+    };
+  }
+
   removeFromGroupItem(): TemplateItem | null {
     const own = this.own;
     if (!own.length || Store.perspective().type !== 'group') return null;
@@ -127,6 +152,7 @@ export class ContactListContextMenu {
       { type: 'separator' },
       this.editItem(),
       this.exportItem(),
+      this.addToGroupItem(),
       this.removeFromGroupItem(),
       { type: 'separator' },
       this.deleteItem(),

@@ -2,6 +2,7 @@ import {
   Actions,
   ChangeContactGroupMembershipTask,
   Contact,
+  ContactGroup,
   DestroyContactTask,
   Thread,
   WorkspaceStore,
@@ -35,6 +36,13 @@ export function deleteContacts(contacts: Contact[]) {
     return;
   }
   Actions.queueTask(DestroyContactTask.forRemoving({ contacts }));
+}
+
+export function addToGroup(contacts: Contact[], group: ContactGroup) {
+  if (showGPeopleReadonlyNotice(group.accountId)) return;
+  Actions.queueTask(
+    ChangeContactGroupMembershipTask.forMoving({ contacts, group, direction: 'add' })
+  );
 }
 
 export function removeFromGroup(contacts: Contact[]) {
