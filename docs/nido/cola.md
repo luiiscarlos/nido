@@ -296,3 +296,8 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-02 · Contactos: quitar el espacio sobre la lista de contactos · fila de 52 px vuelve a 18 px, como en Correo; sin verificar en la app
 - [x] 2026-12-02 · Contactos: el ancho actual de la lista de contactos (347 px) como el por defecto · commit 95fe6c4
 - [x] 2026-12-02 · Paneles: que los anchos de las columnas crezcan con el tamaño de la ventana · fracción de la ventana al arrastrar; los anchos por defecto y los guardados antes siguen en px hasta arrastrarlos; sin verificar en la app · commit 0a658fd
+- [x] 2026-12-02 · Correo (propuesta): algo artístico para la bandeja vacía en vez de la animación actual (gem, oasis…); primero en artefacto · artefacto «Nido · Bandeja vacía», versión 1 (https://claude.ai/artifact/4FBD8ksB2y59Xtfb6D7BJi)
+- [x] 2026-12-02 · Bandeja vacía (propuesta): texto «Nido vacío» con el subtítulo «No queda nada por leer» · versión 2 del artefacto
+- [x] 2026-12-02 · Bandeja vacía (propuesta): texto neutro «Bandeja vacía», sin subtítulo · versión 3 del artefacto
+- [x] 2026-12-02 · Bandeja vacía: aplicar el diseño aprobado (artefacto «Nido · Bandeja vacía», versión 3) y quitar las animaciones de inbox-zero · tipos y lint OK; sin verificar en la app · commit d054560
+- [ ] 2026-12-02 · Bandeja vacía: verificar en la app (dibujo, tema claro y oscuro, columna estrecha)
