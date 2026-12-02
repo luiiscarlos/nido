@@ -11,6 +11,8 @@ export interface NidoSelectOption<T> {
   label: string;
   // Not a choice: names the group of options below it.
   heading?: boolean;
+  // Not a choice: a line between groups of options.
+  separator?: boolean;
 }
 
 interface NidoSelectProps<T> {
@@ -34,18 +36,20 @@ export function NidoSelect<T>({
   className,
   disabled,
 }: NidoSelectProps<T>) {
-  const choices = options.filter((o) => !o.heading);
+  const choices = options.filter((o) => !o.heading && !o.separator);
   const current = choices.find((o) => o.value === value);
   const open = () => {
     const template = options.map((o) =>
-      o.heading
-        ? { label: o.label, heading: true }
-        : {
-            label: o.label,
-            type: 'radio' as const,
-            checked: o.value === value,
-            click: () => onChange(o.value),
-          }
+      o.separator
+        ? { type: 'separator' as const }
+        : o.heading
+          ? { label: o.label, heading: true }
+          : {
+              label: o.label,
+              type: 'radio' as const,
+              checked: o.value === value,
+              click: () => onChange(o.value),
+            }
     );
     NidoMenu.buildFromTemplate(template).popup(
       choices.length > SEARCH_FROM

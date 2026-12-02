@@ -1,6 +1,7 @@
 import { ipcRenderer } from 'electron';
 import React from 'react';
 import { localized, Account } from 'mailspring-exports';
+import { NidoSelect } from 'mailspring-component-kit';
 import CreatePageForForm from './decorators/create-page-for-form';
 import FormField from './form-field';
 
@@ -111,22 +112,17 @@ class AccountIMAPSettingsForm extends React.Component<AccountIMAPSettingsFormPro
     return (
       <span>
         <label htmlFor={`settings.${field}`}>{localized('Port')}:</label>
-        <select
+        <NidoSelect
           id={`settings.${field}`}
-          tabIndex={0}
-          value={settings[field]}
+          label={localized('Port')}
+          value={String(settings[field])}
           disabled={submitting}
-          onChange={onPortChange}
-        >
-          {values.map((v) => (
-            <option value={v} key={v}>
-              {v}
-            </option>
-          ))}
-          <option value={customValue} key="custom">
-            {localized('Custom')}
-          </option>
-        </select>
+          options={[
+            ...values.map((v) => ({ value: String(v), label: String(v) })),
+            { value: String(customValue), label: localized('Custom') },
+          ]}
+          onChange={(value) => onPortChange({ target: { value, id: `settings.${field}` } })}
+        />
         {!isStandard && (
           <>
             <label htmlFor={`settings.${field}_custom`} className="sr-only">
@@ -167,24 +163,20 @@ class AccountIMAPSettingsForm extends React.Component<AccountIMAPSettingsFormPro
       <div>
         <span>
           <label htmlFor={`settings.${protocol}_security`}>{localized('Security')}:</label>
-          <select
+          <NidoSelect
             id={`settings.${protocol}_security`}
-            tabIndex={0}
+            label={localized('Security')}
             value={settings[`${protocol}_security`]}
             disabled={submitting}
-            onKeyPress={onFieldKeyPress}
-            onChange={onFieldChange}
-          >
-            <option value="SSL / TLS" key="SSL / TLS">
-              SSL / TLS
-            </option>
-            <option value="STARTTLS" key="STARTTLS">
-              STARTTLS
-            </option>
-            <option value="none" key="none">
-              {localized('None')}
-            </option>
-          </select>
+            options={[
+              { value: 'SSL / TLS', label: 'SSL / TLS' },
+              { value: 'STARTTLS', label: 'STARTTLS' },
+              { value: 'none', label: localized('None') },
+            ]}
+            onChange={(value) =>
+              onFieldChange({ target: { value, id: `settings.${protocol}_security` } })
+            }
+          />
         </span>
         <span style={{ paddingLeft: '20px', paddingTop: '10px' }}>
           <input

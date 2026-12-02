@@ -1,5 +1,4 @@
 import React, { CSSProperties } from 'react';
-import classnames from 'classnames';
 import {
   localized,
   AccountStore,
@@ -9,7 +8,8 @@ import {
   DraftEditingSession,
   Message,
 } from 'mailspring-exports';
-import { Menu, ButtonDropdown, InjectedComponentSet } from 'mailspring-component-kit';
+import { ChevronDown } from 'lucide-react';
+import { NidoMenu, InjectedComponentSet } from 'mailspring-component-kit';
 
 interface AccountContactFieldProps {
   accounts: Account[];
@@ -22,8 +22,6 @@ interface AccountContactFieldProps {
 export default class AccountContactField extends React.Component<AccountContactFieldProps> {
   static displayName = 'AccountContactField';
 
-  _dropdownComponent: ButtonDropdown;
-
   _onChooseContact = async (contact: Contact) => {
     const { draft, session, onChange } = this.props;
     const { autoaddress } = AccountStore.accountForEmail(contact.email);
@@ -31,8 +29,6 @@ export default class AccountContactField extends React.Component<AccountContactF
     const existing = [...draft.to, ...draft.cc, ...draft.bcc].map((c) => c.email);
     let autocontacts = await ContactStore.parseContactsInString(autoaddress.value);
     autocontacts = autocontacts.filter((c) => !existing.includes(c.email));
-
-    this._dropdownComponent.toggleDropdown();
 
     onChange({
       from: [contact],
@@ -51,30 +47,27 @@ export default class AccountContactField extends React.Component<AccountContactF
     const multipleAccounts = this.props.accounts.length > 1;
     const hasAliases = this.props.accounts[0] && this.props.accounts[0].aliases.length > 0;
     const account = AccountStore.accountForEmail(this.props.value.email);
-    let style: CSSProperties = {};
-    if (account && account.color) {
-      style = {
-        ...style,
-        borderLeftColor: account.color,
-        paddingLeft: '8px',
-        borderLeftWidth: '8px',
-        borderLeftStyle: 'solid',
-      };
-    }
+    const dot =
+      account && account.color ? (
+        <i className="from-account-dot" style={{ background: account.color }} />
+      ) : null;
 
     if (multipleAccounts || hasAliases) {
       return (
-        <ButtonDropdown
-          ref={(cm) => {
-            this._dropdownComponent = cm;
-          }}
-          bordered={false}
-          primaryItem={<span style={style}>{label}</span>}
-          menu={this._renderAccounts(this.props.accounts)}
-        />
+        <button
+          type="button"
+          className="nido-select from-account-select"
+          aria-haspopup="menu"
+          title={label}
+          onClick={this._onOpenAccounts}
+        >
+          {dot}
+          <span>{label}</span>
+          <ChevronDown size={12} strokeWidth={1.6} aria-hidden="true" />
+        </button>
       );
     }
-    return this._renderAccountSpan(label, style);
+    return this._renderAccountSpan(label, {});
   }
 
   _renderAccountSpan = (label: string, style: React.CSSProperties) => {
@@ -92,40 +85,21 @@ export default class AccountContactField extends React.Component<AccountContactF
     );
   };
 
-  _renderMenuItem = (contact: Contact & { isAlias?: boolean }) => {
-    const account = AccountStore.accountForId(contact.accountId);
-    let style: CSSProperties = {};
-    if (account && account.color) {
-      style = {
-        ...style,
-        borderLeftColor: account.color,
-        paddingLeft: '8px',
-        borderLeftWidth: '8px',
-        borderLeftStyle: 'solid',
-      };
-    }
-    const className = classnames({
-      contact: true,
-      'is-alias': contact.isAlias,
-    });
-    return (
-      <div className={className} style={style}>
-        {contact.toString()}
-      </div>
-    );
+  // Nido: the accounts and aliases to send from, in the app menu (NidoMenu), the current one ticked.
+  _onOpenAccounts = () => {
+    const current = this.props.value;
+    const items = AccountStore.aliasesFor(this.props.accounts) as (Contact & {
+      isAlias?: boolean;
+    })[];
+    NidoMenu.buildFromTemplate(
+      items.map((contact) => ({
+        label: contact.toString(),
+        type: 'radio' as const,
+        checked: contact.email === current.email && contact.name === current.name,
+        click: () => this._onChooseContact(contact),
+      }))
+    ).popup();
   };
-
-  _renderAccounts(accounts: Account[]) {
-    const items = AccountStore.aliasesFor(accounts);
-    return (
-      <Menu
-        items={items}
-        itemKey={(contact) => contact.id}
-        itemContent={this._renderMenuItem}
-        onSelect={this._onChooseContact}
-      />
-    );
-  }
 
   _renderFromFieldComponents = () => {
     const { draft, session, accounts } = this.props;

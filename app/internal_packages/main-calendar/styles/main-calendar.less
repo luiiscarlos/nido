@@ -249,10 +249,8 @@
     color: @text-color-very-subtle;
   }
 
-  // Selects and the date / time fields as filled chips.
-  .row-value select,
+  // The date / time fields as filled chips; dropdowns are NidoSelect (nido-select.less).
   .row-value input,
-  .calendar-selector select,
   .location-input {
     height: 28px;
     padding: 0 9px;
@@ -272,11 +270,6 @@
       box-shadow: 0 0 0 2px rgb(from @accent-primary r g b / 40%);
     }
   }
-  .row-value select,
-  .calendar-selector select {
-    max-width: 100%;
-    cursor: pointer;
-  }
 
   // Calendar of a new event, above the title.
   .calendar-selector {
@@ -290,9 +283,10 @@
       height: 10px;
       border-radius: 3px;
     }
-    select {
+    .nido-select {
       flex: 0 1 auto;
       min-width: 0;
+      margin-left: -12px; // the text lines up with the title below
     }
   }
 

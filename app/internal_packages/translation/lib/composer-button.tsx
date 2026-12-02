@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React from 'react';
 import {
   localized,
   Actions,
@@ -7,17 +7,13 @@ import {
   FeatureUsageStore,
 } from 'mailspring-exports';
 
-import { Menu, RetinaImg } from 'mailspring-component-kit';
+import { NidoMenu, RetinaImg } from 'mailspring-component-kit';
 import { TranslatePopupOptions, translateMessageBody, TranslationsUsedLexicon } from './service';
 
 type Props = { draft: Message; session: DraftEditingSession };
 
 const TranslateComposerButtonInner: React.FC<Props> = ({ draft, session }) => {
-  const buttonRef = useRef<HTMLButtonElement>(null);
-
   const onTranslate = async (langName: string) => {
-    Actions.closePopover();
-
     try {
       await FeatureUsageStore.markUsedOrUpgrade('translation', TranslationsUsedLexicon);
     } catch (err) {
@@ -32,21 +28,18 @@ const TranslateComposerButtonInner: React.FC<Props> = ({ draft, session }) => {
     session.changes.commit();
   };
 
+  // Nido: the languages in the app menu (NidoMenu) under a «Translate» title, with its search.
   const onClickTranslateButton = () => {
-    if (!buttonRef.current) return;
-    const buttonRect = buttonRef.current.getBoundingClientRect();
-    Actions.openPopover(
-      <Menu
-        className="translate-language-picker"
-        items={Object.keys(TranslatePopupOptions)}
-        itemKey={(item) => item}
-        itemContent={(item) => item}
-        headerComponents={[<span key="header">{localized('Translate')}:</span>]}
-        defaultSelectedIndex={-1}
-        onSelect={onTranslate}
-      />,
-      { originRect: buttonRect, direction: 'up' }
-    );
+    NidoMenu.buildFromTemplate(
+      Object.keys(TranslatePopupOptions).map((langName) => ({
+        label: langName,
+        click: () => onTranslate(langName),
+      }))
+    ).popup({
+      title: localized('Translate'),
+      search: { placeholder: localized('Search') },
+      maxHeight: 360,
+    });
   };
 
   if (draft.plaintext) {
@@ -54,7 +47,6 @@ const TranslateComposerButtonInner: React.FC<Props> = ({ draft, session }) => {
   }
   return (
     <button
-      ref={buttonRef}
       tabIndex={-1}
       className="btn btn-toolbar btn-translate pull-right"
       onClick={onClickTranslateButton}
