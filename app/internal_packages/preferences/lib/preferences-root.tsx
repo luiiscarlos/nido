@@ -11,7 +11,7 @@ import { PreferencesUIStore, localized } from 'mailspring-exports';
 import PreferencesTabsBar, { GROUPS, groupOf } from './preferences-tabs-bar';
 
 // Pages whose list column reaches the top and carries the title itself, as in Contacts.
-const OWN_HEADER = ['Accounts', 'Signatures', 'Templates'];
+const OWN_HEADER = ['Accounts', 'Signatures', 'Templates', 'Mail Rules'];
 
 const stopPropagation = (e: CustomEvent) => {
   e.stopPropagation();
