@@ -349,4 +349,5 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-02 · Ajustes › Plantillas: separadores del editor a todo el ancho y uno al final de la plantilla · verificado con captura en oscuro · commit 8d8baac
 - [x] 2026-12-02 · Ajustes › Plantillas: las líneas de la barra de formato al ancho del contenido; solo la inferior a todo el ancho · verificado con captura en oscuro · commit eae38ed
 - [x] 2026-12-02 · Ajustes › Plantillas y Firmas: estado vacío cuando no hay ninguna seleccionada o no existe · «No template open» / «No signature open» como el lector; SIN verificar en la app (cerrada por falta de memoria) · commit 2d31f8a
-- [ ] 2026-12-02 · Ajustes: título en la columna de secciones y buscador para encontrar un ajuste concreto (el buscador es funcionalidad nueva: preguntar)
+- [x] 2026-12-02 · Ajustes: título en la columna de secciones y buscador para encontrar un ajuste concreto (el buscador es funcionalidad nueva: preguntar) · elegido: ajustes concretos, título arriba; abre la página pero no salta al ajuste; SIN verificar en la app · commit 225a319
+- [ ] 2026-12-02 · Verificar en la app el estado vacío de Firmas/Plantillas y el título y buscador de Ajustes (la app se cerró por falta de memoria)
