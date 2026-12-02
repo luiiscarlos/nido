@@ -316,3 +316,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-02 · Ajustes: aplicar en la app el diseño del artefacto «Nido · Ajustes» · navegación, cabecera, filas y controles, General partido, Avanzado y Acerca de, Apariencia; tipos y lint OK, sin verificar en la app · commit dffaad0
 - [ ] 2026-12-02 · Ajustes: verificar en la app (claro y oscuro, todas las páginas, órdenes de Avanzado y Acerca de, panel de lectura al elegir)
 - [ ] 2026-12-02 · Ajustes: Cuentas, Firmas, Plantillas y Reglas como lista + ficha con la franja de Contactos (artefacto versión 5)
+- [x] 2026-12-02 · Ajustes: el diseño no llega al contenido de las secciones (Cuentas y muchas más se ven igual); aplicarlo en todas · lista + ficha en Cuentas, Firmas y Plantillas; estilos en Reglas, Carpetas, Atajos, Suscripción y MCP; sin verificar en la app · commit 99aecdb
