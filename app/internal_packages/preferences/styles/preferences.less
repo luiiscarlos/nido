@@ -57,64 +57,6 @@
     }
   }
 
-  // Nido: a left navigation column with the sidebar's rounded rows and grey active state.
-  .container-preference-tabs {
-    width: 220px;
-    flex-shrink: 0;
-    padding: 22px 10px;
-    background-color: @background-secondary;
-    border-right: 1px solid @border-color-secondary;
-
-    .preferences-tabs {
-      display: flex;
-      flex-direction: column;
-      gap: 1px;
-      background-color: transparent;
-
-      .item {
-        cursor: default;
-        display: flex;
-        align-items: center;
-        height: 32px;
-        padding: 0 14px;
-        border-radius: 999px;
-        color: @text-color-subtle;
-
-        &:hover {
-          background: @background-hover;
-          color: @text-color;
-        }
-
-        &.active {
-          background: @background-selected;
-          color: @text-color;
-          font-weight: @font-weight-semi-bold;
-        }
-
-        .tab-icon {
-          display: none;
-        }
-
-        .name {
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          font-size: @font-size-small;
-        }
-      }
-
-      .preferences-tabs-group {
-        padding: 14px 14px 4px;
-        font-size: @font-size-smaller;
-        color: @text-color-very-subtle;
-        cursor: default;
-        &:first-child {
-          padding-top: 0;
-        }
-      }
-    }
-  }
-
   .preferences-content {
     flex: 8;
     background-color: @background-primary;
@@ -141,63 +83,6 @@
         border: 1px solid @dropdown-default-border-color;
         box-shadow: none;
         border-radius: 5px;
-      }
-    }
-  }
-
-  .container-appearance {
-    width: 600px;
-    margin: 0 auto;
-
-    input[type='radio'] {
-      vertical-align: middle;
-    }
-
-    .appearance-scale-slider {
-      .ruler {
-        display: flex;
-        align-items: bottom;
-        .midpoint {
-          border-right: 1px solid @border-color-divider;
-          width: 1px;
-          flex-grow: 0;
-        }
-      }
-    }
-
-    .appearance-mode-switch {
-      max-width: 600px;
-      text-align: right;
-
-      .appearance-mode {
-        background-color: @background-off-primary;
-        border-radius: 10px;
-        border: 1px solid @background-tertiary;
-        text-align: center;
-        flex: 1;
-        padding: 25px;
-        padding-bottom: 9px;
-        margin-right: 10px;
-        margin-bottom: 7px;
-        margin-top: 0;
-        img {
-          background-color: @background-tertiary;
-        }
-        div {
-          margin-top: 15px;
-          text-transform: capitalize;
-          cursor: default;
-        }
-        &:last-child {
-          margin-right: 0;
-        }
-      }
-      .appearance-mode.active {
-        border: 1px solid @component-active-color;
-        color: @component-active-color;
-        img {
-          background-color: @component-active-color;
-        }
       }
     }
   }
@@ -292,7 +177,6 @@
   }
 }
 
-
 @media (max-width: 680px) {
   .preferences-wrap {
     .container-keymaps,
@@ -308,79 +192,201 @@
   }
 }
 
-// Nido: settings as in the mockup (#ajustes): a title in the navigation, a page title,
-// one column of rows (label left, control right, seam between) and switches.
+// Nido: Settings in the language of Mail, Calendar and Contacts (artifact «Nido · Ajustes»):
+// the navigation is the mail sidebar on the page background, each page opens with the mail list
+// header, and settings are 48px rows (name and note left, control right) with a seam between.
 .preferences-wrap {
-  .preferences-title {
-    margin: 0;
-    padding: 0 10px 14px;
-    font-family: @font-family-heading;
-    font-size: 30px;
-    font-weight: 300;
-    letter-spacing: -0.02em;
-  }
-  .preferences-page-title {
-    margin: 0 0 18px;
-    font-family: @font-family-heading;
-    font-size: 28px;
-    font-weight: 500;
-    letter-spacing: -0.02em;
-  }
-  .preferences-content > .scroll-region-content {
-    padding: 28px 40px 40px;
-  }
-  .container-general {
-    max-width: 760px;
-    min-width: 0;
-    margin: 0;
-    .two-columns-flexbox {
-      display: block;
-      > div {
-        width: auto;
+  .container-preference-tabs {
+    display: flex;
+    flex-direction: column;
+    width: 224px;
+    flex-shrink: 0;
+    padding: 0 8px 12px;
+    overflow-y: auto;
+    background-color: @background-primary;
+    border-right: 1px solid @border-color-secondary;
+
+    .preferences-tabs-top {
+      -webkit-app-region: drag;
+      height: 52px;
+      flex: none;
+    }
+
+    .preferences-tabs {
+      display: flex;
+      flex-direction: column;
+      background-color: transparent;
+
+      .preferences-tabs-group {
+        padding: 12px 10px 4px;
+        font-size: 12px;
+        font-weight: @font-weight-semi-bold;
+        color: @text-color-very-subtle;
+        cursor: default;
+        &:first-child {
+          padding-top: 0;
+        }
       }
-      > div:empty {
-        display: none;
+
+      .item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 33px;
+        padding: 0 10px;
+        border-radius: 10px;
+        color: @text-color-subtle;
+        cursor: default;
+
+        &:hover {
+          background: @background-hover;
+          color: @text-color;
+        }
+        &.active {
+          background: @background-selected;
+          color: @text-color;
+          font-weight: @font-weight-semi-bold;
+        }
+        .tab-icon {
+          flex: none;
+        }
+        .name {
+          min-width: 0;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          font-size: 13.5px;
+        }
       }
     }
   }
+
+  .preferences-page {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background-color: @background-primary;
+  }
+
+  // thread-list.less .thread-list-header
+  .preferences-page-header {
+    -webkit-app-region: drag;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 12px;
+    flex: none;
+    padding: 18px 40px 14px;
+    border-bottom: 1px solid @border-color-secondary;
+    h2 {
+      margin: 0;
+      font-family: @font-family-heading;
+      font-size: 24px;
+      font-weight: 300;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: @text-color;
+    }
+    .meta {
+      flex-basis: 100%;
+      font-size: 12px;
+      color: @text-color-subtle;
+    }
+  }
+
+  .preferences-content {
+    flex: 1;
+    & > .scroll-region-content {
+      padding: 4px 40px 48px;
+    }
+  }
+
+  .container-general {
+    max-width: 800px;
+    min-width: 0;
+    margin: 0;
+  }
+
+  // Section titles: the Contacts sheet's (Bricolage 16 at 500).
   h4,
   h6 {
-    margin: 28px 0 4px;
-    font-family: @font-family;
-    font-size: 12px;
+    margin: 0;
+    padding: 26px 0 4px;
+    font-family: @font-family-heading;
+    font-size: 16px;
     font-weight: 500;
     letter-spacing: 0;
     text-transform: none;
-    color: @text-color-very-subtle;
+    color: @text-color;
   }
-  section .item {
+  section:first-child > h4:first-child {
+    padding-top: 14px;
+  }
+
+  section {
+    padding: 0;
+    .item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      min-height: 48px;
+      padding: 9px 0;
+      border-bottom: 1px solid @border-color-secondary;
+      // Items that still put the checkbox first keep it on the right.
+      > input[type='checkbox'] {
+        order: 1;
+        margin: 0;
+        top: 0;
+      }
+      label {
+        font-weight: 500;
+        color: @text-color;
+      }
+    }
+  }
+  .item-label {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 24px;
-    padding: 14px 0;
-    border-bottom: 1px solid @border-color-secondary;
-    > input[type='checkbox'] {
-      order: 1;
-      margin: 0;
-      top: 0;
-    }
-    select {
-      margin: 0;
-    }
-    label {
-      font-weight: 400;
+    flex-direction: column;
+    min-width: 0;
+    small {
+      margin-top: 1px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: @text-color-very-subtle;
     }
   }
+  .item-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .item-note,
+  .platform-note {
+    margin: 8px 0 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    font-size: 12px;
+    color: @text-color-very-subtle;
+    &:before {
+      content: none;
+    }
+  }
+
+  // Controls: grey, with the ink of Nido (white in dark, black in light) and never blue.
   input[type='checkbox'] {
     appearance: none;
     flex: none;
-    width: 36px;
+    width: 34px;
     height: 20px;
+    margin: 0;
     border-radius: 999px;
     background: @background-selected;
     cursor: pointer;
-    transition: background 0.18s;
+    transition: background 0.15s;
     &::after {
       content: '';
       display: block;
@@ -388,21 +394,185 @@
       height: 14px;
       margin: 3px;
       border-radius: 50%;
-      background: @text-color-subtle;
+      background: @text-color-very-subtle;
       transition:
         transform @duration-base @ease-nido,
-        background 0.2s;
+        background 0.15s;
     }
     &:checked {
-      background: @accent-primary;
+      background: @text-color;
       &::after {
-        transform: translateX(16px);
-        background: @text-color-inverse;
+        transform: translateX(14px);
+        background: @background-primary;
       }
     }
     &:focus-visible {
-      outline: 2px solid @accent-primary;
+      outline: 2px solid @text-color;
       outline-offset: 2px;
+    }
+  }
+  // the «Date ⌄» sort button of the mail list
+  select {
+    appearance: none;
+    flex: none;
+    max-width: 50%;
+    height: 30px;
+    margin: 0;
+    padding: 0 28px 0 12px;
+    border: 0;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px @background-selected;
+    background-color: transparent;
+    background-image:
+      linear-gradient(45deg, transparent 50%, @text-color-subtle 50%),
+      linear-gradient(135deg, @text-color-subtle 50%, transparent 50%);
+    background-position:
+      right 15px center,
+      right 11px center;
+    background-size: 4px 4px;
+    background-repeat: no-repeat;
+    color: @text-color;
+    font-size: 12.5px;
+    text-overflow: ellipsis;
+    &:hover {
+      background-color: @background-hover;
+    }
+    option {
+      background: @background-primary;
+      color: @text-color;
+    }
+  }
+  .btn {
+    flex: none;
+    height: 30px;
+    margin: 0;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px @background-selected;
+    background: transparent;
+    color: @text-color;
+    font-size: 12.5px;
+    line-height: 30px;
+    &:hover {
+      background: @background-hover;
+    }
+    &.btn-danger {
+      color: @color-danger;
+    }
+  }
+  // Day / Week / Month in the calendar: no box, the chosen one in a grey pill at 600.
+  .segmented {
+    display: inline-flex;
+    flex: none;
+    gap: 2px;
+    button {
+      height: 28px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 999px;
+      background: none;
+      color: @text-color-subtle;
+      font-size: 12.5px;
+      &:hover {
+        background: @background-hover;
+        color: @text-color;
+      }
+      &[aria-checked='true'] {
+        background: @background-selected;
+        color: @text-color;
+        font-weight: 600;
+      }
+    }
+  }
+  input[type='range'] {
+    accent-color: @text-color;
+  }
+
+  .preferences-about {
+    padding: 18px 0 4px;
+    h4 {
+      padding: 0;
+      font-size: 24px;
+      font-weight: 300;
+    }
+    p {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: @text-color-subtle;
+    }
+  }
+
+  .item.item-stack {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .appearance-scale-slider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: @text-color-subtle;
+    font-family: @font-family-heading;
+    font-weight: 300;
+    input {
+      flex: 1;
+    }
+    .scale-small {
+      font-size: 13px;
+    }
+    .scale-big {
+      font-size: 22px;
+    }
+  }
+  // The reading pane options as thumbnails, with the segmented control's grey active state.
+  .appearance-layouts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    button {
+      display: grid;
+      justify-items: center;
+      gap: 8px;
+      padding: 10px 12px 8px;
+      border: 0;
+      border-radius: 12px;
+      background: none;
+      color: @text-color-subtle;
+      font-size: 12.5px;
+      &:hover {
+        background: @background-hover;
+        color: @text-color;
+      }
+      &[aria-pressed='true'] {
+        background: @background-selected;
+        color: @text-color;
+        font-weight: 600;
+      }
+    }
+    i {
+      display: grid;
+      width: 92px;
+      height: 58px;
+      border-radius: 6px;
+      box-shadow: inset 0 0 0 1px @border-color-primary;
+      background: @background-primary;
+      overflow: hidden;
+      b {
+        background: @background-hover;
+      }
+      &.layout-split {
+        grid-template-columns: 34px 1fr;
+        b {
+          border-right: 1px solid @border-color-primary;
+        }
+      }
+      &.layout-splitVertical {
+        grid-template-rows: 1fr 1fr;
+        b {
+          border-bottom: 1px solid @border-color-primary;
+        }
+      }
     }
   }
 }

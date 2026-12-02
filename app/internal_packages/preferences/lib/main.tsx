@@ -58,6 +58,19 @@ export function activate() {
     })
   );
 
+  const sections = () => require('./tabs/preferences-sections');
+  [
+    ['Reading', localized('Reading'), () => sections().PreferencesReading],
+    ['Sending', localized('Composing & Sending'), () => sections().PreferencesSending],
+    ['Notifications', localized('Notifications'), () => sections().PreferencesNotifications],
+    ['Advanced', localized('Advanced'), () => sections().PreferencesAdvanced],
+    ['About', localized('About'), () => sections().PreferencesAbout],
+  ].forEach(([tabId, displayName, componentClassFn]: [string, string, () => any], i) => {
+    PreferencesUIStore.registerPreferencesTab(
+      new PreferencesUIStore.TabItem({ tabId, displayName, componentClassFn, order: 7 + i })
+    );
+  });
+
   WorkspaceStore.defineSheet(
     'Preferences',
     {},

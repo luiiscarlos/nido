@@ -7,8 +7,8 @@ import {
   ListensToFluxStore,
   ConfigPropContainer,
 } from 'mailspring-component-kit';
-import { PreferencesUIStore } from 'mailspring-exports';
-import PreferencesTabsBar from './preferences-tabs-bar';
+import { PreferencesUIStore, localized } from 'mailspring-exports';
+import PreferencesTabsBar, { GROUPS, groupOf } from './preferences-tabs-bar';
 
 const stopPropagation = (e: CustomEvent) => {
   e.stopPropagation();
@@ -81,16 +81,26 @@ class PreferencesRoot extends React.Component<{ tab: any; tabs: any[]; selection
         {/* Nido: settings navigation is a left column, as in the mockup. */}
         <Flexbox direction="row">
           <PreferencesTabsBar tabs={tabs} selection={selection} />
-          <ScrollRegion className="preferences-content">
-            {tab ? <h3 className="preferences-page-title">{tab.displayName}</h3> : null}
-            <ConfigPropContainer
-              ref={(el) => {
-                this._contentComponent = el;
-              }}
-            >
-              {tab ? <TabComponent accountId={selection.accountId} /> : null}
-            </ConfigPropContainer>
-          </ScrollRegion>
+          <div className="preferences-page">
+            {/* Nido: the mail list header (thread-list.less): title and a 12px line below */}
+            {tab ? (
+              <header className="preferences-page-header">
+                <h2>{tab.displayName}</h2>
+                <span className="meta">
+                  {localized('Preferences')} · {GROUPS[groupOf(tab.tabId)][0]}
+                </span>
+              </header>
+            ) : null}
+            <ScrollRegion className="preferences-content">
+              <ConfigPropContainer
+                ref={(el) => {
+                  this._contentComponent = el;
+                }}
+              >
+                {tab ? <TabComponent accountId={selection.accountId} /> : null}
+              </ConfigPropContainer>
+            </ScrollRegion>
+          </div>
         </Flexbox>
       </KeyCommandsRegion>
     );
