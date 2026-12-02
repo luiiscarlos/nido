@@ -309,7 +309,7 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-02 · Bandeja vacía: aplicar en la app los colores y el aviso de carga (artefacto versión 5) · verificado en la app con capturas (vacía y carga forzada), modo oscuro; sin probar modo claro · commit 379e2cf
 - [x] 2026-12-02 · Bandeja vacía: separar un poco el texto del nido · margen de -30 a -16 px; verificado en la app; artefacto versión 6 · commit 34d62e3
 - [x] 2026-12-02 · Ajustes (propuesta): preparar el rediseño tomando como referencia Correo, Calendario y Contactos · artefacto «Nido · Ajustes» versión 1 (https://claude.ai/artifact/NYr5bL8fQNZVXHTDVhCsnw); quedan 3 decisiones abiertas
-- [ ] 2026-12-02 · Contactos: el título pesa más que el de Correo; igualarlo al de Correo
+- [x] 2026-12-02 · Contactos: el título pesa más que el de Correo; igualarlo al de Correo · peso 300, el de Correo sin no leídos; sin verificar en la app (LESS: relanzar)
 - [x] 2026-12-02 · Ajustes (propuesta): la navegación con el fondo de la página, no el de la barra de apps · artefacto versión 2
 - [x] 2026-12-02 · Ajustes (propuesta): quitar el hueco superior de la navegación · empieza a 10 px como la barra de apps; artefacto versión 3
 - [x] 2026-12-02 · Ajustes (propuesta): volver a poner el hueco superior de 52 px en la navegación (arrastra la ventana) · artefacto versión 4
