@@ -50,13 +50,20 @@ class DefaultMailClientItem extends React.Component<
   };
 
   render() {
+    const label = (
+      <div className="item-label">
+        <label htmlFor="default-client">{localized('Use Nido as default mail client')}</label>
+      </div>
+    );
+    // Windows doesn't always say which app handles mailto, so the row offers a button instead.
     if (this.state.defaultClient === 'unknown') {
       return (
         <div className="item">
+          {label}
           <button
             type="button"
-            style={{ marginBottom: 12 }}
-            className="btn btn-small"
+            id="default-client"
+            className="btn"
             onClick={() => {
               if (process.platform === 'win32') {
                 helper.registerForURLScheme('mailto');
@@ -67,7 +74,7 @@ class DefaultMailClientItem extends React.Component<
               }
             }}
           >
-            {localized('Use Nido as default mail client')}
+            {localized('Set as Default')}
           </button>
         </div>
       );
@@ -75,13 +82,13 @@ class DefaultMailClientItem extends React.Component<
 
     return (
       <div className="item">
+        {label}
         <input
           type="checkbox"
           id="default-client"
           checked={this.state.defaultClient}
           onChange={this.toggleDefaultMailClient}
         />
-        <label htmlFor="default-client">{localized('Use Nido as default mail client')}</label>
       </div>
     );
   }
@@ -133,13 +140,15 @@ class LaunchSystemStartItem extends React.Component {
 
     return (
       <div className="item">
+        <div className="item-label">
+          <label htmlFor="launch-on-start">{localized('Launch on system start')}</label>
+        </div>
         <input
           type="checkbox"
           id="launch-on-start"
           checked={this.state.launchOnStart}
           onChange={this._toggleLaunchOnStart}
         />
-        <label htmlFor="launch-on-start">{localized('Launch on system start')}</label>
       </div>
     );
   }
