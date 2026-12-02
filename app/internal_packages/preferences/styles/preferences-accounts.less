@@ -301,11 +301,10 @@
         z-index: 1;
         display: flex;
         align-items: center;
-        gap: 4px;
         max-width: none;
         height: 52px;
         margin: 0 -40px;
-        padding: 0 12px 0 8px;
+        padding: 0 calc(12px + var(--nido-caption-width)) 0 8px; // room for Windows' caption buttons
         border-bottom: 1px solid @border-color-secondary;
         background: @background-primary;
         .btn.btn-toolbar {
@@ -317,6 +316,13 @@
           height: 32px;
           padding: 0;
           border-radius: 999px;
+        }
+        // The actions keep the centre of the row; its empty sides drag the window.
+        .account-band-actions {
+          flex: 1;
+          display: flex;
+          justify-content: center;
+          gap: 2px;
         }
         // The accent pill of Mail's Compose (workspace.less .item-compose).
         .btn.btn-toolbar.account-new {

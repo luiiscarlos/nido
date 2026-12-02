@@ -2,7 +2,7 @@
 import fs from 'fs';
 import React, { Component } from 'react';
 import { shell, ipcRenderer } from 'electron';
-import { Plus, Trash2 } from 'lucide-react';
+import { DatabaseZap, KeyRound, MailPlus, Plus, Trash2 } from 'lucide-react';
 import { EditableList, NidoSelect } from 'mailspring-component-kit';
 import {
   localized,
@@ -49,6 +49,18 @@ class AutoaddressControl extends Component<AutoaddressControlProps> {
     );
   }
 }
+
+const bandAction = (label: string, Icon: typeof Plus, onClick: () => void) => (
+  <button
+    type="button"
+    className="btn btn-toolbar"
+    title={label}
+    aria-label={label}
+    onClick={onClick}
+  >
+    <Icon size={16} strokeWidth={1.6} aria-hidden="true" />
+  </button>
+);
 
 class PreferencesAccountDetails extends Component<
   {
@@ -317,7 +329,8 @@ class PreferencesAccountDetails extends Component<
 
     return (
       <div className="account-details">
-        {/* Nido: the band of Mail and Contacts: Add Account as the accent pill, then the actions */}
+        {/* Nido: the band of Mail and Contacts: Add Account as the accent pill on the left, the
+            account's actions as icons centred in the rest of the row */}
         <div className="account-band">
           <button
             type="button"
@@ -327,15 +340,21 @@ class PreferencesAccountDetails extends Component<
             <Plus size={16} strokeWidth={1.8} aria-hidden="true" />
             {localized('Add Account')}
           </button>
-          <button
-            type="button"
-            className="btn btn-toolbar"
-            title={localized('Remove')}
-            aria-label={localized('Remove')}
-            onClick={() => this.props.onRemoveAccount(this.props.account)}
-          >
-            <Trash2 size={16} strokeWidth={1.6} aria-hidden="true" />
-          </button>
+          <div className="account-band-actions">
+            {bandAction(
+              account.provider === 'gmail'
+                ? localized('Re-authenticate...')
+                : localized('Update Connection Settings...'),
+              KeyRound,
+              this._onReconnect
+            )}
+            {account.provider === 'office365' &&
+              bandAction(localized('Add Shared Mailbox...'), MailPlus, this._onAddSharedMailbox)}
+            {bandAction(localized('Rebuild Cache...'), DatabaseZap, this._onResetCache)}
+            {bandAction(localized('Remove'), Trash2, () =>
+              this.props.onRemoveAccount(this.props.account)
+            )}
+          </div>
         </div>
         <header className="account-hero">
           <span className="account-avatar" aria-hidden="true">
@@ -432,21 +451,7 @@ class PreferencesAccountDetails extends Component<
           <button type="button" className="btn" onClick={this._onManageContacts}>
             {localized('Manage Contacts')}
           </button>
-          <button type="button" className="btn" onClick={this._onReconnect}>
-            {account.provider === 'gmail'
-              ? localized('Re-authenticate...')
-              : localized('Update Connection Settings...')}
-          </button>
-          {account.provider === 'office365' && (
-            <button type="button" className="btn" onClick={this._onAddSharedMailbox}>
-              {localized('Add Shared Mailbox...')}
-            </button>
-          )}
         </div>
-        <h4>{localized('Local Data')}</h4>
-        <button type="button" className="btn" onClick={this._onResetCache}>
-          {localized('Rebuild Cache...')}
-        </button>
       </div>
     );
   }
