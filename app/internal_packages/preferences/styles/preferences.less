@@ -207,22 +207,12 @@ body .preferences-wrap {
     background-color: @background-primary;
     border-right: 1px solid @border-color-secondary;
 
-    // The title as the page headers' (.preferences-page-header), then Mail's search pill
-    // (thread-search-bar.less).
     .preferences-tabs-top {
       -webkit-app-region: drag;
+      height: 52px;
       flex: none;
-      padding: 18px 10px 14px;
-      h2 {
-        margin: 0;
-        font-family: @font-family-heading;
-        font-size: 24px;
-        font-weight: 300;
-        line-height: 1;
-        letter-spacing: -0.02em;
-        color: @text-color;
-      }
     }
+    // Mail's search pill (thread-search-bar.less).
     .preferences-search {
       display: flex;
       align-items: center;
@@ -247,6 +237,7 @@ body .preferences-wrap {
         border: 0;
         background: none;
         box-shadow: none;
+        outline: none; // the pill's border shows the focus (:focus-within)
         color: @text-color;
         font-size: 13px;
         &::placeholder {
@@ -255,17 +246,6 @@ body .preferences-wrap {
         &::-webkit-search-cancel-button {
           -webkit-appearance: none;
         }
-      }
-    }
-    .search-result {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 1px;
-      height: auto;
-      padding-block: 7px;
-      small {
-        font-size: 11.5px;
-        color: @text-color-very-subtle;
       }
     }
     .preferences-search-empty {
@@ -318,6 +298,24 @@ body .preferences-wrap {
           overflow: hidden;
           text-overflow: ellipsis;
           font-size: 13.5px;
+        }
+        // A setting found by the search: its label over the page it lives on.
+        &.search-result {
+          flex-direction: column;
+          align-items: stretch;
+          justify-content: center;
+          gap: 1px;
+          height: auto;
+          min-height: 33px;
+          padding-block: 7px;
+          .name {
+            white-space: normal; // long labels wrap rather than lose their end
+            color: @text-color;
+          }
+          small {
+            font-size: 11.5px;
+            color: @text-color-very-subtle;
+          }
         }
       }
     }

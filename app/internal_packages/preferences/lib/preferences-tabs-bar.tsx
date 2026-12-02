@@ -5,7 +5,7 @@ import classNames from 'classnames';
 import { Search } from 'lucide-react';
 import { RetinaImg } from 'mailspring-component-kit';
 import { Actions, PreferencesUIStoreTab, Utils, localized } from 'mailspring-exports';
-import { fold, searchSettings } from './settings-index';
+import { matchesQuery, searchSettings } from './settings-index';
 
 interface PreferencesTabItemProps {
   selection: {
@@ -174,10 +174,9 @@ class PreferencesTabsBar extends React.Component<PreferencesTabBarProps, { query
     const { query } = this.state;
     const tabs = this._orderedTabs();
     const nameOf = (tabId: string) => tabs.find((t) => t.tabId === tabId)?.displayName;
-    const q = fold(query.trim());
     const hits = [
       ...tabs
-        .filter((t) => fold(t.displayName).includes(q))
+        .filter((t) => matchesQuery(t.displayName, query))
         .map((t) => ({
           tabId: t.tabId,
           label: t.displayName,
@@ -214,10 +213,8 @@ class PreferencesTabsBar extends React.Component<PreferencesTabBarProps, { query
     const { query } = this.state;
     return (
       <div className="container-preference-tabs">
-        {/* Nido: the title row drags the window, like the mail list header */}
-        <header className="preferences-tabs-top">
-          <h2>{localized('Preferences')}</h2>
-        </header>
+        {/* Nido: an empty 52px row that drags the window, like the mail sidebar */}
+        <div className="preferences-tabs-top" />
         <label className="preferences-search">
           <Search size={15} strokeWidth={1.6} aria-hidden="true" />
           <input

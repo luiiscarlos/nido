@@ -89,13 +89,17 @@ export const fold = (s: string) =>
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase();
 
+// Matches from the start of a word, so «read» finds «Reading» but not «unread».
+export function matchesQuery(text: string, query: string) {
+  const q = fold(query.trim()).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return !!q && new RegExp(`(^|[^\\p{L}\\p{N}])${q}`, 'u').test(fold(text));
+}
+
 export function searchSettings(query: string): SettingHit[] {
-  const q = fold(query.trim());
-  if (!q) return [];
   const hits: SettingHit[] = [];
   for (const [tabId, entries] of PAGES) {
     for (const label of entries.flatMap(titlesFor)) {
-      if (fold(label).includes(q)) hits.push({ tabId, label: label.replace(/:$/, '') });
+      if (matchesQuery(label, query)) hits.push({ tabId, label: label.replace(/:$/, '') });
     }
   }
   return hits;
