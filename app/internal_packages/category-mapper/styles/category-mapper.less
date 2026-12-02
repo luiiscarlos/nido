@@ -40,3 +40,39 @@ input.search {
     flex: 1;
   }
 }
+
+// Nido: Folders as a settings page: rows of role (left) and folder picker (right) with a seam
+// between, and the account name as a section title.
+.preferences-wrap .category-mapper-container {
+  width: auto;
+  min-width: 0;
+  max-width: 800px;
+  margin: 0;
+  & > h6 {
+    padding-top: 14px;
+  }
+  .account-section-title {
+    margin: 0;
+    padding: 26px 0 4px;
+    border: 0;
+    font-family: @font-family-heading;
+    font-size: 16px;
+    font-weight: 500;
+    color: @text-color;
+  }
+  .role-section {
+    align-items: center;
+    min-height: 48px;
+    border-bottom: 1px solid @border-color-secondary;
+    .col-left {
+      text-align: left;
+      color: @text-color;
+      font-weight: 500;
+    }
+    .col-right {
+      display: flex;
+      justify-content: flex-end;
+      margin: 0;
+    }
+  }
+}

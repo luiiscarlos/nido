@@ -135,3 +135,69 @@
     }
   }
 }
+
+// Nido: the rule list and detail as one 12px-radius box with Contacts-like rows; account picker
+// and footer in the page's own rows.
+.preferences-wrap .container-mail-rules {
+  max-width: 800px;
+  margin: 0;
+  padding-top: 14px;
+  .container-dropdown {
+    align-items: center;
+    gap: 12px;
+    color: @text-color;
+    font-weight: 500;
+  }
+  .empty-list {
+    height: auto;
+    padding: 48px 20px;
+    border: 1px solid @border-color-secondary;
+    border-radius: 12px;
+    background: none;
+    h2 {
+      font-family: @font-family-heading;
+      font-weight: 300;
+      color: @text-color-subtle;
+    }
+  }
+  .rule-list {
+    .items-wrapper {
+      border-radius: 12px 0 0 12px;
+    }
+    .editable-item {
+      min-height: 44px;
+      padding: 0 14px;
+    }
+    .item-rule-disabled,
+    .selected .item-rule-disabled {
+      color: @color-error;
+    }
+  }
+  .rule-detail {
+    background: @background-primary;
+    border-color: @border-color-secondary;
+    border-radius: 0 12px 12px 0;
+    .no-selection {
+      font-family: @font-family-heading;
+      font-size: 18px;
+      font-weight: 300;
+      color: @text-color-subtle;
+    }
+    .disabled-reason {
+      background: @background-hover;
+      border-bottom: 1px solid @border-color-secondary;
+    }
+    .well {
+      border-color: @border-color-secondary;
+      border-radius: 10px;
+      font-size: 13px;
+      .well-row {
+        border-color: @border-color-secondary;
+      }
+    }
+  }
+  .footer {
+    background: none;
+    border-color: @border-color-secondary;
+  }
+}

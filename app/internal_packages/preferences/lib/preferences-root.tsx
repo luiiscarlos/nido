@@ -81,7 +81,7 @@ class PreferencesRoot extends React.Component<{ tab: any; tabs: any[]; selection
         {/* Nido: settings navigation is a left column, as in the mockup. */}
         <Flexbox direction="row">
           <PreferencesTabsBar tabs={tabs} selection={selection} />
-          <div className="preferences-page">
+          <div className="preferences-page" data-tab={tab ? tab.tabId : undefined}>
             {/* Nido: the mail list header (thread-list.less): title and a 12px line below */}
             {tab ? (
               <header className="preferences-page-header">

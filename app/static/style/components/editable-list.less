@@ -122,3 +122,73 @@
     }
   }
 }
+
+// Nido: rows like the Contacts list (grey hover and selection, 1px seam between, no inverse
+// colours), a 12px-radius box, and round ghost +/− buttons under it.
+.nylas-editable-list {
+  .items-wrapper .selected.editing,
+  &:focus .items-wrapper .selected,
+  .items-wrapper .selected {
+    background-color: @background-selected;
+    color: @text-color;
+  }
+  .items-wrapper {
+    border: 1px solid @border-color-secondary;
+    border-radius: 12px;
+    overflow: hidden auto;
+    font-size: 13px;
+    .editable-item {
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+      padding: 8px 12px;
+      border-bottom: 1px solid @border-color-secondary;
+      &:hover:not(.selected) {
+        background-color: @background-hover;
+      }
+      // the pencil is a Lucide svg (nido-icons.tsx), not the img the rule above expects
+      &.selected.with-edit-icon .edit-icon {
+        display: block;
+        flex: none;
+        margin-left: auto;
+        color: @text-color-subtle;
+      }
+      & > input {
+        color: @text-color;
+      }
+    }
+    .create-item-input > input {
+      width: 100%;
+      height: 36px;
+      padding: 0 12px;
+      background: transparent;
+      color: @text-color;
+      border-bottom: 1px solid @border-color-secondary;
+    }
+    .insertion-point div {
+      background-color: @text-color;
+      box-shadow: none;
+    }
+  }
+  .buttons-wrapper {
+    gap: 2px;
+    padding-top: 6px;
+    border: 0;
+    background: none;
+    .btn-editable-list {
+      width: 28px;
+      height: 28px;
+      border: 0;
+      border-radius: 999px;
+      color: @text-color-subtle;
+      &:hover {
+        background-color: @background-hover;
+        color: @text-color;
+      }
+      &:active {
+        background-color: @background-selected;
+        box-shadow: none;
+      }
+    }
+  }
+}

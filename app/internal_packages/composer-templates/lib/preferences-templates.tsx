@@ -204,13 +204,7 @@ export default class PreferencesTemplates extends React.Component<
                 selected={this.state.selected}
               />
               <a
-                style={{
-                  display: 'block',
-                  fontSize: '0.9em',
-                  padding: 6,
-                  margin: -6,
-                  marginTop: 4,
-                }}
+                className="templates-folder-link"
                 onClick={() =>
                   require('@electron/remote').shell.showItemInFolder(TemplateStore.directory())
                 }

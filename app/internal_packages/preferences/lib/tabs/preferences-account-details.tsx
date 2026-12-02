@@ -315,6 +315,19 @@ class PreferencesAccountDetails extends Component<
 
     return (
       <div className="account-details">
+        {/* Nido: the Contacts sheet header: initials, label and address */}
+        <header className="account-hero">
+          <span className="account-avatar" aria-hidden="true">
+            {(account.label || account.emailAddress || '?').trim()[0].toUpperCase()}
+            {account.color ? <i style={{ background: account.color }} /> : null}
+          </span>
+          <div>
+            <h3 dir="auto">{account.label}</h3>
+            <p dir="auto">
+              {account.emailAddress} · {account.displayProvider()}
+            </p>
+          </div>
+        </header>
         {this._renderSyncErrorDetails()}
         <label htmlFor="account-label">
           <h4>{localized('Account Label')}</h4>
