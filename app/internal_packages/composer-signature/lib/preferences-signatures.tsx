@@ -149,8 +149,8 @@ class SignatureEditor extends React.Component<SignatureEditorProps, SignatureEdi
       (a) => defaults[a.email] === signature.id
     ).length;
 
-    return (
-      <div className={`signature-wrap ${empty && 'empty'}`}>
+    const band = (
+      <>
         {/* Nido: the band and large title of Accounts (preferences.less .preferences-band) */}
         <div className="preferences-band">
           <button
@@ -174,15 +174,27 @@ class SignatureEditor extends React.Component<SignatureEditorProps, SignatureEdi
             </button>
           </div>
         </div>
-        {!empty && (
-          <header className="preferences-hero">
-            <h3 dir="auto">{signature.title || localized('Untitled')}</h3>
-            <p>
-              {localized('Default for:')} {defaultCount}{' '}
-              {defaultCount === 1 ? localized('Account') : localized('Accounts')}
-            </p>
-          </header>
-        )}
+      </>
+    );
+    if (empty) {
+      return (
+        <div className="signature-wrap">
+          {band}
+          <div className="preferences-empty">{localized('No signature open')}</div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="signature-wrap">
+        {band}
+        <header className="preferences-hero">
+          <h3 dir="auto">{signature.title || localized('Untitled')}</h3>
+          <p>
+            {localized('Default for:')} {defaultCount}{' '}
+            {defaultCount === 1 ? localized('Account') : localized('Accounts')}
+          </p>
+        </header>
         <div className="section basic-info">
           <label htmlFor="signature-title" className="sr-only">
             {localized('Signature Name')}

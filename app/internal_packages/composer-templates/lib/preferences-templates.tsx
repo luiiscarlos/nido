@@ -68,8 +68,8 @@ class TemplateEditor extends React.Component<
     const { onEditTitle, template } = this.props;
     const { readOnly, editorState, subject } = this.state;
 
-    return (
-      <div className={`template-wrap ${readOnly && 'empty'}`}>
+    const band = (
+      <>
         {/* Nido: the band and large title of Accounts (preferences.less .preferences-band) */}
         <div className="preferences-band">
           <button
@@ -104,12 +104,24 @@ class TemplateEditor extends React.Component<
             </button>
           </div>
         </div>
-        {template && (
-          <header className="preferences-hero">
-            <h3 dir="auto">{template.name}</h3>
-            {subject ? <p dir="auto">{subject}</p> : null}
-          </header>
-        )}
+      </>
+    );
+    if (readOnly) {
+      return (
+        <div className="template-wrap">
+          {band}
+          <div className="preferences-empty">{localized('No template open')}</div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="template-wrap">
+        {band}
+        <header className="preferences-hero">
+          <h3 dir="auto">{template.name}</h3>
+          {subject ? <p dir="auto">{subject}</p> : null}
+        </header>
         <div className="section fields">
           <div className="field name">
             <label htmlFor="template-title" className="sr-only">

@@ -179,15 +179,6 @@
     margin: 0;
     padding: 0 40px 40px;
     gap: 12px;
-    // With no template only the band stays usable: it creates the first one.
-    &.empty {
-      opacity: 1;
-      pointer-events: auto;
-      & > :not(.preferences-band) {
-        opacity: 0.5;
-        pointer-events: none;
-      }
-    }
     .preferences-hero {
       padding-top: 14px; // plus the column's 12px gap: the 26px of Accounts
     }
