@@ -70,6 +70,7 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
       ComponentRegistry.listen(() => this.setState(this._buildState())),
       WorkspaceStore.listen(() => this.setState(this._buildState())),
     ];
+    window.addEventListener('resize', this._onWindowResize);
   }
 
   // Not Utils.isEqualReact: it ignores `id` keys, and SheetDeclarations differ from each
@@ -95,7 +96,10 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
   componentWillUnmount() {
     this.unlisteners.forEach((u) => u());
     this.unlisteners = [];
+    window.removeEventListener('resize', this._onWindowResize);
   }
+
+  _onWindowResize = () => this.setState(this._buildState());
 
   _bandLocations() {
     const { data } = this.props;
@@ -214,7 +218,8 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
   }
 
   _onColumnResize = (column: SheetColumn, width: number) => {
-    AppEnv.storeColumnWidth({ id: widthKey(column.location.id), width: width });
+    // Stored as a fraction of the window so the column keeps its share when the window grows.
+    AppEnv.storeColumnWidth({ id: widthKey(column.location.id), width: width / window.innerWidth });
     this.props.onColumnSizeChanged(this);
   };
 
@@ -261,9 +266,15 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
           return m;
         }, 0);
 
-        // Nido: the mockup's column widths until the user resizes one.
+        // Nido: the mockup's column widths until the user resizes one. Saved widths are
+        // fractions of the window; values over 1 are pixels saved before that.
+        const saved = AppEnv.getColumnWidth(widthKey(location.id));
         const width =
-          AppEnv.getColumnWidth(widthKey(location.id)) ?? NIDO_COLUMN_WIDTHS[widthKey(location.id)];
+          saved == null
+            ? NIDO_COLUMN_WIDTHS[widthKey(location.id)]
+            : saved > 1
+              ? saved
+              : Math.round(saved * window.innerWidth);
         const col = { maxWidth, minWidth, location, width };
         state.columns.push(col);
 
