@@ -56,6 +56,7 @@ export class ContactListContextMenu {
   searchItem(): TemplateItem | null {
     if (this.contacts.length !== 1) return null;
     const { email } = this.contacts[0];
+    if (!email) return null;
     return {
       label: `${localized('Search for')} ${email}`,
       icon: Search,
