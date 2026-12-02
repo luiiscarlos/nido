@@ -107,7 +107,6 @@ export default class PreferencesKeymaps extends React.Component<
       <div className="container-keymaps">
         <section>
           <Flexbox className="container-dropdown">
-            <div>{localized('Shortcuts')}</div>
             <div className="dropdown">
               <NidoSelect
                 label={localized('Shortcuts')}

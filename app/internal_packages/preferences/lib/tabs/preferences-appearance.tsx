@@ -249,7 +249,6 @@ class PreferencesAppearance extends React.Component<{ config: ConfigLike; config
     return (
       <div className="container-general container-appearance">
         <section>
-          <h4>{localized('Theme')}</h4>
           <div className="item">
             <div className="item-label">
               <label>{localized('Theme')}</label>

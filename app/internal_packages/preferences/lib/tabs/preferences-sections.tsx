@@ -195,7 +195,6 @@ export const PreferencesAbout = () => (
       <p>{localized('Based on Mailspring %@', '1.26.2')}</p>
     </div>
     <section>
-      <h4>{localized('Help')}</h4>
       <Row title={localized('Help')}>
         <Action label={localized('Open')} onClick={() => appCommand('application:view-help')} />
       </Row>
