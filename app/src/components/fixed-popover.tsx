@@ -173,6 +173,10 @@ class FixedPopover extends Component<FixedPopoverProps, FixedPopoverState> {
     if (!this.props.closeOnAppBlur && target === null) {
       return;
     }
+    // A menu opened from inside the popover (NidoMenu) draws outside it but belongs to it.
+    if ((target as Element | null)?.closest?.('.nido-menu-host')) {
+      return;
+    }
     if (!target || !findDOMNode(this).contains(target as Node)) {
       Actions.closePopover();
     }
