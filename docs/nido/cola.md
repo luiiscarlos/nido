@@ -337,4 +337,5 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [ ] 2026-12-02 · Verificar en la app los menús nuevos de Redactar («De», plantillas, traducir), el formulario de evento, Añadir cuenta y el selector de temas
 - [x] 2026-12-02 · Ajustes › Cuentas: avatar, nombre y correo bajo el separador; botones de crear y eliminar cuenta arriba, en una franja más baja como la de Correo · franja de 52 px, píldora «Añadir cuenta» + papelera; verificado con captura en oscuro · commit d33f605
 - [x] 2026-12-02 · Ajustes › Cuentas: Re-authenticate y Rebuild cache a la franja junto a eliminar; acciones centradas, «Añadir cuenta» a la izquierda, botones de Windows a la derecha · también «Add Shared Mailbox» (solo Office 365); sección «Local Data» quitada; verificado con captura y medida del hueco (142 px) · commit 7fcf02a
-- [ ] 2026-12-02 · Ajustes › Cuentas: explicar qué hace «Manage Contacts» y quitarlo si no es relevante
+- [x] 2026-12-02 · Ajustes › Cuentas: explicar qué hace «Manage Contacts» y quitarlo si no es relevante · abre la ventana suelta de Contactos; el usuario decide quitarlo
+- [x] 2026-12-02 · Ajustes › Cuentas: quitar «Manage Contacts» (y el título «Account Settings») · sin verificar en la app · commit 547922e
