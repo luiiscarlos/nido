@@ -865,29 +865,28 @@
   gap: 6px;
   // The buttons line up with the right edge of the centred form (680px).
   padding: ~'12px max(40px, calc((100% - 680px) / 2 + 40px))';
-  border-top: 1px solid @border-color-secondary;
+  border-top: 1px solid @border-color-divider;
   background: @background-primary;
-  // As the calendar's event form (main-calendar.less .event-popover-actions): borderless
-  // pills, Cancel clear until hovered and the primary one filled with the accent. Scoped to
-  // the column to win over body.platform-win32 .btn, which draws every .btn with a border.
+  // A copy of the calendar's event form footer (main-calendar.less .event-popover-actions).
+  // Scoped to the column to win over body.platform-win32 .btn, which borders every .btn.
   .column-ContactsDetail & .btn {
-    height: 32px;
+    height: 30px;
     padding: 0 14px;
     border: 0;
     border-radius: 999px;
     box-shadow: none;
     background: transparent;
     color: @text-color;
-    font-size: 12.5px;
-    font-weight: 500;
-    line-height: 32px;
+    font-size: @font-size-small;
+    line-height: 30px;
     &:hover {
-      background: @background-hover;
+      background: @background-secondary;
     }
   }
   .column-ContactsDetail & .btn.btn-emphasis {
     background: @accent-primary;
     color: @text-color-inverse;
+    font-weight: 500;
     &:hover {
       background: @accent-primary;
       filter: brightness(1.08);
