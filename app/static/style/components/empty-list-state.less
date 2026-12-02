@@ -48,11 +48,21 @@
   }
 
   // The nest's stroke colour is read from the canvas' `color`.
-  .inbox-zero canvas {
-    width: 420px;
-    max-width: 100%;
-    height: auto;
-    color: @text-color;
+  // The canvas keeps empty space under the bowl; the negative margin pulls the text up to it.
+  .inbox-zero {
+    canvas {
+      width: 280px;
+      max-width: 100%;
+      height: auto;
+      margin-bottom: -30px;
+      color: @text-color;
+    }
+    // As the reader with no thread open (message-list.less .nido-reader-empty).
+    .message {
+      margin-top: 0;
+      font-size: 22px;
+      color: @text-color-subtle;
+    }
   }
 
   &.active {

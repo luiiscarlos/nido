@@ -301,3 +301,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-02 · Bandeja vacía (propuesta): texto neutro «Bandeja vacía», sin subtítulo · versión 3 del artefacto
 - [x] 2026-12-02 · Bandeja vacía: aplicar el diseño aprobado (artefacto «Nido · Bandeja vacía», versión 3) y quitar las animaciones de inbox-zero · tipos y lint OK; sin verificar en la app · commit d054560
 - [ ] 2026-12-02 · Bandeja vacía: verificar en la app (dibujo, tema claro y oscuro, columna estrecha)
+- [x] 2026-12-02 · Bandeja vacía: nido más pequeño (280 px), texto pegado al dibujo y en gris como el lector vacío (22 px, @text-color-subtle) · artefacto versión 4; sin verificar en la app
