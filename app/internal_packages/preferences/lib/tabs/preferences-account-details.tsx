@@ -190,10 +190,6 @@ class PreferencesAccountDetails extends Component<
     });
   };
 
-  _onManageContacts = () => {
-    ipcRenderer.send('command', 'application:show-contacts', {});
-  };
-
   _onSetColor = (colorChanged: Partial<Account>) => {
     // TODO: Ensure that the account color is updated in all places where it is displayed:
     // - internal_packages/composer/lib/account-contict-field.tsx
@@ -444,12 +440,6 @@ class PreferencesAccountDetails extends Component<
             onClick={this._onResetColor}
           >
             {localized('Reset Account Color')}
-          </button>
-        </div>
-        <h4>{localized('Account Settings')}</h4>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          <button type="button" className="btn" onClick={this._onManageContacts}>
-            {localized('Manage Contacts')}
           </button>
         </div>
       </div>
