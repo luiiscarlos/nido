@@ -16,7 +16,7 @@ const weightFor = (unread: number) => 300 + Math.min(unread, 10) * 45;
 type Counts = { total: number; unread: number } | null;
 
 // Counts run on the list's own query so they match what the list shows, filters included.
-async function countThreads(): Promise<Counts> {
+export async function countThreads(): Promise<Counts> {
   const query = ThreadListStore._subscription?.query();
   if (!query) return null;
   const count = (unreadOnly: boolean) => {

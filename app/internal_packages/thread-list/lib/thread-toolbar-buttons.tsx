@@ -9,10 +9,12 @@ import {
   ChangeLabelsTask,
   CategoryStore,
   FocusedContentStore,
+  ThreadCountsStore,
   FocusedPerspectiveStore,
 } from 'mailspring-exports';
 
 import ThreadListStore from './thread-list-store';
+import { countThreads } from './thread-list-header';
 
 export class ArchiveButton extends React.Component<{ items: Thread[] }> {
   static displayName = 'ArchiveButton';
@@ -523,3 +525,50 @@ export const UpButton = () => {
 };
 UpButton.displayName = 'UpButton';
 UpButton.containerRequired = false;
+
+// Nido: «3 de 120» beside the arrows, so the full-page reader says where it is in the list.
+// The total is the header's count: the data source only knows the rows loaded so far.
+export class ThreadPosition extends React.Component<{}, { index: number; total: number }> {
+  static displayName = 'ThreadPosition';
+  static containerRequired = false;
+
+  _unsubscribers: (() => void)[] = [];
+  _mounted = false;
+
+  state = { index: this._index(), total: 0 };
+
+  _index() {
+    return ThreadListStore.dataSource().indexOfId(FocusedContentStore.focusedId('thread'));
+  }
+
+  _recount = async () => {
+    const counts = await countThreads();
+    if (this._mounted && counts) this.setState({ total: counts.total });
+  };
+
+  componentDidMount() {
+    this._mounted = true;
+    const reindex = () => this.setState({ index: this._index() });
+    this._unsubscribers = [
+      ThreadListStore.listen(reindex),
+      FocusedContentStore.listen(reindex),
+      ThreadCountsStore.listen(this._recount),
+    ];
+    this._recount();
+  }
+
+  componentWillUnmount() {
+    this._mounted = false;
+    this._unsubscribers.forEach((unsubscribe) => unsubscribe());
+  }
+
+  render() {
+    const { index, total } = this.state;
+    if (index < 0 || !total) return null;
+    return (
+      <span className="message-toolbar-position">
+        {localized('%1$@ of %2$@', (index + 1).toLocaleString(), total.toLocaleString())}
+      </span>
+    );
+  }
+}
