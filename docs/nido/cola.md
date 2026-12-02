@@ -289,3 +289,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [ ] 2026-12-02 · Contactos: probar a crear, guardar, exportar, eliminar y arrastrar contactos en la app
 - [x] 2026-12-02 · Contactos: estructurar mejor el formulario de crear y editar · secciones con título, «+» para lo opcional, errores junto al campo; verificado en la app (editar, añadir web, validación); sin guardar de verdad · commit e030f1a
 - [x] 2026-12-02 · Contactos: centrar el formulario · pie alineado con el formulario; verificado en la app · commit 6b2a879
+- [x] 2026-12-02 · Contactos: quitar el avatar de iniciales (dejar solo fotos reales) · ficha, formulario y varios seleccionados; verificado en la app · commit a61e0b3
