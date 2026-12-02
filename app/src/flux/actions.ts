@@ -422,7 +422,8 @@ export const composePopoutDraft = create('composePopoutDraft', ActionScopeWindow
 export const composeNewBlankDraft = create('composeNewBlankDraft', ActionScopeWindow);
 
 /*
-  Public: Open a new composer window for a new draft addressed to the given recipient
+  Public: Open a new composer window for a new draft addressed to the given recipient (or
+  recipients, when given an array)
 
   *Scope: Window*
 

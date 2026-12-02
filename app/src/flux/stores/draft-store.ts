@@ -438,8 +438,8 @@ class DraftStore extends MailspringStore {
     return this._draftSessions[headerMessageId];
   }
 
-  _onPopoutNewDraftToRecipient = async (contact: Contact) => {
-    const draft = await DraftFactory.createDraft({ to: [contact] });
+  _onPopoutNewDraftToRecipient = async (contact: Contact | Contact[]) => {
+    const draft = await DraftFactory.createDraft({ to: [].concat(contact) });
     await this._openNewDraft(draft);
   };
 
