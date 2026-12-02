@@ -642,6 +642,7 @@
   display: grid;
   gap: 22px;
   max-width: 680px;
+  margin: 0 auto;
   padding: 26px 40px 32px;
 
   input[type='text'],
@@ -870,7 +871,8 @@
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
-  padding: 12px 40px;
+  // The buttons line up with the right edge of the centred form (680px).
+  padding: ~'12px max(40px, calc((100% - 680px) / 2 + 40px))';
   border-top: 1px solid @border-color-secondary;
   background: @background-primary;
   // The mockup's .pill (and .nido-dialog-button): 32px, 1px border, 12.5px at 500; the primary
