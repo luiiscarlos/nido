@@ -90,6 +90,7 @@ Decisiones y peticiones confirmadas. Se aplican en la maqueta (`design/nido-mues
 - **Tipografía aprobada**: Bricolage Grotesque (títulos, peso variable) + Inter (interfaz). El **peso indica el estado** (no leído más grueso; el título de carpeta engorda con los no leídos).
 - **Acento**: el naranja se descarta. Elegido **blanco en modo oscuro / negro en modo claro**.
 - **Paleta general**: aún no convence del todo; pendiente de revisar los grises (cálidos / neutros / fríos).
+  - 2026-12-02 (oscuro): **negro y grises neutros**, sin tinte; punto medio entre «Carbón» y «Casi negro» del artefacto «Nido · Tema oscuro». Fondos #0d0d0d (barra lateral y raíl) / #141414 (lista y lector), hover #1e1e1e, elegido #292929, líneas #222222; texto #ececec / #a3a3a3 / #8a8a8a; acento #ececec. El claro sigue sin revisar.
 
 ## Cambio de enfoque: fork (2026-11-19)
 
