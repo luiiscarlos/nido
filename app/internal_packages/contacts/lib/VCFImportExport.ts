@@ -73,8 +73,8 @@ export function contactToVCFString(contact: Contact): string {
     idx === 0 ? card.set('nickname', value) : card.add('nickname', value);
   });
 
-  // The vcf library emits \n; RFC 6350 requires \r\n.
-  return card.toString().replace(/\n/g, '\r\n');
+  // The vcf library already ends lines with \r\n, as RFC 6350 requires.
+  return card.toString();
 }
 
 /**
