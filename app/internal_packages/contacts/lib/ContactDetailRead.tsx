@@ -105,9 +105,12 @@ export const ContactDetailRead = ({
   return (
     <div className="contact-sheet">
       <header className="contact-hero">
-        <div className={`contact-hero-photo ${contact.source === 'mail' ? 'outlined' : ''}`}>
-          <ContactProfilePhoto contact={contact} loading={false} avatar={data.photoURL} />
-        </div>
+        {/* Only a real photo: an avatar of initials repeats the name beside it. */}
+        {data.photoURL && (
+          <div className="contact-hero-photo">
+            <ContactProfilePhoto contact={contact} loading={false} avatar={data.photoURL} />
+          </div>
+        )}
         <div className="contact-hero-text">
           <h3 dir="auto">{name}</h3>
           {subtitle && <p>{subtitle}</p>}

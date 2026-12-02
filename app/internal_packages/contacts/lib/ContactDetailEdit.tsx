@@ -219,8 +219,10 @@ export class ContactDetailEdit extends React.Component<Props> {
         noValidate
         onSubmit={(e) => e.preventDefault()}
       >
-        <div className="contact-edit-head">
-          <ContactProfilePhoto contact={contact} loading={false} avatar={data.photoURL} />
+        <div className={`contact-edit-head ${data.photoURL ? 'with-photo' : ''}`}>
+          {data.photoURL && (
+            <ContactProfilePhoto contact={contact} loading={false} avatar={data.photoURL} />
+          )}
           <div className="contact-edit-grid">
             <Field
               label={localized('First Name')}

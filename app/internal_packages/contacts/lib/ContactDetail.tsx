@@ -8,12 +8,7 @@ import {
   ContactGroup,
 } from 'mailspring-exports';
 import { isEqual } from 'underscore';
-import {
-  ContactProfilePhoto,
-  FocusContainer,
-  ListensToFluxStore,
-  ScrollRegion,
-} from 'mailspring-component-kit';
+import { FocusContainer, ListensToFluxStore, ScrollRegion } from 'mailspring-component-kit';
 import { parse, ContactBase, ContactInteractorMetadata, apply } from './ContactInfoMapping';
 import { ContactDetailRead } from './ContactDetailRead';
 import { ContactDetailEdit, ContactEditError, withoutEmptyRows } from './ContactDetailEdit';
@@ -153,11 +148,6 @@ class ContactDetailWithFocus extends React.Component<ContactDetailProps, Contact
   _renderSelection(contacts: Contact[]) {
     return (
       <div className="contact-detail-column contact-selection">
-        <div className="contact-selection-photos">
-          {contacts.slice(0, 5).map((c) => (
-            <ContactProfilePhoto key={c.id} contact={c} loading={false} avatar={undefined} />
-          ))}
-        </div>
         <h3>{localized('%@ contacts', contacts.length)}</h3>
         <p>{contacts.map((c) => (c.name || c.email).split(' ')[0]).join(', ')}</p>
       </div>
