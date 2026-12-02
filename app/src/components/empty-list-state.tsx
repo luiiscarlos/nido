@@ -11,8 +11,6 @@ import {
 } from 'mailspring-exports';
 import { SyncingListState } from 'mailspring-component-kit';
 
-const INBOX_ZERO_ANIMATIONS = ['gem', 'oasis', 'tron', 'airstrip', 'galaxy'];
-
 type EmptyPerspectiveStateProps = {
   perspective?: MailboxPerspective;
   messageContent?: React.ReactNode;
@@ -45,72 +43,175 @@ class EmptyPerspectiveState extends React.Component<EmptyPerspectiveStateProps> 
   }
 }
 
-class EmptyInboxState extends React.Component<
-  Record<string, unknown>,
-  { width: number; height: number }
-> {
+const NEST_WEAVE_MS = 1800;
+const FEATHER_FALL_MS = 3600;
+
+// mulberry32: the same seed always weaves the same nest.
+function seededRandom(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+type Twig = { pts: [number, number][]; back: boolean; width: number; alpha: number; delay: number };
+
+function buildNest(seed: number, w: number, h: number) {
+  const r = seededRandom(seed);
+  const cx = w / 2;
+  const cy = h * 0.52;
+  const R = w * 0.36;
+  const depth = h * 0.2;
+  const twigs: Twig[] = [];
+
+  for (let i = 0; i < 170; i++) {
+    const u = Math.pow(r(), 0.8); // 0 = rim, 1 = bottom of the bowl
+    const k = (1 - 0.42 * u * u) * (0.9 + r() * 0.2);
+    const t0 = r() * Math.PI * 2;
+    const span = 0.5 + r() * 1.3;
+    const back = Math.sin(t0 + span / 2) < 0;
+    if (back && u > 0.18) continue; // the front of the bowl hides the lower back twigs
+    const wob = r() * 6;
+    const wf = 2 + r() * 4;
+    const pts: [number, number][] = [];
+    for (let j = 0; j <= 22; j++) {
+      const t = t0 + (span * j) / 22;
+      const wb = Math.sin((j / 22) * wf + wob) * R * 0.025;
+      pts.push([
+        cx + Math.cos(t) * (R * k + wb),
+        cy + u * depth + Math.sin(t) * (R * 0.34 * k + wb * 0.5),
+      ]);
+    }
+    twigs.push({
+      pts,
+      back,
+      width: 0.6 + r() * 1.1,
+      alpha: back ? 0.25 + r() * 0.25 : 0.45 + r() * 0.5,
+      delay: r() * 0.7,
+    });
+  }
+  for (let i = 0; i < 9; i++) {
+    const t = r() * Math.PI * 2;
+    const len = R * (0.15 + r() * 0.25);
+    const dir = t + (r() < 0.5 ? 1 : -1) * (0.3 + r() * 0.5);
+    const x = cx + Math.cos(t) * R * 0.98;
+    const y = cy + Math.sin(t) * R * 0.34 + depth * 0.1;
+    twigs.push({
+      pts: [
+        [x, y],
+        [x + Math.cos(dir) * len, y + Math.sin(dir) * len * 0.4],
+      ],
+      back: Math.sin(t) < 0,
+      width: 0.7,
+      alpha: 0.5,
+      delay: 0.6 + r() * 0.3,
+    });
+  }
+  twigs.sort((a, b) => Number(b.back) - Number(a.back));
+  return { twigs, featherRest: [cx + R * 0.15, cy - R * 0.12] };
+}
+
+function drawFeather(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  angle: number,
+  s: number
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, -s);
+  ctx.quadraticCurveTo(s * 0.12, 0, 0, s * 1.1);
+  ctx.stroke();
+  ctx.lineWidth = 0.6;
+  for (let i = 0; i < 14; i++) {
+    const t = -s + (i / 13) * s * 1.8;
+    const barb = Math.sin(((i + 1) / 15) * Math.PI) * s * 0.32;
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(0, t);
+      ctx.quadraticCurveTo(side * barb * 0.6, t - 2, side * barb, t - s * 0.18);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+/** Weaves the day's nest into the canvas and drops a feather on it. Returns a cancel function. */
+function playNest(canvas: HTMLCanvasElement) {
+  const now = new Date();
+  const daySeed = Math.floor((now.getTime() - now.getTimezoneOffset() * 6e4) / 8.64e7);
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = getComputedStyle(canvas).color;
+
+  const { twigs, featherRest } = buildNest(daySeed, w, h);
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const start = performance.now();
+  const end = NEST_WEAVE_MS * 0.8 + FEATHER_FALL_MS;
+  let raf = 0;
+
+  const frame = (t: number) => {
+    const elapsed = reduceMotion ? end : t - start;
+    ctx.clearRect(0, 0, w, h);
+    for (const twig of twigs) {
+      const p = Math.min(1, Math.max(0, (elapsed / NEST_WEAVE_MS - twig.delay) / 0.3));
+      const n = Math.ceil(p * (twig.pts.length - 1));
+      if (!n) continue;
+      ctx.globalAlpha = twig.alpha;
+      ctx.lineWidth = twig.width;
+      ctx.beginPath();
+      ctx.moveTo(twig.pts[0][0], twig.pts[0][1]);
+      for (let j = 1; j <= n; j++) ctx.lineTo(twig.pts[j][0], twig.pts[j][1]);
+      ctx.stroke();
+    }
+    const f = Math.min(1, Math.max(0, (elapsed - NEST_WEAVE_MS * 0.8) / FEATHER_FALL_MS));
+    if (f > 0) {
+      const e = 1 - Math.pow(1 - f, 3);
+      const sway = Math.sin(f * Math.PI * 3);
+      const x = featherRest[0] + sway * w * 0.12 * (1 - e);
+      const y = -20 + (featherRest[1] + 20) * e;
+      const angle = -0.9 + Math.sin(f * Math.PI * 3 + 0.6) * 0.5 * (1 - e) + 0.35 * e;
+      ctx.globalAlpha = Math.min(1, f * 4) * 0.9;
+      drawFeather(ctx, x, y, angle, h * 0.07);
+    }
+    ctx.globalAlpha = 1;
+    if (elapsed < end) raf = window.requestAnimationFrame(frame);
+  };
+  raf = window.requestAnimationFrame(frame);
+  return () => window.cancelAnimationFrame(raf);
+}
+
+class EmptyInboxState extends React.Component<Record<string, unknown>> {
   static displayName = 'EmptyInboxState';
 
-  _containerSizeObserver: ResizeObserver;
-  _containerEl: HTMLDivElement;
-
-  state = {
-    width: 0,
-    height: 0,
-  };
+  _canvas = React.createRef<HTMLCanvasElement>();
+  _cancel: () => void;
 
   componentDidMount() {
-    this._containerSizeObserver = new window.ResizeObserver((entries) =>
-      window.requestAnimationFrame(() =>
-        this.setState({
-          width: entries[0].contentRect.width,
-          height: entries[0].contentRect.height,
-        })
-      )
-    );
-    this._containerSizeObserver.observe(this._containerEl);
+    this._cancel = playNest(this._canvas.current);
   }
 
   componentWillUnmount() {
-    this._containerSizeObserver.disconnect();
+    this._cancel();
   }
 
-  _getScalingFactor = () => {
-    const { width } = this.state;
-    if (!width) {
-      return null;
-    }
-    if (width > 600) {
-      return null;
-    }
-    return (width + 100) / 1000;
-  };
-
-  _getAnimationName = (now?: Date) => {
-    if (now == null) {
-      now = new Date();
-    }
-    const msInADay = 8.64e7;
-    const msSinceEpoch = now.getTime() - now.getTimezoneOffset() * 1000 * 60;
-    const daysSinceEpoch = Math.floor(msSinceEpoch / msInADay);
-    const idx = daysSinceEpoch % INBOX_ZERO_ANIMATIONS.length;
-    return INBOX_ZERO_ANIMATIONS[idx];
-  };
-
   render() {
-    const animationName = this._getAnimationName();
-    const factor = this._getScalingFactor();
-    const style = factor ? { transform: `scale(${factor})` } : {};
-
     return (
-      <div className="inbox-zero-animation" ref={(el) => (this._containerEl = el)}>
-        <div className="animation-wrapper" style={style}>
-          <iframe
-            title="animation"
-            src={`animations/inbox-zero/${animationName}/${animationName}.html`}
-          />
-          <div className="message">{localized('Hooray! You’re done.')}</div>
-        </div>
+      <div className="perspective-empty-state inbox-zero">
+        <canvas ref={this._canvas} width={420} height={300} />
+        <div className="message">{localized('Inbox empty')}</div>
       </div>
     );
   }
