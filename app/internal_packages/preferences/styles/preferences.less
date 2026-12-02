@@ -785,6 +785,12 @@ body .preferences-wrap {
       height: 32px;
       padding: 0;
       border-radius: 999px;
+      // Dimmed, not hidden, like the actions of Contacts (contacts/styles/index.less).
+      &:disabled {
+        opacity: 0.4;
+        cursor: default;
+        background: none;
+      }
     }
     // The actions keep the centre of the row; its empty sides drag the window.
     .preferences-band-actions {
