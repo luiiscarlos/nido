@@ -284,3 +284,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-02 · Contactos (propuesta): menú del clic derecho con Seleccionar arriba, como el de la lista de correo · versión 8 del artefacto
 - [x] 2026-12-02 · Contactos (propuesta): menú del clic derecho de ancho fijo (240 px); «Buscar sus correos» sin la dirección · versión 9 del artefacto
 - [ ] 2026-12-02 · NidoMenu en la app: ancho fijo en vez de 220–340 px según el contenido; «Búsqueda para <correo>» del menú de la lista lo ensancha
+- [x] 2026-12-02 · Contactos (propuesta): volver a «Buscar correos de <correo>», truncado con … en el menú de ancho fijo · versión 10 del artefacto
