@@ -285,3 +285,5 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-02 · Contactos (propuesta): menú del clic derecho de ancho fijo (240 px); «Buscar sus correos» sin la dirección · versión 9 del artefacto
 - [ ] 2026-12-02 · NidoMenu en la app: ancho fijo en vez de 220–340 px según el contenido; «Búsqueda para <correo>» del menú de la lista lo ensancha
 - [x] 2026-12-02 · Contactos (propuesta): volver a «Buscar correos de <correo>», truncado con … en el menú de ancho fijo · versión 10 del artefacto
+- [x] 2026-12-02 · Contactos: aplicar el diseño aprobado (artefacto «Nido · Contactos», versión 10) · verificado en la app con capturas (lista, ficha, selección, menú, formulario, abrir hilo); sin probar: crear contacto, guardar, exportar, eliminar, arrastrar · commit dab7458
+- [ ] 2026-12-02 · Contactos: probar a crear, guardar, exportar, eliminar y arrastrar contactos en la app
