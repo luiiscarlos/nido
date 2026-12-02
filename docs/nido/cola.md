@@ -302,3 +302,8 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-02 · Bandeja vacía: aplicar el diseño aprobado (artefacto «Nido · Bandeja vacía», versión 3) y quitar las animaciones de inbox-zero · tipos y lint OK; sin verificar en la app · commit d054560
 - [ ] 2026-12-02 · Bandeja vacía: verificar en la app (dibujo, tema claro y oscuro, columna estrecha)
 - [x] 2026-12-02 · Bandeja vacía: nido más pequeño (280 px), texto pegado al dibujo y en gris como el lector vacío (22 px, @text-color-subtle) · artefacto versión 4; sin verificar en la app · commit c489454
+- [x] 2026-12-02 · Bandeja vacía: averiguar por qué sale «Loading Messages… / Show Progress» en vez del nido · el estado vacío cambia a ese texto mientras [Gmail]/Todos está `busy` (cada pasada de sincronización) o al arrancar; captura con el nido bien tras sincronizar
+- [x] 2026-12-02 · Bandeja vacía: decidir cuándo mostrar el aviso de carga en vez del nido · solo si la cuenta aún no ha sincronizado su lista de carpetas; tipos y lint OK, sin verificar en la app · commit 0d1b7b4
+- [x] 2026-12-02 · Bandeja vacía (propuesta): mejorar el diseño del aviso de carga («Loading Messages… / Show Progress») · nido tejiéndose en bucle, tenue, y «Ver progreso» como enlace pequeño; artefacto versión 5
+- [x] 2026-12-02 · Bandeja vacía (propuesta): nido y texto demasiado claros en modo oscuro · el trazo era @text-color (#eeeae0) con opacidad de hasta 0,95; pasa a @text-color-subtle al 80 % y el texto a @text-color-very-subtle; artefacto versión 5
+- [x] 2026-12-02 · Bandeja vacía: aplicar en la app los colores y el aviso de carga (artefacto versión 5) · verificado en la app con capturas (vacía y carga forzada), modo oscuro; sin probar modo claro · commit 379e2cf
