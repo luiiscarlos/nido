@@ -340,3 +340,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-02 · Ajustes › Cuentas: explicar qué hace «Manage Contacts» y quitarlo si no es relevante · abre la ventana suelta de Contactos; el usuario decide quitarlo
 - [x] 2026-12-02 · Ajustes › Cuentas: quitar «Manage Contacts» (y el título «Account Settings») · sin verificar en la app · commit 547922e
 - [x] 2026-12-02 · Ajustes › Cuentas: ¿debería el avatar mostrar la foto de perfil de Google? (investigar) · no: Mailspring descarta `picture` al dar de alta la cuenta y Account no tiene campo; sería funcionalidad nueva, pendiente de que el usuario decida
+- [x] 2026-12-02 · Plan: anotar en «Pendiente de discutir» de Ajustes la foto de Google en el avatar de la cuenta

@@ -131,7 +131,7 @@ Clases: `.empty-state`, `.perspective-empty-state`, `.syncing-list-state`, `.not
 
 Archivos: `app/internal_packages/preferences/`.
 
-**Pendiente de discutir:** sección «Acciones de correo» (elegir dónde aparece cada acción); densidad Cómoda/Compacta; «Solo de personas» en notificaciones; editor de firma texto/imagen/texto (Mailspring ya tiene varias firmas y firma por defecto por cuenta; solo cambia el editor).
+**Pendiente de discutir:** sección «Acciones de correo» (elegir dónde aparece cada acción); densidad Cómoda/Compacta; «Solo de personas» en notificaciones; editor de firma texto/imagen/texto (Mailspring ya tiene varias firmas y firma por defecto por cuenta; solo cambia el editor); foto de perfil de Google en el avatar de la cuenta (Mailspring descarta `picture` al dar de alta la cuenta y `Account` no tiene campo; las cuentas ya añadidas tendrían que volver a autenticarse).
 
 ## Fase 9 · Añadir cuenta — ⬜
 
