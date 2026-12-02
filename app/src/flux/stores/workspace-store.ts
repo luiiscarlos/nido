@@ -123,7 +123,8 @@ class WorkspaceStore extends MailspringStore {
           splitVertical: ['RootSidebar', 'ThreadList', 'MessageListSidebar'],
         }
       );
-      this.defineSheet('Thread', {}, { list: ['MessageList'] });
+      // Nido: in the one-panel layout the folder sidebar stays when a conversation opens.
+      this.defineSheet('Thread', {}, { list: ['RootSidebar', 'MessageList'] });
     } else {
       this.defineSheet('Global');
     }

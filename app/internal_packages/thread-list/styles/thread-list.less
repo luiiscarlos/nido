@@ -799,8 +799,8 @@ mailspring-workspace {
   }
   .list-item:not(:has(.thread-avatar)) .icons-column {
     grid-template-rows: auto;
-    grid-template-columns: 25px 25px 25px;
-    width: 75px;
+    grid-template-columns: 16px 16px 16px;
+    width: 48px;
     .thread-injected-icons {
       grid-row: 1;
     }
@@ -833,18 +833,75 @@ mailspring-workspace {
   .snippet-and-labels > div:empty {
     display: none;
   }
+  // The sender has a fixed column so the subject gets the width (artifact «Nido · Paneles de
+  // lectura»): subject first, the snippet after a dash takes what is left, cut with …
   .participants {
-    flex: 0 0 auto;
-    width: clamp(120px, 22%, 210px);
+    flex: none;
+    width: 200px;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .subject {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 60%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .snippet {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    &::before {
+      content: '— ';
+    }
+  }
+  .timestamp {
+    flex: none;
+    display: flex;
+    gap: 12px;
+    white-space: nowrap;
+    margin-right: @scrollbar-margin;
   }
   .thread-injected-timestamp {
     order: 100;
     flex: none;
     margin-right: @scrollbar-margin;
   }
+  // Hover actions sit over the time and mailbox, on a fade of the row's colour so they don't
+  // mix with the text under them.
+  .list-item:hover .list-column-HoverActions .inner {
+    background: linear-gradient(90deg, transparent, @background-hover 48px);
+  }
+  .list-item:is(.focused, .selected):hover .list-column-HoverActions .inner {
+    background: linear-gradient(90deg, transparent, @background-selected 48px);
+  }
+  // The header doesn't stretch: the scope sits by the title and the search field stops at 460px.
+  .thread-list-header-scope {
+    margin-left: 0;
+  }
+}
+:is(.layout-mode-list, .layout-mode-splitVertical) .column-ThreadList .thread-search-bar {
+  max-width: 460px;
+}
+// Nido: the handle between the list and the reader (Bottom) shows as a small pill.
+.layout-mode-splitVertical .flexbox-handle-bottom::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  width: 36px;
+  height: 4px;
+  margin-left: -18px;
+  border-radius: 999px;
+  background: @background-selected;
+}
+.layout-mode-splitVertical .flexbox-handle-bottom:hover::after {
+  background: @border-color-primary;
 }
 
 // Nido: the one-panel list selects through Select and Ctrl/Shift-click, like the

@@ -12,7 +12,9 @@ class ThreadListVertical extends React.Component<
 
   render() {
     const minHeight = 100;
-    const initialHeight = AppEnv.getThreadListVerticalHeight() || 400;
+    // Nido: by default the list takes 40% and the reader the rest; a dragged height is kept.
+    const initialHeight =
+      AppEnv.getThreadListVerticalHeight() || Math.round(window.innerHeight * 0.4);
     return (
       <>
         <ResizableRegion
