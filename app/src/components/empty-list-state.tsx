@@ -145,7 +145,8 @@ function drawFeather(
 
 /**
  * Weaves the day's nest into the canvas and drops a feather on it, or, with `loop`, keeps
- * re-weaving it without the feather while messages load. Returns a cancel function.
+ * re-weaving it without the feather while messages load. Returns a function that cancels
+ * it and one that repaints it in the current text color.
  */
 function playNest(canvas: HTMLCanvasElement, loop: boolean) {
   const now = new Date();
@@ -165,8 +166,10 @@ function playNest(canvas: HTMLCanvasElement, loop: boolean) {
   const start = performance.now();
   const end = NEST_WEAVE_MS * 0.8 + FEATHER_FALL_MS;
   let raf = 0;
+  let last = start;
 
   const frame = (t: number) => {
+    last = t;
     const elapsed = reduceMotion ? end : loop ? (t - start) % LOADING_CYCLE_MS : t - start;
     const fade = loop && !reduceMotion ? Math.min(1, (LOADING_CYCLE_MS - elapsed) / 600) : 1;
     ctx.clearRect(0, 0, w, h);
@@ -192,24 +195,32 @@ function playNest(canvas: HTMLCanvasElement, loop: boolean) {
       drawFeather(ctx, x, y, angle, h * 0.07);
     }
     ctx.globalAlpha = 1;
-    if ((loop && !reduceMotion) || elapsed < end) raf = window.requestAnimationFrame(frame);
+    raf = (loop && !reduceMotion) || elapsed < end ? window.requestAnimationFrame(frame) : 0;
   };
   raf = window.requestAnimationFrame(frame);
-  return () => window.cancelAnimationFrame(raf);
+  const recolor = () => {
+    ctx.strokeStyle = getComputedStyle(canvas).color;
+    if (!raf) frame(last);
+  };
+  return { cancel: () => window.cancelAnimationFrame(raf), recolor };
 }
 
 class EmptyInboxState extends React.Component<{ loading?: boolean }> {
   static displayName = 'EmptyInboxState';
 
   _canvas = React.createRef<HTMLCanvasElement>();
-  _cancel: () => void;
+  _nest: ReturnType<typeof playNest>;
+  _themes: { dispose: () => void };
 
   componentDidMount() {
-    this._cancel = playNest(this._canvas.current, !!this.props.loading);
+    this._nest = playNest(this._canvas.current, !!this.props.loading);
+    // Also fires when the automatic theme follows the system into light or dark.
+    this._themes = AppEnv.themes.onDidChangeActiveThemes(this._nest.recolor);
   }
 
   componentWillUnmount() {
-    this._cancel();
+    this._nest.cancel();
+    this._themes.dispose();
   }
 
   render() {
