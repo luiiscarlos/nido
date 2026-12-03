@@ -285,7 +285,9 @@ exports.handleSquirrelInstall = (app) => {
     '--createShortcut',
     exeName,
     '--shortcut-locations',
-    'Desktop,StartMenu',
+    // Squirrel files its Start Menu shortcut under the exe's company folder; Nido's own
+    // shortcut below sits at the top of Programs instead.
+    'Desktop',
   ]);
 
   copyVisualElements();
@@ -372,7 +374,9 @@ exports.handleSquirrelUpdated = (app) => {
     '--createShortcut',
     exeName,
     '--shortcut-locations',
-    'Desktop,StartMenu',
+    // Squirrel files its Start Menu shortcut under the exe's company folder; Nido's own
+    // shortcut below sits at the top of Programs instead.
+    'Desktop',
   ]);
 
   copyVisualElements();
