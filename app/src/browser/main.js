@@ -277,7 +277,9 @@ const handleStartupEventWithSquirrel = () => {
 };
 
 const start = () => {
-  if (process.platform === 'win32') {
+  // Only the installed app takes Nido's id: Windows groups the taskbar by it and caches the
+  // icon, so the dev build (electron.exe) sharing it showed Electron's icon for Nido.
+  if (process.platform === 'win32' && app.isPackaged) {
     // Must be set before setAppUserModelId so RegisterActivator writes it
     // into the Start Menu shortcut. Without this, action/reply notification
     // events are silently dropped (COM server is never registered).
