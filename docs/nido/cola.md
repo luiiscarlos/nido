@@ -390,3 +390,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-05 · Eliminar cuenta: Cancelar como botón por defecto del diálogo · sin cambios: el diálogo ya enfoca Cancelar en los destructivos (nido-dialog.tsx) y Enter cancela, comprobado en la app; defaultId solo pinta el botón rojo
 - [x] 2026-12-05 · Botones principales: cambiar del estilo F (relieve) al B (tonal) del artefacto «Nido · Botones» · verificado en la app en claro y oscuro (Correo, Calendario, Contactos)
 - [ ] 2026-12-05 · Calendario: los correos largos de la lista de calendarios se cortan sin «…» con la columna estrecha
+- [x] 2026-12-05 · Separador del botón partido: el de Responder y el de Enviar no miden lo mismo · Responder tenía 2 px de hueco junto a la línea (left/right -1px de win32); ahora 1 px como Enviar, medido y capturado en la app
