@@ -415,3 +415,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-05 · Calendario (app): el botón de plegar de la barra y el de la lista a la misma altura exacta · los dos a 9,5 px (borde transparente de 1 px en la cabecera de la lista), medido en la app · commit 7dd14a2
 - [ ] 2026-12-05 · Calendario (app): ancho por defecto de la lista de eventos = el que tiene el usuario guardado
 - [x] 2026-12-05 · Calendario (app): ‹ Hoy › a la derecha del título del mes en la columna · verificado en la app; el título cabe entero · commit 7dd14a2
+- [x] 2026-12-05 · Calendario (artefacto): propuesta 4, vistas en barra flotante abajo al centro; búsqueda como botón de icono con el campo en un menú; ‹ Hoy › y búsqueda centrados en la barra superior · artefacto v23, dibujado (cerrado y buscando)
