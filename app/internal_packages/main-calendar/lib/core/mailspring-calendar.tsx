@@ -20,8 +20,9 @@ import {
   ResizableRegion,
   KeyCommandsRegion,
   MiniMonthView,
+  BindGlobalCommands,
 } from 'mailspring-component-kit';
-import { ChevronLeft, ChevronRight, PanelLeft } from 'lucide-react';
+import { ChevronLeft, ChevronRight, PanelLeft, Search } from 'lucide-react';
 import { CalendarMenuCommands } from '../calendar-menu-commands';
 import { QuickEventButton } from '../quick-event-button';
 import { EventSearchBar } from './event-search-bar';
@@ -137,6 +138,7 @@ interface MailspringCalendarState {
   dragState: DragState | null;
   calendarListVisible: boolean;
   eventListVisible: boolean;
+  searchOpen: boolean;
   readOnlyCalendarIds: Set<string>;
   themeVersion: number;
   searchMatches: EventOccurrence[] | null;
@@ -183,6 +185,7 @@ export class MailspringCalendar extends React.Component<
       readOnlyCalendarIds: new Set<string>(),
       themeVersion: 0,
       searchMatches: null,
+      searchOpen: false,
       searchMatchIds: null,
       miniEvents: [],
     };
@@ -309,7 +312,11 @@ export class MailspringCalendar extends React.Component<
   };
 
   _focusEvent = (event: FocusedEventInfo) => {
-    this.setState({ focusedMoment: moment(event.start * 1000), focusedEvent: event });
+    this.setState({
+      focusedMoment: moment(event.start * 1000),
+      focusedEvent: event,
+      searchOpen: false,
+    });
   };
 
   // Anchored to the event in the grid, or to `anchor` (a row of the event list).
@@ -1009,12 +1016,52 @@ export class MailspringCalendar extends React.Component<
     );
   }
 
+  _searchMenuRef = React.createRef<HTMLDivElement>();
+
+  _openSearch = () => {
+    this.setState({ searchOpen: true }, () =>
+      this._searchMenuRef.current?.querySelector('input')?.focus()
+    );
+  };
+
+  // Focus leaving the menu (Esc on an empty field, a click elsewhere) closes it.
+  _onSearchBlur = (e: React.FocusEvent<HTMLDivElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+      this.setState({ searchOpen: false });
+    }
+  };
+
+  // A magnifier that opens the field in a menu (also Ctrl F). The field stays mounted while
+  // closed, so a search keeps filtering the list and the button shows it is on.
   _renderSearch() {
+    const { searchOpen, searchMatches } = this.state;
     return (
-      <EventSearchBar
-        calendars={this.state.calendars}
-        onMatchesChange={this._onSearchMatchesChange}
-      />
+      <BindGlobalCommands commands={{ 'core:focus-search': this._openSearch }}>
+        <div className="calendar-search" onBlur={this._onSearchBlur}>
+          <button
+            className={`btn btn-toolbar calendar-search-toggle${searchMatches ? ' active' : ''}`}
+            aria-label={localized('Search events')}
+            title={localized('Search events')}
+            aria-haspopup="dialog"
+            aria-expanded={searchOpen}
+            onClick={() => (searchOpen ? this.setState({ searchOpen: false }) : this._openSearch())}
+          >
+            <Search size={16} strokeWidth={1.6} aria-hidden="true" />
+          </button>
+          <div
+            ref={this._searchMenuRef}
+            className="calendar-search-menu"
+            role="dialog"
+            aria-label={localized('Search events')}
+            hidden={!searchOpen}
+          >
+            <EventSearchBar
+              calendars={this.state.calendars}
+              onMatchesChange={this._onSearchMatchesChange}
+            />
+          </div>
+        </div>
+      </BindGlobalCommands>
     );
   }
 
@@ -1081,8 +1128,8 @@ export class MailspringCalendar extends React.Component<
     this.onChangeFocusedMoment(moment());
   };
 
-  // The visible month and its ‹ Today › controls. It heads the calendar list, like the folder
-  // title over the mail list; with the list hidden it moves into the bar.
+  // The visible month. It heads the calendar list, like the folder title over the mail list;
+  // with the list hidden it moves into the bar.
   _renderDateHeader() {
     const { focusedMoment } = this.state;
     return (
@@ -1090,35 +1137,40 @@ export class MailspringCalendar extends React.Component<
         <h2 className="calendar-date-title">
           {focusedMoment.format('MMMM')} <span>{focusedMoment.format('YYYY')}</span>
         </h2>
-        <div className="calendar-date-nav">
-          <button
-            className="btn btn-icon"
-            aria-label={localized('Previous')}
-            title={localized('Previous')}
-            onClick={this._onNavigatePrevious}
-          >
-            <ChevronLeft size={14} strokeWidth={1.6} aria-hidden="true" />
-          </button>
-          <button className="btn calendar-today" onClick={this._onGoToToday}>
-            {localized('Today')}
-          </button>
-          <button
-            className="btn btn-icon"
-            aria-label={localized('Next')}
-            title={localized('Next')}
-            onClick={this._onNavigateNext}
-          >
-            <ChevronRight size={14} strokeWidth={1.6} aria-hidden="true" />
-          </button>
-        </div>
       </div>
     );
   }
 
-  // New event | view, centred | search. The gaps are where the window is dragged from (no title
-  // bar).
+  _renderDateNav() {
+    return (
+      <div className="calendar-date-nav">
+        <button
+          className="btn btn-icon"
+          aria-label={localized('Previous')}
+          title={localized('Previous')}
+          onClick={this._onNavigatePrevious}
+        >
+          <ChevronLeft size={14} strokeWidth={1.6} aria-hidden="true" />
+        </button>
+        <button className="btn calendar-today" onClick={this._onGoToToday}>
+          {localized('Today')}
+        </button>
+        <button
+          className="btn btn-icon"
+          aria-label={localized('Next')}
+          title={localized('Next')}
+          onClick={this._onNavigateNext}
+        >
+          <ChevronRight size={14} strokeWidth={1.6} aria-hidden="true" />
+        </button>
+      </div>
+    );
+  }
+
+  // New event | search and ‹ Today ›, centred. The gaps are where the window is dragged from (no
+  // title bar).
   _renderToolbar() {
-    const { view, calendarListVisible, eventListVisible } = this.state;
+    const { calendarListVisible, eventListVisible } = this.state;
     return (
       <div className="calendar-toolbar">
         <div className="calendar-toolbar-start">
@@ -1126,19 +1178,31 @@ export class MailspringCalendar extends React.Component<
           {!eventListVisible && this._renderEventListToggle()}
           <QuickEventButton />
         </div>
-        <div className="calendar-view-tabs" role="tablist" aria-label={localized('View')}>
-          {[CalendarView.DAY, CalendarView.WEEK, CalendarView.MONTH].map((v) => (
-            <button
-              key={v}
-              role="tab"
-              aria-selected={v === view}
-              onClick={() => this.onChangeView(v)}
-            >
-              {localized(v)}
-            </button>
-          ))}
+        <div className="calendar-toolbar-center">
+          {this._renderSearch()}
+          <span className="calendar-toolbar-separator" />
+          {this._renderDateNav()}
         </div>
-        <div className="calendar-toolbar-end">{this._renderSearch()}</div>
+        <div className="calendar-toolbar-end" />
+      </div>
+    );
+  }
+
+  // Day · Week · Month, floating at the bottom centre of the calendar.
+  _renderViewTabs() {
+    const { view } = this.state;
+    return (
+      <div className="calendar-view-tabs" role="tablist" aria-label={localized('View')}>
+        {[CalendarView.DAY, CalendarView.WEEK, CalendarView.MONTH].map((v) => (
+          <button
+            key={v}
+            role="tab"
+            aria-selected={v === view}
+            onClick={() => this.onChangeView(v)}
+          >
+            {localized(v)}
+          </button>
+        ))}
       </div>
     );
   }
@@ -1152,6 +1216,7 @@ export class MailspringCalendar extends React.Component<
     return (
       <div className="calendar-main">
         {this._renderToolbar()}
+        {this._renderViewTabs()}
         <CurrentView
           key={`view-colors-${getColorCacheVersion()}-theme-${this.state.themeVersion}`}
           dataSource={this._dataSource}
