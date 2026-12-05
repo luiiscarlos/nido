@@ -888,6 +888,10 @@ body.platform-win32 {
     height: 30px;
     padding: 0;
     border: 0;
+    // body.platform-win32 .button-dropdown nudges the halves 1px apart, which leaves a 2px
+    // gap beside the 1px line; Send (composer.less) undoes it the same way.
+    left: 0;
+    right: 0;
     .nido-btn-secondary();
     img.content-mask {
       background-color: @text-color;
