@@ -198,10 +198,10 @@ export class MailspringCalendar extends React.Component<
   // The calendar list keeps its share of the window (sheet.tsx does the same for columns).
   _onWindowResize = () => this.forceUpdate();
 
-  // A fraction of the window; 200 px of the mockup's 1280 until the user resizes it, and
+  // A fraction of the window (264 px of 1416, chosen by hand) until the user resizes it, and
   // values over 1 are pixels saved before that.
   _calendarListWidth() {
-    const share = AppEnv.getColumnWidth('CalendarSourceList') ?? 0.156;
+    const share = AppEnv.getColumnWidth('CalendarSourceList') ?? 0.186;
     return share > 1 ? share : Math.round(share * window.innerWidth);
   }
 
