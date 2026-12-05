@@ -192,6 +192,17 @@ export class MailspringCalendar extends React.Component<
       invalidateThemeTextColorCache();
       this.setState((s) => ({ themeVersion: s.themeVersion + 1 }));
     });
+    window.addEventListener('resize', this._onWindowResize);
+  }
+
+  // The calendar list keeps its share of the window (sheet.tsx does the same for columns).
+  _onWindowResize = () => this.forceUpdate();
+
+  // A fraction of the window; 200 px of the mockup's 1280 until the user resizes it, and
+  // values over 1 are pixels saved before that.
+  _calendarListWidth() {
+    const share = AppEnv.getColumnWidth('CalendarSourceList') ?? 0.156;
+    return share > 1 ? share : Math.round(share * window.innerWidth);
   }
 
   componentDidUpdate(_prevProps: MailspringCalendarProps, prevState: MailspringCalendarState) {
@@ -221,6 +232,7 @@ export class MailspringCalendar extends React.Component<
     this._miniSub?.dispose();
     this._disposable?.dispose();
     this._themeDisposable?.dispose();
+    window.removeEventListener('resize', this._onWindowResize);
     if (this._unlisten) {
       this._unlisten();
     }
@@ -1133,11 +1145,16 @@ export class MailspringCalendar extends React.Component<
           {this.state.calendarListVisible && (
             <ResizableRegion
               className="calendar-source-list"
-              initialWidth={AppEnv.getColumnWidth('CalendarSourceList') ?? 200}
+              initialWidth={this._calendarListWidth()}
               minWidth={200}
-              maxWidth={300}
+              maxWidth={Math.round(window.innerWidth * 0.4)}
               handle={ResizableRegion.Handle.Right}
-              onResize={(width) => AppEnv.storeColumnWidth({ id: 'CalendarSourceList', width })}
+              onResize={(width) =>
+                AppEnv.storeColumnWidth({
+                  id: 'CalendarSourceList',
+                  width: width / window.innerWidth,
+                })
+              }
               style={{ flexDirection: 'column' }}
             >
               {this._renderDateHeader()}
