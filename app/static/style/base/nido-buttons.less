@@ -1,12 +1,13 @@
 @import 'ui-variables';
 
-// Nido: tonal buttons (artifact «Nido · Botones», style B). Primary = the view's main
-// action (Compose, New Event, New Contact…): a soft tint of the accent, plain text.
+// Nido: soft capsule buttons (artifact «Nido · Botones», bench values). Primary = the
+// view's main action (Compose, New Event, New Contact…): a faint tint of the accent with
+// accent text. Send stays solid (composer.less).
 // Secondary = the reader's Reply, grey so it doesn't compete with Compose.
 // The fill is repeated on :hover because body.platform-win32 .btn:hover (windows-btn-bg)
 // outranks a base rule.
-@nido-btn-primary-bg: ~'color-mix(in srgb, @{accent-primary} 14%, @{background-primary})';
-@nido-btn-primary-bg-hover: ~'color-mix(in srgb, @{accent-primary} 22%, @{background-primary})';
+@nido-btn-primary-bg: ~'color-mix(in srgb, @{accent-primary} 6%, @{background-primary})';
+@nido-btn-primary-bg-hover: ~'color-mix(in srgb, @{accent-primary} 14%, @{background-primary})';
 
 .nido-btn-press() {
   transition:
@@ -24,16 +25,17 @@
 }
 
 .nido-btn-primary() {
-  height: 34px;
+  height: 32px;
   border: 0;
   border-radius: 999px;
   box-shadow: none;
-  color: @text-color;
+  color: @accent-primary;
+  font-weight: 500;
   background: @nido-btn-primary-bg;
   .nido-btn-press();
   &:hover {
     background: @nido-btn-primary-bg-hover;
-    color: @text-color;
+    color: @accent-primary;
   }
 }
 

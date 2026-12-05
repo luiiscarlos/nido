@@ -392,3 +392,6 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [ ] 2026-12-05 · Calendario: los correos largos de la lista de calendarios se cortan sin «…» con la columna estrecha
 - [x] 2026-12-05 · Separador del botón partido: el de Responder y el de Enviar no miden lo mismo · Responder tenía 2 px de hueco junto a la línea (left/right -1px de win32); ahora 1 px como Enviar, medido y capturado en la app
 - [x] 2026-12-05 · Botones: nueva ronda de propuestas (principal + secundario como sistema; Enviar incluido) con ui-ux-pro-max, en el artefacto «Nido · Botones» · v3 del artefacto: B (actual), G Windows 11, H Dos niveles (recomendada), I Flotante extendido, J Contorno de acento, K Icono en bloque; falta que el usuario elija
+- [x] 2026-12-05 · Botones ronda 3: estilo Apple Mail (forma, peso y color), con un color propio de Nido a elegir · elegido en el banco: 32 px, píldora, tono 6 %, sin borde ni sombra, peso normal, texto e icono en color, Tinta; Enviar sólido a 32 px
+- [ ] 2026-12-05 · Color propio de Nido como acento único y quitar la opción «Usar el color de acento del sistema» (watcher, theme-manager, Ajustes)
+- [x] 2026-12-05 · Artefacto de botones: slider de sombra en el banco de ajuste · v6 del artefacto
