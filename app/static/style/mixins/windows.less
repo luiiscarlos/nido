@@ -2,7 +2,10 @@
 
 // Nido: the mockup's pill buttons instead of Mailspring's square Windows buttons.
 .windows-btn-bg {
-  transition: background 150ms;
+  // Keeps the press scale of .btn (buttons.less), which this rule outranks.
+  transition:
+    background 150ms,
+    transform @duration-fast ease-out;
   background: @background-primary;
   border-radius: 999px;
   &:hover {
