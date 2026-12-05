@@ -801,11 +801,32 @@ body.platform-win32 {
   }
 }
 
+// Start state of the inline composer's entrance (#message-list rule below). Written at
+// the top level: Less 3 drops the selector from a nested @starting-style.
+@starting-style {
+  #message-list .message-item-wrap .message-item-white-wrap.composer-outer-wrap {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @starting-style {
+    #message-list .message-item-wrap .message-item-white-wrap.composer-outer-wrap {
+      transform: none;
+    }
+  }
+}
+
 // Overrides for the composer in a message-list
 #message-list {
   .message-item-wrap {
     .message-item-white-wrap.composer-outer-wrap {
       background: @blurred-primary-color;
+      // Rises into the place of the reply area it replaces. Only the start state sets a
+      // transform, so popovers inside keep the viewport as their containing block after.
+      transition:
+        opacity @duration-base @ease-nido,
+        transform @duration-base @ease-nido;
 
       .btn.btn-toolbar.btn-trash {
         padding-right: 0;
