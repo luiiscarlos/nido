@@ -263,11 +263,6 @@ class PreferencesAppearance extends React.Component<{ config: ConfigLike; config
               ))}
             </div>
           </div>
-          <ConfigSchemaItem
-            configSchema={configSchema.properties.appearance.properties.useSystemAccent}
-            keyPath="core.appearance.useSystemAccent"
-            config={config}
-          />
         </section>
         <section>
           <h4>{localized('Window')}</h4>

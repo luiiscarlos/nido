@@ -27,12 +27,6 @@ export default {
       appearance: {
         type: 'object',
         properties: {
-          useSystemAccent: {
-            type: 'boolean',
-            // Nido: the monochrome accent is the design; the OS tint stays opt-in.
-            default: false,
-            title: localized('Use system accent color'),
-          },
           senderIcons: {
             type: 'boolean',
             // Nido: the sender icon (mailspring-avatars plugin) is opt-in.
