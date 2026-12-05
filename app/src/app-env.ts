@@ -694,6 +694,8 @@ export default class AppEnvConstructor {
       this.savedState.columnWidths = {};
     }
     this.savedState.columnWidths[id] = width;
+    // Written now, not only on unload: a killed or updated app never unloads.
+    this.saveWindowState();
   }
 
   getColumnWidth(id: string) {
@@ -705,6 +707,7 @@ export default class AppEnvConstructor {
 
   storeThreadListVerticalHeight(height: number) {
     this.savedState.threadListVerticalHeight = height;
+    this.saveWindowState();
   }
 
   getThreadListVerticalHeight() {

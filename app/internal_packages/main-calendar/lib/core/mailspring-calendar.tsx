@@ -1133,10 +1133,11 @@ export class MailspringCalendar extends React.Component<
           {this.state.calendarListVisible && (
             <ResizableRegion
               className="calendar-source-list"
-              initialWidth={200}
+              initialWidth={AppEnv.getColumnWidth('CalendarSourceList') ?? 200}
               minWidth={200}
               maxWidth={300}
               handle={ResizableRegion.Handle.Right}
+              onResize={(width) => AppEnv.storeColumnWidth({ id: 'CalendarSourceList', width })}
               style={{ flexDirection: 'column' }}
             >
               {this._renderDateHeader()}
