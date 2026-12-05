@@ -1,20 +1,19 @@
 @import 'ui-variables';
 
-// Nido: raised buttons (artifact «Nido · Botones», style F). Primary = the view's main
-// action (Compose, New Event, New Contact…); secondary = the reader's Reply.
+// Nido: tonal buttons (artifact «Nido · Botones», style B). Primary = the view's main
+// action (Compose, New Event, New Contact…): a soft tint of the accent, plain text.
+// Secondary = the reader's Reply, grey so it doesn't compete with Compose.
 // The fill is repeated on :hover because body.platform-win32 .btn:hover (windows-btn-bg)
 // outranks a base rule.
-@nido-btn-ring: ~'color-mix(in srgb, @{accent-primary} 80%, black)';
-@nido-btn-primary-bg: linear-gradient(fade(#fff, 15%), fade(#fff, 0%) 60%), @accent-primary;
-@nido-btn-secondary-bg: linear-gradient(fade(#fff, 5%), fade(#fff, 0%)), @background-hover;
+@nido-btn-primary-bg: ~'color-mix(in srgb, @{accent-primary} 14%, @{background-primary})';
+@nido-btn-primary-bg-hover: ~'color-mix(in srgb, @{accent-primary} 22%, @{background-primary})';
 
 .nido-btn-press() {
   transition:
-    transform 120ms ease-out,
-    filter 150ms ease,
-    box-shadow 150ms ease;
+    transform @duration-fast ease-out,
+    background 150ms ease;
   &:active {
-    transform: translateY(1px);
+    transform: scale(0.97);
   }
   @media (prefers-reduced-motion: reduce) {
     transition: none;
@@ -25,32 +24,22 @@
 }
 
 .nido-btn-primary() {
-  height: 32px;
+  height: 34px;
   border: 0;
-  border-radius: 10px;
-  color: @text-color-inverse;
+  border-radius: 999px;
+  box-shadow: none;
+  color: @text-color;
   background: @nido-btn-primary-bg;
-  box-shadow:
-    inset 0 1px 0 fade(#fff, 20%),
-    inset 0 -1px 0 fade(#000, 12%),
-    0 1px 2px fade(#000, 30%),
-    0 0 0 1px @nido-btn-ring;
   .nido-btn-press();
   &:hover {
-    background: @nido-btn-primary-bg;
-    color: @text-color-inverse;
-    filter: brightness(1.06);
-  }
-  &:active {
-    box-shadow:
-      inset 0 1px 2px fade(#000, 25%),
-      0 0 0 1px @nido-btn-ring;
+    background: @nido-btn-primary-bg-hover;
+    color: @text-color;
   }
 }
 
 .nido-btn-secondary() {
   color: @text-color;
-  background: @nido-btn-secondary-bg;
+  background: @background-hover;
   .nido-btn-press();
   &:hover {
     background: @background-selected;
