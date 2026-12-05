@@ -1076,7 +1076,9 @@ body.platform-win32 {
   .calendar-toolbar {
     flex: none;
     height: 52px;
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 16px;
     align-items: center;
     padding: 0 calc(12px + var(--nido-caption-width)) 0 14px;
     border-bottom: 1px solid @border-color-secondary;
@@ -1101,11 +1103,20 @@ body.platform-win32 {
       padding: 0;
     }
   }
-  .calendar-toolbar-gap {
-    flex: 1 1 0;
-    min-width: 16px;
+  .calendar-toolbar-start,
+  .calendar-toolbar-end {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
     align-self: stretch;
     -webkit-app-region: drag;
+    > * {
+      -webkit-app-region: no-drag;
+    }
+  }
+  .calendar-toolbar-end {
+    justify-content: flex-end;
   }
 
   // Same raised button as Compose in the mail band (nido-buttons.less).
@@ -1145,5 +1156,159 @@ body.platform-win32 {
         font-weight: 600;
       }
     }
+  }
+}
+
+// Nido: the event list beside the calendars, as Apple Calendar's list: no title, its 52px row
+// drags the window and holds the button that hides it; a sticky heading per day, then each event with
+// a dot in its calendar's colour and its times on the right.
+.mailspring-calendar {
+  .calendar-event-list {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border-right: 1px solid @border-color-secondary;
+  }
+  .calendar-event-list-header {
+    flex: none;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    -webkit-app-region: drag;
+    > * {
+      -webkit-app-region: no-drag;
+    }
+  }
+  // Icon button without a frame, like ‹ › beside the month.
+  .btn.calendar-event-list-toggle {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 999px;
+    box-shadow: none;
+    background: transparent;
+    color: @text-color-subtle;
+    &:hover {
+      background: @background-hover;
+      color: @text-color;
+    }
+  }
+  .calendar-event-list-body {
+    flex: 1;
+    min-height: 0;
+    padding-bottom: 16px;
+  }
+  .event-list-day {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin: 0;
+    padding: 14px 18px 6px;
+    background: @background-primary;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 400;
+    b {
+      font-weight: 600;
+      color: @text-color;
+    }
+    span {
+      color: @text-color-very-subtle;
+      font-variant-numeric: tabular-nums;
+    }
+    // Same red as the current-time line in the grid.
+    &.today b {
+      color: rgb(255, 100, 100);
+    }
+  }
+  .event-list-row {
+    display: grid;
+    grid-template-columns: 8px minmax(0, 1fr) auto;
+    gap: 0 10px;
+    align-items: start;
+    width: calc(100% - 16px);
+    margin: 0 8px;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: @text-color;
+    font: inherit;
+    text-align: left;
+    cursor: default;
+    &::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      margin-top: 6px;
+      border-radius: 50%;
+      background: var(--c);
+    }
+    &:hover {
+      background: @background-hover;
+    }
+    &.past {
+      opacity: 0.5;
+    }
+  }
+  .event-list-text {
+    min-width: 0;
+    b,
+    small {
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    b {
+      font-weight: 500;
+    }
+    small {
+      font-size: 12px;
+      color: @text-color-very-subtle;
+    }
+  }
+  .event-list-time {
+    font-size: 12px;
+    line-height: 1.5;
+    color: @text-color-subtle;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    i {
+      display: block;
+      font-style: normal;
+      color: @text-color-very-subtle;
+    }
+  }
+  .event-list-now {
+    position: relative;
+    height: 2px;
+    margin: 4px 18px 4px 36px;
+    background: rgb(255, 100, 100);
+    &::before {
+      content: '';
+      position: absolute;
+      left: -4px;
+      top: -3px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgb(255, 100, 100);
+    }
+  }
+  .event-list-empty {
+    margin: 16px 18px;
+    color: @text-color-very-subtle;
+    font-size: 12.5px;
   }
 }

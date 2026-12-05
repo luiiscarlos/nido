@@ -21,7 +21,7 @@ import {
   KeyCommandsRegion,
   MiniMonthView,
 } from 'mailspring-component-kit';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, PanelLeft } from 'lucide-react';
 import { CalendarMenuCommands } from '../calendar-menu-commands';
 import { QuickEventButton } from '../quick-event-button';
 import { EventSearchBar } from './event-search-bar';
@@ -31,6 +31,7 @@ import { DayView } from './day-view';
 import { WeekView } from './week-view';
 import { MonthView } from './month-view';
 import { CalendarSourceList } from './calendar-source-list';
+import { EventList } from './event-list';
 import {
   CalendarDataSource,
   EventOccurrence,
@@ -74,6 +75,7 @@ import { modifyEventWithRecurringSupport, EventTimeChangeOptions } from './recur
 const DISABLED_CALENDARS = 'mailspring.disabledCalendars';
 const CALENDAR_VIEW = 'mailspring.calendarView';
 const CALENDAR_LIST_VISIBLE = 'mailspring.calendarListVisible';
+const EVENT_LIST_VISIBLE = 'mailspring.calendarEventListVisible';
 
 const VIEWS = {
   [CalendarView.DAY]: DayView,
@@ -134,6 +136,7 @@ interface MailspringCalendarState {
   disabledCalendars: string[];
   dragState: DragState | null;
   calendarListVisible: boolean;
+  eventListVisible: boolean;
   readOnlyCalendarIds: Set<string>;
   themeVersion: number;
   searchMatches: EventOccurrence[] | null;
@@ -176,6 +179,7 @@ export class MailspringCalendar extends React.Component<
       disabledCalendars: AppEnv.config.get(DISABLED_CALENDARS) || [],
       dragState: null,
       calendarListVisible: AppEnv.config.get(CALENDAR_LIST_VISIBLE) !== false,
+      eventListVisible: AppEnv.config.get(EVENT_LIST_VISIBLE) !== false,
       readOnlyCalendarIds: new Set<string>(),
       themeVersion: 0,
       searchMatches: null,
@@ -198,10 +202,10 @@ export class MailspringCalendar extends React.Component<
   // The calendar list keeps its share of the window (sheet.tsx does the same for columns).
   _onWindowResize = () => this.forceUpdate();
 
-  // A fraction of the window (264 px of 1416, chosen by hand) until the user resizes it, and
-  // values over 1 are pixels saved before that.
-  _calendarListWidth() {
-    const share = AppEnv.getColumnWidth('CalendarSourceList') ?? 0.186;
+  // A fraction of the window until the user resizes it (264 px of 1416 for the calendars, 280 for
+  // the event list, chosen by hand); values over 1 are pixels saved before widths were fractions.
+  _columnWidth(id: string, defaultShare: number) {
+    const share = AppEnv.getColumnWidth(id) ?? defaultShare;
     return share > 1 ? share : Math.round(share * window.innerWidth);
   }
 
@@ -308,8 +312,9 @@ export class MailspringCalendar extends React.Component<
     this.setState({ focusedMoment: moment(event.start * 1000), focusedEvent: event });
   };
 
-  _openEventPopover(eventModel: EventOccurrence) {
-    const eventEl = document.getElementById(eventModel.id);
+  // Anchored to the event in the grid, or to `anchor` (a row of the event list).
+  _openEventPopover(eventModel: EventOccurrence, anchor?: HTMLElement) {
+    const eventEl = anchor || document.getElementById(eventModel.id);
     if (!eventEl) {
       return;
     }
@@ -317,7 +322,7 @@ export class MailspringCalendar extends React.Component<
     // In day view, events span most of the horizontal width, so opening
     // the popover to the right/left causes horizontal scrolling. Use
     // down/up positioning instead for day view.
-    const isDayView = this.state.view === CalendarView.DAY;
+    const isDayView = !anchor && this.state.view === CalendarView.DAY;
     const direction = isDayView ? 'down' : 'right';
     const fallbackDirection = isDayView ? 'up' : 'left';
 
@@ -982,6 +987,64 @@ export class MailspringCalendar extends React.Component<
     AppEnv.config.set(CALENDAR_LIST_VISIBLE, visible);
   };
 
+  _onToggleEventList = () => {
+    const visible = !this.state.eventListVisible;
+    this.setState({ eventListVisible: visible });
+    AppEnv.config.set(EVENT_LIST_VISIBLE, visible);
+  };
+
+  _renderEventListToggle() {
+    const shown = this.state.eventListVisible;
+    const label = localized(shown ? 'Hide event list' : 'Show event list');
+    return (
+      <button
+        className="btn btn-toolbar calendar-event-list-toggle"
+        title={label}
+        aria-label={label}
+        aria-expanded={shown}
+        onClick={this._onToggleEventList}
+      >
+        <PanelLeft size={16} strokeWidth={1.6} aria-hidden="true" />
+      </button>
+    );
+  }
+
+  _renderSearch() {
+    return (
+      <EventSearchBar
+        calendars={this.state.calendars}
+        onMatchesChange={this._onSearchMatchesChange}
+      />
+    );
+  }
+
+  // From today in the month view (or the month's first day if today is elsewhere), from the
+  // focused day in the others, to the month's end; while searching, every match.
+  _renderEventList() {
+    const { view, focusedMoment, miniEvents, searchMatches } = this.state;
+    const today = moment().startOf('day');
+    const from =
+      view === CalendarView.MONTH
+        ? today.isSame(focusedMoment, 'month')
+          ? today
+          : moment(focusedMoment).startOf('month')
+        : moment(focusedMoment).startOf('day');
+    const until = moment(focusedMoment).endOf('month').unix();
+    const events =
+      searchMatches ||
+      miniEvents.filter(
+        (e) => occurrenceEndUnix(e) > from.unix() && occurrenceStartUnix(e) < until
+      );
+    return (
+      <EventList
+        events={events}
+        from={searchMatches ? moment(0) : from}
+        searching={!!searchMatches}
+        onOpen={(event, anchor) => this._openEventPopover(event, anchor)}
+      />
+    );
+  }
+
   _onRefreshCalendars = () => {
     ipcRenderer.send('command', 'application:sync-calendar');
   };
@@ -1052,19 +1115,17 @@ export class MailspringCalendar extends React.Component<
     );
   }
 
-  // New event | search | view. The gaps are where the window is dragged from (no title bar).
+  // New event | view, centred | search. The gaps are where the window is dragged from (no title
+  // bar).
   _renderToolbar() {
-    const { view, calendarListVisible } = this.state;
+    const { view, calendarListVisible, eventListVisible } = this.state;
     return (
       <div className="calendar-toolbar">
-        {!calendarListVisible && this._renderDateHeader()}
-        <QuickEventButton />
-        <span className="calendar-toolbar-gap" />
-        <EventSearchBar
-          calendars={this.state.calendars}
-          onMatchesChange={this._onSearchMatchesChange}
-        />
-        <span className="calendar-toolbar-gap" />
+        <div className="calendar-toolbar-start">
+          {!calendarListVisible && this._renderDateHeader()}
+          {!eventListVisible && this._renderEventListToggle()}
+          <QuickEventButton />
+        </div>
         <div className="calendar-view-tabs" role="tablist" aria-label={localized('View')}>
           {[CalendarView.DAY, CalendarView.WEEK, CalendarView.MONTH].map((v) => (
             <button
@@ -1077,6 +1138,7 @@ export class MailspringCalendar extends React.Component<
             </button>
           ))}
         </div>
+        <div className="calendar-toolbar-end">{this._renderSearch()}</div>
       </div>
     );
   }
@@ -1145,7 +1207,7 @@ export class MailspringCalendar extends React.Component<
           {this.state.calendarListVisible && (
             <ResizableRegion
               className="calendar-source-list"
-              initialWidth={this._calendarListWidth()}
+              initialWidth={this._columnWidth('CalendarSourceList', 0.186)}
               minWidth={200}
               maxWidth={Math.round(window.innerWidth * 0.4)}
               handle={ResizableRegion.Handle.Right}
@@ -1175,6 +1237,27 @@ export class MailspringCalendar extends React.Component<
                   )}
                 />
               </div>
+            </ResizableRegion>
+          )}
+          {this.state.eventListVisible && (
+            <ResizableRegion
+              className="calendar-event-list"
+              initialWidth={this._columnWidth('CalendarEventList', 0.198)}
+              minWidth={220}
+              maxWidth={Math.round(window.innerWidth * 0.4)}
+              handle={ResizableRegion.Handle.Right}
+              onResize={(width) =>
+                AppEnv.storeColumnWidth({
+                  id: 'CalendarEventList',
+                  width: width / window.innerWidth,
+                })
+              }
+              style={{ flexDirection: 'column' }}
+            >
+              <div className="calendar-event-list-header">
+                {this._renderEventListToggle()}
+              </div>
+              {this._renderEventList()}
             </ResizableRegion>
           )}
           <SearchMatchContext.Provider value={this.state.searchMatchIds}>
