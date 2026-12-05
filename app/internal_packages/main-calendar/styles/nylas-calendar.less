@@ -1021,7 +1021,6 @@ body.platform-win32 {
     }
   }
   .calendar-date-nav {
-    height: 52px;
     display: flex;
     align-items: center;
     gap: 1px;
@@ -1055,13 +1054,14 @@ body.platform-win32 {
   }
   // Same face and size as the folder title over the mail list. Its weight there encodes the
   // unread count; the month has no such state, so it stays regular.
+  // Sits in the 52 px band level with the toolbar.
   .calendar-date-title {
     margin: 0;
-    padding: 2px 2px 0;
+    padding: 0 2px;
     font-family: @font-family-heading;
     font-size: 24px;
     font-weight: @font-weight-normal;
-    line-height: 1;
+    line-height: 52px;
     letter-spacing: -0.02em;
     color: @text-color;
     white-space: nowrap;
@@ -1086,8 +1086,8 @@ body.platform-win32 {
     }
     // Calendar list hidden: the month and its arrows lead the bar, on one line.
     .calendar-date-header {
-      flex-direction: row-reverse;
-      justify-content: flex-end;
+      flex-direction: row;
+      justify-content: flex-start;
       align-items: center;
       gap: 8px;
       margin-right: 14px;

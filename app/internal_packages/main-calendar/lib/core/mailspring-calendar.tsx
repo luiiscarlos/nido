@@ -1024,6 +1024,9 @@ export class MailspringCalendar extends React.Component<
     const { focusedMoment } = this.state;
     return (
       <div className="calendar-date-header">
+        <h2 className="calendar-date-title">
+          {focusedMoment.format('MMMM')} <span>{focusedMoment.format('YYYY')}</span>
+        </h2>
         <div className="calendar-date-nav">
           <button
             className="btn btn-icon"
@@ -1045,9 +1048,6 @@ export class MailspringCalendar extends React.Component<
             <ChevronRight size={14} strokeWidth={1.6} aria-hidden="true" />
           </button>
         </div>
-        <h2 className="calendar-date-title">
-          {focusedMoment.format('MMMM')} <span>{focusedMoment.format('YYYY')}</span>
-        </h2>
       </div>
     );
   }
