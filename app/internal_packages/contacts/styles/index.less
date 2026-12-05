@@ -1,4 +1,5 @@
 @import 'ui-variables';
+@import 'nido-buttons';
 
 // Nido: Contacts follows Mail. The list draws the mail list's header (thread-list.less) and
 // reaches the top; the band over the contact is Mail's (workspace.less, message-list.less); the
@@ -282,25 +283,20 @@
     }
   }
 }
-// The accent pill of Mail's Compose (workspace.less .item-compose).
+// Same raised button as Mail's Compose (nido-buttons.less).
 .contacts-band .btn.btn-toolbar.contacts-new {
   flex: none;
   width: auto;
-  height: 34px;
+  .nido-btn-primary();
   margin: 0 8px 0 4px;
-  padding: 0 20px;
+  padding: 0 16px;
   gap: 8px;
-  background: @accent-primary;
-  color: @text-color-inverse;
   font-family: @font-family;
   font-size: @font-size-small;
   font-weight: 500;
-  &:hover:not(:disabled) {
-    filter: brightness(1.08);
-    color: @text-color-inverse;
-  }
   &:disabled {
-    background: @accent-primary;
+    background: @nido-btn-primary-bg;
+    filter: none;
   }
 }
 // The actions keep the centre of the row with or without the count, which fills the left

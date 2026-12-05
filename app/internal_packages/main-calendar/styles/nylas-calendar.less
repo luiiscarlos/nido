@@ -1,4 +1,5 @@
 @import 'ui-variables';
+@import 'nido-buttons';
 
 // Every calendar view draws its events with this, so they read as the same object.
 .event-chip() {
@@ -1102,27 +1103,17 @@ body.platform-win32 {
     -webkit-app-region: drag;
   }
 
-  // Same pill as Compose in the mail band (workspace.less .item-compose).
+  // Same raised button as Compose in the mail band (nido-buttons.less).
   .btn.calendar-new-event {
     flex: none;
     display: flex;
     align-items: center;
     gap: 8px;
-    height: 34px;
     margin: 0;
-    padding: 0 20px;
-    border: 0;
-    border-radius: 999px;
-    box-shadow: none;
-    background: @accent-primary;
-    color: @text-color-inverse;
+    padding: 0 16px;
+    .nido-btn-primary();
     font-size: @font-size-small;
     font-weight: 500;
-    // The fill is repeated: body.platform-win32 .btn:hover (windows-btn-bg) outranks the base rule.
-    &:hover {
-      background: @accent-primary;
-      filter: brightness(1.08);
-    }
   }
 
   // Tabs without a frame; the active one is a filled pill, like the app's other text buttons.

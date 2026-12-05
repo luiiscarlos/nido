@@ -1,0 +1,59 @@
+@import 'ui-variables';
+
+// Nido: raised buttons (artifact «Nido · Botones», style F). Primary = the view's main
+// action (Compose, New Event, New Contact…); secondary = the reader's Reply.
+// The fill is repeated on :hover because body.platform-win32 .btn:hover (windows-btn-bg)
+// outranks a base rule.
+@nido-btn-ring: ~'color-mix(in srgb, @{accent-primary} 80%, black)';
+@nido-btn-primary-bg: linear-gradient(fade(#fff, 15%), fade(#fff, 0%) 60%), @accent-primary;
+@nido-btn-secondary-bg: linear-gradient(fade(#fff, 5%), fade(#fff, 0%)), @background-hover;
+
+.nido-btn-press() {
+  transition:
+    transform 120ms ease-out,
+    filter 150ms ease,
+    box-shadow 150ms ease;
+  &:active {
+    transform: translateY(1px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:active {
+      transform: none;
+    }
+  }
+}
+
+.nido-btn-primary() {
+  height: 32px;
+  border: 0;
+  border-radius: 10px;
+  color: @text-color-inverse;
+  background: @nido-btn-primary-bg;
+  box-shadow:
+    inset 0 1px 0 fade(#fff, 20%),
+    inset 0 -1px 0 fade(#000, 12%),
+    0 1px 2px fade(#000, 30%),
+    0 0 0 1px @nido-btn-ring;
+  .nido-btn-press();
+  &:hover {
+    background: @nido-btn-primary-bg;
+    color: @text-color-inverse;
+    filter: brightness(1.06);
+  }
+  &:active {
+    box-shadow:
+      inset 0 1px 2px fade(#000, 25%),
+      0 0 0 1px @nido-btn-ring;
+  }
+}
+
+.nido-btn-secondary() {
+  color: @text-color;
+  background: @nido-btn-secondary-bg;
+  .nido-btn-press();
+  &:hover {
+    background: @background-selected;
+    color: @text-color;
+  }
+}
