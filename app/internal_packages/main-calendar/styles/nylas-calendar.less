@@ -768,8 +768,20 @@ body.platform-win32 {
     gap: 16px;
     border-right: 1px solid @border-color-secondary;
     // Month title, mini month, then the calendars.
+    // The month with ‹ Today › on its right, on one line in the 52px row.
     .calendar-date-header {
       order: -2;
+      flex-direction: row;
+      align-items: center;
+      gap: 6px;
+      height: 52px;
+    }
+    .calendar-date-title {
+      flex: 1;
+      min-width: 0;
+    }
+    .calendar-date-nav {
+      flex: none;
     }
     .calendar-mini-month {
       order: -1;
@@ -1169,9 +1181,12 @@ body.platform-win32 {
     min-width: 0;
     border-right: 1px solid @border-color-secondary;
   }
+  // The transparent border matches the toolbar's bottom border, so both toggles sit at the same
+  // height.
   .calendar-event-list-header {
     flex: none;
     height: 52px;
+    border-bottom: 1px solid transparent;
     display: flex;
     align-items: center;
     justify-content: flex-end;
