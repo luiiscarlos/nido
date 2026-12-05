@@ -80,7 +80,16 @@ class PreferencesAccounts extends React.Component<
     this.setState({ selected: account });
   };
 
-  _onRemoveAccount(account: Account) {
+  async _onRemoveAccount(account: Account) {
+    const chosen = await require('mailspring-component-kit').showNidoDialog({
+      kind: 'danger',
+      defaultId: 1,
+      cancelId: 0,
+      message: localized('Are you sure?'),
+      detail: account.emailAddress,
+      buttons: [localized('Cancel'), localized('Remove')],
+    });
+    if (chosen !== 1) return;
     Actions.removeAccount(account.id);
   }
 
