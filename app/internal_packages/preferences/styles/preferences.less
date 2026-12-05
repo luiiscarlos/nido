@@ -21,6 +21,22 @@
   background-color: @background-primary;
   color: @text-color;
 
+  // All Settings text at regular weight, including what browsers bold by default.
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  b,
+  strong,
+  th,
+  label,
+  legend,
+  dt {
+    font-weight: 400;
+  }
+
   h4,
   h6 {
     color: @text-color-very-subtle;
@@ -39,7 +55,7 @@
 
     a {
       color: @text-color-very-subtle;
-      font-weight: bold;
+      font-weight: 400;
       text-decoration: underline;
     }
   }
@@ -124,7 +140,7 @@
       color: @text-color-very-subtle;
       .values {
         font-family: @font-family-monospace;
-        font-weight: @font-weight-semi-bold;
+        font-weight: 400;
         color: @text-color;
         display: inline-block;
         padding-left: @padding-small-horizontal;
@@ -172,7 +188,7 @@
     font-size: 0.95em;
     &:before {
       color: @color-info;
-      font-weight: @font-weight-semi-bold;
+      font-weight: 400;
       content: 'NOTE: ';
     }
   }
@@ -263,7 +279,7 @@ body .preferences-wrap {
       .preferences-tabs-group {
         padding: 12px 10px 4px;
         font-size: 12px;
-        font-weight: @font-weight-semi-bold;
+        font-weight: 400;
         color: @text-color-very-subtle;
         cursor: default;
         &:first-child {
@@ -288,7 +304,7 @@ body .preferences-wrap {
         &.active {
           background: @background-selected;
           color: @text-color;
-          font-weight: @font-weight-semi-bold;
+          font-weight: 400;
         }
         .tab-icon {
           flex: none;
@@ -375,7 +391,7 @@ body .preferences-wrap {
     padding: 26px 0 4px;
     font-family: @font-family-heading;
     font-size: 16px;
-    font-weight: 500;
+    font-weight: 400;
     letter-spacing: 0;
     text-transform: none;
     color: @text-color;
@@ -401,7 +417,7 @@ body .preferences-wrap {
         top: 0;
       }
       label {
-        font-weight: 500;
+        font-weight: 400;
         color: @text-color;
       }
     }
@@ -514,7 +530,7 @@ body .preferences-wrap {
       &[aria-checked='true'] {
         background: @background-selected;
         color: @text-color;
-        font-weight: 600;
+        font-weight: 400;
       }
     }
   }
@@ -580,7 +596,7 @@ body .preferences-wrap {
       &[aria-pressed='true'] {
         background: @background-selected;
         color: @text-color;
-        font-weight: 600;
+        font-weight: 400;
       }
     }
     i {
@@ -681,14 +697,14 @@ body .preferences-wrap {
     .container-dropdown {
       align-items: center;
       gap: 12px;
-      font-weight: 500;
+      font-weight: 400;
     }
     h2 {
       margin: 0;
       padding: 26px 0 4px;
       font-family: @font-family-heading;
       font-size: 16px;
-      font-weight: 500;
+      font-weight: 400;
     }
     .shortcut-section-title {
       margin: 0;
@@ -696,7 +712,7 @@ body .preferences-wrap {
       border: 0;
       font-family: @font-family-heading;
       font-size: 16px;
-      font-weight: 500;
+      font-weight: 400;
       color: @text-color;
     }
     .shortcut {
@@ -708,7 +724,7 @@ body .preferences-wrap {
       color: @text-color;
       .col-left {
         text-align: left;
-        font-weight: 500;
+        font-weight: 400;
       }
       .col-right {
         text-align: right;
@@ -809,7 +825,7 @@ body .preferences-wrap {
       gap: 8px;
       font-family: @font-family;
       font-size: @font-size-small;
-      font-weight: 500;
+      font-weight: 400;
     }
   }
   .preferences-hero {
@@ -819,7 +835,7 @@ body .preferences-wrap {
       margin: 0;
       font-family: @font-family-heading;
       font-size: 30px;
-      font-weight: 560;
+      font-weight: 400;
       line-height: 1.1;
       letter-spacing: -0.02em;
       overflow-wrap: anywhere;
