@@ -19,7 +19,8 @@
 
   height: 100%;
   background-color: @background-primary;
-  color: @text-color;
+  // Full-strength text on the dark theme reads bold at 400 (Windows), so labels sit a step down.
+  color: mix(@text-color, @text-color-subtle, 60%);
 
   // All Settings text at regular weight, including what browsers bold by default.
   h1,
@@ -418,7 +419,7 @@ body .preferences-wrap {
       }
       label {
         font-weight: 400;
-        color: @text-color;
+        color: inherit;
       }
     }
   }
