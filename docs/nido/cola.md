@@ -419,3 +419,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-06 · Calendario (artefacto): quitar las propuestas 1, 2 y 3; nueva propuesta 5 con las vistas como botones de icono centrados en la barra superior · artefacto v24, dibujado (oscuro, claro, Semana, búsqueda, lista plegada)
 - [x] 2026-12-06 · Calendario (app): aplicar la propuesta 4 con la lupa a la izquierda de ‹ Hoy › y un separador entre ambos · verificado en oscuro (barra, menú, Esc, Ctrl F); sin modo claro ni lint · commit 507eb6f
 - [x] 2026-12-06 · Calendario (app): el mes del título con el mismo grosor que los demás títulos (el año igual) · 300 como Correo y Contactos; sin verificar (app cerrada) · commit dbdd216
+- [x] 2026-12-06 · Calendario (app): ‹ Hoy › debajo del título a la izquierda; lupa a la derecha de la barra; vistas en el centro exacto de la barra (sin barra flotante) · centro medido (diferencia < 0,01 px, lista abierta y plegada) · commit 896213d
