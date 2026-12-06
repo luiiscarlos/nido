@@ -148,10 +148,12 @@
 // Rows as the mail list's: edge to edge, a 1px seam under each, grey on hover and selection.
 .contact-row {
   height: 52px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 1px;
+  // Selection mode opens the checkbox column on the left and pushes the name, as in Mail.
+  display: grid;
+  grid-template-columns: 0 minmax(0, 1fr);
+  align-content: center;
+  row-gap: 1px;
+  transition: grid-template-columns @duration-fast @ease-nido;
   padding: 0 18px;
   border-bottom: 1px solid @border-color-secondary;
   background: @background-primary;
@@ -171,6 +173,26 @@
     color: inherit;
     border-radius: 3px;
     padding: 0 1px;
+  }
+}
+.selecting .contact-row {
+  grid-template-columns: 28px minmax(0, 1fr);
+}
+.contact-row-check {
+  grid-row: 1;
+  overflow: hidden;
+}
+.contact-row-name,
+.contact-row-detail {
+  grid-column: 2;
+}
+// The tools' checkbox sits over the rows' checkbox column (thread-list.less moves it for Mail's).
+.contact-list-drop-target .thread-list-tools.selecting .thread-list-tools-select {
+  margin-left: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .contact-row {
+    transition: none;
   }
 }
 .contact-row-name,

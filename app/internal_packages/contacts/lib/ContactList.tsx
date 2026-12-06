@@ -58,6 +58,8 @@ interface ContactListProps {
 
 interface ContactListState {
   draggingFiles: boolean;
+  // Selection mode, as in Mail's list: on after Select or while a contact is picked.
+  selecting: boolean;
 }
 
 class ContactListWithData extends React.Component<ContactListProps, ContactListState> {
@@ -66,11 +68,19 @@ class ContactListWithData extends React.Component<ContactListProps, ContactListS
   _searchEl = React.createRef<HTMLInputElement>();
   _rowsEl = React.createRef<HTMLDivElement>();
 
-  state = { draggingFiles: false };
+  _picked = 0;
+
+  state = { draggingFiles: false, selecting: false };
 
   componentDidMount() {
     // The selection lives on the store's data source; its changes do not go through the store.
-    this._unlisten = Store.listSource().listen(() => this.forceUpdate(), null);
+    // Unpicking the last contact leaves selection mode.
+    this._unlisten = Store.listSource().listen(() => {
+      const picked = this._selection().count();
+      if (picked === 0 && this._picked > 0) this.setState({ selecting: false });
+      this._picked = picked;
+      this.forceUpdate();
+    }, null);
   }
 
   componentWillUnmount() {
@@ -79,6 +89,10 @@ class ContactListWithData extends React.Component<ContactListProps, ContactListS
 
   _selection() {
     return Store.listSource().selection;
+  }
+
+  _selecting() {
+    return this.state.selecting || this._selection().count() > 0;
   }
 
   _shown() {
@@ -260,17 +274,43 @@ class ContactListWithData extends React.Component<ContactListProps, ContactListS
             )}
           </div>
         </BindGlobalCommands>
-        <div className="thread-list-tools">
-          <label className="thread-list-tools-select">
-            <input
-              type="checkbox"
+        <div className={classnames('thread-list-tools', { selecting: this._selecting() })}>
+          {this._selecting() ? (
+            <>
+              <label className="thread-list-tools-select">
+                <input
+                  type="checkbox"
+                  aria-label={localized('Select All')}
+                  title={localized('Select All')}
+                  disabled={contacts.length === 0}
+                  checked={all}
+                  ref={(el) => el && (el.indeterminate = picked > 0 && !all)}
+                  onChange={() => (all ? selection.clear() : selection.set(this._shown()))}
+                />
+              </label>
+              <button
+                type="button"
+                className="thread-list-tools-close"
+                aria-label={localized('Cancel')}
+                title={localized('Cancel')}
+                onClick={() => {
+                  selection.clear();
+                  this.setState({ selecting: false });
+                }}
+              >
+                <X size={14} strokeWidth={1.6} aria-hidden="true" />
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="thread-list-tools-text"
               disabled={contacts.length === 0}
-              checked={all}
-              ref={(el) => el && (el.indeterminate = picked > 0 && !all)}
-              onChange={() => (all ? selection.clear() : selection.set(this._shown()))}
-            />
-            {picked > 1 ? localized('%@ selected', picked) : localized('Select')}
-          </label>
+              onClick={() => this.setState({ selecting: true })}
+            >
+              {localized('Select')}
+            </button>
+          )}
           <ContactsFilterButton selected={perspective} />
         </div>
         <FoundInMailEnabledBar />
@@ -318,6 +358,23 @@ class ContactListWithData extends React.Component<ContactListProps, ContactListS
                 onClick={(e) => this._onClickRow(e, contact)}
                 onContextMenu={(e) => this._onContextMenu(e, contact)}
               >
+                <label
+                  className="thread-list-tools-select contact-row-check"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <input
+                    type="checkbox"
+                    aria-label={localized('Select')}
+                    tabIndex={this._selecting() ? 0 : -1}
+                    checked={selectedIds.includes(contact.id)}
+                    onChange={() => {}}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (e.shiftKey) this._selection().expandTo(contact);
+                      else this._selection().toggle(contact);
+                    }}
+                  />
+                </label>
                 <span className="contact-row-name" dir="auto">
                   <Highlight text={displayName(contact)} search={search} />
                 </span>
@@ -345,7 +402,10 @@ class ContactListWithData extends React.Component<ContactListProps, ContactListS
     const { draggingFiles } = this.state;
     return (
       <div
-        className={classnames('contact-list-drop-target', { 'dragging-files': draggingFiles })}
+        className={classnames('contact-list-drop-target', {
+          'dragging-files': draggingFiles,
+          selecting: this._selecting(),
+        })}
         onDragEnter={this._onFileDragEnter}
         onDragLeave={this._onFileDragLeave}
         onDragOver={this._onFileDragOver}
