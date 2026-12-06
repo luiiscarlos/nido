@@ -46,7 +46,7 @@ function icns(entries) {
 app.whenReady().then(async () => {
   const win = new BrowserWindow({ show: false, webPreferences: { offscreen: true } });
   await win.loadURL('data:text/html,<canvas></canvas>');
-  const render = async (size) => {
+  const render = async (size, source = svg) => {
     const url = await win.webContents.executeJavaScript(`new Promise((ok) => {
       const img = new Image();
       img.onload = () => {
@@ -58,7 +58,7 @@ app.whenReady().then(async () => {
         g.drawImage(img, 0, 0, ${size}, ${size});
         ok(c.toDataURL('image/png'));
       };
-      img.src = 'data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}';
+      img.src = 'data:image/svg+xml;base64,${Buffer.from(source).toString('base64')}';
     })`);
     return { size, data: Buffer.from(url.split(',')[1], 'base64') };
   };
@@ -81,5 +81,50 @@ app.whenReady().then(async () => {
   );
   fs.writeFileSync(path.join(__dirname, 'nido-1024.png'), png[1024].data);
   console.log('Iconos generados:', sizes.join(', '));
+
+  // System tray: the bird's facets in one ink at three opacities; a dot marks new or unread mail
+  // in the same colors the tray used before. Windows reads the .ico (one frame per display scale).
+  const tray = (fill, dot) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 6 52 52" width="1024" height="1024">
+    <path d="M8 46l26-27 6 27z" fill="${fill}"/>
+    <path d="M34 19l22 12-16 15z" fill="${fill}" opacity=".72"/>
+    <path d="M8 46h32l-13 7z" fill="${fill}" opacity=".45"/>
+    <path d="M34 19l5-8 3 9z" fill="${fill}"/>
+    <path d="M39 11l8 2-5 3.5z" fill="${fill}" opacity=".45"/>
+    ${dot ? `<circle cx="47" cy="47" r="11" fill="${dot}"/>` : ''}
+  </svg>`;
+  const INK = '#1d1c19';
+  const IVORY = '#eeeae0';
+  const variants = {
+    'MenuItem-Inbox-Zero': tray(INK),
+    'MenuItem-Inbox-Zero-dark': tray(IVORY),
+    'MenuItem-Inbox-Full': tray(INK),
+    'MenuItem-Inbox-Full-dark': tray(IVORY),
+    'MenuItem-Inbox-Full-NewItems': tray(INK, '#f63d60'),
+    'MenuItem-Inbox-Full-NewItems-dark': tray(IVORY, '#f63d8d'),
+    'MenuItem-Inbox-Full-UnreadItems': tray(INK, '#096ee6'),
+    'MenuItem-Inbox-Full-UnreadItems-dark': tray(IVORY, '#36c5f0'),
+  };
+  const trayDir = (p) => res('internal_packages', 'system-tray', 'assets', p);
+  for (const [name, glyph] of Object.entries(variants)) {
+    const frames = [];
+    for (const s of [16, 20, 24, 28, 32, 40, 48, 64]) frames.push(await render(s, glyph));
+    const at = (s) => frames.find((f) => f.size === s).data;
+    fs.writeFileSync(path.join(trayDir('win32'), `${name}.ico`), ico(frames));
+    fs.writeFileSync(path.join(trayDir('win32'), `${name}.png`), at(16));
+    fs.writeFileSync(path.join(trayDir('win32'), `${name}@2x.png`), at(32));
+    fs.writeFileSync(path.join(trayDir('linux'), `${name}.png`), at(32));
+  }
+  // macOS: black Template images are recolored by the menu bar; the colored states are not.
+  const mac = {
+    'MenuItem-Inbox-Zero-Template': tray('#000'),
+    'MenuItem-Inbox-Full-Template': tray('#000'),
+    'MenuItem-Inbox-Full-NewItems': tray('#000', '#f63d60'),
+    'MenuItem-Inbox-Full-UnreadItems': tray('#000', '#096ee6'),
+  };
+  for (const [name, glyph] of Object.entries(mac)) {
+    fs.writeFileSync(path.join(trayDir('darwin'), `${name}.png`), (await render(16, glyph)).data);
+    fs.writeFileSync(path.join(trayDir('darwin'), `${name}@2x.png`), (await render(32, glyph)).data);
+  }
+  console.log('Iconos de bandeja generados:', Object.keys(variants).length, '+ macOS');
   app.quit();
 });

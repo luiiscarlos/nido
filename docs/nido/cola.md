@@ -469,7 +469,7 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-06 · Correo (app): en modo selección, casilla de todos y X para salir en vez de All y Cancel · verificado en oscuro
 - [x] 2026-12-06 · Correo y Contactos (app): en modo selección, «Cancel» como texto en vez de la X · verificado en oscuro
 - [x] 2026-12-06 · Distribución: «Nido» en vez de «Mailspring» donde la app se nombra a sí misma (textos de todos los idiomas, ventana, menú, productName); «Mailspring ID/Pro», sus servidores y su equipo se quedan · sin verificar en la app ni lint
-- [ ] 2026-12-06 · Distribución: iconos de la bandeja del sistema con el origami de Nido (5 estados, claro y oscuro)
+- [x] 2026-12-06 · Distribución: iconos de la bandeja del sistema con el origami de Nido (5 estados, claro y oscuro) · punto rosa/azul para nuevo/no leído; sin ver en la bandeja real
 - [ ] 2026-12-06 · Distribución: aviso de GPLv3 en Acerca de («modificado, basado en Mailspring» y enlace al código)
 - [ ] 2026-12-06 · Distribución: «Iniciar con el sistema» en Windows busca Mailspring.lnk (app-env.ts:174); comprobar qué acceso crea el instalador de Nido
 - [ ] 2026-12-06 · Distribución: Windows registra la app de correo predeterminada como «Mailspring» (default-client-helper.ts y los .reg de build/resources/win)
