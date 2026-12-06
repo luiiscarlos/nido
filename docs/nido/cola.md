@@ -473,4 +473,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [ ] 2026-12-06 · Distribución: aviso de GPLv3 en Acerca de («modificado, basado en Mailspring» y enlace al código)
 - [ ] 2026-12-06 · Distribución: «Iniciar con el sistema» en Windows busca Mailspring.lnk (app-env.ts:174); comprobar qué acceso crea el instalador de Nido
 - [ ] 2026-12-06 · Distribución: Windows registra la app de correo predeterminada como «Mailspring» (default-client-helper.ts y los .reg de build/resources/win)
-- [ ] 2026-12-06 · Distribución: los informes de errores van a Mailspring (error-logger.js) y los diálogos de fallo remiten a support@getmailspring.com; decidir si se desactivan
+- [x] 2026-12-06 · Distribución: los informes de errores van a Mailspring (error-logger.js) y los diálogos de fallo remiten a support@getmailspring.com; decidir si se desactivan · al Sentry propio de Nido (errores JS y minidumps); evento de prueba recibido

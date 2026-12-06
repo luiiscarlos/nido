@@ -159,10 +159,12 @@ module.exports = ErrorLogger = (function () {
     if (process.type === 'renderer') {
       return;
     }
+    // Native crashes go to the same Sentry project, through its minidump endpoint.
+    var dsn = new URL(SentryErrorReporter.DSN);
     require('electron').crashReporter.start({
-      productName: 'Mailspring',
-      companyName: 'Mailspring',
-      submitURL: `https://id.getmailspring.com/report-crash?ver=${appVersion}&platform=${process.platform}`,
+      productName: 'Nido',
+      companyName: 'Nido',
+      submitURL: `https://${dsn.host}/api${dsn.pathname}/minidump/?sentry_key=${dsn.username}`,
       uploadToServer: true,
       autoSubmit: true,
       extra: {
