@@ -1136,9 +1136,10 @@ export class MailspringCalendar extends React.Component<
     this.onChangeFocusedMoment(moment());
   };
 
-  // The visible month with ‹ Today › and the search under it. It heads the calendar list, like the folder title
+  // The visible month with the search under it, and ‹ Today › too when it sits in the bar (the
+  // calendar list hidden); in the list, ‹ Today › heads the mini month instead. It heads the calendar list, like the folder title
   // over the mail list; with the list hidden it moves into the bar.
-  _renderDateHeader() {
+  _renderDateHeader(withNav: boolean) {
     const { focusedMoment, view } = this.state;
     return (
       <div className="calendar-date-header">
@@ -1152,7 +1153,7 @@ export class MailspringCalendar extends React.Component<
           )}
         </h2>
         <div className="calendar-date-row">
-          {this._renderDateNav()}
+          {withNav && this._renderDateNav()}
           {this._renderSearch()}
         </div>
       </div>
@@ -1192,7 +1193,7 @@ export class MailspringCalendar extends React.Component<
     return (
       <div className="calendar-toolbar">
         <div className="calendar-toolbar-start">
-          {!calendarListVisible && this._renderDateHeader()}
+          {!calendarListVisible && this._renderDateHeader(true)}
           {!eventListVisible && this._renderEventListToggle()}
           <QuickEventButton />
         </div>
@@ -1296,7 +1297,7 @@ export class MailspringCalendar extends React.Component<
               }
               style={{ flexDirection: 'column' }}
             >
-              {this._renderDateHeader()}
+              {this._renderDateHeader(false)}
               <ScrollRegion style={{ flex: 1 }}>
                 <CalendarSourceList
                   accounts={this.state.accounts}
@@ -1305,6 +1306,7 @@ export class MailspringCalendar extends React.Component<
                 />
               </ScrollRegion>
               <div className="calendar-mini-month">
+                {this._renderDateNav()}
                 <MiniMonthView
                   value={this.state.focusedMoment}
                   onChange={this._openDay}

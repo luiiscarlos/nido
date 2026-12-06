@@ -771,8 +771,16 @@ body.platform-win32 {
     .calendar-date-header {
       order: -2;
     }
+    // ‹ Today › over the mini month, across its whole width.
     .calendar-mini-month {
       width: 100%;
+      > .calendar-date-nav {
+        justify-content: space-between;
+        margin: 0 0 6px;
+        .calendar-today {
+          flex: 1;
+        }
+      }
     }
     .calendar-source-list-wrap {
       padding: 0;
@@ -829,19 +837,20 @@ body.platform-win32 {
     .header {
       display: none;
     }
+    // Same type and rows as a month of the year view (.year-month).
     .legend {
       border: 0;
-      padding: 0;
-      font-size: 11px;
+      padding: 0 0 4px;
+      font-size: 10.5px;
       color: @text-color-very-subtle;
     }
     .day-grid .week,
     .day-grid .day {
-      min-height: 34px;
+      min-height: 40px;
       flex: 1 1 0;
     }
     .day-grid .day {
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 400;
       font-variant-numeric: tabular-nums;
       color: @text-color-very-subtle;
@@ -851,18 +860,36 @@ body.platform-win32 {
         color: @text-color-subtle;
         opacity: 1;
       }
-      &:hover {
+      // Today and the selected day as a 26px circle behind the number, as in the year view.
+      background: none;
+      isolation: isolate;
+      &::before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 26px;
+        height: 26px;
+        margin: -13px 0 0 -13px;
+        border-radius: 50%;
+        z-index: -1;
+      }
+      &:hover::before {
         background: @background-hover;
       }
       &.today {
         border: 0;
-        background: @accent-primary;
         color: @text-color-inverse;
         font-weight: 650;
+        &::before {
+          background: @accent-primary;
+        }
       }
       &.cur-day:not(.today) {
-        background: @background-selected;
         color: @text-color;
+        &::before {
+          background: @background-selected;
+        }
       }
     }
   }
@@ -1129,7 +1156,7 @@ body.platform-win32 {
   .calendar-date-row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 8px;
   }
   .calendar-search-menu {
