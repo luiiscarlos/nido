@@ -2,7 +2,7 @@
   "name": "mailspring",
   "productName": "Nido",
   "desktopName": "Mailspring.desktop",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "repository": {
     "type": "git",
     "url": "git://github.com/foundry376/mailspring.git"
