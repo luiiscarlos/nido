@@ -6,7 +6,6 @@ import {
   ArrowUpNarrowWide,
   ChevronDown,
   ListFilter,
-  X,
 } from 'lucide-react';
 import {
   Actions,
@@ -142,15 +141,13 @@ export default function ThreadListTools() {
           </label>
           <button
             type="button"
-            className="thread-list-tools-close"
-            aria-label={localized('Cancel')}
-            title={localized('Cancel')}
+            className="thread-list-tools-text"
             onClick={() => {
               dataSource?.selection.clear();
               setOpened(false);
             }}
           >
-            <X size={14} strokeWidth={1.6} aria-hidden="true" />
+            {localized('Cancel')}
           </button>
         </>
       ) : (

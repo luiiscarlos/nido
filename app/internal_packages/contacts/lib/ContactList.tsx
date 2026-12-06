@@ -290,15 +290,13 @@ class ContactListWithData extends React.Component<ContactListProps, ContactListS
               </label>
               <button
                 type="button"
-                className="thread-list-tools-close"
-                aria-label={localized('Cancel')}
-                title={localized('Cancel')}
+                className="thread-list-tools-text"
                 onClick={() => {
                   selection.clear();
                   this.setState({ selecting: false });
                 }}
               >
-                <X size={14} strokeWidth={1.6} aria-hidden="true" />
+                {localized('Cancel')}
               </button>
             </>
           ) : (
