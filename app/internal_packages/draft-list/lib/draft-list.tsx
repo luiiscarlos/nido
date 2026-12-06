@@ -14,7 +14,7 @@ class DraftList extends React.Component<Record<string, never>> {
   static containerRequired = false;
   // Same bounds as the thread list, so the reader column is the one that grows.
   static containerStyles = {
-    minWidth: DOMUtils.getWorkspaceCssNumberProperty('thread-list-min-width', 100),
+    minWidth: DOMUtils.getWorkspaceCssNumberProperty('thread-list-min-width', 300),
     maxWidth: DOMUtils.getWorkspaceCssNumberProperty('thread-list-max-width', 3000),
   };
 

@@ -413,7 +413,7 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-05 · Calendario (app): botón de plegar de la lista alineado a la derecha de su cabecera · sin verificar (app cerrada) · commit 492b4b0
 - [x] 2026-12-05 · Calendario: oportunidades de animación al cerrar la lista de eventos (find-animation-opportunities, solo informe) · informe dado: fundido de 120 ms solo al cerrar, o nada (como Correo)
 - [x] 2026-12-05 · Calendario (app): el botón de plegar de la barra y el de la lista a la misma altura exacta · los dos a 9,5 px (borde transparente de 1 px en la cabecera de la lista), medido en la app · commit 7dd14a2
-- [ ] 2026-12-05 · Calendario (app): ancho por defecto de la lista de eventos = el que tiene el usuario guardado
+- [x] 2026-12-05 · Calendario (app): ancho por defecto de la lista de eventos = el que tiene el usuario guardado · cubierta por 7c023d9: ancho fijo al 19,8 % (la proporción guardada)
 - [x] 2026-12-05 · Calendario (app): ‹ Hoy › a la derecha del título del mes en la columna · verificado en la app; el título cabe entero · commit 7dd14a2
 - [x] 2026-12-05 · Calendario (artefacto): propuesta 4, vistas en barra flotante abajo al centro; búsqueda como botón de icono con el campo en un menú; ‹ Hoy › y búsqueda centrados en la barra superior · artefacto v23, dibujado (cerrado y buscando)
 - [x] 2026-12-06 · Calendario (artefacto): quitar las propuestas 1, 2 y 3; nueva propuesta 5 con las vistas como botones de icono centrados en la barra superior · artefacto v24, dibujado (oscuro, claro, Semana, búsqueda, lista plegada)
@@ -460,4 +460,6 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-06 · Calendario (app): vista Año también a 1 columna en ventanas muy estrechas · 4/3/2/1 según el ancho
 - [x] 2026-12-06 · Calendario (app): «New Event» pasa a solo icono cuando no cabe · botón redondo de 32 px por debajo de 132 px
 - [x] 2026-12-06 · App: tamaño mínimo de la ventana principal · 960 × 600
-- [ ] 2026-12-06 · Correo (app): a 960 px la lista se corta (texto de la búsqueda, «Date»)
+- [x] 2026-12-06 · Correo (app): a 960 px la lista se corta (texto de la búsqueda, «Date») · lista de 300 px como mínimo y lector de 380; a 960: 300 + 393, verificado
+- [ ] 2026-12-06 · App: el mínimo de 960 px de la ventana no se cumple: Sheet llama a AppEnv.setMinimumWidth con la suma de mínimos de columnas y lo pisa
+- [ ] 2026-12-06 · Correo (app): en la lista estrecha, con remitente largo, la hora se corta por la derecha («Sat 17:0»)
