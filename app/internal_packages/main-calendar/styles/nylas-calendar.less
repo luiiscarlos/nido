@@ -763,18 +763,9 @@ body.platform-win32 {
   // Sidebar: month title, mini month, then the calendars as pill rows.
   .calendar-source-list {
     flex-direction: column;
-    padding: 0 12px 14px;
+    padding: 12px 12px 14px;
     gap: 16px;
     border-right: 1px solid @border-color-secondary;
-    // An empty 52px row level with the toolbar (it drags the window), the mini month, then the
-    // calendars; the month's title is in the calendar's second bar.
-    .calendar-source-list-top {
-      order: -2;
-      flex: none;
-      height: 52px;
-      margin-bottom: -16px;
-      -webkit-app-region: drag;
-    }
     // ‹ Today › over the mini month, across its whole width, sized to the column (cqi): at the
     // 24 px of the title bar's copy they looked lost in it.
     .calendar-mini-month {
@@ -865,10 +856,11 @@ body.platform-win32 {
     }
     // A year-view month's row height at this window height (.year-view: 52px bar and 56px title
     // bar, 16 + 20px padding, two 16px gaps, then the month's 50px title and weekdays over six
-    // rows).
+    // rows), and like it never under 25 px (its months' 200 px floor). Escaped: LESS would
+    // evaluate max().
     .day-grid .week,
     .day-grid .day {
-      min-height: calc(((100vh - 52px - 56px - 68px) / 3 - 50px) / 6);
+      min-height: ~'max(25px, ((100vh - 52px - 56px - 68px) / 3 - 50px) / 6)';
       flex: 1 1 0;
     }
     .day-grid .day {
@@ -1143,6 +1135,10 @@ body.platform-win32 {
     > * {
       -webkit-app-region: no-drag;
     }
+  }
+  // Sized by the bar, not by its button, so a narrow window turns New Event into its icon.
+  .calendar-toolbar-start {
+    container: calendar-toolbar-start / inline-size;
   }
   .calendar-toolbar-start,
   .calendar-toolbar-end {
@@ -1550,6 +1546,18 @@ body.platform-win32 {
   }
 }
 
+// New Event as its icon alone, a round 32 px button, when its label doesn't fit.
+@container calendar-toolbar-start (max-width: 132px) {
+  .mailspring-calendar .btn.calendar-new-event {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+    .calendar-new-event-label {
+      display: none;
+    }
+  }
+}
+
 // Fewer months a row in a narrow year view. At the top level: this LESS drops a nested @container.
 @container (max-width: 780px) {
   .mailspring-calendar .year-view .year-grid {
@@ -1562,6 +1570,12 @@ body.platform-win32 {
   .mailspring-calendar .year-view .year-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: repeat(6, minmax(200px, 1fr));
+  }
+}
+@container (max-width: 340px) {
+  .mailspring-calendar .year-view .year-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(12, minmax(200px, 1fr));
   }
 }
 

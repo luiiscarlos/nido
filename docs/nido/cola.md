@@ -454,6 +454,10 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-06 · Calendario (app): el panel de eventos vuelve a empezar bajo la barra superior · verificado
 - [x] 2026-12-06 · Calendario (app): panel de eventos proporcional al ancho de la ventana · 19,8 % de la ventana, mínimo 280 px
 - [x] 2026-12-06 · Calendario (app): en la vista Año con la ventana pequeña, el indicador de eventos se solapa con el número de abajo · el número encoge (18–26 px) y el indicador no sale de su celda
-- [ ] 2026-12-06 · Calendario (app): quitar el espacio de arriba del panel izquierdo
+- [x] 2026-12-06 · Calendario (app): quitar el espacio de arriba del panel izquierdo · sin la franja vacía; 12 px arriba
 - [x] 2026-12-06 · Calendario (app): vista Año flexible: 4, 3 o 2 columnas según el ancho · 4/3/2 columnas; meses de 200 px como mínimo, con desplazamiento
-- [ ] 2026-12-06 · Calendario (app): el mini calendario del panel izquierdo se ve achatado con la ventana pequeña
+- [x] 2026-12-06 · Calendario (app): el mini calendario del panel izquierdo se ve achatado con la ventana pequeña · filas de 25 px como mínimo
+- [x] 2026-12-06 · Calendario (app): vista Año también a 1 columna en ventanas muy estrechas · 4/3/2/1 según el ancho
+- [x] 2026-12-06 · Calendario (app): «New Event» pasa a solo icono cuando no cabe · botón redondo de 32 px por debajo de 132 px
+- [x] 2026-12-06 · App: tamaño mínimo de la ventana principal · 960 × 600
+- [ ] 2026-12-06 · Correo (app): a 960 px la lista se corta (texto de la búsqueda, «Date»)

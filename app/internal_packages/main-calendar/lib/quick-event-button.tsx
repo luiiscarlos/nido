@@ -31,10 +31,11 @@ export class QuickEventButton extends React.Component<Record<string, unknown>> {
         <button
           className="btn calendar-new-event"
           title={localized('Create new event')}
+          aria-label={localized('New Event')}
           onClick={this.onClick}
         >
           <Plus size={16} strokeWidth={1.6} aria-hidden="true" />
-          {localized('New Event')}
+          <span className="calendar-new-event-label">{localized('New Event')}</span>
         </button>
       </BindGlobalCommands>
     );

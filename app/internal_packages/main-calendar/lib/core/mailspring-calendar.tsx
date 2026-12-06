@@ -1284,7 +1284,6 @@ export class MailspringCalendar extends React.Component<
               }
               style={{ flexDirection: 'column' }}
             >
-              <div className="calendar-source-list-top" />
               <ScrollRegion style={{ flex: 1 }}>
                 <CalendarSourceList
                   accounts={this.state.accounts}
