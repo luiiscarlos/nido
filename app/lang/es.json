@@ -1041,7 +1041,7 @@
   "Dark": "Oscuro",
   "Theme": "Tema",
   "Other themes...": "Otros temas…",
-  "Based on Mailspring %@": "Basado en Mailspring %@",
+  "Modified version of Mailspring %@ by Foundry 376, LLC": "Versión modificada de Mailspring %@, de Foundry 376, LLC",
   "Toggle": "Activar o desactivar",
   "On": "Activado",
   "Off": "Desactivado",
@@ -1051,5 +1051,6 @@
   "Mailspring Community": "Comunidad de Mailspring",
   "Recipients you chose to ignore warnings for will warn again.": "Los destinatarios cuyos avisos ignoraste volverán a avisar.",
   "Deletes the local cache and syncs every account again.": "Borra la caché local y vuelve a sincronizar todas las cuentas.",
-  "Tray icon for new messages": "Icono de la bandeja para correos nuevos"
+  "Tray icon for new messages": "Icono de la bandeja para correos nuevos",
+  "Source Code": "Código fuente"
 }
