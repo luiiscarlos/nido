@@ -128,6 +128,9 @@ export default class MailspringWindow extends EventEmitter {
         // Note: @electron/remote is enabled via remote.initialize() in main process
       },
       autoHideMenuBar,
+      // Nido: below 960 × 600 the calendar's sidebar, view and event list no longer fit side by
+      // side, nor does the mail list beside the reader.
+      ...(this.windowType === 'default' ? { minWidth: 960, minHeight: 600 } : {}),
       // Nido on Windows: no title bar, only the native caption buttons (Snap Layouts,
       // resize borders) over the app; src/window-titlebar.tsx sizes and colors them.
       ...(process.platform === 'win32' && frame !== false
