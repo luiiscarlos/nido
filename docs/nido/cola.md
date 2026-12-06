@@ -453,4 +453,7 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-06 · Calendario (app): «Today» del mini mes sin fondo (solo al pasar el ratón) · verificado
 - [x] 2026-12-06 · Calendario (app): el panel de eventos vuelve a empezar bajo la barra superior · verificado
 - [x] 2026-12-06 · Calendario (app): panel de eventos proporcional al ancho de la ventana · 19,8 % de la ventana, mínimo 280 px
-- [ ] 2026-12-06 · Calendario (app): en la vista Año, el indicador de eventos se solapa con el número de abajo
+- [x] 2026-12-06 · Calendario (app): en la vista Año con la ventana pequeña, el indicador de eventos se solapa con el número de abajo · el número encoge (18–26 px) y el indicador no sale de su celda
+- [ ] 2026-12-06 · Calendario (app): quitar el espacio de arriba del panel izquierdo
+- [x] 2026-12-06 · Calendario (app): vista Año flexible: 4, 3 o 2 columnas según el ancho · 4/3/2 columnas; meses de 200 px como mínimo, con desplazamiento
+- [ ] 2026-12-06 · Calendario (app): el mini calendario del panel izquierdo se ve achatado con la ventana pequeña

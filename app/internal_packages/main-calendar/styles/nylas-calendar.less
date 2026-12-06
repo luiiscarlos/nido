@@ -1445,18 +1445,21 @@ body.platform-win32 {
 }
 
 // Nido: the year as twelve small months (Apple Calendar), each day with the mini month's event
-// indicator. A day opens the day view, a month's name the month view. Always 4 × 3 months that
-// stretch to fill the whole view, with no scrolling.
+// indicator. A day opens the day view, a month's name the month view. 4, 3 or 2 months a row by
+// the view's width; they stretch to fill the view, and scroll rather than shrink below 200 px.
 .mailspring-calendar .year-view {
   flex: 1;
   min-height: 0;
   display: flex;
   overflow: hidden;
+  container-type: inline-size;
   .year-grid {
     flex: 1;
+    min-height: 0;
+    overflow-y: auto;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-template-rows: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(200px, 1fr));
     gap: 16px 32px;
     padding: 16px 24px 20px;
   }
@@ -1503,10 +1506,12 @@ body.platform-win32 {
     color: @text-color-very-subtle;
     padding-bottom: 4px;
   }
-  // The cell stretches with the window; the number keeps a fixed circle, so today stays round.
+  // The cell stretches with the window; the number keeps a round circle of 18 to 26 px, smaller
+  // in a short row so the indicator under it (5 px) still fits in the cell (cqh: the cell).
   .year-day {
     position: relative;
     min-height: 0;
+    container-type: size;
     margin: 0;
     padding: 0;
     display: grid;
@@ -1532,16 +1537,31 @@ body.platform-win32 {
     .day-indicator {
       position: absolute;
       left: 50%;
-      top: calc(50% + 15px);
+      top: ~'min(50% + clamp(9px, 50cqh - 5px, 13px) + 2px, 100% - 3px)'; // escaped: LESS would evaluate min()
       transform: translateX(-50%);
     }
   }
   .year-day-number {
-    width: 26px;
-    height: 26px;
+    width: ~'clamp(18px, 100cqh - 10px, 26px)';
+    height: ~'clamp(18px, 100cqh - 10px, 26px)';
     display: grid;
     place-items: center;
     border-radius: 50%;
+  }
+}
+
+// Fewer months a row in a narrow year view. At the top level: this LESS drops a nested @container.
+@container (max-width: 780px) {
+  .mailspring-calendar .year-view .year-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(4, minmax(200px, 1fr));
+    column-gap: 24px;
+  }
+}
+@container (max-width: 540px) {
+  .mailspring-calendar .year-view .year-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(6, minmax(200px, 1fr));
   }
 }
 
