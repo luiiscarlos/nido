@@ -49,7 +49,7 @@ export class DefaultClientHelperWindows implements DCH {
     shell.openExternal('ms-settings:defaultapps?registeredAppUser=Mailspring').catch((err) => {
       AppEnv.showErrorDialog({
         title: localized('Failed to Open Settings'),
-        message: localized('Mailspring was unable to open Windows Settings.\n\n%@', err.message),
+        message: localized('Nido was unable to open Windows Settings.\n\n%@', err.message),
       });
     });
   }
@@ -82,7 +82,7 @@ export class DefaultClientHelperWindows implements DCH {
               'Visit Windows Settings to finish making Mailspring your mail client'
             ),
             detail: localized(
-              "Click 'Open Settings' to open Windows Settings where you can set Mailspring as your default email app."
+              "Click 'Open Settings' to open Windows Settings where you can set Nido as your default email app."
             ),
           });
           if (response === 0) {
@@ -94,7 +94,7 @@ export class DefaultClientHelperWindows implements DCH {
                 AppEnv.showErrorDialog({
                   title: localized('Failed to Open Settings'),
                   message: localized(
-                    'Mailspring was unable to open Windows Settings.\n\n%@',
+                    'Nido was unable to open Windows Settings.\n\n%@',
                     err.message
                   ),
                 });
