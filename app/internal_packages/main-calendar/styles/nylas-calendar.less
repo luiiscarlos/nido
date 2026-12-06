@@ -1355,19 +1355,30 @@ body.platform-win32 {
 }
 
 // Nido: the year as twelve small months (Apple Calendar), each day with the mini month's event
-// indicator. A day opens the day view, a month's name the month view.
+// indicator. A day opens the day view, a month's name the month view. Always 4 × 3 months that
+// stretch to fill the whole view, with no scrolling.
 .mailspring-calendar .year-view {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  display: flex;
+  overflow: hidden;
   .year-grid {
+    flex: 1;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: 28px 32px;
-    padding: 20px 24px 28px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 16px 32px;
+    padding: 16px 24px 20px;
+  }
+  .year-month {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
   }
   .year-month-title {
-    margin: 0 0 8px;
+    flex: none;
+    align-self: flex-start;
+    margin: 0 0 4px;
     padding: 0 4px;
     border: 0;
     background: none;
@@ -1386,7 +1397,15 @@ body.platform-win32 {
   .year-weekdays,
   .year-days {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .year-weekdays {
+    flex: none;
+  }
+  .year-days {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: repeat(6, minmax(0, 1fr));
   }
   .year-weekdays span {
     text-align: center;
@@ -1394,18 +1413,20 @@ body.platform-win32 {
     color: @text-color-very-subtle;
     padding-bottom: 4px;
   }
+  // The cell stretches with the window; the number keeps a fixed circle, so today stays round.
   .year-day {
     position: relative;
-    height: 28px;
+    min-height: 0;
     margin: 0;
-    padding: 0 0 6px;
+    padding: 0;
+    display: grid;
+    place-items: center;
     border: 0;
-    border-radius: 999px;
     background: none;
     font-size: 12px;
     color: @text-color;
     cursor: default;
-    &:hover {
+    &:hover .year-day-number {
       background: @background-hover;
     }
     &.other {
@@ -1413,19 +1434,23 @@ body.platform-win32 {
       opacity: 0.5;
     }
     // As the mini month's today.
-    &.today {
+    &.today .year-day-number {
       background: @accent-primary;
       color: @text-color-inverse;
       font-weight: 650;
-      .day-indicator {
-        box-shadow: 0 0 0 1px @accent-primary;
-      }
     }
     .day-indicator {
       position: absolute;
       left: 50%;
-      bottom: 3px;
+      top: calc(50% + 15px);
       transform: translateX(-50%);
     }
+  }
+  .year-day-number {
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
   }
 }

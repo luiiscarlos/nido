@@ -74,7 +74,7 @@ export class YearView extends React.Component<MailspringCalendarViewProps, YearV
           aria-label={day.format('LL')}
           onClick={() => this.props.onOpenDay(day)}
         >
-          {day.date()}
+          <span className="year-day-number">{day.date()}</span>
           {inMonth && <DayIndicator mark={dayMark(events, day)} />}
         </button>
       );
