@@ -767,7 +767,8 @@ body.is-blurred {
 // source gives way first, then the sender; the time never does.
 .thread-list-narrow .participants-wrapper {
   .participants {
-    flex: 0 1 auto;
+    // The sender gives way first, down to its 35 %, so the time is never cut.
+    flex: 0 999 auto;
     min-width: 35%;
   }
   .thread-injected-timestamp {
