@@ -421,3 +421,5 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-06 · Calendario (app): el mes del título con el mismo grosor que los demás títulos (el año igual) · 300 como Correo y Contactos; sin verificar (app cerrada) · commit dbdd216
 - [x] 2026-12-06 · Calendario (app): ‹ Hoy › debajo del título a la izquierda; lupa a la derecha de la barra; vistas en el centro exacto de la barra (sin barra flotante) · centro medido (diferencia < 0,01 px, lista abierta y plegada) · commit 896213d
 - [x] 2026-12-06 · Calendario (app): lupa debajo del título, a la derecha (en la fila de ‹ Hoy ›) · verificado: filtra, menú visible sin recorte · commit 9c1b0be
+- [x] 2026-12-06 · Calendario (app): vista de año · 12 meses con indicador, pestaña Año, Ctrl+4; verificado (navegar, mes, día) · commit 268f839
+- [x] 2026-12-06 · Calendario (app): mini calendario en la parte inferior de la columna · verificado · commit 268f839
