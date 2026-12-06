@@ -447,3 +447,5 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-06 · Calendario (app): panel con búsqueda (posición 2 del artefacto v30) y lista Agenda (C) con bolita en vez de barra · commit 33f26f6
 - [x] 2026-12-06 · Calendario (app): el panel de eventos se rompe al encoger la ventana o el panel; quitar la animación de la búsqueda · commit 33f26f6
 - [x] 2026-12-06 · Calendario (app): el panel de eventos sube hasta arriba, junto a la barra superior · commit 33f26f6
+- [x] 2026-12-06 · Calendario (app): panel de eventos de ancho fijo y sin saltos al abrir o cerrar (búsqueda y pestañas quietas) · verificado: abierto y plegado coinciden al píxel
+- [ ] 2026-12-06 · Calendario (app): controles de fecha sobre el mini mes más grandes, acordes al espacio (ui-ux-pro-max)

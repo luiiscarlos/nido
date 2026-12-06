@@ -1,6 +1,9 @@
 @import 'ui-variables';
 @import 'nido-buttons';
 
+// The event list is fixed so nothing moves as it opens or closes.
+@calendar-event-list-width: 320px;
+
 // Every calendar view draws its events with this, so they read as the same object.
 .event-chip() {
   padding: 2px 4px 2px 8px; // Extra left padding for colored band
@@ -1162,19 +1165,22 @@ body.platform-win32 {
       min-width: 0;
       min-height: 0;
     }
+    // Over the toolbar's end (see below).
     > .calendar-event-list {
       grid-area: ~'1 / 2 / 4';
+      position: relative;
+      z-index: 2;
+      background: @background-primary;
       animation: calendar-list-in 220ms cubic-bezier(0.23, 1, 0.32, 1);
     }
   }
-  // As wide as the event list in both places (--event-list-width), so the field keeps its size
-  // and only slides as the list opens.
+  // As wide as the event list in both places, so the field keeps its size and place.
   .calendar-search-slot {
     grid-area: ~'2 / 1';
-    z-index: 1;
+    z-index: 3;
     justify-self: end;
     align-self: stretch;
-    width: var(--event-list-width);
+    width: @calendar-event-list-width;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -1187,17 +1193,12 @@ body.platform-win32 {
       flex: 1 1 auto;
     }
   }
-  // Open, it follows the list's width while it is resized. width: 0 keeps the field out of the
-  // column's sizing, or the column would never get narrower than the field and the list.
   &.has-event-list .calendar-search-slot {
     grid-area: ~'2 / 2';
-    justify-self: stretch;
-    width: 0;
-    min-width: 100%;
   }
-  // The window buttons sit over the list's empty top row instead.
-  &.has-event-list .calendar-toolbar-end {
-    padding-right: 0;
+  // The toolbar keeps the window's width under the list, so its tabs stay put as the list opens.
+  &.has-event-list .calendar-body > .calendar-toolbar {
+    margin-right: -@calendar-event-list-width;
   }
 
   // Second bar: the month on the left (with ‹ Today › when the calendar list is hidden). Its
@@ -1267,9 +1268,10 @@ body.platform-win32 {
 // a dot in its calendar's colour and its times on the right.
 .mailspring-calendar {
   .calendar-event-list {
+    width: @calendar-event-list-width;
     display: flex;
     flex-direction: column;
-    min-width: 0;
+    padding-top: 108px; // the toolbar's row and the search's (.calendar-search-slot)
     border-left: 1px solid @border-color-secondary;
   }
   // Icon buttons without a frame, like ‹ › beside the month.
@@ -1290,13 +1292,6 @@ body.platform-win32 {
       background: @background-hover;
       color: @text-color;
     }
-  }
-  .calendar-event-list-content {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    padding-top: 108px; // the toolbar's row and the search's (.calendar-search-slot)
   }
   .calendar-event-list-body {
     flex: 1;

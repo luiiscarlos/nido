@@ -77,7 +77,6 @@ const DISABLED_CALENDARS = 'mailspring.disabledCalendars';
 const CALENDAR_VIEW = 'mailspring.calendarView';
 const CALENDAR_LIST_VISIBLE = 'mailspring.calendarListVisible';
 const EVENT_LIST_VISIBLE = 'mailspring.calendarEventListVisible';
-const EVENT_LIST_MIN_WIDTH = 280;
 
 const VIEWS = {
   [CalendarView.DAY]: DayView,
@@ -1187,39 +1186,14 @@ export class MailspringCalendar extends React.Component<
     );
   }
 
-  // Below 280 px the agenda leaves a title a few letters wide.
-  _eventListWidth() {
-    const width = this._columnWidth('CalendarEventList', 0.198);
-    return Math.max(EVENT_LIST_MIN_WIDTH, Math.min(width, this._eventListMaxWidth()));
-  }
-
-  _eventListMaxWidth() {
-    return Math.round(window.innerWidth * 0.4);
-  }
-
-  // Beside the toolbar and the view, the window's full height; the search sits on its second row
-  // (see .calendar-body).
+  // Beside the toolbar and the view, the window's full height, at a fixed width so nothing moves
+  // as it opens or closes; the search sits on its second row (see .calendar-body).
   _renderEventListRegion() {
     if (!this.state.eventListVisible) return null;
     return (
-      <ResizableRegion
-        className="calendar-event-list"
-        initialWidth={this._eventListWidth()}
-        minWidth={EVENT_LIST_MIN_WIDTH}
-        maxWidth={this._eventListMaxWidth()}
-        handle={ResizableRegion.Handle.Left}
-        onResize={(width) =>
-          AppEnv.storeColumnWidth({
-            id: 'CalendarEventList',
-            width: width / window.innerWidth,
-          })
-        }
-        style={{ flexDirection: 'column' }}
-      >
-        <div id="calendar-event-list" className="calendar-event-list-content">
-          {this._renderEventList()}
-        </div>
-      </ResizableRegion>
+      <div id="calendar-event-list" className="calendar-event-list">
+        {this._renderEventList()}
+      </div>
     );
   }
 
@@ -1231,10 +1205,7 @@ export class MailspringCalendar extends React.Component<
     const CurrentView = VIEWS[this.state.view];
     return (
       <div className="calendar-main">
-        <div
-          className="calendar-body"
-          style={{ ['--event-list-width' as any]: `${this._eventListWidth()}px` }}
-        >
+        <div className="calendar-body">
           {this._renderToolbar()}
           {this._renderSubbar()}
           {/* One element in both places, so the search keeps its text when the list opens. */}
