@@ -436,3 +436,6 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-06 · Calendario (app): mini calendario arriba de la columna, bajo una franja para arrastrar · verificado · commit 2405139
 - [x] 2026-12-06 · Calendario (app): la lista de eventos por debajo de la barra superior, no a su lado · verificado (empieza a 52 px) · commit 2405139
 - [x] 2026-12-06 · Calendario (app): en Día y Semana, sin el borde a la derecha de «All day» · solo el tramo de la cabecera; las horas conservan su raya · commit 2405139
+- [x] 2026-12-06 · Calendario (artefacto): ponerlo al día con la app, con la lista de eventos bajo la barra del título (justo debajo de la búsqueda) y sin el desplegable de resultados · artefacto v25
+- [ ] 2026-12-06 · Calendario (artefacto): repaso de diseño de la lista de eventos con el estilo del desplegable de resultados de búsqueda
+- [ ] 2026-12-06 · Calendario (app): lista de eventos bajo la barra del título y sin desplegable de resultados (tras el repaso en el artefacto)
