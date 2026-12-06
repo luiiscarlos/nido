@@ -846,11 +846,12 @@ body.platform-win32 {
       font-size: 10.5px;
       color: @text-color-very-subtle;
     }
-    // A year-view month's row height at this window height (.year-view: 52px bar, 16 + 20px
-    // padding, two 16px gaps, then the month's 50px title and weekdays over six rows).
+    // A year-view month's row height at this window height (.year-view: 52px bar and 56px title
+    // bar, 16 + 20px padding, two 16px gaps, then the month's 50px title and weekdays over six
+    // rows).
     .day-grid .week,
     .day-grid .day {
-      min-height: calc(((100vh - 52px - 68px) / 3 - 50px) / 6);
+      min-height: calc(((100vh - 52px - 56px - 68px) / 3 - 50px) / 6);
       flex: 1 1 0;
     }
     .day-grid .day {
@@ -1147,7 +1148,6 @@ body.platform-win32 {
     justify-content: space-between;
     gap: 16px;
     padding: 0 16px 0 20px;
-    border-bottom: 1px solid @border-color-secondary;
     -webkit-app-region: drag;
     > * {
       -webkit-app-region: no-drag;
