@@ -777,9 +777,6 @@ body.platform-win32 {
       > .calendar-date-nav {
         justify-content: space-between;
         margin: 0 0 6px;
-        .calendar-today {
-          flex: 1;
-        }
       }
     }
     .calendar-source-list-wrap {
@@ -844,9 +841,11 @@ body.platform-win32 {
       font-size: 10.5px;
       color: @text-color-very-subtle;
     }
+    // A year-view month's row height at this window height (.year-view: 52px bar, 16 + 20px
+    // padding, two 16px gaps, then the month's 50px title and weekdays over six rows).
     .day-grid .week,
     .day-grid .day {
-      min-height: 40px;
+      min-height: calc(((100vh - 52px - 68px) / 3 - 50px) / 6);
       flex: 1 1 0;
     }
     .day-grid .day {
