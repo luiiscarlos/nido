@@ -441,3 +441,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [ ] 2026-12-06 · Calendario (app): lista de eventos bajo la barra del título y sin desplegable de resultados (tras el repaso en el artefacto)
 - [x] 2026-12-06 · Calendario (artefacto): propuestas de posición del panel y de diseño de la lista de eventos · artefacto v26
 - [x] 2026-12-06 · Calendario (artefacto): posición del panel al nivel de las celdas, bajo la fila de días de la semana · artefacto v27
+- [x] 2026-12-06 · Calendario (artefacto): posición 2 sin la raya junto a la cabecera SÁB · artefacto v28
