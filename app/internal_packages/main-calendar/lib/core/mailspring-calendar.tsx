@@ -1128,8 +1128,8 @@ export class MailspringCalendar extends React.Component<
     this.onChangeFocusedMoment(moment());
   };
 
-  // The visible month. It heads the calendar list, like the folder title over the mail list;
-  // with the list hidden it moves into the bar.
+  // The visible month with ‹ Today › under it. It heads the calendar list, like the folder title
+  // over the mail list; with the list hidden it moves into the bar.
   _renderDateHeader() {
     const { focusedMoment } = this.state;
     return (
@@ -1137,6 +1137,7 @@ export class MailspringCalendar extends React.Component<
         <h2 className="calendar-date-title">
           {focusedMoment.format('MMMM')} <span>{focusedMoment.format('YYYY')}</span>
         </h2>
+        {this._renderDateNav()}
       </div>
     );
   }
@@ -1167,8 +1168,8 @@ export class MailspringCalendar extends React.Component<
     );
   }
 
-  // New event | search and ‹ Today ›, centred. The gaps are where the window is dragged from (no
-  // title bar).
+  // New event | view, in the bar's exact centre | search. The gaps are where the window is dragged
+  // from (no title bar).
   _renderToolbar() {
     const { calendarListVisible, eventListVisible } = this.state;
     return (
@@ -1178,17 +1179,12 @@ export class MailspringCalendar extends React.Component<
           {!eventListVisible && this._renderEventListToggle()}
           <QuickEventButton />
         </div>
-        <div className="calendar-toolbar-center">
-          {this._renderSearch()}
-          <span className="calendar-toolbar-separator" />
-          {this._renderDateNav()}
-        </div>
-        <div className="calendar-toolbar-end" />
+        {this._renderViewTabs()}
+        <div className="calendar-toolbar-end">{this._renderSearch()}</div>
       </div>
     );
   }
 
-  // Day · Week · Month, floating at the bottom centre of the calendar.
   _renderViewTabs() {
     const { view } = this.state;
     return (
@@ -1216,7 +1212,6 @@ export class MailspringCalendar extends React.Component<
     return (
       <div className="calendar-main">
         {this._renderToolbar()}
-        {this._renderViewTabs()}
         <CurrentView
           key={`view-colors-${getColorCacheVersion()}-theme-${this.state.themeVersion}`}
           dataSource={this._dataSource}

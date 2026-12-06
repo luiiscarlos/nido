@@ -767,21 +767,9 @@ body.platform-win32 {
     padding: 0 12px 14px;
     gap: 16px;
     border-right: 1px solid @border-color-secondary;
-    // Month title, mini month, then the calendars.
-    // The month with ‹ Today › on its right, on one line in the 52px row.
+    // Month title (‹ Today › under it), mini month, then the calendars.
     .calendar-date-header {
       order: -2;
-      flex-direction: row;
-      align-items: center;
-      gap: 6px;
-      height: 52px;
-    }
-    .calendar-date-title {
-      flex: 1;
-      min-width: 0;
-    }
-    .calendar-date-nav {
-      flex: none;
     }
     .calendar-mini-month {
       order: -1;
@@ -1012,7 +1000,6 @@ body.platform-win32 {
 // search and view. Anything that is not a control drags the window.
 .mailspring-calendar {
   .calendar-main {
-    position: relative;
     flex: 1;
     min-width: 0;
     display: flex;
@@ -1090,10 +1077,13 @@ body.platform-win32 {
     flex: none;
     height: 52px;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    // Equal sides and equal padding put the tabs in the bar's exact centre; the window buttons'
+    // room is kept inside the end column. With too little room the sides grow apart instead of
+    // overlapping.
+    grid-template-columns: 1fr auto 1fr;
     gap: 16px;
     align-items: center;
-    padding: 0 calc(12px + var(--nido-caption-width)) 0 14px;
+    padding: 0 14px;
     border-bottom: 1px solid @border-color-secondary;
     -webkit-app-region: drag;
     > * {
@@ -1130,17 +1120,7 @@ body.platform-win32 {
   }
   .calendar-toolbar-end {
     justify-content: flex-end;
-  }
-  .calendar-toolbar-center {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .calendar-toolbar-separator {
-    width: 1px;
-    height: 18px;
-    margin: 0 4px;
-    background: @border-color-primary;
+    padding-right: calc(var(--nido-caption-width) - 2px);
   }
 
   // The field and its results in a menu under the magnifier.
@@ -1150,8 +1130,7 @@ body.platform-win32 {
   .calendar-search-menu {
     position: absolute;
     top: calc(100% + 8px);
-    left: 50%;
-    transform: translateX(-50%);
+    right: 0;
     z-index: 100;
     width: 360px;
     padding: 8px;
@@ -1179,23 +1158,11 @@ body.platform-win32 {
     font-weight: 500;
   }
 
-  // Tabs without a frame, floating at the bottom centre of the calendar; the active one is a
-  // filled pill, like the app's other text buttons.
+  // Tabs without a frame; the active one is a filled pill, like the app's other text buttons.
   .calendar-view-tabs {
-    position: absolute;
-    left: 50%;
-    bottom: 16px;
-    transform: translateX(-50%);
-    z-index: 5;
+    flex: none;
     display: inline-flex;
     gap: 2px;
-    padding: 4px;
-    border-radius: 999px;
-    background: @background-primary;
-    border: 1px solid @border-color-primary;
-    box-shadow:
-      0 1px 3px rgba(0, 0, 0, 0.15),
-      0 10px 30px -10px rgba(0, 0, 0, 0.5);
     button {
       height: 28px;
       padding: 0 11px;
