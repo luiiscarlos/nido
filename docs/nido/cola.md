@@ -425,3 +425,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-06 · Calendario (app): mini calendario en la parte inferior de la columna · verificado · commit 268f839
 - [x] 2026-12-06 · Calendario (app): vista de año siempre en 4 columnas, ocupando todo el ancho y el alto · medido sin scroll; hoy sigue redondo · commit e56f73c
 - [x] 2026-12-06 · Calendario (app): mini calendario de la columna más alto · filas de 26 a 34 px; verificado · commit 645500a
+- [x] 2026-12-06 · Calendario (app): mini mes del mismo tamaño que un mes de la vista Año; ‹ Hoy › encima del mini mes, a todo el ancho · medido: filas 40 vs 41 px, ancho 335 vs 317 (lo fija la columna) · commit 35ff332
