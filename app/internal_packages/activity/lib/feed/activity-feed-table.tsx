@@ -68,7 +68,7 @@ function RecipientLink({ event }: { event: ActivityEvent }) {
       onClick={() => composeTo(event)}
     >
       {label}
-      {label !== email && <span className="email"> {email}</span>}
+      {label !== email && <span className="email">{email}</span>}
     </a>
   );
 }

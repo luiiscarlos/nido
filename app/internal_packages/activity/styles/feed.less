@@ -40,10 +40,44 @@
     margin: 0 20px 12px 20px;
     flex-shrink: 0;
 
+    // The search pill of Contacts (.contacts-search) and Calendar.
     .toolbar-search {
-      flex: 1 1 220px;
+      flex: 0 1 320px;
       min-width: 160px;
-      max-width: 360px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 34px;
+      margin: 0;
+      padding: 0 12px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      background: @background-hover;
+      color: @text-color-very-subtle;
+      font-weight: normal;
+      &:focus-within {
+        border-color: @background-selected;
+      }
+      svg {
+        flex: none;
+      }
+      input {
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        color: @text-color;
+        font-size: 13px;
+        &,
+        &:focus {
+          outline: none;
+          border: 0;
+          box-shadow: none;
+        }
+      }
     }
     .spacer {
       flex: 1 1 0;
@@ -255,6 +289,14 @@
     .email {
       color: @text-color-very-subtle;
     }
+    // Brackets in CSS so they aren't copied with the address.
+    .name .email::before {
+      content: ' <';
+      white-space: pre;
+    }
+    .name .email::after {
+      content: '>';
+    }
     .activity-icon {
       vertical-align: text-bottom;
       margin-right: 6px;
@@ -296,8 +338,8 @@
   }
 }
 
-// Nido: Activity as in the mockup (#actividad): no mail sidebar, and the tabs and the
-// filters are the mockup's pill segmented control (.seg).
+// Nido: Activity as in the mockup («Nido · Activity»): no mail sidebar, and the tabs and the
+// filters are pills with no outline, like Calendar's Day/Week/Month.
 .sheet:has(.column-ActivityContent) .column-RootSidebar {
   display: none;
 }
@@ -312,14 +354,14 @@
     display: inline-flex;
     align-self: flex-start;
     gap: 2px;
-    padding: 3px;
-    border: 1px solid @border-color-secondary;
+    padding: 0;
+    border: 0;
     border-radius: 999px;
     background: transparent;
     box-shadow: none;
   }
   .activity-tabs {
-    margin: 0 20px;
+    margin: 0;
     width: max-content;
     .tab {
       margin: 0;
