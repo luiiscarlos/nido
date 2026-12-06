@@ -1127,10 +1127,16 @@ body.platform-win32 {
   .calendar-search {
     position: relative;
   }
+  .calendar-date-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
   .calendar-search-menu {
     position: absolute;
     top: calc(100% + 8px);
-    right: 0;
+    left: 0;
     z-index: 100;
     width: 360px;
     padding: 8px;

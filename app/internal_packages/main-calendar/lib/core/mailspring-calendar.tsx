@@ -1128,7 +1128,7 @@ export class MailspringCalendar extends React.Component<
     this.onChangeFocusedMoment(moment());
   };
 
-  // The visible month with ‹ Today › under it. It heads the calendar list, like the folder title
+  // The visible month with ‹ Today › and the search under it. It heads the calendar list, like the folder title
   // over the mail list; with the list hidden it moves into the bar.
   _renderDateHeader() {
     const { focusedMoment } = this.state;
@@ -1137,7 +1137,10 @@ export class MailspringCalendar extends React.Component<
         <h2 className="calendar-date-title">
           {focusedMoment.format('MMMM')} <span>{focusedMoment.format('YYYY')}</span>
         </h2>
-        {this._renderDateNav()}
+        <div className="calendar-date-row">
+          {this._renderDateNav()}
+          {this._renderSearch()}
+        </div>
       </div>
     );
   }
@@ -1168,7 +1171,7 @@ export class MailspringCalendar extends React.Component<
     );
   }
 
-  // New event | view, in the bar's exact centre | search. The gaps are where the window is dragged
+  // New event | view, in the bar's exact centre. The gaps are where the window is dragged
   // from (no title bar).
   _renderToolbar() {
     const { calendarListVisible, eventListVisible } = this.state;
@@ -1180,7 +1183,7 @@ export class MailspringCalendar extends React.Component<
           <QuickEventButton />
         </div>
         {this._renderViewTabs()}
-        <div className="calendar-toolbar-end">{this._renderSearch()}</div>
+        <div className="calendar-toolbar-end" />
       </div>
     );
   }
