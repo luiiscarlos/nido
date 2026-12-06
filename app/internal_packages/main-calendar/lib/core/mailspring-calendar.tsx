@@ -1186,8 +1186,8 @@ export class MailspringCalendar extends React.Component<
     );
   }
 
-  // Beside the toolbar and the view, the window's full height, at a fixed width so nothing moves
-  // as it opens or closes; the search sits on its second row (see .calendar-body).
+  // Under the toolbar, beside the view, at a fixed width so nothing moves as it opens or closes;
+  // the search sits on its first row (see .calendar-body).
   _renderEventListRegion() {
     if (!this.state.eventListVisible) return null;
     return (

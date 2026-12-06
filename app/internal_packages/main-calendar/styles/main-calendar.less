@@ -652,6 +652,23 @@
     box-shadow: none;
   }
 
+  // The mail list's hint (thread-search .thread-search-bar::after); Ctrl K focuses this field.
+  // Hidden while it is in use: focused, or holding a search (the tail shows the count).
+  &::after {
+    content: 'Ctrl K';
+    flex-shrink: 0;
+    font-size: 11px;
+    line-height: 16px;
+    color: @text-color-very-subtle;
+    border: 1px solid @background-selected;
+    border-radius: 4px;
+    padding: 0 5px;
+  }
+  &:focus-within::after,
+  &:has(.search-count)::after {
+    display: none;
+  }
+
   .search-accessory {
     width: 15px;
     height: 15px;

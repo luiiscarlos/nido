@@ -797,10 +797,6 @@ body.platform-win32 {
           padding: 0 clamp(12px, 4.5cqi, 18px);
           font-size: clamp(12.5px, 3.8cqi, 14px);
           line-height: normal;
-          background: @background-hover;
-          &:hover {
-            background: @background-selected;
-          }
         }
       }
     }
@@ -1159,13 +1155,13 @@ body.platform-win32 {
       -webkit-app-region: no-drag;
     }
   }
-  // Room for the window buttons, which sit over the event list when it is open.
+  // Room for the window buttons.
   .calendar-toolbar-end {
     justify-content: flex-end;
     padding-right: calc(var(--nido-caption-width) - 2px);
   }
-  // The toolbar, the title row and the view on the left; on the right, the event list at the
-  // window's full height. The search is one element for both places: on the title row while the
+  // The toolbar across the top; under it, the title row and the view on the left and the event
+  // list on the right. The search is one element for both places: on the title row while the
   // list is hidden, on the list's title row while it is shown.
   .calendar-body {
     flex: 1;
@@ -1175,7 +1171,7 @@ body.platform-win32 {
     grid-template-rows: 52px 56px minmax(0, 1fr);
     // Escaped: LESS would divide a bare 1 / 2.
     > .calendar-toolbar {
-      grid-area: ~'1 / 1';
+      grid-area: ~'1 / 1 / 2 / 3';
       min-width: 0;
     }
     > .calendar-subbar {
@@ -1186,12 +1182,8 @@ body.platform-win32 {
       min-width: 0;
       min-height: 0;
     }
-    // Over the toolbar's end (see below).
     > .calendar-event-list {
-      grid-area: ~'1 / 2 / 4';
-      position: relative;
-      z-index: 2;
-      background: @background-primary;
+      grid-area: ~'2 / 2 / 4';
       animation: calendar-list-in 220ms cubic-bezier(0.23, 1, 0.32, 1);
     }
   }
@@ -1216,10 +1208,6 @@ body.platform-win32 {
   }
   &.has-event-list .calendar-search-slot {
     grid-area: ~'2 / 2';
-  }
-  // The toolbar keeps the window's width under the list, so its tabs stay put as the list opens.
-  &.has-event-list .calendar-body > .calendar-toolbar {
-    margin-right: -@calendar-event-list-width;
   }
 
   // Second bar: the month on the left (with ‹ Today › when the calendar list is hidden). Its
@@ -1292,7 +1280,7 @@ body.platform-win32 {
     width: @calendar-event-list-width;
     display: flex;
     flex-direction: column;
-    padding-top: 108px; // the toolbar's row and the search's (.calendar-search-slot)
+    padding-top: 56px; // the search's row (.calendar-search-slot)
     border-left: 1px solid @border-color-secondary;
   }
   // Icon buttons without a frame, like ‹ › beside the month.
