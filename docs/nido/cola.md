@@ -431,4 +431,8 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-06 · Calendario (app): quitar el borde de debajo de la barra del título · y mini mes recalculado (37,3 vs 37,5 px) · commit 079d8c8
 - [x] 2026-12-06 · Calendario (app): sin rayas verticales entre los días de la semana de la cabecera · Semana ya no las tenía · commit a9740de
 - [x] 2026-12-06 · Calendario (app): en Día y Semana, el número a la derecha del día de la semana y el activo con fondo en los dos · «activo» = hoy; verificado · commit 5a27ef1
-- [ ] 2026-12-06 · Calendario (app): lista de eventos al extremo derecho, abierta sola al buscar, con botón de plegar a la derecha del campo de búsqueda
+- [x] 2026-12-06 · Calendario (app): lista de eventos al extremo derecho, abierta sola al buscar, con botón de plegar a la derecha del campo de búsqueda · verificado: se abre al buscar y se cierra al borrar · commit 2405139
+- [x] 2026-12-06 · Calendario (app): número del día un poco más pequeño y centrado con el texto del día · 16 px, centrado · commit 2405139
+- [x] 2026-12-06 · Calendario (app): mini calendario arriba de la columna, bajo una franja para arrastrar · verificado · commit 2405139
+- [x] 2026-12-06 · Calendario (app): la lista de eventos por debajo de la barra superior, no a su lado · verificado (empieza a 52 px) · commit 2405139
+- [x] 2026-12-06 · Calendario (app): en Día y Semana, sin el borde a la derecha de «All day» · solo el tramo de la cabecera; las horas conservan su raya · commit 2405139
