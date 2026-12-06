@@ -20,9 +20,8 @@ import {
   ResizableRegion,
   KeyCommandsRegion,
   MiniMonthView,
-  BindGlobalCommands,
 } from 'mailspring-component-kit';
-import { ChevronLeft, ChevronRight, PanelLeft, Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, PanelLeft } from 'lucide-react';
 import { CalendarMenuCommands } from '../calendar-menu-commands';
 import { QuickEventButton } from '../quick-event-button';
 import { EventSearchBar } from './event-search-bar';
@@ -140,7 +139,6 @@ interface MailspringCalendarState {
   dragState: DragState | null;
   calendarListVisible: boolean;
   eventListVisible: boolean;
-  searchOpen: boolean;
   readOnlyCalendarIds: Set<string>;
   themeVersion: number;
   searchMatches: EventOccurrence[] | null;
@@ -187,7 +185,6 @@ export class MailspringCalendar extends React.Component<
       readOnlyCalendarIds: new Set<string>(),
       themeVersion: 0,
       searchMatches: null,
-      searchOpen: false,
       searchMatchIds: null,
       miniEvents: [],
     };
@@ -317,7 +314,6 @@ export class MailspringCalendar extends React.Component<
     this.setState({
       focusedMoment: moment(event.start * 1000),
       focusedEvent: event,
-      searchOpen: false,
     });
   };
 
@@ -1024,52 +1020,12 @@ export class MailspringCalendar extends React.Component<
     );
   }
 
-  _searchMenuRef = React.createRef<HTMLDivElement>();
-
-  _openSearch = () => {
-    this.setState({ searchOpen: true }, () =>
-      this._searchMenuRef.current?.querySelector('input')?.focus()
-    );
-  };
-
-  // Focus leaving the menu (Esc on an empty field, a click elsewhere) closes it.
-  _onSearchBlur = (e: React.FocusEvent<HTMLDivElement>) => {
-    if (!e.currentTarget.contains(e.relatedTarget as Node)) {
-      this.setState({ searchOpen: false });
-    }
-  };
-
-  // A magnifier that opens the field in a menu (also Ctrl F). The field stays mounted while
-  // closed, so a search keeps filtering the list and the button shows it is on.
   _renderSearch() {
-    const { searchOpen, searchMatches } = this.state;
     return (
-      <BindGlobalCommands commands={{ 'core:focus-search': this._openSearch }}>
-        <div className="calendar-search" onBlur={this._onSearchBlur}>
-          <button
-            className={`btn btn-toolbar calendar-search-toggle${searchMatches ? ' active' : ''}`}
-            aria-label={localized('Search events')}
-            title={localized('Search events')}
-            aria-haspopup="dialog"
-            aria-expanded={searchOpen}
-            onClick={() => (searchOpen ? this.setState({ searchOpen: false }) : this._openSearch())}
-          >
-            <Search size={16} strokeWidth={1.6} aria-hidden="true" />
-          </button>
-          <div
-            ref={this._searchMenuRef}
-            className="calendar-search-menu"
-            role="dialog"
-            aria-label={localized('Search events')}
-            hidden={!searchOpen}
-          >
-            <EventSearchBar
-              calendars={this.state.calendars}
-              onMatchesChange={this._onSearchMatchesChange}
-            />
-          </div>
-        </div>
-      </BindGlobalCommands>
+      <EventSearchBar
+        calendars={this.state.calendars}
+        onMatchesChange={this._onSearchMatchesChange}
+      />
     );
   }
 
@@ -1136,26 +1092,25 @@ export class MailspringCalendar extends React.Component<
     this.onChangeFocusedMoment(moment());
   };
 
-  // The visible month with the search under it, and ‹ Today › too when it sits in the bar (the
-  // calendar list hidden); in the list, ‹ Today › heads the mini month instead. It heads the calendar list, like the folder title
-  // over the mail list; with the list hidden it moves into the bar.
-  _renderDateHeader(withNav: boolean) {
-    const { focusedMoment, view } = this.state;
+  // Second bar, under the toolbar: the visible month (‹ Today › beside it when the calendar list
+  // is hidden; otherwise it heads the mini month) and the search field.
+  _renderSubbar() {
+    const { focusedMoment, view, calendarListVisible } = this.state;
     return (
-      <div className="calendar-date-header">
-        <h2 className="calendar-date-title">
-          {view === CalendarView.YEAR ? (
-            focusedMoment.format('YYYY')
-          ) : (
-            <>
-              {focusedMoment.format('MMMM')} <span>{focusedMoment.format('YYYY')}</span>
-            </>
-          )}
-        </h2>
-        <div className="calendar-date-row">
-          {withNav && this._renderDateNav()}
-          {this._renderSearch()}
+      <div className="calendar-subbar">
+        <div className="calendar-date-header">
+          <h2 className="calendar-date-title">
+            {view === CalendarView.YEAR ? (
+              focusedMoment.format('YYYY')
+            ) : (
+              <>
+                {focusedMoment.format('MMMM')} <span>{focusedMoment.format('YYYY')}</span>
+              </>
+            )}
+          </h2>
+          {!calendarListVisible && this._renderDateNav()}
         </div>
+        {this._renderSearch()}
       </div>
     );
   }
@@ -1189,11 +1144,10 @@ export class MailspringCalendar extends React.Component<
   // New event | view, in the bar's exact centre. The gaps are where the window is dragged
   // from (no title bar).
   _renderToolbar() {
-    const { calendarListVisible, eventListVisible } = this.state;
+    const { eventListVisible } = this.state;
     return (
       <div className="calendar-toolbar">
         <div className="calendar-toolbar-start">
-          {!calendarListVisible && this._renderDateHeader(true)}
           {!eventListVisible && this._renderEventListToggle()}
           <QuickEventButton />
         </div>
@@ -1230,6 +1184,7 @@ export class MailspringCalendar extends React.Component<
     return (
       <div className="calendar-main">
         {this._renderToolbar()}
+        {this._renderSubbar()}
         <CurrentView
           key={`view-colors-${getColorCacheVersion()}-theme-${this.state.themeVersion}`}
           dataSource={this._dataSource}
@@ -1297,7 +1252,7 @@ export class MailspringCalendar extends React.Component<
               }
               style={{ flexDirection: 'column' }}
             >
-              {this._renderDateHeader(false)}
+              <div className="calendar-source-list-top" />
               <ScrollRegion style={{ flex: 1 }}>
                 <CalendarSourceList
                   accounts={this.state.accounts}

@@ -767,9 +767,14 @@ body.platform-win32 {
     padding: 0 12px 14px;
     gap: 16px;
     border-right: 1px solid @border-color-secondary;
-    // Month title (‹ Today › under it), the calendars, then the mini month at the bottom.
-    .calendar-date-header {
+    // An empty 52px row level with the toolbar (it drags the window), the calendars, then the
+    // mini month at the bottom; the month's title is in the calendar's second bar.
+    .calendar-source-list-top {
       order: -2;
+      flex: none;
+      height: 52px;
+      margin-bottom: -16px;
+      -webkit-app-region: drag;
     }
     // ‹ Today › over the mini month, across its whole width.
     .calendar-mini-month {
@@ -1114,22 +1119,6 @@ body.platform-win32 {
     > * {
       -webkit-app-region: no-drag;
     }
-    // Calendar list hidden: the month and its arrows lead the bar, on one line.
-    .calendar-date-header {
-      flex-direction: row;
-      justify-content: flex-start;
-      align-items: center;
-      gap: 8px;
-      margin-right: 14px;
-      -webkit-app-region: drag;
-    }
-    .calendar-date-nav {
-      height: auto;
-    }
-    .calendar-date-title {
-      font-size: 20px;
-      padding: 0;
-    }
   }
   .calendar-toolbar-start,
   .calendar-toolbar-end {
@@ -1148,31 +1137,30 @@ body.platform-win32 {
     padding-right: calc(var(--nido-caption-width) - 2px);
   }
 
-  // The field and its results in a menu under the magnifier.
-  .calendar-search {
-    position: relative;
-  }
-  .calendar-date-row {
+  // Second bar: the month on the left (with ‹ Today › when the calendar list is hidden), the
+  // search field on the right. Its empty space drags the window too.
+  .calendar-subbar {
+    flex: none;
+    height: 56px;
     display: flex;
     align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
-  }
-  .calendar-search-menu {
-    position: absolute;
-    top: calc(100% + 8px);
-    left: 0;
-    z-index: 100;
-    width: 360px;
-    padding: 8px;
-    background: @background-primary;
-    border: 1px solid @border-color-primary;
-    border-radius: 14px;
-    box-shadow:
-      0 1px 2px rgba(0, 0, 0, 0.18),
-      0 16px 36px -12px rgba(0, 0, 0, 0.55);
+    justify-content: space-between;
+    gap: 16px;
+    padding: 0 16px 0 20px;
+    border-bottom: 1px solid @border-color-secondary;
+    -webkit-app-region: drag;
+    > * {
+      -webkit-app-region: no-drag;
+    }
+    .calendar-date-header {
+      flex-direction: row;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      -webkit-app-region: drag;
+    }
     .event-search-bar {
-      width: 100%;
+      flex: 0 1 280px;
     }
   }
 
@@ -1242,8 +1230,7 @@ body.platform-win32 {
     }
   }
   // Icon buttons without a frame, like ‹ › beside the month.
-  .btn.calendar-event-list-toggle,
-  .btn.calendar-search-toggle {
+  .btn.calendar-event-list-toggle {
     flex: none;
     width: 32px;
     height: 32px;
@@ -1258,11 +1245,6 @@ body.platform-win32 {
     color: @text-color-subtle;
     &:hover {
       background: @background-hover;
-      color: @text-color;
-    }
-    // A search is filtering the calendar.
-    &.active {
-      background: @background-selected;
       color: @text-color;
     }
   }
