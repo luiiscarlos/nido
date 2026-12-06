@@ -21,6 +21,10 @@ function ensureInteger(f: number, fallback: number) {
 
 let loadSettings = JSON.parse(decodeURIComponent(window.location.search.substr(14)));
 
+// Nido: below this the calendar's sidebar, view and event list no longer fit side by side,
+// nor does the mail list beside the reader.
+const MAIN_WINDOW_MIN_SIZE: [number, number] = [960, 600];
+
 // Essential: AppEnv global for dealing with packages, themes, menus, and the window.
 //
 // The singleton of this class is always available as the `AppEnv` global.
@@ -462,6 +466,7 @@ export default class AppEnvConstructor {
   }
 
   setMinimumWidth(minWidth: number) {
+    if (this.isMainWindow()) minWidth = Math.max(minWidth, MAIN_WINDOW_MIN_SIZE[0]);
     const win = this.getCurrentWindow();
     const minHeight = win.getMinimumSize()[1];
     win.setMinimumSize(ensureInteger(minWidth, 0), minHeight);
@@ -739,7 +744,7 @@ export default class AppEnvConstructor {
   // Call this method when establishing a real application window.
   async startRootWindow() {
     this.restoreWindowDimensions();
-    this.getCurrentWindow().setMinimumSize(875, 250);
+    this.getCurrentWindow().setMinimumSize(...MAIN_WINDOW_MIN_SIZE);
     await this.startWindow();
   }
 
