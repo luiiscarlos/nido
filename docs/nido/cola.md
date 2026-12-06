@@ -452,3 +452,5 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-06 · Calendario (app): la búsqueda muestra el atajo Ctrl + F dentro del campo, como en las demás páginas · es Ctrl K, el atajo global, como en Correo y Contactos
 - [x] 2026-12-06 · Calendario (app): «Today» del mini mes sin fondo (solo al pasar el ratón) · verificado
 - [x] 2026-12-06 · Calendario (app): el panel de eventos vuelve a empezar bajo la barra superior · verificado
+- [x] 2026-12-06 · Calendario (app): panel de eventos proporcional al ancho de la ventana · 19,8 % de la ventana, mínimo 280 px
+- [ ] 2026-12-06 · Calendario (app): en la vista Año, el indicador de eventos se solapa con el número de abajo

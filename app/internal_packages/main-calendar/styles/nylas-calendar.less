@@ -1,8 +1,9 @@
 @import 'ui-variables';
 @import 'nido-buttons';
 
-// The event list is fixed so nothing moves as it opens or closes.
-@calendar-event-list-width: 320px;
+// The event list takes a share of the window (the one chosen by hand when it was resizable),
+// never under 280 px; the search uses the same width, so nothing moves as the list opens.
+@calendar-event-list-width: ~'max(280px, 19.8vw)';
 
 // Every calendar view draws its events with this, so they read as the same object.
 .event-chip() {
