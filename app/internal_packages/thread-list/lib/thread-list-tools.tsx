@@ -6,6 +6,7 @@ import {
   ArrowUpNarrowWide,
   ChevronDown,
   ListFilter,
+  X,
 } from 'lucide-react';
 import {
   Actions,
@@ -128,23 +129,28 @@ export default function ThreadListTools() {
     <div className={`thread-list-tools${selecting ? ' selecting' : ''}`}>
       {selecting ? (
         <>
+          <label className="thread-list-tools-select">
+            <input
+              type="checkbox"
+              aria-label={localized('Select All')}
+              title={localized('Select All')}
+              disabled={total === 0}
+              checked={total > 0 && picked === total}
+              ref={(el) => el && (el.indeterminate = picked > 0 && picked < total)}
+              onChange={() => (picked === total ? dataSource.selection.clear() : select(() => true))}
+            />
+          </label>
           <button
             type="button"
-            className="thread-list-tools-text"
-            disabled={total === 0 || picked === total}
-            onClick={() => select(() => true)}
-          >
-            {localized('All')}
-          </button>
-          <button
-            type="button"
-            className="thread-list-tools-text"
+            className="thread-list-tools-close"
+            aria-label={localized('Cancel')}
+            title={localized('Cancel')}
             onClick={() => {
               dataSource?.selection.clear();
               setOpened(false);
             }}
           >
-            {localized('Cancel')}
+            <X size={14} strokeWidth={1.6} aria-hidden="true" />
           </button>
         </>
       ) : (

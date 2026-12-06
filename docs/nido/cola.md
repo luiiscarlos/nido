@@ -466,3 +466,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-06 · Activity (app): revisar inputs y botones que no siguen el diseño de la app · commit 7225efa
 - [x] 2026-12-06 · Correo (app): casilla para seleccionar filas en modo selección · opción A: columna que se abre con Select o al marcar; Select → All · Cancel; verificado en oscuro
 - [ ] 2026-12-06 · Contactos (app): casilla de selección como la A de Correo
+- [x] 2026-12-06 · Correo (app): en modo selección, casilla de todos y X para salir en vez de All y Cancel · verificado en oscuro
