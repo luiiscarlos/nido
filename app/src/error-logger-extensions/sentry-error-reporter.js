@@ -4,7 +4,8 @@ const crypto = require('crypto');
 const https = require('https');
 const { URL } = require('url');
 
-const DSN = 'https://b4e04d8ca1e8f1206aa79db0dee2da16@o70907.ingest.us.sentry.io/4511340571000832';
+// Nido's own Sentry project: reports from this fork must not reach Mailspring's.
+const DSN = 'https://db1869d3ee1abcb2438ac580bd0a5d99@o4512556838944768.ingest.de.sentry.io/4512556844712016';
 
 function parseDSN(dsn) {
   const u = new URL(dsn);
@@ -246,3 +247,5 @@ module.exports = class SentryErrorReporter {
     }
   }
 };
+
+module.exports.DSN = DSN;

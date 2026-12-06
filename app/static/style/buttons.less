@@ -73,9 +73,19 @@ body.platform-win32 {
     margin-left: 6px;
   }
 
+  // Nido: a slight press so the click registers; the raised buttons (nido-buttons.less)
+  // sink instead.
+  transition: transform @duration-fast ease-out;
   &:active {
     cursor: default;
     background: darken(@btn-default-bg-color, 9%);
+    transform: scale(0.97);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:active {
+      transform: none;
+    }
   }
   &:focus-visible {
     outline: 2px solid @accent-primary;

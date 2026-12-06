@@ -10,11 +10,23 @@ class ThreadListVertical extends React.Component<
   static displayName = 'ThreadListVertical';
   static containerRequired = false;
 
+  componentDidMount() {
+    window.addEventListener('resize', this._onWindowResize);
+  }
+
+  componentWillUnmount() {
+    window.removeEventListener('resize', this._onWindowResize);
+  }
+
+  // The list keeps its share of the window's height.
+  _onWindowResize = () => this.forceUpdate();
+
   render() {
     const minHeight = 100;
-    // Nido: by default the list takes 40% and the reader the rest; a dragged height is kept.
-    const initialHeight =
-      AppEnv.getThreadListVerticalHeight() || Math.round(window.innerHeight * 0.4);
+    // Nido: a fraction of the window's height, 40% until the user drags it; values over 1
+    // are pixels saved before that.
+    const share = AppEnv.getThreadListVerticalHeight() || 0.4;
+    const initialHeight = share > 1 ? share : Math.round(share * window.innerHeight);
     return (
       <>
         <ResizableRegion
@@ -38,7 +50,7 @@ class ThreadListVertical extends React.Component<
   }
 
   _onResize = (height: number) => {
-    AppEnv.storeThreadListVerticalHeight(height);
+    AppEnv.storeThreadListVerticalHeight(height / window.innerHeight);
   };
 }
 

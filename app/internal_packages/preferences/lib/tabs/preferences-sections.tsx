@@ -1,7 +1,7 @@
 /* eslint global-require: 0*/
 import React from 'react';
 import fs from 'fs';
-import { ipcRenderer } from 'electron';
+import { ipcRenderer, shell } from 'electron';
 import { localized } from 'mailspring-exports';
 import ConfigSchemaItem from './config-schema-item';
 import SendingSection from './sending-section';
@@ -192,7 +192,7 @@ export const PreferencesAbout = () => (
     <div className="preferences-about">
       <h4>Nido {AppEnv.getVersion().split('-')[0]}</h4>
       {/* Nido is a fork frozen at this Mailspring tag (docs/nido/anotaciones.md) */}
-      <p>{localized('Based on Mailspring %@', '1.26.2')}</p>
+      <p>{localized('Modified version of Mailspring %@ by Foundry 376, LLC', '1.26.2')}</p>
     </div>
     <section>
       <Row title={localized('Help')}>
@@ -208,6 +208,12 @@ export const PreferencesAbout = () => (
         <Action
           label={localized('Open')}
           onClick={() => appCommand('application:view-community')}
+        />
+      </Row>
+      <Row title={localized('Source Code')} note="GitHub">
+        <Action
+          label={localized('Open')}
+          onClick={() => shell.openExternal('https://github.com/luiiscarlos/nido')}
         />
       </Row>
       <Row title={localized('License')} note="GPL v3">

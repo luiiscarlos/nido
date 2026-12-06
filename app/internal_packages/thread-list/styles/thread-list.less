@@ -608,6 +608,22 @@ body.is-blurred {
     }
   }
 }
+.thread-list-tools-text {
+  height: 28px;
+  padding: 0 12px;
+  font-size: inherit;
+  white-space: nowrap;
+  &:first-child {
+    margin-left: -12px; // the text lines up with the search field above
+  }
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+// Over the rows' checkbox column (list-column-Select).
+.thread-list-tools.selecting .thread-list-tools-select {
+  margin-left: -5px;
+}
 .thread-list-tools-jump {
   margin-left: auto;
 }
@@ -767,7 +783,8 @@ body.is-blurred {
 // source gives way first, then the sender; the time never does.
 .thread-list-narrow .participants-wrapper {
   .participants {
-    flex: 0 1 auto;
+    // The sender gives way first, down to its 35 %, so the time is never cut.
+    flex: 0 999 auto;
     min-width: 35%;
   }
   .thread-injected-timestamp {
@@ -904,6 +921,48 @@ mailspring-workspace {
 }
 .layout-mode-splitVertical .flexbox-handle-bottom:hover::after {
   background: @border-color-primary;
+}
+
+// Nido: selection mode (mockup «Fila de la lista Nido», option A). The row checkbox has its own
+// column, closed until Select or a picked thread opens it; opening pushes the row right.
+.thread-list .list-item .list-column.list-column-Select {
+  flex: none;
+  align-self: center;
+  // the icons column's rows (24/21/36): the box sits beside the sender
+  display: grid;
+  grid-template-rows: 24px 21px 36px;
+  justify-items: end;
+  width: 0;
+  padding: 0;
+  overflow: hidden;
+  transition: width @duration-fast @ease-nido;
+  & + .list-column-Item {
+    padding-left: @padding-base-horizontal - 4; // as when it was the row's first column
+  }
+  .checkmark {
+    position: static;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    cursor: pointer;
+  }
+}
+.thread-list .list-item:not(.selected) .list-column-Select .checkmark .inner {
+  border-color: @text-color-very-subtle; // @list-border is under 3:1 on the panel
+}
+.column-ThreadList:has(.thread-list-tools.selecting) .thread-list .list-item .list-column.list-column-Select {
+  width: 28px;
+}
+// The one-panel list keeps the list's own checkmark column.
+.layout-mode-list .thread-list .list-item .list-column-Select {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .thread-list .list-item .list-column-Select {
+    transition: none;
+  }
 }
 
 // Nido: the one-panel list selects through Select and Ctrl/Shift-click, like the

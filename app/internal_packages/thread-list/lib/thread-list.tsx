@@ -46,7 +46,7 @@ class ThreadList extends React.Component<Record<string, unknown>, ThreadListStat
   static displayName = 'ThreadList';
 
   static containerStyles = {
-    minWidth: DOMUtils.getWorkspaceCssNumberProperty('thread-list-min-width', 100),
+    minWidth: DOMUtils.getWorkspaceCssNumberProperty('thread-list-min-width', 300),
     maxWidth: DOMUtils.getWorkspaceCssNumberProperty('thread-list-max-width', 3000),
   };
 

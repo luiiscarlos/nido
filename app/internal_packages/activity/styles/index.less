@@ -4,15 +4,32 @@
 @import 'engagement';
 @import 'list';
 
-// Nido: page headline in Bricolage, like the mockup's page titles.
+// Nido: page title as in Mail and Contacts (contacts/styles/index.less h2).
 .activity-dashboard > .header h2 {
   font-family: @font-family-heading;
-  font-size: 30px;
-  font-weight: 400;
+  font-size: 24px;
+  font-weight: 300;
+  line-height: 1;
   letter-spacing: -0.02em;
 }
 
-// Nido: the timespan picker sits at the top right, clear of the window's caption buttons.
-.activity-dashboard > .header {
-  margin-right: calc(20px + var(--nido-caption-width));
+// Nido: the top band (52px, the height of the window's caption buttons): timespan on the
+// left, tabs centred, and the right side left empty for the caption buttons.
+.activity-dashboard > .activity-band {
+  flex: none;
+  height: 52px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding-left: 14px;
+  border-bottom: 1px solid @border-color-secondary;
+  -webkit-app-region: drag;
+  .nido-select,
+  .activity-tabs {
+    -webkit-app-region: no-drag;
+  }
+  .activity-tabs {
+    align-self: center;
+  }
 }

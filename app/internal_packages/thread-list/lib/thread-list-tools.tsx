@@ -79,14 +79,30 @@ const toggleFilter = (token: string) => {
 
 export default function ThreadListTools() {
   const [, rerender] = React.useReducer((n: number) => n + 1, 0);
+  // Selection mode: on while a row is picked or after Select, until Cancel, unpicking the last
+  // row or another mailbox.
+  const [opened, setOpened] = React.useState(false);
   React.useEffect(() => {
     // The store only fires when the data source is replaced; the data source itself fires
     // when threads load or the selection changes, so follow both.
     let unlistenSource = () => {};
+    let source: ReturnType<typeof ThreadListStore.dataSource> = null;
+    let lastCount = 0;
+    const onSource = () => {
+      const now = source.selection.count();
+      if (now === 0 && lastCount > 0) setOpened(false);
+      lastCount = now;
+      rerender();
+    };
     const follow = () => {
-      unlistenSource();
-      const source = ThreadListStore.dataSource();
-      unlistenSource = source ? source.listen(rerender, null) : () => {};
+      const next = ThreadListStore.dataSource();
+      if (next !== source) {
+        unlistenSource();
+        source = next;
+        lastCount = 0;
+        setOpened(false);
+        unlistenSource = source ? source.listen(onSource, null) : () => {};
+      }
       rerender();
     };
     follow();
@@ -100,6 +116,7 @@ export default function ThreadListTools() {
   const dataSource = ThreadListStore.dataSource();
   const total = inView().length;
   const picked = dataSource ? dataSource.selection.count() : 0;
+  const selecting = opened || picked > 0;
   const query: string = SearchStore().query() || '';
   const active = FILTERS.filter(([token]) => query.includes(token)).length;
   const perspective = FocusedPerspectiveStore.current();
@@ -108,17 +125,41 @@ export default function ThreadListTools() {
   const DirIcon = sort.dir === order.asc ? ArrowUpNarrowWide : ArrowDownWideNarrow;
 
   return (
-    <div className="thread-list-tools">
-      <label className="thread-list-tools-select">
-        <input
-          type="checkbox"
+    <div className={`thread-list-tools${selecting ? ' selecting' : ''}`}>
+      {selecting ? (
+        <>
+          <label className="thread-list-tools-select">
+            <input
+              type="checkbox"
+              aria-label={localized('Select All')}
+              title={localized('Select All')}
+              disabled={total === 0}
+              checked={total > 0 && picked === total}
+              ref={(el) => el && (el.indeterminate = picked > 0 && picked < total)}
+              onChange={() => (picked === total ? dataSource.selection.clear() : select(() => true))}
+            />
+          </label>
+          <button
+            type="button"
+            className="thread-list-tools-text"
+            onClick={() => {
+              dataSource?.selection.clear();
+              setOpened(false);
+            }}
+          >
+            {localized('Cancel')}
+          </button>
+        </>
+      ) : (
+        <button
+          type="button"
+          className="thread-list-tools-text"
           disabled={total === 0}
-          checked={total > 0 && picked === total}
-          ref={(el) => el && (el.indeterminate = picked > 0 && picked < total)}
-          onChange={() => (picked === total ? dataSource.selection.clear() : select(() => true))}
-        />
-        {picked > 1 ? localized('%@ selected', picked) : localized('Select')}
-      </label>
+          onClick={() => setOpened(true)}
+        >
+          {localized('Select')}
+        </button>
+      )}
       <button
         type="button"
         className="thread-list-tools-jump"

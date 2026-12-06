@@ -12,10 +12,11 @@ const FLEX = 10000;
 // Nido: the mail views draw one band holding every column's controls instead of a row per
 // column, so Compose and the list's controls sit with the reader's actions.
 const BAND_SHEETS = ['Threads', 'Drafts', 'Thread'];
+// The mockup's widths (188, 378 and 347 px) as fractions of its 1280 px window.
 const NIDO_COLUMN_WIDTHS: Record<string, number> = {
-  RootSidebar: 188,
-  ThreadList: 378,
-  ContactsList: 347,
+  RootSidebar: 0.147,
+  ThreadList: 0.295,
+  ContactsList: 0.271,
 };
 
 // The drafts list is the mail list for drafts: both keep one shared width.
@@ -266,15 +267,12 @@ export default class Sheet extends React.Component<SheetProps, SheetState> {
           return m;
         }, 0);
 
-        // Nido: the mockup's column widths until the user resizes one. Saved widths are
-        // fractions of the window; values over 1 are pixels saved before that.
-        const saved = AppEnv.getColumnWidth(widthKey(location.id));
+        // Nido: widths are fractions of the window, the mockup's until the user resizes a
+        // column; values over 1 are pixels saved before that.
+        const share =
+          AppEnv.getColumnWidth(widthKey(location.id)) ?? NIDO_COLUMN_WIDTHS[widthKey(location.id)];
         const width =
-          saved == null
-            ? NIDO_COLUMN_WIDTHS[widthKey(location.id)]
-            : saved > 1
-              ? saved
-              : Math.round(saved * window.innerWidth);
+          share == null ? undefined : share > 1 ? share : Math.round(share * window.innerWidth);
         const col = { maxWidth, minWidth, location, width };
         state.columns.push(col);
 

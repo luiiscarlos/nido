@@ -41,7 +41,6 @@ const PAGES: [string, string[]][] = [
     'Appearance',
     [
       'Theme',
-      'core.appearance.useSystemAccent',
       'Reading Pane',
       'core.appearance.senderIcons',
       'Scaling',

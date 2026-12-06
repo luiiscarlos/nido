@@ -303,7 +303,7 @@ class PreferencesAccountDetails extends Component<
         }
         return this._renderErrorDetail(
           localized(
-            `Mailspring can't connect to %@ and will keep retrying. This usually means your computer is offline. If your internet connection is working, your mail provider may be having trouble.`,
+            `Nido can't connect to %@ and will keep retrying. This usually means your computer is offline. If your internet connection is working, your mail provider may be having trouble.`,
             account.settings.imap_host || account.emailAddress
           ),
           [

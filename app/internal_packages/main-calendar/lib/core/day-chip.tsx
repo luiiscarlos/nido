@@ -62,8 +62,10 @@ export function DayChip({
       onMouseDown={(e) => e.stopPropagation()}
       onClick={() => onClick(day)}
     >
-      <span className="day-chip-weekday">{day.format('ddd')}</span>
-      <span className="day-chip-number">{day.format('D')}</span>
+      <span className="day-chip-label">
+        <span className="day-chip-weekday">{day.format('ddd')}</span>
+        <span className="day-chip-number">{day.format('D')}</span>
+      </span>
       <DayIndicator mark={mark} />
     </button>
   );

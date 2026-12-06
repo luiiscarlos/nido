@@ -26,7 +26,7 @@ import FileListCache from './file-list-cache';
 import ConfigMigrator from './config-migrator';
 import ApplicationMenu from './application-menu';
 import AutoUpdateManager from './autoupdate-manager';
-import SystemAccentWatcher from './system-accent-watcher';
+import SystemDarkModeWatcher from './system-dark-mode-watcher';
 import SystemTrayManager from './system-tray-manager';
 import { DefaultClientHelper } from '../default-client-helper';
 import MailspringProtocolHandler from './mailspring-protocol-handler';
@@ -63,7 +63,7 @@ export default class Application extends EventEmitter {
   mailspringProtocolHandler: MailspringProtocolHandler;
   windowManager: WindowManager;
   autoUpdateManager: AutoUpdateManager;
-  systemAccentWatcher: SystemAccentWatcher;
+  systemDarkModeWatcher: SystemDarkModeWatcher;
   systemTrayManager: SystemTrayManager;
   windowsTaskbarManager?: WindowsTaskbarManager;
 
@@ -166,11 +166,8 @@ export default class Application extends EventEmitter {
       initializeInBackground: initializeInBackground,
     });
     this.systemTrayManager = new SystemTrayManager(process.platform, this);
-    this.systemAccentWatcher = new SystemAccentWatcher();
-    this.systemAccentWatcher.on('change', (color: string) => {
-      this.windowManager.sendToAllWindows('system-accent-color-changed', {}, color);
-    });
-    this.systemAccentWatcher.on('dark-mode-change', (darkMode: boolean) => {
+    this.systemDarkModeWatcher = new SystemDarkModeWatcher();
+    this.systemDarkModeWatcher.on('dark-mode-change', (darkMode: boolean) => {
       this.windowManager.sendToAllWindows('system-dark-mode-changed', {}, darkMode);
     });
     if (process.platform === 'win32') {
@@ -626,14 +623,10 @@ export default class Application extends EventEmitter {
 
     let userResetTheme = false;
 
-    ipcMain.handle('get-system-accent-color', () => {
-      return this.systemAccentWatcher ? this.systemAccentWatcher.getCurrent() : null;
-    });
-
     // Synchronous because ThemeManager needs the value during its constructor to
     // pick the initial ui-light / ui-dark variant without a flash.
     ipcMain.on('get-system-dark-mode-sync', (event: Electron.IpcMainEvent) => {
-      event.returnValue = this.systemAccentWatcher ? this.systemAccentWatcher.getDarkMode() : false;
+      event.returnValue = !!this.systemDarkModeWatcher?.getDarkMode();
     });
 
     ipcMain.on('encountered-theme-error', (event, { message, detail }) => {
@@ -653,7 +646,7 @@ export default class Application extends EventEmitter {
         defaultId: 0,
         message,
         detail: `${detail}\n\n${localized(
-          'Reset Theme and Restart restores the bundled automatic, light, and dark themes, clears cached theme styles, and restarts Mailspring. Your accounts, mail, plugins, and other settings are not changed.'
+          'Reset Theme and Restart restores the bundled automatic, light, and dark themes, clears cached theme styles, and restarts Nido. Your accounts, mail, plugins, and other settings are not changed.'
         )}`,
       });
       if (buttonIndex === 0) {

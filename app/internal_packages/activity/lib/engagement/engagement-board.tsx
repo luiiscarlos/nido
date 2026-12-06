@@ -1,5 +1,5 @@
 import React from 'react';
-import classnames from 'classnames';
+import { ExportMenu, ToolbarSearch } from '../toolbar-controls';
 import { localized, AccountStore } from 'mailspring-exports';
 import { ScrollRegion } from 'mailspring-component-kit';
 
@@ -240,13 +240,20 @@ export default class EngagementBoard extends React.Component<
     return (
       <div className="engagement-board">
         <div className="activity-toolbar">
-          <input
-            type="search"
-            className="toolbar-search"
+          <ToolbarSearch
             placeholder={localized('Search by name, email, or domain…')}
             value={search}
-            onChange={(e) => this.setState({ search: e.target.value })}
+            onChange={(v) => this.setState({ search: v })}
           />
+          <div className="spacer" />
+          <div className="event-count">
+            {entries.length === 1
+              ? localized('1 recipient')
+              : localized('%@ recipients', entries.length)}
+          </div>
+          <ExportMenu disabled={entries.length === 0} onCsv={() => this._onExport(entries)} />
+        </div>
+        <div className="activity-toolbar">
           <SegmentedControl<GroupBy>
             value={groupBy}
             onChange={(id) => this.setState({ groupBy: id })}
@@ -271,20 +278,6 @@ export default class EngagementBoard extends React.Component<
             />
             {localized('Hide colleagues')}
           </label>
-          <div className="spacer" />
-          <div className="event-count">
-            {entries.length === 1
-              ? localized('1 recipient')
-              : localized('%@ recipients', entries.length)}
-          </div>
-          <button
-            type="button"
-            disabled={entries.length === 0}
-            className={classnames('btn', { 'btn-disabled': entries.length === 0 })}
-            onClick={entries.length === 0 ? undefined : () => this._onExport(entries)}
-          >
-            {localized('Export CSV')}
-          </button>
         </div>
         <div className="engagement-body">
           <LoadingCover active={loading} />

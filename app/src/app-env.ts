@@ -21,6 +21,10 @@ function ensureInteger(f: number, fallback: number) {
 
 let loadSettings = JSON.parse(decodeURIComponent(window.location.search.substr(14)));
 
+// Nido: below this the calendar's sidebar, view and event list no longer fit side by side,
+// nor does the mail list beside the reader.
+const MAIN_WINDOW_MIN_SIZE: [number, number] = [960, 600];
+
 // Essential: AppEnv global for dealing with packages, themes, menus, and the window.
 //
 // The singleton of this class is always available as the `AppEnv` global.
@@ -135,49 +139,14 @@ export default class AppEnvConstructor {
     const MailsyncBridge = require('./flux/mailsync-bridge').default;
     this.mailsyncBridge = new MailsyncBridge();
 
-    process.title = `Mailspring ${this.getWindowType()}`;
+    process.title = `Nido ${this.getWindowType()}`;
     this.onWindowPropsReceived(() => {
-      process.title = `Mailspring ${this.getWindowType()}`;
+      process.title = `Nido ${this.getWindowType()}`;
     });
-
-    // Shortcut phased out in April 2026, remove in June/July 2026
-    if (this.isMainWindow() && process.platform === 'win32') {
-      setTimeout(() => {
-        this.fixStaleWin32LaunchOnSystemStart();
-      }, 1000);
-    }
 
     this.bootComplete = true;
   }
 
-  fixStaleWin32LaunchOnSystemStart() {
-    if (!process.env.APPDATA) {
-      return;
-    }
-    if (window.localStorage.getItem('fixStaleWin32LaunchOnSystemStart')) {
-      return;
-    }
-
-    window.localStorage.setItem('fixStaleWin32LaunchOnSystemStart', 'true');
-
-    const shortcutPath = path.join(
-      process.env.APPDATA,
-      'Microsoft',
-      'Windows',
-      'Start Menu',
-      'Programs',
-      'Startup',
-      'Mailspring.lnk'
-    );
-    const fs = require('fs');
-    const exists = fs.existsSync(shortcutPath);
-    if (exists) {
-      fs.unlink(shortcutPath, () => {});
-      const { SystemStartService } = require('mailspring-exports');
-      const service = new SystemStartService();
-      service.configureToLaunchOnSystemStart();
-    }
-  }
   // This ties window.onerror and process.uncaughtException,handledRejection
   // to the publically callable `reportError` method. This will take care of
   // reporting errors if necessary and hooking into error handling
@@ -462,6 +431,7 @@ export default class AppEnvConstructor {
   }
 
   setMinimumWidth(minWidth: number) {
+    if (this.isMainWindow()) minWidth = Math.max(minWidth, MAIN_WINDOW_MIN_SIZE[0]);
     const win = this.getCurrentWindow();
     const minHeight = win.getMinimumSize()[1];
     win.setMinimumSize(ensureInteger(minWidth, 0), minHeight);
@@ -694,6 +664,8 @@ export default class AppEnvConstructor {
       this.savedState.columnWidths = {};
     }
     this.savedState.columnWidths[id] = width;
+    // Written now, not only on unload: a killed or updated app never unloads.
+    this.saveWindowState();
   }
 
   getColumnWidth(id: string) {
@@ -705,6 +677,7 @@ export default class AppEnvConstructor {
 
   storeThreadListVerticalHeight(height: number) {
     this.savedState.threadListVerticalHeight = height;
+    this.saveWindowState();
   }
 
   getThreadListVerticalHeight() {
@@ -736,7 +709,7 @@ export default class AppEnvConstructor {
   // Call this method when establishing a real application window.
   async startRootWindow() {
     this.restoreWindowDimensions();
-    this.getCurrentWindow().setMinimumSize(875, 250);
+    this.getCurrentWindow().setMinimumSize(...MAIN_WINDOW_MIN_SIZE);
     await this.startWindow();
   }
 

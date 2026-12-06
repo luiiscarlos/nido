@@ -1,9 +1,9 @@
 import React from 'react';
-import classnames from 'classnames';
 import { localized } from 'mailspring-exports';
 import { NidoSelect } from 'mailspring-component-kit';
 import { eventCountLabel } from '../activity-events';
 import { SegmentedControl } from '../segmented-control';
+import { ExportMenu, ToolbarSearch } from '../toolbar-controls';
 
 export type EventKind = 'all' | 'open' | 'click';
 export type GroupBy = 'none' | 'recipient' | 'message';
@@ -35,51 +35,46 @@ export function ActivityFeedToolbar({
     { id: 'message', name: localized('Message') },
   ];
   return (
-    <div className="activity-toolbar">
-      <input
-        type="search"
-        className="toolbar-search"
-        placeholder={localized('Search by recipient, subject, or link…')}
-        value={search}
-        onChange={(e) => onChange({ search: e.target.value })}
-      />
-      <SegmentedControl<EventKind>
-        value={kind}
-        onChange={(id) => onChange({ kind: id })}
-        options={[
-          { id: 'all', label: localized('All') },
-          { id: 'open', label: localized('Opens') },
-          { id: 'click', label: localized('Clicks') },
-        ]}
-      />
-      <div className="group-by">
-        <span className="group-by-label">{localized('Group by')}</span>
-        <NidoSelect
-          label={localized('Group by')}
-          value={groupBy}
-          options={groupByOptions.map((o) => ({ value: o.id, label: o.name }))}
-          onChange={(v) => onChange({ groupBy: v })}
+    <>
+      <div className="activity-toolbar">
+        <ToolbarSearch
+          placeholder={localized('Search by recipient, subject, or link…')}
+          value={search}
+          onChange={(v) => onChange({ search: v })}
         />
+        <div className="spacer" />
+        <div className="event-count">{eventCountLabel(eventCount)}</div>
+        <ExportMenu disabled={eventCount === 0} onCsv={onExport} />
       </div>
-      <label className="toolbar-checkbox">
-        <input
-          type="checkbox"
-          checked={collapseRepeats}
-          onChange={(e) => onChange({ collapseRepeats: e.target.checked })}
+      <div className="activity-toolbar">
+        <SegmentedControl<EventKind>
+          value={kind}
+          onChange={(id) => onChange({ kind: id })}
+          options={[
+            { id: 'all', label: localized('All') },
+            { id: 'open', label: localized('Opens') },
+            { id: 'click', label: localized('Clicks') },
+          ]}
         />
-        {localized('Collapse repeated events')}
-      </label>
-      <div className="spacer" />
-      <div className="event-count">{eventCountLabel(eventCount)}</div>
-      <button
-        type="button"
-        disabled={eventCount === 0}
-        className={classnames('btn', { 'btn-disabled': eventCount === 0 })}
-        onClick={eventCount === 0 ? undefined : onExport}
-      >
-        {localized('Export CSV')}
-      </button>
-    </div>
+        <div className="group-by">
+          <span className="group-by-label">{localized('Group by')}</span>
+          <NidoSelect
+            label={localized('Group by')}
+            value={groupBy}
+            options={groupByOptions.map((o) => ({ value: o.id, label: o.name }))}
+            onChange={(v) => onChange({ groupBy: v })}
+          />
+        </div>
+        <label className="toolbar-checkbox">
+          <input
+            type="checkbox"
+            checked={collapseRepeats}
+            onChange={(e) => onChange({ collapseRepeats: e.target.checked })}
+          />
+          {localized('Collapse repeated events')}
+        </label>
+      </div>
+    </>
   );
 }
 ActivityFeedToolbar.displayName = 'ActivityFeedToolbar';

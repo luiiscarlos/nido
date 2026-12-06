@@ -6,7 +6,7 @@ import { localized, AccountStore, FocusedPerspectiveStore } from 'mailspring-exp
 import ActivityFeed from './feed/activity-feed';
 import ActivityReports from './dashboard/root';
 import EngagementBoard from './engagement/engagement-board';
-import TimespanSelector from './timespan-selector';
+import TimespanSelector, { timespanRangeLabel } from './timespan-selector';
 import { DEFAULT_TIMESPAN_ID, Timespan, timespanForId } from './timespan';
 import * as ActivityActions from './activity-actions';
 
@@ -97,16 +97,20 @@ class Root extends React.Component<
 
     return (
       <div className="activity-dashboard">
-        <div className="header">
-          <div style={{ flex: 1 }}>
-            <h2>{localized('Activity')}</h2>
-            <div className="accounts">
-              {accountIds.length > 1 ? localized('All Accounts') : account && account.label}
-            </div>
+        <div className="activity-band">
+          <div>
+            <TimespanSelector timespan={timespan} onChange={this._onChangeTimespan} />
           </div>
-          <TimespanSelector timespan={timespan} onChange={this._onChangeTimespan} />
+          <ActivityTabs selected={tab} onSelect={this._onSelectTab} />
         </div>
-        <ActivityTabs selected={tab} onSelect={this._onSelectTab} />
+        <div className="header">
+          <h2>{localized('Activity')}</h2>
+          <div className="accounts">
+            {accountIds.length > 1 ? localized('All Accounts') : account && account.label}
+            {' · '}
+            {timespanRangeLabel(timespan)}
+          </div>
+        </div>
         <div className="activity-tab-panel hidden-on-web" hidden={tab !== 'feed'}>
           <ActivityFeed accountIds={accountIds} timespan={timespan} />
         </div>

@@ -1,6 +1,7 @@
 @import 'ui-variables';
 @import 'ui-mixins';
 @import 'nido-icons';
+@import 'nido-buttons';
 
 @message-max-width: 800px;
 @message-spacing: 6px;
@@ -874,8 +875,9 @@ body.platform-win32 {
     }
   }
 }
-// Nido: the message's reply split button is the reader's accent pill (mockup); the
-// chevron half opens the other replies.
+// Nido: the message's reply split button is the reader's grey secondary button
+// (nido-buttons.less), so it doesn't compete with Compose; the chevron half opens the
+// other replies.
 #message-list .message-header .button-dropdown.nido-reply {
   display: inline-flex;
   .primary-item,
@@ -886,18 +888,17 @@ body.platform-win32 {
     height: 30px;
     padding: 0;
     border: 0;
-    background: @accent-primary;
-    color: @text-color-inverse;
+    // body.platform-win32 .button-dropdown nudges the halves 1px apart, which leaves a 2px
+    // gap beside the 1px line; Send (composer.less) undoes it the same way.
+    left: 0;
+    right: 0;
+    .nido-btn-secondary();
     img.content-mask {
-      background-color: @text-color-inverse;
+      background-color: @text-color;
     }
     img,
     svg {
       margin: 0;
-    }
-    &:hover {
-      background: @accent-primary;
-      filter: brightness(1.08);
     }
   }
   .primary-item {
@@ -912,7 +913,7 @@ body.platform-win32 {
     min-width: 28px;
     padding-right: 4px;
     border-radius: 0 999px 999px 0;
-    border-left: 1px solid fade(@text-color-inverse, 25%);
+    border-left: 1px solid @background-selected;
   }
 }
 
