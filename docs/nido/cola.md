@@ -463,4 +463,6 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-06 · Correo (app): a 960 px la lista se corta (texto de la búsqueda, «Date») · lista de 300 px como mínimo y lector de 380; a 960: 300 + 393, verificado
 - [x] 2026-12-06 · App: el mínimo de 960 px de la ventana no se cumple: Sheet llama a AppEnv.setMinimumWidth con la suma de mínimos de columnas y lo pisa · también lo pisaba startRootWindow (875 × 250); ahora 960 × 600 en un solo sitio, verificado
 - [x] 2026-12-06 · Correo (app): en la lista estrecha, con remitente largo, la hora se corta por la derecha («Sat 17:0») · el remitente cede primero (hasta su 35 %); verificado en Main y All Inboxes
-- [ ] 2026-12-06 · Activity (app): revisar inputs y botones que no siguen el diseño de la app
+- [x] 2026-12-06 · Activity (app): revisar inputs y botones que no siguen el diseño de la app · commit 7225efa
+- [x] 2026-12-06 · Correo (app): casilla para seleccionar filas en modo selección · opción A: columna que se abre con Select o al marcar; Select → All · Cancel; verificado en oscuro
+- [ ] 2026-12-06 · Contactos (app): casilla de selección como la A de Correo

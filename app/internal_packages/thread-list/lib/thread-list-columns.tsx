@@ -28,6 +28,7 @@ import SizeMark from './size-mark';
 import ThreadListIcon, { ThreadListStar } from './thread-list-icon';
 import { highlight } from './search-highlight';
 import { ThreadWithMessagesMetadata } from './types';
+import ThreadListStore from './thread-list-store';
 
 // Get and format either last sent or last received timestamp depending on thread-list being viewed
 const ThreadListTimestamp = function ({ thread }: { thread: Thread }) {
@@ -276,6 +277,32 @@ const cNarrow = new ListTabular.Column({
   },
 });
 
+// Nido: the row checkbox of selection mode. Its column is closed until the list's Select tool
+// or a picked thread opens it (thread-list.less); Shift extends from the last picked row.
+const cSelect = new ListTabular.Column({
+  name: 'Select',
+  resolver: (thread: Thread) => {
+    const selection = ThreadListStore.dataSource()?.selection;
+    const checked = !!selection && selection.ids().includes(thread.id);
+    return (
+      <div
+        className="checkmark"
+        role="checkbox"
+        aria-checked={checked}
+        aria-label={localized('Select')}
+        onClick={(event) => {
+          event.stopPropagation();
+          if (!selection) return;
+          if (event.shiftKey) selection.expandTo(thread);
+          else selection.toggle(thread);
+        }}
+      >
+        <div className="inner" />
+      </div>
+    );
+  },
+});
+
 // Nido always uses the narrow layout, so it keeps the hover actions of the wide one.
-export const Narrow = [cNarrow, c5];
+export const Narrow = [cSelect, cNarrow, c5];
 export const Wide = [c1, c2, c3, c4, c5];
