@@ -429,3 +429,5 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-06 · Calendario (app): ‹ Hoy › sin estirar y con más espacio; mini mes a la altura de la vista Año y creciendo con la ventana · filas medidas a 762, 857 y 952 px de alto: diferencia ≤ 0,2 px · commit 4583d2e
 - [x] 2026-12-06 · Calendario (app): segunda barra bajo la superior con el título a la izquierda y el campo de búsqueda a la derecha · verificado (Ctrl F, filtra, resalta) · commit 9d340e5
 - [x] 2026-12-06 · Calendario (app): quitar el borde de debajo de la barra del título · y mini mes recalculado (37,3 vs 37,5 px) · commit 079d8c8
+- [x] 2026-12-06 · Calendario (app): sin rayas verticales entre los días de la semana de la cabecera · Semana ya no las tenía · commit a9740de
+- [ ] 2026-12-06 · Calendario (app): en Día y Semana, el número a la derecha del día de la semana y el activo con fondo en los dos
