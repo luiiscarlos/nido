@@ -21,7 +21,7 @@ import {
   KeyCommandsRegion,
   MiniMonthView,
 } from 'mailspring-component-kit';
-import { ChevronLeft, ChevronRight, PanelLeft } from 'lucide-react';
+import { ChevronLeft, ChevronRight, PanelRight } from 'lucide-react';
 import { CalendarMenuCommands } from '../calendar-menu-commands';
 import { QuickEventButton } from '../quick-event-button';
 import { EventSearchBar } from './event-search-bar';
@@ -1000,6 +1000,7 @@ export class MailspringCalendar extends React.Component<
 
   _onToggleEventList = () => {
     const visible = !this.state.eventListVisible;
+    this._listOpenedBySearch = false;
     this.setState({ eventListVisible: visible });
     AppEnv.config.set(EVENT_LIST_VISIBLE, visible);
   };
@@ -1015,7 +1016,7 @@ export class MailspringCalendar extends React.Component<
         aria-expanded={shown}
         onClick={this._onToggleEventList}
       >
-        <PanelLeft size={16} strokeWidth={1.6} aria-hidden="true" />
+        <PanelRight size={16} strokeWidth={1.6} aria-hidden="true" />
       </button>
     );
   }
@@ -1064,10 +1065,22 @@ export class MailspringCalendar extends React.Component<
     return this.state.calendarsLoaded && this.state.calendars.length === 0;
   }
 
+  // Set while the event list is open only because a search opened it.
+  _listOpenedBySearch = false;
+
+  // The matches show in the event list, so a search opens it and clearing the search closes it
+  // again if the search was what opened it. The saved setting is left alone.
   _onSearchMatchesChange = (matches: EventOccurrence[] | null) => {
+    let { eventListVisible } = this.state;
+    if (matches && !eventListVisible) {
+      eventListVisible = this._listOpenedBySearch = true;
+    } else if (!matches && this._listOpenedBySearch) {
+      eventListVisible = this._listOpenedBySearch = false;
+    }
     this.setState({
       searchMatches: matches,
       searchMatchIds: matches ? new Set(matches.map((m) => m.id)) : null,
+      eventListVisible,
     });
   };
 
@@ -1110,7 +1123,10 @@ export class MailspringCalendar extends React.Component<
           </h2>
           {!calendarListVisible && this._renderDateNav()}
         </div>
-        {this._renderSearch()}
+        <div className="calendar-subbar-end">
+          {this._renderSearch()}
+          {this._renderEventListToggle()}
+        </div>
       </div>
     );
   }
@@ -1144,11 +1160,9 @@ export class MailspringCalendar extends React.Component<
   // New event | view, in the bar's exact centre. The gaps are where the window is dragged
   // from (no title bar).
   _renderToolbar() {
-    const { eventListVisible } = this.state;
     return (
       <div className="calendar-toolbar">
         <div className="calendar-toolbar-start">
-          {!eventListVisible && this._renderEventListToggle()}
           <QuickEventButton />
         </div>
         {this._renderViewTabs()}
@@ -1175,6 +1189,29 @@ export class MailspringCalendar extends React.Component<
     );
   }
 
+  // Beside the view, under the toolbar.
+  _renderEventListRegion() {
+    if (!this.state.eventListVisible) return null;
+    return (
+      <ResizableRegion
+        className="calendar-event-list"
+        initialWidth={this._columnWidth('CalendarEventList', 0.198)}
+        minWidth={220}
+        maxWidth={Math.round(window.innerWidth * 0.4)}
+        handle={ResizableRegion.Handle.Left}
+        onResize={(width) =>
+          AppEnv.storeColumnWidth({
+            id: 'CalendarEventList',
+            width: width / window.innerWidth,
+          })
+        }
+        style={{ flexDirection: 'column' }}
+      >
+        {this._renderEventList()}
+      </ResizableRegion>
+    );
+  }
+
   _renderMainContent() {
     if (this._shouldShowEmptyState()) {
       return <CalendarEmptyState />;
@@ -1184,30 +1221,35 @@ export class MailspringCalendar extends React.Component<
     return (
       <div className="calendar-main">
         {this._renderToolbar()}
-        {this._renderSubbar()}
-        <CurrentView
-          key={`view-colors-${getColorCacheVersion()}-theme-${this.state.themeVersion}`}
-          dataSource={this._dataSource}
-          focusedMoment={this.state.focusedMoment}
-          focusedEvent={this.state.focusedEvent}
-          selectedEvents={this.state.selectedEvents}
-          disabledCalendars={this.state.disabledCalendars}
-          onChangeView={this.onChangeView}
-          onChangeFocusedMoment={this.onChangeFocusedMoment}
-          onOpenDay={this._openDay}
-          onCalendarMouseUp={this._onCalendarMouseUp}
-          onCalendarMouseDown={this._onCalendarMouseDown}
-          onCalendarMouseMove={this._onCalendarMouseMove}
-          onCalendarClick={this._onCalendarClick}
-          onCalendarDoubleClick={this._onCalendarDoubleClick}
-          onEventClick={this._onEventClick}
-          onEventDoubleClick={this._onEventDoubleClick}
-          onEventFocused={this._onEventFocused}
-          dragState={this.state.dragState}
-          onEventDragStart={this._onEventDragStart}
-          readOnlyCalendarIds={this.state.readOnlyCalendarIds}
-          isCalendarReadOnly={this._isCalendarReadOnly}
-        />
+        <div className="calendar-body">
+          <div className="calendar-content">
+            {this._renderSubbar()}
+            <CurrentView
+              key={`view-colors-${getColorCacheVersion()}-theme-${this.state.themeVersion}`}
+              dataSource={this._dataSource}
+              focusedMoment={this.state.focusedMoment}
+              focusedEvent={this.state.focusedEvent}
+              selectedEvents={this.state.selectedEvents}
+              disabledCalendars={this.state.disabledCalendars}
+              onChangeView={this.onChangeView}
+              onChangeFocusedMoment={this.onChangeFocusedMoment}
+              onOpenDay={this._openDay}
+              onCalendarMouseUp={this._onCalendarMouseUp}
+              onCalendarMouseDown={this._onCalendarMouseDown}
+              onCalendarMouseMove={this._onCalendarMouseMove}
+              onCalendarClick={this._onCalendarClick}
+              onCalendarDoubleClick={this._onCalendarDoubleClick}
+              onEventClick={this._onEventClick}
+              onEventDoubleClick={this._onEventDoubleClick}
+              onEventFocused={this._onEventFocused}
+              dragState={this.state.dragState}
+              onEventDragStart={this._onEventDragStart}
+              readOnlyCalendarIds={this.state.readOnlyCalendarIds}
+              isCalendarReadOnly={this._isCalendarReadOnly}
+            />
+          </div>
+          {this._renderEventListRegion()}
+        </div>
       </div>
     );
   }
@@ -1271,27 +1313,6 @@ export class MailspringCalendar extends React.Component<
                   )}
                 />
               </div>
-            </ResizableRegion>
-          )}
-          {this.state.eventListVisible && (
-            <ResizableRegion
-              className="calendar-event-list"
-              initialWidth={this._columnWidth('CalendarEventList', 0.198)}
-              minWidth={220}
-              maxWidth={Math.round(window.innerWidth * 0.4)}
-              handle={ResizableRegion.Handle.Right}
-              onResize={(width) =>
-                AppEnv.storeColumnWidth({
-                  id: 'CalendarEventList',
-                  width: width / window.innerWidth,
-                })
-              }
-              style={{ flexDirection: 'column' }}
-            >
-              <div className="calendar-event-list-header">
-                {this._renderEventListToggle()}
-              </div>
-              {this._renderEventList()}
             </ResizableRegion>
           )}
           <SearchMatchContext.Provider value={this.state.searchMatchIds}>

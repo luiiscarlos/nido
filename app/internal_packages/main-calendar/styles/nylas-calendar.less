@@ -291,9 +291,9 @@ body.platform-win32 {
         scroll-snap-type: x mandatory;
       }
 
+      // No line beside «All day»; the hours keep theirs (.event-grid-legend-wrap).
       .calendar-legend {
         width: @legend-width;
-        box-shadow: 1px 0 0 rgba(177, 177, 177, 0.15);
         z-index: 2;
       }
     }
@@ -762,8 +762,8 @@ body.platform-win32 {
     padding: 0 12px 14px;
     gap: 16px;
     border-right: 1px solid @border-color-secondary;
-    // An empty 52px row level with the toolbar (it drags the window), the calendars, then the
-    // mini month at the bottom; the month's title is in the calendar's second bar.
+    // An empty 52px row level with the toolbar (it drags the window), the mini month, then the
+    // calendars; the month's title is in the calendar's second bar.
     .calendar-source-list-top {
       order: -2;
       flex: none;
@@ -773,6 +773,7 @@ body.platform-win32 {
     }
     // ‹ Today › over the mini month, across its whole width.
     .calendar-mini-month {
+      order: -1;
       width: 100%;
       > .calendar-date-nav {
         justify-content: space-between;
@@ -920,7 +921,7 @@ body.platform-win32 {
     }
     .day-chip-label {
       display: inline-flex;
-      align-items: baseline;
+      align-items: center;
       gap: 6px;
       padding: 2px 10px;
       border-radius: 999px;
@@ -933,8 +934,8 @@ body.platform-win32 {
     }
     .day-chip-number {
       font-family: @font-family-heading;
-      font-size: 20px;
-      line-height: 24px;
+      font-size: 16px;
+      line-height: 22px;
       color: @text-color;
       font-variant-numeric: tabular-nums;
     }
@@ -1134,9 +1135,30 @@ body.platform-win32 {
       -webkit-app-region: no-drag;
     }
   }
+  // Room for the window buttons, which sit over the event list when it is open.
   .calendar-toolbar-end {
     justify-content: flex-end;
     padding-right: calc(var(--nido-caption-width) - 2px);
+  }
+  // Under the toolbar: the view (title bar on top) and, on the right, the event list.
+  .calendar-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+  }
+  .calendar-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .calendar-subbar-end {
+    flex: 0 1 320px;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
   }
 
   // Second bar: the month on the left (with ‹ Today › when the calendar list is hidden), the
@@ -1161,7 +1183,7 @@ body.platform-win32 {
       -webkit-app-region: drag;
     }
     .event-search-bar {
-      flex: 0 1 280px;
+      flex: 1 1 280px;
     }
   }
 
@@ -1213,22 +1235,7 @@ body.platform-win32 {
     display: flex;
     flex-direction: column;
     min-width: 0;
-    border-right: 1px solid @border-color-secondary;
-  }
-  // The transparent border matches the toolbar's bottom border, so both toggles sit at the same
-  // height.
-  .calendar-event-list-header {
-    flex: none;
-    height: 52px;
-    border-bottom: 1px solid transparent;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    padding: 0 10px;
-    -webkit-app-region: drag;
-    > * {
-      -webkit-app-region: no-drag;
-    }
+    border-left: 1px solid @border-color-secondary;
   }
   // Icon buttons without a frame, like ‹ › beside the month.
   .btn.calendar-event-list-toggle {
