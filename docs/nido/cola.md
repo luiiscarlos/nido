@@ -437,8 +437,13 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-06 · Calendario (app): la lista de eventos por debajo de la barra superior, no a su lado · verificado (empieza a 52 px) · commit 2405139
 - [x] 2026-12-06 · Calendario (app): en Día y Semana, sin el borde a la derecha de «All day» · solo el tramo de la cabecera; las horas conservan su raya · commit 2405139
 - [x] 2026-12-06 · Calendario (artefacto): ponerlo al día con la app, con la lista de eventos bajo la barra del título (justo debajo de la búsqueda) y sin el desplegable de resultados · artefacto v25
-- [ ] 2026-12-06 · Calendario (artefacto): repaso de diseño de la lista de eventos con el estilo del desplegable de resultados de búsqueda
-- [ ] 2026-12-06 · Calendario (app): lista de eventos bajo la barra del título y sin desplegable de resultados (tras el repaso en el artefacto)
+- [x] 2026-12-06 · Calendario (artefacto): repaso de diseño de la lista de eventos con el estilo del desplegable de resultados de búsqueda · commit 33f26f6
+- [x] 2026-12-06 · Calendario (app): lista de eventos bajo la barra del título y sin desplegable de resultados (tras el repaso en el artefacto) · commit 33f26f6
 - [x] 2026-12-06 · Calendario (artefacto): propuestas de posición del panel y de diseño de la lista de eventos · artefacto v26
 - [x] 2026-12-06 · Calendario (artefacto): posición del panel al nivel de las celdas, bajo la fila de días de la semana · artefacto v27
 - [x] 2026-12-06 · Calendario (artefacto): posición 2 sin la raya junto a la cabecera SÁB · artefacto v28
+- [x] 2026-12-06 · Calendario (artefacto): panel con raya hasta la barra superior, la búsqueda entra en el panel con animación y el botón de plegar a su izquierda · artefacto v29
+- [x] 2026-12-06 · Calendario (artefacto): arreglar la animación de la búsqueda y volver el botón de plegar a la derecha · artefacto v30
+- [x] 2026-12-06 · Calendario (app): panel con búsqueda (posición 2 del artefacto v30) y lista Agenda (C) con bolita en vez de barra · commit 33f26f6
+- [x] 2026-12-06 · Calendario (app): el panel de eventos se rompe al encoger la ventana o el panel; quitar la animación de la búsqueda · commit 33f26f6
+- [x] 2026-12-06 · Calendario (app): el panel de eventos sube hasta arriba, junto a la barra superior · commit 33f26f6
