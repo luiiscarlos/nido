@@ -31,6 +31,7 @@ import { DayIndicator, dayMark } from './day-chip';
 import { DayView } from './day-view';
 import { WeekView } from './week-view';
 import { MonthView } from './month-view';
+import { YearView } from './year-view';
 import { CalendarSourceList } from './calendar-source-list';
 import { EventList } from './event-list';
 import {
@@ -82,6 +83,7 @@ const VIEWS = {
   [CalendarView.DAY]: DayView,
   [CalendarView.WEEK]: WeekView,
   [CalendarView.MONTH]: MonthView,
+  [CalendarView.YEAR]: YearView,
 };
 
 export interface EventRendererProps {
@@ -957,6 +959,9 @@ export class MailspringCalendar extends React.Component<
       case CalendarView.MONTH:
         newMoment = moment(focusedMoment).add(1, 'month');
         break;
+      case CalendarView.YEAR:
+        newMoment = moment(focusedMoment).add(1, 'year');
+        break;
       default:
         return;
     }
@@ -978,6 +983,9 @@ export class MailspringCalendar extends React.Component<
         break;
       case CalendarView.MONTH:
         newMoment = moment(focusedMoment).subtract(1, 'month');
+        break;
+      case CalendarView.YEAR:
+        newMoment = moment(focusedMoment).subtract(1, 'year');
         break;
       default:
         return;
@@ -1065,13 +1073,13 @@ export class MailspringCalendar extends React.Component<
     );
   }
 
-  // From today in the month view (or the month's first day if today is elsewhere), from the
-  // focused day in the others, to the month's end; while searching, every match.
+  // From today in the month and year views (or the month's first day if today is elsewhere), from
+  // the focused day in the others, to the month's end; while searching, every match.
   _renderEventList() {
     const { view, focusedMoment, miniEvents, searchMatches } = this.state;
     const today = moment().startOf('day');
     const from =
-      view === CalendarView.MONTH
+      view === CalendarView.MONTH || view === CalendarView.YEAR
         ? today.isSame(focusedMoment, 'month')
           ? today
           : moment(focusedMoment).startOf('month')
@@ -1131,11 +1139,17 @@ export class MailspringCalendar extends React.Component<
   // The visible month with ‹ Today › and the search under it. It heads the calendar list, like the folder title
   // over the mail list; with the list hidden it moves into the bar.
   _renderDateHeader() {
-    const { focusedMoment } = this.state;
+    const { focusedMoment, view } = this.state;
     return (
       <div className="calendar-date-header">
         <h2 className="calendar-date-title">
-          {focusedMoment.format('MMMM')} <span>{focusedMoment.format('YYYY')}</span>
+          {view === CalendarView.YEAR ? (
+            focusedMoment.format('YYYY')
+          ) : (
+            <>
+              {focusedMoment.format('MMMM')} <span>{focusedMoment.format('YYYY')}</span>
+            </>
+          )}
         </h2>
         <div className="calendar-date-row">
           {this._renderDateNav()}
@@ -1192,7 +1206,7 @@ export class MailspringCalendar extends React.Component<
     const { view } = this.state;
     return (
       <div className="calendar-view-tabs" role="tablist" aria-label={localized('View')}>
-        {[CalendarView.DAY, CalendarView.WEEK, CalendarView.MONTH].map((v) => (
+        {[CalendarView.DAY, CalendarView.WEEK, CalendarView.MONTH, CalendarView.YEAR].map((v) => (
           <button
             key={v}
             role="tab"
