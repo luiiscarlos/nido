@@ -37,15 +37,7 @@ const PAGES: [string, string[]][] = [
   ['Templates', ['New Template', 'Show Templates Folder...']],
   ['Mail Rules', ['Process entire inbox']],
   ['Folders', ['Default Container Folder (folder/subfolder)']],
-  [
-    'Appearance',
-    [
-      'Theme',
-      'Reading Pane',
-      'core.appearance.senderIcons',
-      'Scaling',
-    ],
-  ],
+  ['Appearance', ['Theme', 'Reading Pane', 'core.appearance.senderIcons', 'Scaling']],
   ['Notifications', ['core.notifications', 'Tray icon for new messages']],
   ['Shortcuts', ['Restore Defaults']],
   ['MCP', ['Enable MCP Server']],

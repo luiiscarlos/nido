@@ -87,18 +87,13 @@ export class DefaultClientHelperWindows implements DCH {
           });
           if (response === 0) {
             // On Windows 11 21H2+ (with April 2023 update), this deep links directly to
-            // Mailspring's default app settings. On older versions, falls back to Default Apps.
-            shell
-              .openExternal('ms-settings:defaultapps?registeredAppUser=Nido')
-              .catch((err) => {
-                AppEnv.showErrorDialog({
-                  title: localized('Failed to Open Settings'),
-                  message: localized(
-                    'Nido was unable to open Windows Settings.\n\n%@',
-                    err.message
-                  ),
-                });
+            // Nido's default app settings. On older versions, falls back to Default Apps.
+            shell.openExternal('ms-settings:defaultapps?registeredAppUser=Nido').catch((err) => {
+              AppEnv.showErrorDialog({
+                title: localized('Failed to Open Settings'),
+                message: localized('Nido was unable to open Windows Settings.\n\n%@', err.message),
               });
+            });
           }
         }
         callback(null);

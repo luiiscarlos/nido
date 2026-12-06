@@ -136,7 +136,9 @@ export default function ThreadListTools() {
               disabled={total === 0}
               checked={total > 0 && picked === total}
               ref={(el) => el && (el.indeterminate = picked > 0 && picked < total)}
-              onChange={() => (picked === total ? dataSource.selection.clear() : select(() => true))}
+              onChange={() =>
+                picked === total ? dataSource.selection.clear() : select(() => true)
+              }
             />
           </label>
           <button

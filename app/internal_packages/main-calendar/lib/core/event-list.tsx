@@ -36,7 +36,11 @@ export function EventList({ events, from, searching, calendars, onOpen }: EventL
     );
   }
 
-  const nowLine = <div key="now" className="event-list-now">{now.format('LT')}</div>;
+  const nowLine = (
+    <div key="now" className="event-list-now">
+      {now.format('LT')}
+    </div>
+  );
 
   return (
     <ScrollRegion className="calendar-event-list-body">
