@@ -243,21 +243,29 @@ class EmptyInboxState extends React.Component<{ loading?: boolean }> {
   }
 }
 
-// A blank sheet folds once into an open, empty envelope (see empty-list-state.less).
+// A blank page folds once into an open, empty envelope (see empty-list-state.less).
 const EmptyUnreadState = () => (
   <div className="perspective-empty-state unread-zero">
     <div className="unread-envelope" aria-hidden="true">
       <div className="sheet">
-        <div className="body" />
-        <div className="flap top">
-          <div className="face front" />
-        </div>
-        {['left', 'right', 'bottom'].map((side) => (
-          <div key={side} className={`flap ${side}`}>
-            <div className="face front" />
-            <div className="face back" />
+        <div className="base all" />
+        <div className="base upper" />
+        <div className="base lower" />
+        <div className="panel" />
+        <div className="inside" />
+        <div className="side left paper" />
+        <div className="side right paper" />
+        {['left', 'right'].map((side) => (
+          <div key={side} className={`corner ${side}`}>
+            <div className="face paper" />
+            <div className={`strip ${side} paper`} />
           </div>
         ))}
+        <div className="pocket">
+          <div className="face" />
+          <div className="strip left paper" />
+          <div className="strip right paper" />
+        </div>
       </div>
     </div>
     <div className="message">{localized('No unread mail')}</div>
