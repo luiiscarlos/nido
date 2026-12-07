@@ -111,8 +111,10 @@
       position: absolute;
       transform-style: preserve-3d;
     }
+    // Once folded, the envelope gets a short shake, as if to show nothing falls out.
     .sheet {
       inset: 0;
+      animation: unread-env-shake 450ms ease-in-out 1300ms;
     }
     // The page's corners beyond the blank fold back out of sight behind it (not a fold paper
     // allows, but it reads as one): first each corner on the straight line across it, then
@@ -324,6 +326,20 @@
 @keyframes unread-env-show {
   from {
     opacity: 1;
+  }
+}
+@keyframes unread-env-shake {
+  20% {
+    transform: rotate(-4deg);
+  }
+  40% {
+    transform: rotate(4deg);
+  }
+  60% {
+    transform: rotate(-3deg);
+  }
+  80% {
+    transform: rotate(2deg);
   }
 }
 @keyframes unread-env-hide {
