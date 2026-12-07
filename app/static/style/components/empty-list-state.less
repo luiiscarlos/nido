@@ -271,7 +271,8 @@
       width: 128px;
       height: 51px;
       transform-origin: 50% 1px;
-      transform: translateZ(3px) rotateX(180deg);
+      // Stretches as it folds (no paper does) so its tip meets the inside's.
+      transform: translateZ(3px) rotateX(180deg) scaleY(1.12);
       background: @unread-outside-bottom;
       clip-path: polygon(0 0, 100% 0, 100% 2%, 50% 100%, 0 2%);
       animation:

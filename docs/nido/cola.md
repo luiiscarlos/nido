@@ -505,3 +505,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-08 · Correo: línea central de unión de laterales y trazo más fino · 0,75 px
 - [x] 2026-12-08 · Correo: interior del sobre menos gris · punto medio, #595959 en oscuro
 - [x] 2026-12-08 · Correo: solapa inferior del sobre en pico · esquinas recalculadas; los triangulitos solapan 1,5 px el corte para no ver costuras
+- [x] 2026-12-08 · Correo: la punta de la solapa inferior llega a la punta de la V · se estira 1,12 al plegarse; desaparece la línea central
