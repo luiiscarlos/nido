@@ -243,11 +243,17 @@ class EmptyInboxState extends React.Component<{ loading?: boolean }> {
   }
 }
 
-// A flat envelope blank folds once into an open, empty envelope (see empty-list-state.less).
+const TUCKED_CORNERS = ['tl-a', 'tl-b', 'tr-a', 'tr-b', 'bl-a', 'bl-b', 'br-a', 'br-b'];
+
+// A blank page folds once into an open, empty envelope (see empty-list-state.less).
 const EmptyUnreadState = () => (
   <div className="perspective-empty-state unread-zero">
     <div className="unread-envelope" aria-hidden="true">
       <div className="sheet">
+        <div className="page" />
+        {TUCKED_CORNERS.map((corner) => (
+          <div key={corner} className={`tuck ${corner}`} />
+        ))}
         <div className="body" />
         <div className="inside" />
         <div className="flap left" />
