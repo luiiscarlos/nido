@@ -760,7 +760,7 @@ body.platform-win32 {
 .mailspring-calendar {
   background: @background-primary;
 
-  // Sidebar: month title, mini month, then the calendars as pill rows.
+  // Sidebar: the calendars as pill rows, then the mini month at the bottom.
   .calendar-source-list {
     flex-direction: column;
     padding: 12px 12px 14px;
@@ -769,7 +769,6 @@ body.platform-win32 {
     // ‹ Today › over the mini month, across its whole width, sized to the column (cqi): at the
     // 24 px of the title bar's copy they looked lost in it.
     .calendar-mini-month {
-      order: -1;
       width: 100%;
       container-type: inline-size;
       > .calendar-date-nav {
