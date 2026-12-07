@@ -111,7 +111,7 @@
       position: absolute;
       transform-style: preserve-3d;
     }
-    // Once folded and creased, the envelope gets a short shake, as if to show nothing falls out.
+    // Once folded, the envelope gets a short shake, as if to show nothing falls out.
     .sheet {
       inset: 0;
       animation: unread-env-shake 450ms ease-in-out 1500ms;
@@ -279,20 +279,8 @@
         unread-env-flat 450ms ease-in-out 850ms both,
         unread-env-front 225ms step-end 850ms backwards;
     }
-    // The folded envelope's creases, drawn once the last flap is down.
-    .creases {
-      position: absolute;
-      inset: 0;
-      fill: none;
-      stroke: @unread-crease;
-      stroke-width: 0.75px;
-      stroke-linejoin: round;
-      transform: translateZ(4px);
-      animation: unread-env-hide 200ms ease-out 1300ms both;
-    }
     @media (prefers-reduced-motion: reduce) {
-      div,
-      svg {
+      div {
         animation: none !important;
       }
     }
@@ -315,7 +303,6 @@
 @unread-outside-right: mix(@text-color, @background-primary, 80%);
 @unread-outside-bottom: mix(@text-color, @background-primary, 90%);
 @unread-inside: mix(@text-color, @background-primary, 32%);
-@unread-crease: mix(@text-color, @background-primary, 50%);
 // From the flat blank: each flap starts flat, with no z-offset (one would poke past the
 // page's edge in perspective), and on the blank's colour until halfway; the folded state is
 // the flap's own style.
