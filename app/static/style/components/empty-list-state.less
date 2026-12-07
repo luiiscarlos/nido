@@ -176,8 +176,9 @@
       animation-delay: 280ms;
     }
     }
-    // The page under its parts hides their seams while they lie flat: whole until the
-    // corners fold, then without them until the slivers fold, then the blank until the flaps.
+    // The page under its parts hides their seams: whole until the corners fold, then without
+    // them until the slivers fold, then the blank until the flaps. Each reaches 1.5px past
+    // its cut so a folding part's edge never shows the background.
     .page {
       left: 0;
       top: 0;
@@ -192,29 +193,29 @@
       }
       &.trimmed {
         clip-path: polygon(
-          128px 0,
-          256px 72px,
-          256px 104px,
-          148.48px 178px,
-          107.52px 178px,
-          0 104px,
-          0 72px
+          128px 0px,
+          256px 71.1px,
+          256px 104.8px,
+          148.9px 178px,
+          107.1px 178px,
+          0px 104.8px,
+          0px 71.1px
         );
         animation-delay: 280ms;
       }
       &.blank {
         clip-path: polygon(
-          128px 0,
-          192px 48px,
-          256px 72px,
-          256px 104px,
-          192px 128px,
-          148.48px 178px,
-          107.52px 178px,
-          64px 128px,
-          0 104px,
-          0 72px,
-          64px 48px
+          128px 0px,
+          192.7px 46.7px,
+          256px 71px,
+          256px 105px,
+          192.9px 129.3px,
+          149.2px 178px,
+          106.8px 178px,
+          63.1px 129.3px,
+          0px 105px,
+          0px 71px,
+          63.3px 46.7px
         );
         animation-delay: 400ms;
       }
@@ -240,11 +241,9 @@
       animation: unread-env-hide 400ms ease-in-out 700ms both;
     }
     // Each flap reaches 1px under the body so the crease shows no seam.
-    .flap {
-      background: @unread-outside;
-    }
     .left {
       left: 0;
+      background: @unread-outside-left;
       top: 48px;
       width: 65px;
       height: 80px;
@@ -257,6 +256,7 @@
     }
     .right {
       left: 191px;
+      background: @unread-outside-right;
       top: 48px;
       width: 65px;
       height: 80px;
@@ -286,7 +286,7 @@
       inset: 0;
       fill: none;
       stroke: @unread-crease;
-      stroke-width: 1.25px;
+      stroke-width: 0.75px;
       stroke-linejoin: round;
       transform: translateZ(4px);
       animation: unread-env-hide 200ms ease-out 1300ms both;
@@ -312,7 +312,8 @@
 }
 
 @unread-paper: mix(@text-color, @background-primary, 97%);
-@unread-outside: mix(@text-color, @background-primary, 85%);
+@unread-outside-left: mix(@text-color, @background-primary, 80%);
+@unread-outside-right: mix(@text-color, @background-primary, 74%);
 @unread-outside-bottom: mix(@text-color, @background-primary, 90%);
 @unread-inside: mix(@text-color, @background-primary, 25%);
 @unread-crease: mix(@text-color, @background-primary, 50%);

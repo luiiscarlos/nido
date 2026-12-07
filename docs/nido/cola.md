@@ -500,3 +500,6 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-08 · Correo: que se vean las líneas de los pliegues en el sobre final · SVG con los pliegues, aparece al bajar la última solapa
 - [x] 2026-12-08 · Correo: la sacudida del sobre, al terminar el arte · empieza a 1,5 s, con los pliegues ya dibujados
 - [x] 2026-12-08 · Correo: la solapa superior del sobre acaba en pico, no plana · esquinas recalculadas hasta el pico
+- [x] 2026-12-08 · Correo: no se deben ver líneas al empezar a doblar · la hoja base sobresale 1,5 px bajo cada corte
+- [x] 2026-12-08 · Correo: laterales del sobre más grises, uno más que otro · #c1c1c1 y #b4b4b4 en oscuro
+- [x] 2026-12-08 · Correo: línea central de unión de laterales y trazo más fino · 0,75 px

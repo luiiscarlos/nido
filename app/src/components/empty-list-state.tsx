@@ -262,7 +262,7 @@ const EmptyUnreadState = () => (
         <div className="flap right" />
         <div className="flap bottom" />
         <svg className="creases" viewBox="0 0 256 178">
-          <path d="M64 48H192L128 72ZM64 128L107.52 78H148.48L192 128" />
+          <path d="M64 48H192L128 72ZM128 72V78M64 128L107.52 78H148.48L192 128" />
         </svg>
       </div>
     </div>
