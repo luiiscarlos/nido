@@ -128,27 +128,27 @@
       backface-visibility: hidden;
       animation: unread-env-unfolded 250ms ease-in both;
     &.tl-a {
-      clip-path: polygon(0px 0px, 120.32px 0px, 0px 72px);
+      clip-path: polygon(0px 0px, 128px 0px, 0px 72px);
       transform-origin: 0px 72px;
-      transform: rotate3d(120.32, -72, 0, 180deg);
+      transform: rotate3d(128, -72, 0, 180deg);
       animation-delay: 80ms;
     }
     &.tl-b {
-      clip-path: polygon(120.32px 0px, 64px 48px, 0px 72px);
+      clip-path: polygon(128px 0px, 64px 48px, 0px 72px);
       transform-origin: 64px 48px;
-      transform: rotate3d(56.32, -48, 0, 180deg);
+      transform: rotate3d(64, -48, 0, 180deg);
       animation-delay: 280ms;
     }
     &.tr-a {
-      clip-path: polygon(256px 0px, 135.68px 0px, 256px 72px);
+      clip-path: polygon(256px 0px, 128px 0px, 256px 72px);
       transform-origin: 256px 72px;
-      transform: rotate3d(120.32, 72, 0, 180deg);
+      transform: rotate3d(128, 72, 0, 180deg);
       animation-delay: 80ms;
     }
     &.tr-b {
-      clip-path: polygon(135.68px 0px, 192px 48px, 256px 72px);
+      clip-path: polygon(128px 0px, 192px 48px, 256px 72px);
       transform-origin: 192px 48px;
-      transform: rotate3d(56.32, 48, 0, 180deg);
+      transform: rotate3d(64, 48, 0, 180deg);
       animation-delay: 280ms;
     }
     &.bl-a {
@@ -192,8 +192,7 @@
       }
       &.trimmed {
         clip-path: polygon(
-          120.32px 0,
-          135.68px 0,
+          128px 0,
           256px 72px,
           256px 104px,
           148.48px 178px,
@@ -205,8 +204,7 @@
       }
       &.blank {
         clip-path: polygon(
-          120.32px 0,
-          135.68px 0,
+          128px 0,
           192px 48px,
           256px 72px,
           256px 104px,
@@ -228,7 +226,7 @@
       width: 128px;
       height: 128px;
       background: @unread-paper;
-      clip-path: polygon(44% 0, 56% 0, 100% 37.5%, 100% 100%, 0 100%, 0 37.5%);
+      clip-path: polygon(50% 0, 100% 37.5%, 100% 100%, 0 100%, 0 37.5%);
     }
     .inside {
       left: 64px;

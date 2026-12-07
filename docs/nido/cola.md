@@ -499,3 +499,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-08 · Correo: sacudida corta del sobre de no leídos al terminar de plegarse · giro ±4° en 450 ms; revisado en Chrome
 - [x] 2026-12-08 · Correo: que se vean las líneas de los pliegues en el sobre final · SVG con los pliegues, aparece al bajar la última solapa
 - [x] 2026-12-08 · Correo: la sacudida del sobre, al terminar el arte · empieza a 1,5 s, con los pliegues ya dibujados
+- [x] 2026-12-08 · Correo: la solapa superior del sobre acaba en pico, no plana · esquinas recalculadas hasta el pico
