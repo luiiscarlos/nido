@@ -250,7 +250,9 @@ const EmptyUnreadState = () => (
   <div className="perspective-empty-state unread-zero">
     <div className="unread-envelope" aria-hidden="true">
       <div className="sheet">
-        <div className="page" />
+        <div className="page whole" />
+        <div className="page trimmed" />
+        <div className="page blank" />
         {TUCKED_CORNERS.map((corner) => (
           <div key={corner} className={`tuck ${corner}`} />
         ))}

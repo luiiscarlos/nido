@@ -105,16 +105,14 @@
     width: 256px;
     height: 178px;
     margin-bottom: 6px;
+    zoom: 0.8;
     perspective: 800px;
     div {
       position: absolute;
       transform-style: preserve-3d;
     }
-    // Keeps the folded envelope centred where the blank was.
     .sheet {
       inset: 0;
-      transform: translateY(25px);
-      animation: unread-env-sheet 450ms ease-in-out 850ms both;
     }
     // The page's corners beyond the blank fold back out of sight behind it (not a fold paper
     // allows, but it reads as one): first each corner on the straight line across it, then
@@ -176,7 +174,8 @@
       animation-delay: 280ms;
     }
     }
-    // The page in one piece hides the seams between its parts until the first fold.
+    // The page under its parts hides their seams while they lie flat: whole until the
+    // corners fold, then without them until the slivers fold, then the blank until the flaps.
     .page {
       left: 0;
       top: 0;
@@ -185,7 +184,40 @@
       opacity: 0;
       background: @unread-paper;
       transform: translateZ(-1px);
-      animation: unread-env-show 0s 80ms both;
+      animation: unread-env-show 0s both;
+      &.whole {
+        animation-delay: 80ms;
+      }
+      &.trimmed {
+        clip-path: polygon(
+          120.32px 0,
+          135.68px 0,
+          256px 72px,
+          256px 104px,
+          148.48px 178px,
+          107.52px 178px,
+          0 104px,
+          0 72px
+        );
+        animation-delay: 280ms;
+      }
+      &.blank {
+        clip-path: polygon(
+          120.32px 0,
+          135.68px 0,
+          192px 48px,
+          256px 72px,
+          256px 104px,
+          192px 128px,
+          148.48px 178px,
+          107.52px 178px,
+          64px 128px,
+          0 104px,
+          0 72px,
+          64px 48px
+        );
+        animation-delay: 400ms;
+      }
     }
     // Body and open top flap: one piece, so no seam between them.
     .body {
@@ -271,16 +303,12 @@
 @unread-outside: mix(@text-color, @background-primary, 85%);
 @unread-outside-bottom: mix(@text-color, @background-primary, 90%);
 @unread-inside: mix(@text-color, @background-primary, 25%);
-// From the flat blank: each flap starts flat (keeping its z-offset) and on the blank's
-// colour until halfway; the folded state is the flap's own style.
-@keyframes unread-env-sheet {
-  from {
-    transform: none;
-  }
-}
+// From the flat blank: each flap starts flat, with no z-offset (one would poke past the
+// page's edge in perspective), and on the blank's colour until halfway; the folded state is
+// the flap's own style.
 @keyframes unread-env-flat {
   from {
-    transform: translateZ(1px);
+    transform: none;
   }
 }
 @keyframes unread-env-front {
