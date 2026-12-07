@@ -1207,8 +1207,12 @@ body.platform-win32 {
     grid-area: ~'2 / 2';
   }
 
-  // Second bar: the month on the left (with ‹ Today › when the calendar list is hidden). Its
-  // empty space drags the window too.
+  // Second bar: the month on the left (with ‹ Today › when the calendar list is hidden) and the
+  // view tabs on the right, clear of the search that shares the row while the event list is
+  // hidden. Its empty space drags the window too.
+  &:not(.has-event-list) .calendar-subbar {
+    padding-right: @calendar-event-list-width;
+  }
   .calendar-subbar {
     min-width: 0;
     display: flex;
@@ -1238,6 +1242,18 @@ body.platform-win32 {
     margin: 0;
     padding: 0 16px;
     .nido-btn-primary();
+    font-size: @font-size-small;
+    font-weight: 500;
+  }
+
+  .btn.calendar-import {
+    justify-self: center;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 0 14px;
+    .nido-btn-secondary();
     font-size: @font-size-small;
     font-weight: 500;
   }

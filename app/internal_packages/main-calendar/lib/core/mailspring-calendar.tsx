@@ -21,9 +21,10 @@ import {
   KeyCommandsRegion,
   MiniMonthView,
 } from 'mailspring-component-kit';
-import { ChevronLeft, ChevronRight, PanelRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Import, PanelRight } from 'lucide-react';
 import { CalendarMenuCommands } from '../calendar-menu-commands';
 import { QuickEventButton } from '../quick-event-button';
+import { importICSFile } from '../ics-import';
 import { EventSearchBar } from './event-search-bar';
 import { SearchMatchContext } from './search-match-context';
 import { DayIndicator, dayMark } from './day-chip';
@@ -1124,6 +1125,7 @@ export class MailspringCalendar extends React.Component<
           </h2>
           {!calendarListVisible && this._renderDateNav()}
         </div>
+        {this._renderViewTabs()}
       </div>
     );
   }
@@ -1154,19 +1156,55 @@ export class MailspringCalendar extends React.Component<
     );
   }
 
-  // New event | view, in the bar's exact centre. The gaps are where the window is dragged
+  // New event | Import, in the bar's exact centre. The gaps are where the window is dragged
   // from (no title bar).
   _renderToolbar() {
+    const writable = this.state.calendars.filter((c) => !this._isCalendarReadOnly(c.id));
     return (
       <div className="calendar-toolbar">
         <div className="calendar-toolbar-start">
           <QuickEventButton />
         </div>
-        {this._renderViewTabs()}
+        <button
+          type="button"
+          className="btn calendar-import"
+          disabled={writable.length === 0}
+          aria-haspopup="menu"
+          title={localized('Import events from an .ics file')}
+          onClick={() => this._onImport(writable)}
+        >
+          <Import size={16} strokeWidth={1.6} aria-hidden="true" />
+          <span>{localized('Import')}</span>
+        </button>
         <div className="calendar-toolbar-end" />
       </div>
     );
   }
+
+  // The destination first (calendars grouped by account), then the file.
+  _onImport = (writable: Calendar[]) => {
+    const pickFile = (calendar: Calendar) =>
+      AppEnv.showOpenDialog(
+        {
+          properties: ['openFile'],
+          filters: [
+            { name: localized('Calendar'), extensions: ['ics', 'ical', 'ifb', 'icalendar'] },
+          ],
+        },
+        (paths) => {
+          if (paths?.[0]) importICSFile(paths[0], calendar);
+        }
+      );
+    const template = this.state.accounts.flatMap((account) => {
+      const cals = writable.filter((c) => c.accountId === account.id);
+      if (!cals.length) return [];
+      return [
+        { label: account.label, heading: true },
+        ...cals.map((c) => ({ label: c.name, click: () => pickFile(c) })),
+      ];
+    });
+    require('mailspring-component-kit').NidoMenu.buildFromTemplate(template).popup();
+  };
 
   _renderViewTabs() {
     const { view } = this.state;
