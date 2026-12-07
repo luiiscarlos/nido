@@ -99,11 +99,12 @@
       color: @text-color-very-subtle;
     }
   }
+  // A rhombus, not a square, so the folded envelope comes out 1.6:1 instead of square.
   .unread-envelope {
     position: relative;
-    width: 200px;
-    height: 200px;
-    margin-bottom: -36px;
+    width: 256px;
+    height: 160px;
+    margin-bottom: -28px;
     perspective: 700px;
     .sheet,
     .body,
@@ -116,10 +117,10 @@
       transform-style: preserve-3d;
     }
     .body {
-      left: 50px;
-      top: 50px;
-      width: 100px;
-      height: 100px;
+      left: 64px;
+      top: 40px;
+      width: 128px;
+      height: 80px;
       background: @unread-inside;
       animation: unread-env-inside 480ms ease-in-out 1160ms both;
     }
@@ -139,9 +140,9 @@
     // Front faces reach 1px under the centre so no seam shows; folded, that edge is behind.
     .left {
       left: 0;
-      top: 50px;
-      width: 50px;
-      height: 100px;
+      top: 40px;
+      width: 64px;
+      height: 80px;
       transform-origin: 100% 50%;
       transform: translateZ(1px) rotateY(180deg);
       animation: unread-env-left 400ms ease-in-out 200ms both;
@@ -155,10 +156,10 @@
       }
     }
     .right {
-      left: 150px;
-      top: 50px;
-      width: 50px;
-      height: 100px;
+      left: 192px;
+      top: 40px;
+      width: 64px;
+      height: 80px;
       transform-origin: 0 50%;
       transform: translateZ(2px) rotateY(-180deg);
       animation: unread-env-right 400ms ease-in-out 480ms both;
@@ -172,10 +173,10 @@
       }
     }
     .bottom {
-      left: 50px;
-      top: 150px;
-      width: 100px;
-      height: 50px;
+      left: 64px;
+      top: 120px;
+      width: 128px;
+      height: 40px;
       transform-origin: 50% 0;
       transform: translateZ(3px) rotateX(180deg);
       animation: unread-env-bottom 480ms ease-in-out 800ms both;
@@ -190,10 +191,10 @@
       }
     }
     .top {
-      left: 50px;
+      left: 64px;
       top: 0;
-      width: 100px;
-      height: 50px;
+      width: 128px;
+      height: 40px;
       transform-origin: 50% 100%;
       transform: translateZ(1px) rotateX(-28deg);
       animation: unread-env-top 360ms ease-in-out 1200ms both;
