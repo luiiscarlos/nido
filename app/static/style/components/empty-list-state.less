@@ -88,11 +88,11 @@
     }
   }
 
-  // Unread: a blank page folds once into an open, empty envelope, as with real paper: the
-  // sides fold in, the bottom folds up into the pocket, the top corners fold down into a
-  // pointed flap that stays open, and the dark inside shows through the pocket's thumb cut.
-  // Each part turns in 3D on its crease and shows the paper's back from halfway. Base styles
-  // are the folded envelope (what reduced motion shows); the animations start from the page.
+  // Unread: a flat envelope blank (a cross of body and four cut-off flaps, as envelopes
+  // are cut) folds once into an open, empty envelope: the side flaps fold in, the bottom flap
+  // folds up over them, and the top flap stays open over the dark, empty inside. Each flap
+  // turns in 3D on its crease and shows the outside of the paper from halfway. Base styles
+  // are the folded envelope (what reduced motion shows); the animations start from the blank.
   .unread-zero {
     .message {
       margin-top: 0;
@@ -102,171 +102,80 @@
   }
   .unread-envelope {
     position: relative;
-    width: 192px;
-    height: 256px;
-    margin-bottom: -40px;
+    width: 256px;
+    height: 178px;
+    margin-bottom: 6px;
     perspective: 800px;
     div {
       position: absolute;
       transform-style: preserve-3d;
     }
-    // Keeps the folded envelope centred where the page was.
+    // Keeps the folded envelope centred where the blank was.
     .sheet {
       inset: 0;
-      transform: translateY(52px);
-      animation: unread-env-sheet 400ms ease-in-out 560ms both;
+      transform: translateY(25px);
+      animation: unread-env-sheet 450ms ease-in-out 600ms both;
     }
-    .paper {
-      background: @unread-paper-back;
-    }
-    // Whole pieces of page under the parts hide their seams until those parts fold.
-    .base {
-      opacity: 0;
-      background: @unread-paper;
-      transform: translateZ(-1px);
-      animation: unread-env-show 0s both;
-      &.all {
-        left: 0;
-        top: 0;
-        width: 192px;
-        height: 256px;
-        animation-delay: 200ms;
-      }
-      &.upper {
-        left: 16px;
-        top: 0;
-        width: 160px;
-        height: 152px;
-        animation-delay: 960ms;
-      }
-      &.lower {
-        left: 16px;
-        top: 152px;
-        width: 160px;
-        height: 104px;
-        animation-delay: 560ms;
-      }
-    }
-    .panel {
-      left: 16px;
+    // Body and open top flap: one piece, so no seam between them.
+    .body {
+      left: 64px;
       top: 0;
-      width: 160px;
-      height: 152px;
+      width: 128px;
+      height: 128px;
       background: @unread-paper;
-      clip-path: polygon(0 26.32%, 50% 0, 100% 26.32%, 100% 100%, 0 100%);
+      clip-path: polygon(44% 0, 56% 0, 100% 37.5%, 100% 100%, 0 100%, 0 37.5%);
     }
     .inside {
-      left: 16px;
+      left: 64px;
       top: 48px;
-      width: 160px;
-      height: 16px;
+      width: 128px;
+      height: 80px;
       background: @unread-inside;
+      // Only the part the folded flaps leave in view.
+      clip-path: polygon(0 0, 100% 0, 50% 30%);
       transform: translateZ(0.5px);
-      animation: unread-env-hide 160ms ease-in-out 880ms both;
+      animation: unread-env-hide 400ms ease-in-out 450ms both;
     }
-    // Sides: a strip each, cut where the folded corner will cover it.
-    .side {
-      top: 0;
-      width: 16px;
-      height: 152px;
-      &.left {
-        left: 0;
-        clip-path: polygon(0 21.05%, 100% 26.32%, 100% 100%, 0 100%);
-      }
-      &.right {
-        left: 176px;
-        clip-path: polygon(0 26.32%, 100% 21.05%, 100% 100%, 0 100%);
-      }
+    // Each flap reaches 1px under the body so the crease shows no seam.
+    .flap {
+      background: @unread-outside;
     }
-    .side,
-    .pocket .strip,
-    .corner .strip {
-      &.left {
-        transform-origin: 100% 50%;
-        transform: translateZ(1px) rotateY(180deg);
-        animation:
-          unread-env-flat 360ms ease-in-out 200ms both,
-          unread-env-front 180ms step-end 200ms backwards;
-      }
-      &.right {
-        transform-origin: 0 50%;
-        transform: translateZ(1px) rotateY(-180deg);
-        animation:
-          unread-env-flat 360ms ease-in-out 200ms both,
-          unread-env-front 180ms step-end 200ms backwards;
-      }
-    }
-    .pocket {
+    .left {
       left: 0;
-      top: 152px;
-      width: 192px;
-      height: 104px;
-      transform-origin: 50% 0;
-      transform: translateZ(2px) rotateX(180deg);
-      animation: unread-env-flat 400ms ease-in-out 560ms both;
-      .face {
-        left: 16px;
-        top: 0;
-        width: 160px;
-        height: 104px;
-        background: @unread-paper-pocket;
-        clip-path: polygon(0 0, 100% 0, 100% 100%, 58% 100%, 50% 88%, 42% 100%, 0 100%);
-        animation: unread-env-front 200ms step-end 560ms backwards;
-      }
-      .strip {
-        top: 0;
-        width: 16px;
-        height: 104px;
-        &.left {
-          left: 0;
-        }
-        &.right {
-          left: 176px;
-        }
-      }
+      top: 48px;
+      width: 65px;
+      height: 80px;
+      transform-origin: 64px 50%;
+      transform: translateZ(1px) rotateY(180deg);
+      clip-path: polygon(98.5% 0, 100% 0, 100% 100%, 98.5% 100%, 0 70%, 0 30%);
+      animation:
+        unread-env-flat 400ms ease-in-out 150ms both,
+        unread-env-front 200ms step-end 150ms backwards;
     }
-    // Top corners fold down on the diagonal from the flap's point.
-    .corner {
-      top: 0;
-      width: 80px;
-      height: 40px;
-      .face {
-        inset: 0;
-        animation: unread-env-front 200ms step-end backwards;
-      }
-      .strip {
-        top: 0;
-        width: 16px;
-        height: 40px;
-      }
-      &.left {
-        left: 16px;
-        transform-origin: 80px 0;
-        transform: translateZ(3px) rotate3d(-80, 40, 0, 180deg);
-        animation: unread-env-flat 400ms ease-in-out 960ms both;
-        .face {
-          clip-path: polygon(0 0, 100% 0, 0 100%);
-          animation-delay: 960ms;
-        }
-        .strip {
-          left: -16px;
-          clip-path: polygon(0 0, 100% 0, 100% 100%, 0 80%);
-        }
-      }
-      &.right {
-        left: 96px;
-        transform-origin: 0 0;
-        transform: translateZ(3px) rotate3d(80, 40, 0, 180deg);
-        animation: unread-env-flat 400ms ease-in-out 1040ms both;
-        .face {
-          clip-path: polygon(0 0, 100% 0, 100% 100%);
-          animation-delay: 1040ms;
-        }
-        .strip {
-          left: 80px;
-          clip-path: polygon(0 0, 100% 0, 100% 80%, 0 100%);
-        }
-      }
+    .right {
+      left: 191px;
+      top: 48px;
+      width: 65px;
+      height: 80px;
+      transform-origin: 1px 50%;
+      transform: translateZ(2px) rotateY(-180deg);
+      clip-path: polygon(0 0, 1.5% 0, 100% 30%, 100% 70%, 1.5% 100%, 0 100%);
+      animation:
+        unread-env-flat 400ms ease-in-out 250ms both,
+        unread-env-front 200ms step-end 250ms backwards;
+    }
+    .bottom {
+      left: 64px;
+      top: 127px;
+      width: 128px;
+      height: 51px;
+      transform-origin: 50% 1px;
+      transform: translateZ(3px) rotateX(180deg);
+      background: @unread-outside-bottom;
+      clip-path: polygon(0 0, 100% 0, 100% 2%, 66% 100%, 34% 100%, 0 2%);
+      animation:
+        unread-env-flat 450ms ease-in-out 600ms both,
+        unread-env-front 225ms step-end 600ms backwards;
     }
     @media (prefers-reduced-motion: reduce) {
       div {
@@ -288,11 +197,11 @@
 }
 
 @unread-paper: mix(@text-color, @background-primary, 97%);
-@unread-paper-back: mix(@text-color, @background-primary, 87%);
-@unread-paper-pocket: mix(@text-color, @background-primary, 90%);
+@unread-outside: mix(@text-color, @background-primary, 85%);
+@unread-outside-bottom: mix(@text-color, @background-primary, 90%);
 @unread-inside: mix(@text-color, @background-primary, 25%);
-// From the flat page: each folding part starts flat (keeping its z-offset) and on the
-// page's front colour until halfway; the folded state is the part's own style.
+// From the flat blank: each flap starts flat (keeping its z-offset) and on the blank's
+// colour until halfway; the folded state is the flap's own style.
 @keyframes unread-env-sheet {
   from {
     transform: none;
@@ -306,11 +215,6 @@
 @keyframes unread-env-front {
   from {
     background: @unread-paper;
-  }
-}
-@keyframes unread-env-show {
-  from {
-    opacity: 1;
   }
 }
 @keyframes unread-env-hide {
