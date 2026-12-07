@@ -1151,7 +1151,6 @@ export class MailspringCalendar extends React.Component<
         >
           <ChevronRight size={14} strokeWidth={1.6} aria-hidden="true" />
         </button>
-        {this._renderOptionsButton()}
       </div>
     );
   }
@@ -1344,6 +1343,9 @@ export class MailspringCalendar extends React.Component<
                 />
               </ScrollRegion>
               <div className="calendar-mini-month">
+                <div className="calendar-date-nav calendar-options-row">
+                  {this._renderOptionsButton()}
+                </div>
                 {this._renderDateNav()}
                 <MiniMonthView
                   value={this.state.focusedMoment}

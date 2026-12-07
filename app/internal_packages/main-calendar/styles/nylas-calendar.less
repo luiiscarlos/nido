@@ -773,6 +773,7 @@ body.platform-win32 {
       width: 100%;
       container-type: inline-size;
       > .calendar-date-nav {
+        justify-content: space-between;
         margin: 0 0 8px;
         .btn {
           height: clamp(28px, 9cqi, 36px);
@@ -789,6 +790,11 @@ body.platform-win32 {
           font-size: clamp(12.5px, 3.8cqi, 14px);
           line-height: normal;
         }
+      }
+      // Its own row above ‹ Today ›, at the right, with their buttons' look and size.
+      > .calendar-options-row {
+        justify-content: flex-end;
+        margin: 0 0 4px;
       }
     }
     .calendar-source-list-wrap {
@@ -1070,11 +1076,6 @@ body.platform-win32 {
     align-items: center;
     gap: 1px;
     margin-left: -2px;
-    // At the far end of the row above the mini month; beside › where the row is only as wide
-    // as its buttons.
-    .calendar-options {
-      margin-left: auto;
-    }
     .btn {
       height: 24px;
       margin: 0;
