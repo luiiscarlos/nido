@@ -88,43 +88,139 @@
     }
   }
 
-  // Unread: a blank sheet folds once into an open, empty envelope (EmptyUnreadState). Each
-  // face starts as one quarter of the sheet, cut from its centre, and keeps its point order.
+  // Unread: a blank sheet turns and folds once into an open, empty envelope, as in origami:
+  // the side corners fold to the centre, then the bottom one, and the top one stays up as the
+  // flap. Each corner turns in 3D on its crease and shows the paper's back. Base styles are
+  // the folded envelope (what reduced motion shows); the animations start from the sheet.
   .unread-zero {
-    svg {
-      width: 180px;
-      max-width: 100%;
-      margin-bottom: 10px;
-    }
-    path {
-      animation: 1.8s @ease-nido 0.2s both;
-    }
-    .face-back {
-      fill: mix(@text-color, @background-primary, 25%);
-      animation-name: unread-fold-back;
-    }
-    .face-flap {
-      fill: mix(@text-color, @background-primary, 80%);
-      animation-name: unread-fold-flap;
-    }
-    .face-left {
-      fill: mix(@text-color, @background-primary, 66%);
-      animation-name: unread-fold-left;
-    }
-    .face-front {
-      fill: mix(@text-color, @background-primary, 91%);
-      animation-name: unread-fold-front;
-    }
-    // [class] outweighs the per-face rules above, which set animation-name.
-    @media (prefers-reduced-motion: reduce) {
-      path[class] {
-        animation: none;
-      }
-    }
     .message {
       margin-top: 0;
       font-size: 22px;
       color: @text-color-very-subtle;
+    }
+  }
+  .unread-envelope {
+    position: relative;
+    width: 200px;
+    height: 200px;
+    margin-bottom: -36px;
+    perspective: 700px;
+    .sheet,
+    .base,
+    .body,
+    .flap,
+    .face {
+      position: absolute;
+    }
+    .sheet {
+      inset: 0;
+      transform-style: preserve-3d;
+      animation: unread-env-turn 320ms ease-in-out both;
+    }
+    // The sheet in one piece hides the seams between its five parts until the first fold.
+    .base {
+      inset: 0;
+      opacity: 0;
+      background: @unread-paper;
+      clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+      transform: translateZ(-1px);
+      animation: unread-env-base 0s 320ms both;
+    }
+    .body {
+      left: 50px;
+      top: 50px;
+      width: 100px;
+      height: 100px;
+      background: @unread-inside;
+      animation: unread-env-inside 480ms ease-in-out 1280ms both;
+    }
+    .flap {
+      transform-style: preserve-3d;
+    }
+    .face {
+      inset: 0;
+      backface-visibility: hidden;
+    }
+    .front {
+      background: @unread-paper;
+    }
+    .back {
+      background: @unread-paper-back;
+    }
+    // Front faces reach 1px under the centre so no seam shows; folded, that edge is behind.
+    .left {
+      left: 0;
+      top: 50px;
+      width: 50px;
+      height: 100px;
+      transform-origin: 100% 50%;
+      transform: translateZ(1px) rotateY(180deg);
+      animation: unread-env-left 400ms ease-in-out 320ms both;
+      .front {
+        right: -1px;
+        clip-path: polygon(0 50%, 100% 0, 100% 100%);
+      }
+      .back {
+        transform: rotateY(180deg);
+        clip-path: polygon(100% 50%, 0 0, 0 100%);
+      }
+    }
+    .right {
+      left: 150px;
+      top: 50px;
+      width: 50px;
+      height: 100px;
+      transform-origin: 0 50%;
+      transform: translateZ(2px) rotateY(-180deg);
+      animation: unread-env-right 400ms ease-in-out 600ms both;
+      .front {
+        left: -1px;
+        clip-path: polygon(100% 50%, 0 0, 0 100%);
+      }
+      .back {
+        transform: rotateY(180deg);
+        clip-path: polygon(0 50%, 100% 0, 100% 100%);
+      }
+    }
+    .bottom {
+      left: 50px;
+      top: 150px;
+      width: 100px;
+      height: 50px;
+      transform-origin: 50% 0;
+      transform: translateZ(3px) rotateX(180deg);
+      animation: unread-env-bottom 480ms ease-in-out 920ms both;
+      .front {
+        top: -1px;
+        clip-path: polygon(0 0, 100% 0, 50% 100%);
+      }
+      .back {
+        background: @unread-paper-bottom;
+        transform: rotateX(180deg);
+        clip-path: polygon(0 100%, 100% 100%, 50% 0);
+      }
+    }
+    .top {
+      left: 50px;
+      top: 0;
+      width: 100px;
+      height: 50px;
+      transform-origin: 50% 100%;
+      transform: translateZ(1px) rotateX(-28deg);
+      animation: unread-env-top 360ms ease-in-out 1320ms both;
+      .front {
+        bottom: -1px;
+        clip-path: polygon(50% 0, 100% 100%, 0 100%);
+      }
+    }
+    // Named, not `*`, to outweigh the per-part rules above.
+    @media (prefers-reduced-motion: reduce) {
+      .sheet,
+      .base,
+      .body,
+      .flap {
+        animation: none;
+      }
     }
   }
 
@@ -140,28 +236,42 @@
   }
 }
 
-@unread-sheet: mix(@text-color, @background-primary, 97%);
-@keyframes unread-fold-back {
+@unread-paper: mix(@text-color, @background-primary, 97%);
+@unread-paper-back: mix(@text-color, @background-primary, 84%);
+@unread-paper-bottom: mix(@text-color, @background-primary, 90%);
+@unread-inside: mix(@text-color, @background-primary, 32%);
+@keyframes unread-env-turn {
   from {
-    d: path('M90 20 L90 80 L60 50 L60 50 Z');
-    fill: @unread-sheet;
+    transform: rotate(-45deg) scale(0.82);
   }
 }
-@keyframes unread-fold-flap {
+@keyframes unread-env-base {
   from {
-    d: path('M30 20 L90 20 L60 50 L60 50 Z');
-    fill: @unread-sheet;
+    opacity: 1;
   }
 }
-@keyframes unread-fold-left {
+@keyframes unread-env-inside {
   from {
-    d: path('M30 80 L30 20 L60 50 L60 50 Z');
-    fill: @unread-sheet;
+    background: @unread-paper;
   }
 }
-@keyframes unread-fold-front {
+@keyframes unread-env-left {
   from {
-    d: path('M90 80 L30 80 L60 50 L60 50 Z');
-    fill: @unread-sheet;
+    transform: translateZ(1px);
+  }
+}
+@keyframes unread-env-right {
+  from {
+    transform: translateZ(2px);
+  }
+}
+@keyframes unread-env-bottom {
+  from {
+    transform: translateZ(3px);
+  }
+}
+@keyframes unread-env-top {
+  from {
+    transform: translateZ(1px);
   }
 }

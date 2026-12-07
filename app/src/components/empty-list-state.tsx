@@ -243,16 +243,24 @@ class EmptyInboxState extends React.Component<{ loading?: boolean }> {
   }
 }
 
-// A blank sheet folds once into an open, empty envelope; the sheet's corners and the
-// envelope's faces are paired in empty-list-state.less, which animates `d` from the sheet.
+// A blank sheet folds once into an open, empty envelope (see empty-list-state.less).
 const EmptyUnreadState = () => (
   <div className="perspective-empty-state unread-zero">
-    <svg viewBox="20 12 80 74" aria-hidden="true">
-      <path className="face-back" d="M92 44 L92 80 L28 80 L28 44 Z" />
-      <path className="face-flap" d="M28 44 L92 44 L60 18 L60 18 Z" />
-      <path className="face-left" d="M28 80 L28 48 L60 64 L60 64 Z" />
-      <path className="face-front" d="M92 80 L28 80 L60 64 L92 48 Z" />
-    </svg>
+    <div className="unread-envelope" aria-hidden="true">
+      <div className="sheet">
+        <div className="base" />
+        <div className="body" />
+        <div className="flap top">
+          <div className="face front" />
+        </div>
+        {['left', 'right', 'bottom'].map((side) => (
+          <div key={side} className={`flap ${side}`}>
+            <div className="face front" />
+            <div className="face back" />
+          </div>
+        ))}
+      </div>
+    </div>
     <div className="message">{localized('No unread mail')}</div>
   </div>
 );
