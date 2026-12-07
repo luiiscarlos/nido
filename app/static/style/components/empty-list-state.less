@@ -134,7 +134,7 @@
       animation-delay: 80ms;
     }
     &.tl-b {
-      clip-path: polygon(128px 0px, 64px 48px, 0px 72px);
+      clip-path: polygon(124.9px 0px, 128px 0px, 64px 48px, 0px 72px, 0px 70.3px);
       transform-origin: 64px 48px;
       transform: rotate3d(64, -48, 0, 180deg);
       animation-delay: 280ms;
@@ -146,31 +146,31 @@
       animation-delay: 80ms;
     }
     &.tr-b {
-      clip-path: polygon(128px 0px, 192px 48px, 256px 72px);
+      clip-path: polygon(131.1px 0px, 128px 0px, 192px 48px, 256px 72px, 256px 70.3px);
       transform-origin: 192px 48px;
       transform: rotate3d(64, 48, 0, 180deg);
       animation-delay: 280ms;
     }
     &.bl-a {
-      clip-path: polygon(0px 178px, 0px 104px, 107.52px 178px);
+      clip-path: polygon(0px 178px, 0px 104px, 128px 178px);
       transform-origin: 0px 104px;
-      transform: rotate3d(-107.52, -74, 0, 180deg);
+      transform: rotate3d(-128, -74, 0, 180deg);
       animation-delay: 80ms;
     }
     &.bl-b {
-      clip-path: polygon(0px 104px, 64px 128px, 107.52px 178px);
+      clip-path: polygon(0px 104px, 64px 128px, 128px 178px, 125px 178px, 0px 105.7px);
       transform-origin: 64px 128px;
       transform: rotate3d(-64, -24, 0, 180deg);
       animation-delay: 280ms;
     }
     &.br-a {
-      clip-path: polygon(256px 178px, 256px 104px, 148.48px 178px);
+      clip-path: polygon(256px 178px, 256px 104px, 128px 178px);
       transform-origin: 256px 104px;
-      transform: rotate3d(-107.52, 74, 0, 180deg);
+      transform: rotate3d(-128, 74, 0, 180deg);
       animation-delay: 80ms;
     }
     &.br-b {
-      clip-path: polygon(256px 104px, 192px 128px, 148.48px 178px);
+      clip-path: polygon(256px 104px, 192px 128px, 128px 178px, 131px 178px, 256px 105.7px);
       transform-origin: 192px 128px;
       transform: rotate3d(-64, 24, 0, 180deg);
       animation-delay: 280ms;
@@ -195,10 +195,9 @@
         clip-path: polygon(
           128px 0px,
           256px 71.1px,
-          256px 104.8px,
-          148.9px 178px,
-          107.1px 178px,
-          0px 104.8px,
+          256px 104.9px,
+          128px 178px,
+          0px 104.9px,
           0px 71.1px
         );
         animation-delay: 280ms;
@@ -209,10 +208,9 @@
           192.7px 46.7px,
           256px 71px,
           256px 105px,
-          192.9px 129.3px,
-          149.2px 178px,
-          106.8px 178px,
-          63.1px 129.3px,
+          192.7px 129.3px,
+          128px 178px,
+          63.3px 129.3px,
           0px 105px,
           0px 71px,
           63.3px 46.7px
@@ -275,7 +273,7 @@
       transform-origin: 50% 1px;
       transform: translateZ(3px) rotateX(180deg);
       background: @unread-outside-bottom;
-      clip-path: polygon(0 0, 100% 0, 100% 2%, 66% 100%, 34% 100%, 0 2%);
+      clip-path: polygon(0 0, 100% 0, 100% 2%, 50% 100%, 0 2%);
       animation:
         unread-env-flat 450ms ease-in-out 850ms both,
         unread-env-front 225ms step-end 850ms backwards;
@@ -315,7 +313,7 @@
 @unread-outside-left: mix(@text-color, @background-primary, 80%);
 @unread-outside-right: mix(@text-color, @background-primary, 74%);
 @unread-outside-bottom: mix(@text-color, @background-primary, 90%);
-@unread-inside: mix(@text-color, @background-primary, 25%);
+@unread-inside: mix(@text-color, @background-primary, 32%);
 @unread-crease: mix(@text-color, @background-primary, 50%);
 // From the flat blank: each flap starts flat, with no z-offset (one would poke past the
 // page's edge in perspective), and on the blank's colour until halfway; the folded state is
