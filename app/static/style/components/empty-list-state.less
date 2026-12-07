@@ -88,6 +88,46 @@
     }
   }
 
+  // Unread: a blank sheet folds once into an open, empty envelope (EmptyUnreadState). Each
+  // face starts as one quarter of the sheet, cut from its centre, and keeps its point order.
+  .unread-zero {
+    svg {
+      width: 180px;
+      max-width: 100%;
+      margin-bottom: 10px;
+    }
+    path {
+      animation: 1.8s @ease-nido 0.2s both;
+    }
+    .face-back {
+      fill: mix(@text-color, @background-primary, 25%);
+      animation-name: unread-fold-back;
+    }
+    .face-flap {
+      fill: mix(@text-color, @background-primary, 80%);
+      animation-name: unread-fold-flap;
+    }
+    .face-left {
+      fill: mix(@text-color, @background-primary, 66%);
+      animation-name: unread-fold-left;
+    }
+    .face-front {
+      fill: mix(@text-color, @background-primary, 91%);
+      animation-name: unread-fold-front;
+    }
+    // [class] outweighs the per-face rules above, which set animation-name.
+    @media (prefers-reduced-motion: reduce) {
+      path[class] {
+        animation: none;
+      }
+    }
+    .message {
+      margin-top: 0;
+      font-size: 22px;
+      color: @text-color-very-subtle;
+    }
+  }
+
   &.active {
     > div {
       opacity: 1;
@@ -97,5 +137,31 @@
         opacity: 1 !important;
       }
     }
+  }
+}
+
+@unread-sheet: mix(@text-color, @background-primary, 97%);
+@keyframes unread-fold-back {
+  from {
+    d: path('M90 20 L90 80 L60 50 L60 50 Z');
+    fill: @unread-sheet;
+  }
+}
+@keyframes unread-fold-flap {
+  from {
+    d: path('M30 20 L90 20 L60 50 L60 50 Z');
+    fill: @unread-sheet;
+  }
+}
+@keyframes unread-fold-left {
+  from {
+    d: path('M30 80 L30 20 L60 50 L60 50 Z');
+    fill: @unread-sheet;
+  }
+}
+@keyframes unread-fold-front {
+  from {
+    d: path('M90 80 L30 80 L60 50 L60 50 Z');
+    fill: @unread-sheet;
   }
 }

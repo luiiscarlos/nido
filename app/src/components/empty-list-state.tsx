@@ -243,6 +243,20 @@ class EmptyInboxState extends React.Component<{ loading?: boolean }> {
   }
 }
 
+// A blank sheet folds once into an open, empty envelope; the sheet's corners and the
+// envelope's faces are paired in empty-list-state.less, which animates `d` from the sheet.
+const EmptyUnreadState = () => (
+  <div className="perspective-empty-state unread-zero">
+    <svg viewBox="20 12 80 74" aria-hidden="true">
+      <path className="face-back" d="M92 44 L92 80 L28 80 L28 44 Z" />
+      <path className="face-flap" d="M28 44 L92 44 L60 18 L60 18 Z" />
+      <path className="face-left" d="M28 80 L28 48 L60 64 L60 64 Z" />
+      <path className="face-front" d="M92 80 L28 80 L60 64 L92 48 Z" />
+    </svg>
+    <div className="message">{localized('No unread mail')}</div>
+  </div>
+);
+
 class EmptyListState extends React.Component<
   { visible: boolean },
   { active: boolean; syncing: boolean }
@@ -315,7 +329,9 @@ class EmptyListState extends React.Component<
     // `key` remounts the nest so it switches between the loading loop and the one-off weave.
     return (
       <div className={classes}>
-        {syncing || current.isInbox() ? (
+        {!syncing && (current as { unread?: boolean }).unread ? (
+          <EmptyUnreadState />
+        ) : syncing || current.isInbox() ? (
           <EmptyInboxState key={syncing ? 'loading' : 'empty'} loading={syncing} />
         ) : (
           <EmptyPerspectiveState perspective={current} messageContent={current.emptyMessage()} />
