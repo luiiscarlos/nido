@@ -88,7 +88,7 @@
     }
   }
 
-  // Unread: a blank sheet turns and folds once into an open, empty envelope, as in origami:
+  // Unread: a blank sheet folds once into an open, empty envelope, as in origami:
   // the side corners fold to the centre, then the bottom one, and the top one stays up as the
   // flap. Each corner turns in 3D on its crease and shows the paper's back. Base styles are
   // the folded envelope (what reduced motion shows); the animations start from the sheet.
@@ -106,7 +106,6 @@
     margin-bottom: -36px;
     perspective: 700px;
     .sheet,
-    .base,
     .body,
     .flap,
     .face {
@@ -115,16 +114,6 @@
     .sheet {
       inset: 0;
       transform-style: preserve-3d;
-      animation: unread-env-turn 320ms ease-in-out both;
-    }
-    // The sheet in one piece hides the seams between its five parts until the first fold.
-    .base {
-      inset: 0;
-      opacity: 0;
-      background: @unread-paper;
-      clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-      transform: translateZ(-1px);
-      animation: unread-env-base 0s 320ms both;
     }
     .body {
       left: 50px;
@@ -132,7 +121,7 @@
       width: 100px;
       height: 100px;
       background: @unread-inside;
-      animation: unread-env-inside 480ms ease-in-out 1280ms both;
+      animation: unread-env-inside 480ms ease-in-out 1160ms both;
     }
     .flap {
       transform-style: preserve-3d;
@@ -155,7 +144,7 @@
       height: 100px;
       transform-origin: 100% 50%;
       transform: translateZ(1px) rotateY(180deg);
-      animation: unread-env-left 400ms ease-in-out 320ms both;
+      animation: unread-env-left 400ms ease-in-out 200ms both;
       .front {
         right: -1px;
         clip-path: polygon(0 50%, 100% 0, 100% 100%);
@@ -172,7 +161,7 @@
       height: 100px;
       transform-origin: 0 50%;
       transform: translateZ(2px) rotateY(-180deg);
-      animation: unread-env-right 400ms ease-in-out 600ms both;
+      animation: unread-env-right 400ms ease-in-out 480ms both;
       .front {
         left: -1px;
         clip-path: polygon(100% 50%, 0 0, 0 100%);
@@ -189,7 +178,7 @@
       height: 50px;
       transform-origin: 50% 0;
       transform: translateZ(3px) rotateX(180deg);
-      animation: unread-env-bottom 480ms ease-in-out 920ms both;
+      animation: unread-env-bottom 480ms ease-in-out 800ms both;
       .front {
         top: -1px;
         clip-path: polygon(0 0, 100% 0, 50% 100%);
@@ -207,7 +196,7 @@
       height: 50px;
       transform-origin: 50% 100%;
       transform: translateZ(1px) rotateX(-28deg);
-      animation: unread-env-top 360ms ease-in-out 1320ms both;
+      animation: unread-env-top 360ms ease-in-out 1200ms both;
       .front {
         bottom: -1px;
         clip-path: polygon(50% 0, 100% 100%, 0 100%);
@@ -215,8 +204,6 @@
     }
     // Named, not `*`, to outweigh the per-part rules above.
     @media (prefers-reduced-motion: reduce) {
-      .sheet,
-      .base,
       .body,
       .flap {
         animation: none;
@@ -240,16 +227,6 @@
 @unread-paper-back: mix(@text-color, @background-primary, 84%);
 @unread-paper-bottom: mix(@text-color, @background-primary, 90%);
 @unread-inside: mix(@text-color, @background-primary, 32%);
-@keyframes unread-env-turn {
-  from {
-    transform: rotate(-45deg) scale(0.82);
-  }
-}
-@keyframes unread-env-base {
-  from {
-    opacity: 1;
-  }
-}
 @keyframes unread-env-inside {
   from {
     background: @unread-paper;

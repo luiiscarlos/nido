@@ -248,7 +248,6 @@ const EmptyUnreadState = () => (
   <div className="perspective-empty-state unread-zero">
     <div className="unread-envelope" aria-hidden="true">
       <div className="sheet">
-        <div className="base" />
         <div className="body" />
         <div className="flap top">
           <div className="face front" />
