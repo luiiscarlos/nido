@@ -1171,8 +1171,10 @@ body.platform-win32 {
       grid-area: ~'1 / 1 / 2 / 3';
       min-width: 0;
     }
+    // Across both columns, so opening the event list (drawn over its right end) doesn't move
+    // the centred view tabs.
     > .calendar-subbar {
-      grid-area: ~'2 / 1';
+      grid-area: ~'2 / 1 / 3 / 3';
     }
     > .calendar-view {
       grid-area: ~'3 / 1';
