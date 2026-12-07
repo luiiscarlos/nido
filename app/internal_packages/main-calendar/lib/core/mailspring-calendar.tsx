@@ -1125,7 +1125,6 @@ export class MailspringCalendar extends React.Component<
           </h2>
           {!calendarListVisible && this._renderDateNav()}
         </div>
-        {this._renderViewTabs()}
       </div>
     );
   }
@@ -1152,30 +1151,37 @@ export class MailspringCalendar extends React.Component<
         >
           <ChevronRight size={14} strokeWidth={1.6} aria-hidden="true" />
         </button>
+        {this._renderImportButton()}
       </div>
     );
   }
 
-  // New event | Import, in the bar's exact centre. The gaps are where the window is dragged
+  _renderImportButton() {
+    const writable = this.state.calendars.filter((c) => !this._isCalendarReadOnly(c.id));
+    return (
+      <button
+        type="button"
+        className="btn btn-icon calendar-import"
+        disabled={writable.length === 0}
+        aria-haspopup="menu"
+        aria-label={localized('Import events from an .ics file')}
+        title={localized('Import events from an .ics file')}
+        onClick={() => this._onImport(writable)}
+      >
+        <Import size={14} strokeWidth={1.6} aria-hidden="true" />
+      </button>
+    );
+  }
+
+  // New event | view, in the bar's exact centre. The gaps are where the window is dragged
   // from (no title bar).
   _renderToolbar() {
-    const writable = this.state.calendars.filter((c) => !this._isCalendarReadOnly(c.id));
     return (
       <div className="calendar-toolbar">
         <div className="calendar-toolbar-start">
           <QuickEventButton />
         </div>
-        <button
-          type="button"
-          className="btn calendar-import"
-          disabled={writable.length === 0}
-          aria-haspopup="menu"
-          aria-label={localized('Import events from an .ics file')}
-          title={localized('Import events from an .ics file')}
-          onClick={() => this._onImport(writable)}
-        >
-          <Import size={16} strokeWidth={1.6} aria-hidden="true" />
-        </button>
+        {this._renderViewTabs()}
         <div className="calendar-toolbar-end" />
       </div>
     );

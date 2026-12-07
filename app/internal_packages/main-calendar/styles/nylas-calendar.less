@@ -773,7 +773,6 @@ body.platform-win32 {
       width: 100%;
       container-type: inline-size;
       > .calendar-date-nav {
-        justify-content: space-between;
         margin: 0 0 8px;
         .btn {
           height: clamp(28px, 9cqi, 36px);
@@ -1071,6 +1070,11 @@ body.platform-win32 {
     align-items: center;
     gap: 1px;
     margin-left: -2px;
+    // At the far end of the row above the mini month; beside › where the row is only as wide
+    // as its buttons.
+    .calendar-import {
+      margin-left: auto;
+    }
     .btn {
       height: 24px;
       margin: 0;
@@ -1171,10 +1175,8 @@ body.platform-win32 {
       grid-area: ~'1 / 1 / 2 / 3';
       min-width: 0;
     }
-    // Across both columns, so opening the event list (drawn over its right end) doesn't move
-    // the centred view tabs.
     > .calendar-subbar {
-      grid-area: ~'2 / 1 / 3 / 3';
+      grid-area: ~'2 / 1';
     }
     > .calendar-view {
       grid-area: ~'3 / 1';
@@ -1209,14 +1211,13 @@ body.platform-win32 {
     grid-area: ~'2 / 2';
   }
 
-  // Second bar: the month on the left (with ‹ Today › when the calendar list is hidden) and the
-  // view tabs in its exact centre, whatever else shares the row. Its empty space drags the
-  // window too.
+  // Second bar: the month on the left (with ‹ Today › when the calendar list is hidden). Its
+  // empty space drags the window too.
   .calendar-subbar {
-    position: relative;
     min-width: 0;
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 16px;
     padding: 0 16px 0 20px;
     -webkit-app-region: drag;
@@ -1246,11 +1247,6 @@ body.platform-win32 {
   }
 
   // Tabs without a frame; the active one is a filled pill, like the app's other text buttons.
-  .calendar-subbar .calendar-view-tabs {
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-  }
   .calendar-view-tabs {
     flex: none;
     display: inline-flex;
@@ -1289,10 +1285,6 @@ body.platform-win32 {
     border-left: 1px solid @border-color-secondary;
   }
   // Icon buttons without a frame, like ‹ › beside the month.
-  .btn.calendar-import {
-    justify-self: center;
-  }
-  .btn.calendar-import,
   .btn.calendar-event-list-toggle {
     flex: none;
     width: 32px;
