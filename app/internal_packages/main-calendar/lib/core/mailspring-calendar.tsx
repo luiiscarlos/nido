@@ -1170,11 +1170,11 @@ export class MailspringCalendar extends React.Component<
           className="btn calendar-import"
           disabled={writable.length === 0}
           aria-haspopup="menu"
+          aria-label={localized('Import events from an .ics file')}
           title={localized('Import events from an .ics file')}
           onClick={() => this._onImport(writable)}
         >
           <Import size={16} strokeWidth={1.6} aria-hidden="true" />
-          <span>{localized('Import')}</span>
         </button>
         <div className="calendar-toolbar-end" />
       </div>

@@ -1213,11 +1213,12 @@ body.platform-win32 {
   &:not(.has-event-list) .calendar-subbar {
     padding-right: @calendar-event-list-width;
   }
+  // Equal sides put the tabs in the centre of the room the search leaves.
   .calendar-subbar {
     min-width: 0;
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
-    justify-content: space-between;
     gap: 16px;
     padding: 0 16px 0 20px;
     -webkit-app-region: drag;
@@ -1242,18 +1243,6 @@ body.platform-win32 {
     margin: 0;
     padding: 0 16px;
     .nido-btn-primary();
-    font-size: @font-size-small;
-    font-weight: 500;
-  }
-
-  .btn.calendar-import {
-    justify-self: center;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-    padding: 0 14px;
-    .nido-btn-secondary();
     font-size: @font-size-small;
     font-weight: 500;
   }
@@ -1297,6 +1286,10 @@ body.platform-win32 {
     border-left: 1px solid @border-color-secondary;
   }
   // Icon buttons without a frame, like ‹ › beside the month.
+  .btn.calendar-import {
+    justify-self: center;
+  }
+  .btn.calendar-import,
   .btn.calendar-event-list-toggle {
     flex: none;
     width: 32px;

@@ -1053,7 +1053,6 @@
   "Deletes the local cache and syncs every account again.": "Borra la caché local y vuelve a sincronizar todas las cuentas.",
   "Tray icon for new messages": "Icono de la bandeja para correos nuevos",
   "Source Code": "Código fuente",
-  "Import": "Importar",
   "Import events from an .ics file": "Importar eventos desde un archivo .ics",
   "Import Failed": "No se pudo importar",
   "The file is not a valid calendar (.ics).": "El archivo no es un calendario válido (.ics).",
