@@ -508,3 +508,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-08 · Correo: la punta de la solapa inferior llega a la punta de la V · se estira 1,12 al plegarse; desaparece la línea central
 - [x] 2026-12-08 · Correo: intercambiar grises de los laterales del sobre y oscurecer el izquierdo · izquierdo #ababab, derecho #c1c1c1
 - [x] 2026-12-08 · Correo: quitar las líneas de los pliegues del sobre · fuera el SVG y su color
+- [x] 2026-12-08 · Correo: la sacudida del sobre empieza justo al terminar el pliegue · 1,3 s
