@@ -1,6 +1,6 @@
 # Plan de implementación · Nido
 
-Objetivo: llevar **todo el diseño** de la maqueta (`design/nido-muestra.html`) al fork de Mailspring 1.26.2: sistema visual, layout de la ventana y las 11 pantallas. Se cambian **layout y estilos**; ninguna funcionalidad de Mailspring se pierde. Lo que en la maqueta es **funcionalidad nueva** no se implementa todavía: queda en *Pendiente de discutir* de cada fase.
+Objetivo: llevar **todo el diseño** de la maqueta (`design/nido-muestra.html`) al fork de Mailspring 1.26.2: sistema visual, layout de la ventana y las 11 pantallas. Se cambian **layout y estilos**; ninguna funcionalidad de Mailspring se pierde. Lo que en la maqueta es **funcionalidad nueva** no se implementa todavía: queda en *Pendiente de discutir* de cada fase. (2026-12-07: terminado el diseño, se levanta la regla; ahora también se arreglan, modifican y crean funcionalidades.)
 
 Fuentes de contexto:
 - Maqueta: `design/nido-muestra.html` (pantallas: Bandeja, Hilo abierto, Avisos agrupados, Redactar, Búsqueda, Bandeja vacía, Añadir cuenta, Ajustes, Actividad, Contactos, Estados; más el sistema de diseño y la tabla «Dónde va cada cosa de la toolbar»).
@@ -148,7 +148,7 @@ Las tres se abren desde la barra de apps, dentro de la ventana principal.
 - [ ] Actividad: reestilizar la vista existente (aperturas y clics) como página de Nido.
 - [ ] Contactos: lista alfabética con buscador y ficha con datos; acciones Escribir / Editar / Copiar correo; formulario Nuevo/Editar con validación (sobre lo que ya hace Mailspring).
 
-**Pendiente de discutir:** conversaciones en la ficha del contacto.
+**Pendiente de discutir:** conversaciones en la ficha del contacto; renombrar y crear calendarios (el motor `mailsync.exe` no tiene tareas de calendario: o nombre local guardado en Nido, que no crea ni sincroniza, o añadir las tareas al motor en C++).
 
 ## Fase 11 · Redactar — ⬜
 
