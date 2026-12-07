@@ -148,7 +148,7 @@ Las tres se abren desde la barra de apps, dentro de la ventana principal.
 - [ ] Actividad: reestilizar la vista existente (aperturas y clics) como página de Nido.
 - [ ] Contactos: lista alfabética con buscador y ficha con datos; acciones Escribir / Editar / Copiar correo; formulario Nuevo/Editar con validación (sobre lo que ya hace Mailspring).
 
-**Pendiente de discutir:** conversaciones en la ficha del contacto; renombrar y crear calendarios (el motor `mailsync.exe` no tiene tareas de calendario: o nombre local guardado en Nido, que no crea ni sincroniza, o añadir las tareas al motor en C++).
+**Pendiente de discutir:** conversaciones en la ficha del contacto; renombrar y crear calendarios (el motor `mailsync.exe` no tiene tareas de calendario: o nombre local guardado en Nido, que no crea ni sincroniza, o añadir las tareas al motor en C++). Historial de importaciones .ics (local: archivo, fecha, calendario y eventos creados) con «Importaciones…» en el menú de opciones para borrar una importación entera con DestroyEventTask; no se entera de ediciones a mano ni se sincroniza.
 
 ## Fase 11 · Redactar — ⬜
 

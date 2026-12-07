@@ -1056,10 +1056,11 @@
   "Import Failed": "No se pudo importar",
   "The file is not a valid calendar (.ics).": "El archivo no es un calendario válido (.ics).",
   "Nothing to Import": "Nada que importar",
-  "No events were found in the file.": "No se encontraron eventos en el archivo.",
   "Events Imported": "Eventos importados",
   "%@ events imported into %@.": "%@ eventos importados en %@.",
   "%@ could not be read.": "%@ no se pudieron leer.",
   "Calendar Options": "Opciones del calendario",
-  "Import Events": "Importar eventos"
+  "Import Events": "Importar eventos",
+  "%@ were already in the calendar.": "%@ ya estaban en el calendario.",
+  "No new events were found in the file.": "No hay eventos nuevos en el archivo."
 }

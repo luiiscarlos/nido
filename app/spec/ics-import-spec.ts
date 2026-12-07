@@ -39,13 +39,27 @@ describe('splitICS', () => {
     expect(out.length).toBe(2);
   });
 
-  it('keeps a series with its exceptions, series first, under one fresh UID', () => {
+  it('keeps a series with its exceptions, series first, under its original UID', () => {
     const series = out[0];
-    const uids = series.match(/^UID:.*$/gm);
-    expect(uids.length).toBe(2);
-    expect(uids[0]).toBe(uids[1]);
-    expect(uids[0]).not.toContain('series@example.com');
+    expect(series.match(/^UID:.*$/gm)).toEqual([
+      'UID:series@example.com',
+      'UID:series@example.com',
+    ]);
     expect(series.indexOf('RRULE')).toBeLessThan(series.indexOf('RECURRENCE-ID'));
+  });
+
+  it('gives an event without a UID a fresh one', () => {
+    const [ics] = splitICS(
+      [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'BEGIN:VEVENT',
+        'DTSTART:20261201T100000Z',
+        'END:VEVENT',
+        'END:VCALENDAR',
+      ].join('\r\n')
+    );
+    expect(ics).toMatch(/^UID:.+$/m);
   });
 
   it('drops attendees, organizer and the METHOD', () => {
