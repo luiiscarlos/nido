@@ -497,3 +497,5 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-07 · Correo: el sobre de no leídos debe salir de una hoja entera, no de una plantilla precortada (dobleces imposibles permitidos) · las esquinas sobrantes se doblan hacia atrás (en dos pasos con pliegue compartido) y queda la plantilla; 1,3 s; CSS compilado y revisado en Chrome; sin verificar en la app
 - [x] 2026-12-08 · Correo: sobre de no leídos más pequeño, sin líneas antes del doblez y sin el desplazamiento de abajo arriba · zoom 0,8; hoja base por zonas; sin translateY; solapas planas sin z; revisado en Chrome; sin verificar en la app
 - [x] 2026-12-08 · Correo: sacudida corta del sobre de no leídos al terminar de plegarse · giro ±4° en 450 ms; revisado en Chrome
+- [x] 2026-12-08 · Correo: que se vean las líneas de los pliegues en el sobre final · SVG con los pliegues, aparece al bajar la última solapa
+- [x] 2026-12-08 · Correo: la sacudida del sobre, al terminar el arte · empieza a 1,5 s, con los pliegues ya dibujados
