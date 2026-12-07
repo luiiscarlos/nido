@@ -1335,6 +1335,9 @@ export class MailspringCalendar extends React.Component<
               }
               style={{ flexDirection: 'column' }}
             >
+              <div className="calendar-options">
+                <div className="calendar-date-nav">{this._renderOptionsButton()}</div>
+              </div>
               <ScrollRegion style={{ flex: 1 }}>
                 <CalendarSourceList
                   accounts={this.state.accounts}
@@ -1343,9 +1346,6 @@ export class MailspringCalendar extends React.Component<
                 />
               </ScrollRegion>
               <div className="calendar-mini-month">
-                <div className="calendar-date-nav calendar-options-row">
-                  {this._renderOptionsButton()}
-                </div>
                 {this._renderDateNav()}
                 <MiniMonthView
                   value={this.state.focusedMoment}

@@ -767,13 +767,13 @@ body.platform-win32 {
     gap: 16px;
     border-right: 1px solid @border-color-secondary;
     // ‹ Today › over the mini month, across its whole width, sized to the column (cqi): at the
-    // 24 px of the title bar's copy they looked lost in it.
-    .calendar-mini-month {
+    // 24 px of the title bar's copy they looked lost in it. The options button above the
+    // calendars takes the same look and size.
+    .calendar-mini-month,
+    .calendar-options {
       width: 100%;
       container-type: inline-size;
       > .calendar-date-nav {
-        justify-content: space-between;
-        margin: 0 0 8px;
         .btn {
           height: clamp(28px, 9cqi, 36px);
         }
@@ -790,11 +790,13 @@ body.platform-win32 {
           line-height: normal;
         }
       }
-      // Its own row above ‹ Today ›, at the right, with their buttons' look and size.
-      > .calendar-options-row {
-        justify-content: flex-end;
-        margin: 0 0 4px;
-      }
+    }
+    .calendar-mini-month > .calendar-date-nav {
+      justify-content: space-between;
+      margin: 0 0 8px;
+    }
+    .calendar-options > .calendar-date-nav {
+      justify-content: flex-end;
     }
     .calendar-source-list-wrap {
       padding: 0;
