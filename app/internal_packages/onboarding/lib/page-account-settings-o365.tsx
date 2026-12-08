@@ -100,7 +100,7 @@ export default class AccountSettingsPageO365 extends React.Component<
         </form>
         <div>
           <button
-            className="btn btn-large btn-gradient btn-add-account"
+            className="btn btn-large btn-add-account"
             onClick={this._onSubmitSharedMailbox}
           >
             {localized('Continue')}
