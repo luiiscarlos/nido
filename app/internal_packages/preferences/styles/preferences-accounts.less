@@ -499,6 +499,15 @@
   .col .port-field {
     width: 128px;
   }
+  // Security stacks like Port, and its checkbox row is as tall as the custom port field
+  // beside it, so the two sit on one line.
+  .col .port-field + div {
+    display: grid;
+    gap: 6px;
+    > span:has(> input[type='checkbox']) {
+      min-height: 34px;
+    }
+  }
   .col-heading {
     font-family: @font-family-heading;
     font-size: 16px;
