@@ -38,8 +38,11 @@ const IDLE_GROUPS: [icon: string, label: string, level: string, menu?: boolean][
   [['toolbar-snooze.png', 'Snooze', '2']],
 ];
 
-const IdleActions = () => (
-  <div className="nido-idle-actions">
+const IdleActions = ({ sizer = false }: { sizer?: boolean }) => (
+  <div
+    className={`nido-idle-actions${sizer ? ' nido-toolbar-sizer' : ''}`}
+    aria-hidden={sizer || undefined}
+  >
     {IDLE_GROUPS.map((group, i) => (
       <div className="button-group" key={i}>
         {group.map(([icon, label, level, menu]) => (
@@ -73,7 +76,7 @@ const IdleActions = () => (
 // Direct actions only, which can leave the band for the More menu: buttons that open a
 // popover (Move to, Label as, Share, Snooze) need to stay on screen to anchor it.
 const OVERFLOWABLE =
-  '.message-toolbar-items .nido-labeled-3:not(.btn-category-picker):not(.thread-sharing-button)';
+  '.message-toolbar-items > :not(.nido-toolbar-sizer) .nido-labeled-3:not(.btn-category-picker):not(.thread-sharing-button)';
 
 // The menu row shows the same icon as the hidden button (a Lucide svg or a masked image).
 const buttonIcon = (button: HTMLElement) => {
@@ -95,6 +98,11 @@ const MoreButton = ({ items }: { items: Thread[] }) => {
     const buttons = [...bar.querySelectorAll<HTMLElement>(OVERFLOWABLE)];
     buttons.forEach((b) => b.classList.remove('nido-overflowed'));
     more.hidden = true;
+    const sizer = bar.querySelector<HTMLElement>('.nido-toolbar-sizer');
+    if (sizer) sizer.style.display = '';
+    if (bar.scrollWidth <= bar.clientWidth) return;
+    // A band too narrow for the idle row gives up the steady anchor before any action.
+    if (sizer) sizer.style.display = 'none';
     if (bar.scrollWidth <= bar.clientWidth) return;
     more.hidden = false;
     for (const b of buttons.reverse()) {
@@ -158,6 +166,11 @@ const MessageListToolbar = ({
   return (
     <>
       <TransitionGroup className="message-toolbar-items" component="div">
+        {/* The idle row, unseen, holds the cell's width so the actions don't re-centre
+            when a folder or thread brings a different set (message-list.less). */}
+        <CSSTransition key="sizer" classNames="opacity-125ms" timeout={125}>
+          <IdleActions sizer />
+        </CSSTransition>
         {picked > 0 && (
           <CSSTransition key="picked" classNames="opacity-125ms" timeout={125}>
             {/* Just the number: the full label didn't fit beside the centred actions. */}

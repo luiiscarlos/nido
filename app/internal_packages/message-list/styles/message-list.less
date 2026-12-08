@@ -936,6 +936,13 @@ body.platform-win32 {
     > :not(.nido-selection-count) {
       grid-row: 1;
       grid-column: 2;
+      justify-self: start;
+    }
+    // Anchors the actions at the idle row's left edge (message-list-toolbar.tsx).
+    > .nido-toolbar-sizer {
+      display: flex;
+      visibility: hidden;
+      pointer-events: none;
     }
     > div > * {
       flex: none;
@@ -1026,6 +1033,9 @@ body.platform-win32 {
 .nido-idle-actions {
   display: flex;
   align-items: center;
+}
+.nido-toolbar-sizer {
+  display: none;
 }
 // Also actions that don't apply to the checked threads (one thread only, mixed accounts).
 .message-toolbar-items .btn-toolbar:disabled {
