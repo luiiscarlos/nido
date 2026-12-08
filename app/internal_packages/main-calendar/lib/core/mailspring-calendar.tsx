@@ -25,6 +25,7 @@ import { ChevronLeft, ChevronRight, PanelRight, Settings2 } from 'lucide-react';
 import { CalendarMenuCommands } from '../calendar-menu-commands';
 import { QuickEventButton } from '../quick-event-button';
 import { importICSFile } from '../ics-import';
+import { exportICSFile } from '../ics-export';
 import { EventSearchBar } from './event-search-bar';
 import { SearchMatchContext } from './search-match-context';
 import { DayIndicator, dayMark } from './day-chip';
@@ -1185,7 +1186,8 @@ export class MailspringCalendar extends React.Component<
     );
   }
 
-  // Import picks the destination (calendars grouped by account) before the file.
+  // Import picks the destination (calendars grouped by account) before the file; export picks
+  // the calendar, then the first and last day, then where to save.
   _onShowOptions = () => {
     const writable = this.state.calendars.filter((c) => !this._isCalendarReadOnly(c.id));
     const pickFile = (calendar: Calendar) =>
@@ -1200,14 +1202,17 @@ export class MailspringCalendar extends React.Component<
           if (paths?.[0]) importICSFile(paths[0], calendar);
         }
       );
-    const destinations = this.state.accounts.flatMap((account) => {
-      const cals = writable.filter((c) => c.accountId === account.id);
-      if (!cals.length) return [];
-      return [
-        { label: account.label, heading: true },
-        ...cals.map((c) => ({ label: c.name, click: () => pickFile(c) })),
-      ];
-    });
+    const byAccount = (calendars: Calendar[], click: (c: Calendar) => void) =>
+      this.state.accounts.flatMap((account) => {
+        const cals = calendars.filter((c) => c.accountId === account.id);
+        if (!cals.length) return [];
+        return [
+          { label: account.label, heading: true },
+          ...cals.map((c) => ({ label: c.name, click: () => click(c) })),
+        ];
+      });
+    const destinations = byAccount(writable, pickFile);
+    const sources = byAccount(this.state.calendars, (c) => this._exportCalendar(c));
     require('mailspring-component-kit')
       .NidoMenu.buildFromTemplate([
         {
@@ -1215,9 +1220,56 @@ export class MailspringCalendar extends React.Component<
           enabled: destinations.length > 0,
           submenu: destinations,
         },
+        {
+          label: `${localized('Export Events')}...`,
+          enabled: sources.length > 0,
+          submenu: sources,
+        },
       ])
       .popup();
   };
+
+  _exportCalendar(calendar: Calendar) {
+    const { popupDateMenu } = require('mailspring-component-kit');
+    const anyDate = (query: string) => {
+      const date = require('chrono-node').casual.parseDate(query);
+      return date ? moment(date) : null;
+    };
+    const now = () => moment();
+    popupDateMenu({
+      title: localized('Export From'),
+      parseDate: anyDate,
+      dateOptions: {
+        [localized('Start of This Month')]: () => now().startOf('month'),
+        [localized('Start of This Year')]: () => now().startOf('year'),
+        [localized('One Year Ago')]: () => now().subtract(1, 'year').startOf('day'),
+      },
+      onSelectDate: (from: Date) =>
+        popupDateMenu({
+          title: localized('Export Until'),
+          parseDate: anyDate,
+          dateOptions: {
+            [localized('End of This Month')]: () => now().endOf('month'),
+            [localized('End of This Year')]: () => now().endOf('year'),
+            [localized('One Year From Now')]: () => now().add(1, 'year').endOf('day'),
+          },
+          onSelectDate: (to: Date) => {
+            const [first, last] = from <= to ? [from, to] : [to, from];
+            AppEnv.showSaveDialog(
+              {
+                defaultPath: `${calendar.name}.ics`,
+                filters: [{ name: localized('Calendar'), extensions: ['ics'] }],
+              },
+              (path) => {
+                if (!path) return;
+                const start = moment(first).startOf('day').toDate();
+                exportICSFile(calendar, start, moment(last).endOf('day').toDate(), path);
+              }
+            );
+          },
+        }),
+    });
+  }
 
   _renderViewTabs() {
     const { view } = this.state;

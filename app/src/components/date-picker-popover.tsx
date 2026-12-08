@@ -16,12 +16,15 @@ export function popupDateMenu({
   dateOptions,
   onSelectDate,
   footer = [],
+  parseDate = DateUtils.futureDateFromString,
 }: {
   title: string;
   dateOptions: DateOptions;
   onSelectDate: (date: Date, label: string) => void;
   // Rows after the presets, e.g. a separator and «Unschedule Send».
   footer?: Parameters<typeof NidoMenu.buildFromTemplate>[0];
+  // Reads the typed date; by default only future dates count.
+  parseDate?: (query: string) => Moment | null;
 }) {
   const menu = NidoMenu.buildFromTemplate([
     ...Object.keys(dateOptions).map((label) => {
@@ -39,7 +42,7 @@ export function popupDateMenu({
     search: {
       placeholder: localized("Or, 'next Monday at 2PM'"),
       extra: (query) => {
-        const date = DateUtils.futureDateFromString(query);
+        const date = parseDate(query);
         if (!date) return [];
         return [
           {
