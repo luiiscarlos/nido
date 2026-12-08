@@ -150,13 +150,10 @@ export default class WindowEventHandler {
           : AppEnv.commands.dispatch('multiselect-list:select-all'),
     });
 
-    webContents.on('input-event', (e, input) => {
-      if (input.type === 'gestureScrollBegin') {
-        window.dispatchEvent(new Event('gesture-scroll-begin'));
-      }
-      if (input.type === 'gestureScrollEnd') {
-        window.dispatchEvent(new Event('gesture-scroll-end'));
-      }
+    ipcRenderer.on('gesture-scroll', (event, type) => {
+      window.dispatchEvent(
+        new Event(type === 'gestureScrollBegin' ? 'gesture-scroll-begin' : 'gesture-scroll-end')
+      );
     });
 
     // "Pinch to zoom" on the Mac gets translated by the system into a
