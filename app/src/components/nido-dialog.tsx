@@ -19,7 +19,8 @@ export interface NidoDialogOptions {
   buttons?: string[];
   defaultId?: number;
   cancelId?: number;
-  // Form fields between the body and the buttons; their values are read by the caller.
+  // Form fields between the body and the buttons; their values are read by the caller. A form
+  // has no icon in its title.
   fields?: React.ReactNode;
 }
 
@@ -65,7 +66,7 @@ function DialogView({
       onDone(cancel);
     } else if (e.key === 'Tab') {
       const focusable = Array.from(
-        ref.current.querySelectorAll('input, select, button')
+        ref.current.querySelectorAll('input, select, button, [tabindex="0"]')
       ) as HTMLElement[];
       const at = focusable.indexOf(document.activeElement as HTMLElement);
       e.preventDefault();
@@ -81,14 +82,14 @@ function DialogView({
     >
       <div
         ref={ref}
-        className={`nido-dialog ${tone}`}
+        className={`nido-dialog ${tone}${fields ? ' form' : ''}`}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="nido-dialog-title"
         aria-describedby={detail ? 'nido-dialog-body' : undefined}
       >
         <div className="nido-dialog-title" id="nido-dialog-title">
-          <Icon size={18} strokeWidth={1.6} aria-hidden="true" />
+          {!fields && <Icon size={18} strokeWidth={1.6} aria-hidden="true" />}
           {message}
         </div>
         {detail && (

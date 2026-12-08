@@ -50,19 +50,48 @@
   white-space: pre-line;
   user-select: text;
 }
+.nido-dialog.form .nido-dialog-body {
+  margin-left: 0;
+}
+// Fields as the event form's filled chips (main-calendar.less); dropdowns are NidoSelect.
 .nido-dialog-fields {
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
   gap: 8px 12px;
-  margin: 10px 0 0 28px;
+  margin-top: 10px;
   font-size: 13px;
   label {
     color: @text-color-subtle;
   }
-  select,
-  input {
-    width: 100%;
+  .nido-select {
+    justify-self: start;
+    margin-left: -3px; // its text lines up with the dates' (12px vs 9px padding)
+  }
+  .date-picker {
+    justify-self: start;
+    .day-text {
+      height: 28px;
+      line-height: 28px;
+      padding: 0 9px;
+      border-radius: 8px;
+      background: @background-secondary;
+      color: @text-color;
+      font-variant-numeric: tabular-nums;
+      &:hover {
+        background: @background-hover;
+      }
+    }
+    &:focus,
+    &:focus-visible {
+      outline: none;
+      .day-text {
+        box-shadow: 0 0 0 2px rgb(from @accent-primary r g b / 40%);
+      }
+    }
+    .mini-month-view-wrap {
+      top: 32px;
+    }
   }
 }
 .nido-dialog-actions {

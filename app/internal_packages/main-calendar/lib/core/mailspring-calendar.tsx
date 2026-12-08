@@ -20,6 +20,8 @@ import {
   ResizableRegion,
   KeyCommandsRegion,
   MiniMonthView,
+  NidoSelect,
+  DatePicker,
 } from 'mailspring-component-kit';
 import { ChevronLeft, ChevronRight, PanelRight, Settings2 } from 'lucide-react';
 import { CalendarMenuCommands } from '../calendar-menu-commands';
@@ -1230,59 +1232,50 @@ export class MailspringCalendar extends React.Component<
     const { calendars, accounts } = this.state;
     const choice = {
       calendarId: calendars[0].id,
-      from: moment().startOf('month').format('YYYY-MM-DD'),
-      to: moment().endOf('month').format('YYYY-MM-DD'),
+      from: moment().startOf('month').valueOf(),
+      to: moment().endOf('month').valueOf(),
     };
-    const fields = (
-      <>
-        <label htmlFor="export-calendar">{localized('Calendar')}</label>
-        <select
-          id="export-calendar"
-          defaultValue={choice.calendarId}
-          onChange={(e) => (choice.calendarId = e.target.value)}
-        >
-          {accounts.map((account) => {
-            const cals = calendars.filter((c) => c.accountId === account.id);
-            return cals.length ? (
-              <optgroup key={account.id} label={account.label}>
-                {cals.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </optgroup>
-            ) : null;
-          })}
-        </select>
-        <label htmlFor="export-from">{localized('From')}</label>
-        <input
-          id="export-from"
-          type="date"
-          defaultValue={choice.from}
-          onChange={(e) => (choice.from = e.target.value)}
-        />
-        <label htmlFor="export-to">{localized('To')}</label>
-        <input
-          id="export-to"
-          type="date"
-          defaultValue={choice.to}
-          onChange={(e) => (choice.to = e.target.value)}
-        />
-      </>
-    );
+    const options = accounts.flatMap((account) => {
+      const cals = calendars.filter((c) => c.accountId === account.id);
+      if (!cals.length) return [];
+      return [
+        { label: account.label, heading: true },
+        ...cals.map((c) => ({ label: c.name, value: c.id })),
+      ];
+    });
+    // The dialog renders once; the fields keep their own state and report into `choice`.
+    const Fields = () => {
+      const [value, setValue] = React.useState(choice);
+      const set = (change: Partial<typeof choice>) => {
+        Object.assign(choice, change);
+        setValue({ ...choice });
+      };
+      return (
+        <>
+          <label htmlFor="export-calendar">{localized('Calendar')}</label>
+          <NidoSelect
+            id="export-calendar"
+            value={value.calendarId}
+            options={options}
+            onChange={(calendarId) => set({ calendarId })}
+          />
+          <label>{localized('From')}</label>
+          <DatePicker value={value.from} onChange={(from) => set({ from })} />
+          <label>{localized('To')}</label>
+          <DatePicker value={value.to} onChange={(to) => set({ to })} />
+        </>
+      );
+    };
     const pressed = await require('mailspring-component-kit').showNidoDialog({
       title: localized('Export Events'),
       message: localized('Events that fall between both days go into one .ics file.'),
-      fields,
+      fields: <Fields />,
       buttons: [localized('Export'), localized('Cancel')],
     });
     if (pressed !== 0) return;
 
     const calendar = calendars.find((c) => c.id === choice.calendarId);
-    // An emptied date field reads as no limit on that side.
-    const [first, last] = [choice.from || '1970-01-01', choice.to || '2999-12-31']
-      .map((d) => moment(d, 'YYYY-MM-DD'))
-      .sort((x, y) => x.valueOf() - y.valueOf());
+    const [first, last] = [choice.from, choice.to].sort((x, y) => x - y).map((ms) => moment(ms));
     AppEnv.showSaveDialog(
       {
         defaultPath: `${calendar.name}.ics`,
