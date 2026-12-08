@@ -137,18 +137,13 @@ html input[type='button'] {
     }
   }
 
-  &:hover {
-    cursor: default;
-    color: @text-color-link;
-    img.content-mask {
-      background-color: @text-color-link;
-    }
-    box-shadow: none;
-  }
+  // The text color, not the link blue: the grey capsule of .btn:hover marks it.
+  &:hover,
   &:active {
-    color: @text-color-link-active;
+    cursor: default;
+    color: @text-color;
     img.content-mask {
-      background-color: @text-color-link-active;
+      background-color: @text-color;
     }
     box-shadow: none;
   }
