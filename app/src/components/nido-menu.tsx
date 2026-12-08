@@ -103,7 +103,7 @@ function MenuView({
 }: MenuViewProps) {
   const ref = React.useRef<HTMLDivElement>(null);
   const [items, setItems] = React.useState(initialItems);
-  const [pos, setPos] = React.useState({ left: x, top: y });
+  const [pos, setPos] = React.useState({ left: x, top: y, up: false, flipped: false });
   const [openSub, setOpenSub] = React.useState<{
     index: number;
     x: number;
@@ -135,7 +135,7 @@ function MenuView({
           ? Math.max(8, anchorTop - height - 4)
           : Math.max(8, window.innerHeight - height - 8);
     }
-    setPos({ left, top });
+    setPos({ left, top, up: top < y, flipped: left < x });
     // Focus starts on the checked option, as in a native select; the focus ring would
     // otherwise mark the first row as if it were the current choice.
     if (autoFocus) {
@@ -194,7 +194,16 @@ function MenuView({
       ref={ref}
       className="nido-menu"
       role="menu"
-      style={{ left: pos.left, top: pos.top, maxHeight }}
+      // Grows from the corner nearest its button, also when flipped up or left.
+      style={
+        {
+          left: pos.left,
+          top: pos.top,
+          maxHeight,
+          transformOrigin: `${pos.up ? 'bottom' : 'top'} ${pos.flipped ? 'right' : 'left'}`,
+          '--nido-menu-dy': pos.up ? '2px' : '-2px',
+        } as React.CSSProperties
+      }
       onKeyDown={onKeyDown}
       onContextMenu={(e) => e.preventDefault()}
     >
