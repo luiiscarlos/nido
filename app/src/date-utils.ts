@@ -181,6 +181,19 @@ function expandDateLikeString(dateLikeString: string) {
   return dateLikeString; // Return original string if no match
 }
 
+// Building an Intl formatter costs far more than using one, and the thread list formats a
+// date on every row it renders while scrolling.
+const formatters = new Map<string, Intl.DateTimeFormat>();
+function formatterFor(opts: Intl.DateTimeFormatOptions) {
+  const key = JSON.stringify(opts);
+  let formatter = formatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(navigator.language, opts);
+    formatters.set(key, formatter);
+  }
+  return formatter;
+}
+
 const DateUtils = {
   // Localized format: ddd, MMM D, YYYY h:mmA
   DATE_FORMAT_LONG: 'llll',
@@ -441,10 +454,10 @@ const DateUtils = {
         opts.month = 'short';
         opts.day = 'numeric';
       }
-      return datetime.toLocaleDateString(navigator.language, opts);
+      return formatterFor(opts).format(datetime);
     }
 
-    return datetime.toLocaleTimeString(navigator.language, opts);
+    return formatterFor(opts).format(datetime);
   },
 
   /**
