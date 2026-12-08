@@ -105,8 +105,8 @@
   height: 32px;
   padding: 0 14px;
   border-radius: 999px;
-  border: 1px solid @border-color-primary;
-  background: @background-primary;
+  border: 0;
+  background: none;
   color: @text-color;
   font: inherit;
   &:hover {
@@ -114,7 +114,6 @@
   }
   &.primary {
     background: @accent-primary;
-    border-color: @accent-primary;
     color: @text-color-inverse;
     font-weight: 500;
     &:hover {
@@ -123,7 +122,6 @@
   }
   &.danger {
     background: @color-error;
-    border-color: @color-error;
     color: #fff;
     font-weight: 650;
     &:hover {
