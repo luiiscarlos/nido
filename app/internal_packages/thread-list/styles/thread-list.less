@@ -677,7 +677,7 @@ body.is-blurred {
 // Without a sender icon the column is three cells lined up with the row's text: the state
 // (unread dot, replied…) beside the sender, the star beside the subject and the important
 // flag beside the snippet's first line.
-.thread-list-narrow .list-item:not(:has(.thread-avatar)) .icons-column {
+.thread-list-narrow .icons-column:not(:has(> .thread-injected-icons .thread-avatar)) {
   align-self: center;
   display: grid;
   grid-template-rows: 24px 21px 36px;
@@ -814,7 +814,7 @@ mailspring-workspace {
     align-items: center !important;
     height: 100%;
   }
-  .list-item:not(:has(.thread-avatar)) .icons-column {
+  .icons-column:not(:has(> .thread-injected-icons .thread-avatar)) {
     grid-template-rows: auto;
     grid-template-columns: 16px 16px 16px;
     width: 48px;
@@ -952,7 +952,11 @@ mailspring-workspace {
 .thread-list .list-item:not(.selected) .list-column-Select .checkmark .inner {
   border-color: @text-color-very-subtle; // @list-border is under 3:1 on the panel
 }
-.column-ThreadList:has(.thread-list-tools.selecting) .thread-list .list-item .list-column.list-column-Select {
+// The :has() paths are explicit so the browser checks a few children, not every row.
+.column-ThreadList:has(> div > div > .thread-list-tools.selecting)
+  .thread-list
+  .list-item
+  .list-column.list-column-Select {
   width: 28px;
 }
 // The one-panel list keeps the list's own checkmark column.
@@ -1003,7 +1007,8 @@ mailspring-workspace {
 // star and the important marker. With an avatar in the row, the empty hover star and the
 // inactive marker are hidden (star stays on S and the reader toolbar), and a set star or
 // important marker becomes a small badge on the avatar's corners.
-.thread-list .list-item:has(.thread-avatar) {
+// The icons' cell: .icons-column in the narrow row, the first column in the wide one.
+.thread-list :is(.icons-column, .list-column):has(> .thread-injected-icons .thread-avatar) {
   .thread-icon-none,
   .mail-important-icon:not(.active) {
     visibility: hidden !important;
@@ -1026,7 +1031,7 @@ mailspring-workspace {
 }
 
 // With a sender icon the dot moves into the gutter left of the avatar.
-.thread-list .list-item:has(.thread-avatar) .icons-column .thread-icon-unread {
+.thread-list .icons-column:has(> .thread-injected-icons .thread-avatar) .thread-icon-unread {
   position: absolute;
   left: -3px;
   top: 50%;
