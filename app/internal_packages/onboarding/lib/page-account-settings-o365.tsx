@@ -99,10 +99,7 @@ export default class AccountSettingsPageO365 extends React.Component<
           </span>
         </form>
         <div>
-          <button
-            className="btn btn-large btn-add-account"
-            onClick={this._onSubmitSharedMailbox}
-          >
+          <button className="btn btn-large btn-add-account" onClick={this._onSubmitSharedMailbox}>
             {localized('Continue')}
           </button>
         </div>

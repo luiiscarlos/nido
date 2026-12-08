@@ -239,9 +239,7 @@ const CreatePageForForm = (FormComponent: React.ComponentType<any> & Record<stri
 
       if (!this._isValid()) {
         return (
-          <button className="btn btn-large btn-disabled btn-add-account">
-            {buttonLabel}
-          </button>
+          <button className="btn btn-large btn-disabled btn-add-account">{buttonLabel}</button>
         );
       }
 

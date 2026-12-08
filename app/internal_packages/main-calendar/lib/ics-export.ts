@@ -24,9 +24,9 @@ export function joinICS(icsStrings: string[]): string {
       out.addSubcomponent(new ICAL.Component(zone.toJSON()));
     });
     root.getAllSubcomponents('vevent').forEach((vevent) => {
-      const key = `${vevent.getFirstPropertyValue('uid')}|${vevent.getFirstPropertyValue(
-        'recurrence-id'
-      ) || ''}`;
+      const key = `${vevent.getFirstPropertyValue('uid')}|${
+        vevent.getFirstPropertyValue('recurrence-id') || ''
+      }`;
       if (events.has(key)) return;
       events.add(key);
       out.addSubcomponent(new ICAL.Component(vevent.toJSON()));
