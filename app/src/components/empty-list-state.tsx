@@ -249,7 +249,7 @@ const TUCKED_CORNERS = ['tl-a', 'tl-b', 'tr-a', 'tr-b', 'bl-a', 'bl-b', 'br-a', 
 const EmptyUnreadState = () => (
   <div className="perspective-empty-state unread-zero">
     <div className="unread-envelope" aria-hidden="true">
-      <div className="sheet">
+      <div className="fold">
         <div className="page whole" />
         <div className="page trimmed" />
         <div className="page blank" />

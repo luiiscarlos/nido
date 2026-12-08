@@ -509,3 +509,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-08 · Correo: intercambiar grises de los laterales del sobre y oscurecer el izquierdo · izquierdo #ababab, derecho #c1c1c1
 - [x] 2026-12-08 · Correo: quitar las líneas de los pliegues del sobre · fuera el SVG y su color
 - [x] 2026-12-08 · Correo: la sacudida del sobre empieza justo al terminar el pliegue · 1,3 s
+- [x] 2026-12-08 · Correo: salto raro al inicio del sobre de no leídos · el contenedor se llamaba .sheet y heredaba el fondo opaco de las hojas de la app, que tapaba todo lo que se dobla hacia atrás; cajas de las esquinas ajustadas a su triángulo; sin fundido de entrada; comprobado a medias en la app

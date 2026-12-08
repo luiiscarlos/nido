@@ -93,6 +93,12 @@
   // the top flap stays open over the dark, empty inside. Each flap turns in 3D on its crease
   // and shows the outside of the paper from halfway. Base styles are the folded envelope
   // (what reduced motion shows); the animations start from the page.
+  // No fade or slide in: on a translucent parent the envelope's stacked parts show through
+  // each other.
+  > .unread-zero {
+    transition: none;
+    transform: none;
+  }
   .unread-zero {
     .message {
       margin-top: 0;
@@ -112,69 +118,86 @@
       transform-style: preserve-3d;
     }
     // Once folded, the envelope gets a short shake, as if to show nothing falls out.
-    .sheet {
+    // Not `.sheet`: that class carries the app's opaque sheet background, which would hide
+    // every part folding behind the page's plane.
+    .fold {
       inset: 0;
       animation: unread-env-shake 450ms ease-in-out 1300ms;
     }
     // The page's corners beyond the blank fold back out of sight behind it (not a fold paper
     // allows, but it reads as one): first each corner on the straight line across it, then
-    // the sliver left between that line and the blank, on the blank's edge.
+    // the sliver left between that line and the blank, on the blank's edge. Each box hugs its
+    // triangle: Chromium's compositor drops parts of large clipped boxes turning in 3D.
     .tuck {
-      left: 0;
-      top: 0;
-      width: 256px;
-      height: 178px;
+      width: 128px;
+      height: 74px;
       background: @unread-paper;
       backface-visibility: hidden;
       animation: unread-env-unfolded 250ms ease-in both;
-    &.tl-a {
-      clip-path: polygon(0px 0px, 128px 0px, 0px 72px);
-      transform-origin: 0px 72px;
-      transform: rotate3d(128, -72, 0, 180deg);
-      animation-delay: 80ms;
-    }
-    &.tl-b {
-      clip-path: polygon(124.9px 0px, 128px 0px, 64px 48px, 0px 72px, 0px 70.3px);
-      transform-origin: 64px 48px;
-      transform: rotate3d(64, -48, 0, 180deg);
-      animation-delay: 280ms;
-    }
-    &.tr-a {
-      clip-path: polygon(256px 0px, 128px 0px, 256px 72px);
-      transform-origin: 256px 72px;
-      transform: rotate3d(128, 72, 0, 180deg);
-      animation-delay: 80ms;
-    }
-    &.tr-b {
-      clip-path: polygon(131.1px 0px, 128px 0px, 192px 48px, 256px 72px, 256px 70.3px);
-      transform-origin: 192px 48px;
-      transform: rotate3d(64, 48, 0, 180deg);
-      animation-delay: 280ms;
-    }
-    &.bl-a {
-      clip-path: polygon(0px 178px, 0px 104px, 128px 178px);
-      transform-origin: 0px 104px;
-      transform: rotate3d(-128, -74, 0, 180deg);
-      animation-delay: 80ms;
-    }
-    &.bl-b {
-      clip-path: polygon(0px 104px, 64px 128px, 128px 178px, 125px 178px, 0px 105.7px);
-      transform-origin: 64px 128px;
-      transform: rotate3d(-64, -24, 0, 180deg);
-      animation-delay: 280ms;
-    }
-    &.br-a {
-      clip-path: polygon(256px 178px, 256px 104px, 128px 178px);
-      transform-origin: 256px 104px;
-      transform: rotate3d(-128, 74, 0, 180deg);
-      animation-delay: 80ms;
-    }
-    &.br-b {
-      clip-path: polygon(256px 104px, 192px 128px, 128px 178px, 131px 178px, 256px 105.7px);
-      transform-origin: 192px 128px;
-      transform: rotate3d(-64, 24, 0, 180deg);
-      animation-delay: 280ms;
-    }
+      &.tl-a {
+        left: 0px;
+        top: 0px;
+        clip-path: polygon(0px 0px, 128px 0px, 0px 72px);
+        transform-origin: 0px 72px;
+        transform: rotate3d(128, -72, 0, 180deg);
+        animation-delay: 80ms;
+      }
+      &.tl-b {
+        left: 0px;
+        top: 0px;
+        clip-path: polygon(124.9px 0px, 128px 0px, 64px 48px, 0px 72px, 0px 70.3px);
+        transform-origin: 64px 48px;
+        transform: rotate3d(64, -48, 0, 180deg);
+        animation-delay: 280ms;
+      }
+      &.tr-a {
+        left: 128px;
+        top: 0px;
+        clip-path: polygon(128px 0px, 0px 0px, 128px 72px);
+        transform-origin: 128px 72px;
+        transform: rotate3d(128, 72, 0, 180deg);
+        animation-delay: 80ms;
+      }
+      &.tr-b {
+        left: 128px;
+        top: 0px;
+        clip-path: polygon(3.1px 0px, 0px 0px, 64px 48px, 128px 72px, 128px 70.3px);
+        transform-origin: 64px 48px;
+        transform: rotate3d(64, 48, 0, 180deg);
+        animation-delay: 280ms;
+      }
+      &.bl-a {
+        left: 0px;
+        top: 104px;
+        clip-path: polygon(0px 74px, 0px 0px, 128px 74px);
+        transform-origin: 0px 0px;
+        transform: rotate3d(-128, -74, 0, 180deg);
+        animation-delay: 80ms;
+      }
+      &.bl-b {
+        left: 0px;
+        top: 104px;
+        clip-path: polygon(0px 0px, 64px 24px, 128px 74px, 125px 74px, 0px 1.7px);
+        transform-origin: 64px 24px;
+        transform: rotate3d(-64, -24, 0, 180deg);
+        animation-delay: 280ms;
+      }
+      &.br-a {
+        left: 128px;
+        top: 104px;
+        clip-path: polygon(128px 74px, 128px 0px, 0px 74px);
+        transform-origin: 128px 0px;
+        transform: rotate3d(-128, 74, 0, 180deg);
+        animation-delay: 80ms;
+      }
+      &.br-b {
+        left: 128px;
+        top: 104px;
+        clip-path: polygon(128px 0px, 64px 24px, 0px 74px, 3px 74px, 128px 1.7px);
+        transform-origin: 64px 24px;
+        transform: rotate3d(-64, 24, 0, 180deg);
+        animation-delay: 280ms;
+      }
     }
     // The page under its parts hides their seams: whole until the corners fold, then without
     // them until the slivers fold, then the blank until the flaps. Each reaches 1.5px past
