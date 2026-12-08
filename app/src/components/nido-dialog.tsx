@@ -19,6 +19,8 @@ export interface NidoDialogOptions {
   buttons?: string[];
   defaultId?: number;
   cancelId?: number;
+  // Form fields between the body and the buttons; their values are read by the caller.
+  fields?: React.ReactNode;
 }
 
 interface DialogViewProps extends NidoDialogOptions {
@@ -35,6 +37,7 @@ function DialogView({
   buttons,
   defaultId,
   cancelId,
+  fields,
   onDone,
 }: DialogViewProps) {
   const labels = buttons && buttons.length ? buttons : [localized('Okay')];
@@ -61,10 +64,12 @@ function DialogView({
       e.preventDefault();
       onDone(cancel);
     } else if (e.key === 'Tab') {
-      const buttonEls = Array.from(ref.current.querySelectorAll('button')) as HTMLElement[];
-      const at = buttonEls.indexOf(document.activeElement as HTMLElement);
+      const focusable = Array.from(
+        ref.current.querySelectorAll('input, select, button')
+      ) as HTMLElement[];
+      const at = focusable.indexOf(document.activeElement as HTMLElement);
       e.preventDefault();
-      buttonEls[(at + (e.shiftKey ? -1 : 1) + buttonEls.length) % buttonEls.length].focus();
+      focusable[(at + (e.shiftKey ? -1 : 1) + focusable.length) % focusable.length].focus();
     }
   };
 
@@ -91,6 +96,7 @@ function DialogView({
             {detail}
           </p>
         )}
+        {fields && <div className="nido-dialog-fields">{fields}</div>}
         <div className="nido-dialog-actions">
           {labels
             .map((label, index) => ({ label, index }))

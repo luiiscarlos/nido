@@ -1186,8 +1186,7 @@ export class MailspringCalendar extends React.Component<
     );
   }
 
-  // Import picks the destination (calendars grouped by account) before the file; export picks
-  // the calendar, then the first and last day, then where to save.
+  // Import picks the destination (calendars grouped by account) before the file.
   _onShowOptions = () => {
     const writable = this.state.calendars.filter((c) => !this._isCalendarReadOnly(c.id));
     const pickFile = (calendar: Calendar) =>
@@ -1202,17 +1201,14 @@ export class MailspringCalendar extends React.Component<
           if (paths?.[0]) importICSFile(paths[0], calendar);
         }
       );
-    const byAccount = (calendars: Calendar[], click: (c: Calendar) => void) =>
-      this.state.accounts.flatMap((account) => {
-        const cals = calendars.filter((c) => c.accountId === account.id);
-        if (!cals.length) return [];
-        return [
-          { label: account.label, heading: true },
-          ...cals.map((c) => ({ label: c.name, click: () => click(c) })),
-        ];
-      });
-    const destinations = byAccount(writable, pickFile);
-    const sources = byAccount(this.state.calendars, (c) => this._exportCalendar(c));
+    const destinations = this.state.accounts.flatMap((account) => {
+      const cals = writable.filter((c) => c.accountId === account.id);
+      if (!cals.length) return [];
+      return [
+        { label: account.label, heading: true },
+        ...cals.map((c) => ({ label: c.name, click: () => pickFile(c) })),
+      ];
+    });
     require('mailspring-component-kit')
       .NidoMenu.buildFromTemplate([
         {
@@ -1222,54 +1218,83 @@ export class MailspringCalendar extends React.Component<
         },
         {
           label: `${localized('Export Events')}...`,
-          enabled: sources.length > 0,
-          submenu: sources,
+          enabled: this.state.calendars.length > 0,
+          click: this._onExportEvents,
         },
       ])
       .popup();
   };
 
-  _exportCalendar(calendar: Calendar) {
-    const { popupDateMenu } = require('mailspring-component-kit');
-    const anyDate = (query: string) => {
-      const date = require('chrono-node').casual.parseDate(query);
-      return date ? moment(date) : null;
+  // One modal for the calendar and the first and last day; then where to save.
+  _onExportEvents = async () => {
+    const { calendars, accounts } = this.state;
+    const choice = {
+      calendarId: calendars[0].id,
+      from: moment().startOf('month').format('YYYY-MM-DD'),
+      to: moment().endOf('month').format('YYYY-MM-DD'),
     };
-    const now = () => moment();
-    popupDateMenu({
-      title: localized('Export From'),
-      parseDate: anyDate,
-      dateOptions: {
-        [localized('Start of This Month')]: () => now().startOf('month'),
-        [localized('Start of This Year')]: () => now().startOf('year'),
-        [localized('One Year Ago')]: () => now().subtract(1, 'year').startOf('day'),
-      },
-      onSelectDate: (from: Date) =>
-        popupDateMenu({
-          title: localized('Export Until'),
-          parseDate: anyDate,
-          dateOptions: {
-            [localized('End of This Month')]: () => now().endOf('month'),
-            [localized('End of This Year')]: () => now().endOf('year'),
-            [localized('One Year From Now')]: () => now().add(1, 'year').endOf('day'),
-          },
-          onSelectDate: (to: Date) => {
-            const [first, last] = from <= to ? [from, to] : [to, from];
-            AppEnv.showSaveDialog(
-              {
-                defaultPath: `${calendar.name}.ics`,
-                filters: [{ name: localized('Calendar'), extensions: ['ics'] }],
-              },
-              (path) => {
-                if (!path) return;
-                const start = moment(first).startOf('day').toDate();
-                exportICSFile(calendar, start, moment(last).endOf('day').toDate(), path);
-              }
-            );
-          },
-        }),
+    const fields = (
+      <>
+        <label htmlFor="export-calendar">{localized('Calendar')}</label>
+        <select
+          id="export-calendar"
+          defaultValue={choice.calendarId}
+          onChange={(e) => (choice.calendarId = e.target.value)}
+        >
+          {accounts.map((account) => {
+            const cals = calendars.filter((c) => c.accountId === account.id);
+            return cals.length ? (
+              <optgroup key={account.id} label={account.label}>
+                {cals.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </optgroup>
+            ) : null;
+          })}
+        </select>
+        <label htmlFor="export-from">{localized('From')}</label>
+        <input
+          id="export-from"
+          type="date"
+          defaultValue={choice.from}
+          onChange={(e) => (choice.from = e.target.value)}
+        />
+        <label htmlFor="export-to">{localized('To')}</label>
+        <input
+          id="export-to"
+          type="date"
+          defaultValue={choice.to}
+          onChange={(e) => (choice.to = e.target.value)}
+        />
+      </>
+    );
+    const pressed = await require('mailspring-component-kit').showNidoDialog({
+      title: localized('Export Events'),
+      message: localized('Events that fall between both days go into one .ics file.'),
+      fields,
+      buttons: [localized('Export'), localized('Cancel')],
     });
-  }
+    if (pressed !== 0) return;
+
+    const calendar = calendars.find((c) => c.id === choice.calendarId);
+    // An emptied date field reads as no limit on that side.
+    const [first, last] = [choice.from || '1970-01-01', choice.to || '2999-12-31']
+      .map((d) => moment(d, 'YYYY-MM-DD'))
+      .sort((x, y) => x.valueOf() - y.valueOf());
+    AppEnv.showSaveDialog(
+      {
+        defaultPath: `${calendar.name}.ics`,
+        filters: [{ name: localized('Calendar'), extensions: ['ics'] }],
+      },
+      (path) => {
+        if (!path) return;
+        const start = first.startOf('day').toDate();
+        exportICSFile(calendar, start, last.endOf('day').toDate(), path);
+      }
+    );
+  };
 
   _renderViewTabs() {
     const { view } = this.state;
