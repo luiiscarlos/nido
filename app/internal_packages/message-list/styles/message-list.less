@@ -1195,3 +1195,16 @@ body.platform-win32 {
     }
   }
 }
+
+// Nido: the body shows once it has its real height (email-frame.tsx), and the reply area
+// waits for every open body, so neither jumps while the message lays out.
+#message-list {
+  .message-iframe-container:not(.sized),
+  &:has(.message-iframe-container:not(.sized)) .footer-reply-area-wrap {
+    opacity: 0;
+  }
+  .message-iframe-container.sized,
+  .footer-reply-area-wrap {
+    transition: opacity @duration-fast @ease-nido;
+  }
+}

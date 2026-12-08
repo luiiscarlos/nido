@@ -40,6 +40,7 @@ export default class EmailFrame extends React.Component<EmailFrameProps> {
   _iframeComponent: EventedIFrame;
   _iframeWrapperEl: HTMLDivElement;
   _iframeDocObserver: ResizeObserver;
+  _revealTimer: ReturnType<typeof setTimeout>;
   _lastFitSize = '';
 
   componentDidMount() {
@@ -52,6 +53,8 @@ export default class EmailFrame extends React.Component<EmailFrameProps> {
     );
     this._writeContent();
     this._unlisten = EmailFrameStylesStore.listen(this._writeContent);
+    // In case the size never comes, the body must not stay hidden.
+    this._revealTimer = setTimeout(this._reveal, 1000);
   }
 
   shouldComponentUpdate(nextProps: EmailFrameProps) {
@@ -75,6 +78,7 @@ export default class EmailFrame extends React.Component<EmailFrameProps> {
 
   componentWillUnmount() {
     this._mounted = false;
+    clearTimeout(this._revealTimer);
     if (this._iframeDocObserver) this._iframeDocObserver.disconnect();
     if (this._unlisten) this._unlisten();
   }
@@ -221,6 +225,13 @@ export default class EmailFrame extends React.Component<EmailFrameProps> {
 
     this._iframeComponent.setHeightQuietly(height);
     this._iframeWrapperEl.style.height = `${height}px`;
+    this._reveal();
+  };
+
+  // The body stays hidden until it has its real height, so it appears once in place instead
+  // of growing from zero and pushing the reply area down (message-list.less).
+  _reveal = () => {
+    if (this._iframeWrapperEl) this._iframeWrapperEl.classList.add('sized');
   };
 
   render() {
