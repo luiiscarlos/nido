@@ -3,6 +3,7 @@ import { shell, ipcRenderer } from 'electron';
 import url from 'url';
 import { localized } from './intl';
 import { installNidoTooltip } from './nido-tooltip';
+import { onInertialWheel } from './inertial-scroll';
 
 let ComponentRegistry = null;
 
@@ -164,6 +165,8 @@ export default class WindowEventHandler {
         event.preventDefault();
       }
     });
+
+    document.addEventListener('wheel', onInertialWheel, { passive: false });
 
     document.addEventListener('drop', this.onDrop);
 
