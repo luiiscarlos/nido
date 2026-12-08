@@ -1188,35 +1188,14 @@ export class MailspringCalendar extends React.Component<
     );
   }
 
-  // Import picks the destination (calendars grouped by account) before the file.
   _onShowOptions = () => {
     const writable = this.state.calendars.filter((c) => !this._isCalendarReadOnly(c.id));
-    const pickFile = (calendar: Calendar) =>
-      AppEnv.showOpenDialog(
-        {
-          properties: ['openFile'],
-          filters: [
-            { name: localized('Calendar'), extensions: ['ics', 'ical', 'ifb', 'icalendar'] },
-          ],
-        },
-        (paths) => {
-          if (paths?.[0]) importICSFile(paths[0], calendar);
-        }
-      );
-    const destinations = this.state.accounts.flatMap((account) => {
-      const cals = writable.filter((c) => c.accountId === account.id);
-      if (!cals.length) return [];
-      return [
-        { label: account.label, heading: true },
-        ...cals.map((c) => ({ label: c.name, click: () => pickFile(c) })),
-      ];
-    });
     require('mailspring-component-kit')
       .NidoMenu.buildFromTemplate([
         {
           label: `${localized('Import Events')}...`,
-          enabled: destinations.length > 0,
-          submenu: destinations,
+          enabled: writable.length > 0,
+          click: () => this._onImportEvents(writable),
         },
         {
           label: `${localized('Export Events')}...`,
@@ -1227,15 +1206,9 @@ export class MailspringCalendar extends React.Component<
       .popup();
   };
 
-  // One modal for the calendar and the first and last day; then where to save.
-  _onExportEvents = async () => {
-    const { calendars, accounts } = this.state;
-    const choice = {
-      calendarId: calendars[0].id,
-      from: moment().startOf('month').valueOf(),
-      to: moment().endOf('month').valueOf(),
-    };
-    const options = accounts.flatMap((account) => {
+  // NidoSelect options: the calendars under their account's name.
+  _calendarOptions(calendars: Calendar[]) {
+    return this.state.accounts.flatMap((account) => {
       const cals = calendars.filter((c) => c.accountId === account.id);
       if (!cals.length) return [];
       return [
@@ -1243,6 +1216,84 @@ export class MailspringCalendar extends React.Component<
         ...cals.map((c) => ({ label: c.name, value: c.id })),
       ];
     });
+  }
+
+  // One modal for the destination calendar and the file, dropped or picked.
+  _onImportEvents = async (writable: Calendar[]) => {
+    const choice = { calendarId: writable[0].id, path: '' };
+    const options = this._calendarOptions(writable);
+    const pickFile = (onPicked: (path: string) => void) =>
+      AppEnv.showOpenDialog(
+        {
+          properties: ['openFile'],
+          filters: [
+            { name: localized('Calendar'), extensions: ['ics', 'ical', 'ifb', 'icalendar'] },
+          ],
+        },
+        (paths) => paths?.[0] && onPicked(paths[0])
+      );
+    // The dialog renders once; the fields keep their own state and report into `choice`.
+    const Fields = () => {
+      const [value, setValue] = React.useState(choice);
+      const [over, setOver] = React.useState(false);
+      const set = (change: Partial<typeof choice>) => {
+        Object.assign(choice, change);
+        setValue({ ...choice });
+      };
+      return (
+        <>
+          <label htmlFor="import-calendar">{localized('Calendar')}</label>
+          <NidoSelect
+            id="import-calendar"
+            value={value.calendarId}
+            options={options}
+            onChange={(calendarId) => set({ calendarId })}
+          />
+          <button
+            type="button"
+            className={`calendar-import-drop${over ? ' over' : ''}`}
+            onClick={() => pickFile((path) => set({ path }))}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setOver(true);
+            }}
+            onDragLeave={() => setOver(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setOver(false);
+              const file = e.dataTransfer.files[0] as File & { path: string };
+              if (file) set({ path: file.path });
+            }}
+          >
+            {value.path
+              ? require('path').basename(value.path)
+              : localized('Drop an .ics file here or click to choose one')}
+          </button>
+        </>
+      );
+    };
+    const pressed = await require('mailspring-component-kit').showNidoDialog({
+      title: localized('Import Events'),
+      message: localized('Events already in the calendar are skipped.'),
+      fields: <Fields />,
+      buttons: [localized('Import'), localized('Cancel')],
+    });
+    if (pressed !== 0) return;
+
+    const calendar = writable.find((c) => c.id === choice.calendarId);
+    if (choice.path) importICSFile(choice.path, calendar);
+    else pickFile((path) => importICSFile(path, calendar));
+  };
+
+  // One modal for the calendar and the first and last day; then where to save.
+  _onExportEvents = async () => {
+    const { calendars } = this.state;
+    const choice = {
+      calendarId: calendars[0].id,
+      from: moment().startOf('month').valueOf(),
+      to: moment().endOf('month').valueOf(),
+    };
+    const options = this._calendarOptions(calendars);
     // The dialog renders once; the fields keep their own state and report into `choice`.
     const Fields = () => {
       const [value, setValue] = React.useState(choice);
