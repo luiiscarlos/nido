@@ -131,10 +131,17 @@ export function showNidoDialog(raw: NidoDialogOptions): Promise<number> {
       const host = document.createElement('div');
       host.className = 'nido-dialog-host';
       document.body.appendChild(host);
+      let closing = false;
       const done = (index: number) => {
-        ReactDOM.unmountComponentAtNode(host);
-        host.remove();
-        resolve(index);
+        if (closing) return;
+        closing = true;
+        // Stays mounted for its exit animation (nido-dialog.less), which ignores the pointer.
+        host.classList.add('closing');
+        setTimeout(() => {
+          ReactDOM.unmountComponentAtNode(host);
+          host.remove();
+          resolve(index);
+        }, 100);
       };
       ReactDOM.render(<DialogView {...options} onDone={done} />, host);
     });

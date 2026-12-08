@@ -117,9 +117,33 @@
     transform: scale(0.97) translateY(4px);
   }
 }
+// Leaves faster than it came, the scrim and the dialog together (100 ms, as in nido-dialog.tsx).
+.nido-dialog-host.closing {
+  pointer-events: none;
+  .nido-dialog-scrim {
+    animation: nido-dialog-fade-out 100ms ease-in forwards;
+  }
+  .nido-dialog {
+    animation: nido-dialog-out 100ms ease-in forwards;
+  }
+}
+@keyframes nido-dialog-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes nido-dialog-out {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .nido-dialog-scrim,
   .nido-dialog {
     animation: none;
+  }
+  .nido-dialog-host.closing .nido-dialog {
+    animation: nido-dialog-fade-out 100ms ease-in forwards;
   }
 }
