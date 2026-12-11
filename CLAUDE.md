@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-> **Nido:** este repo es un fork personal de Mailspring 1.26.2. Sigue las reglas de `NIDO.md` (ramas, Conventional Commits, solo layout y estilos). Trabajar siempre en `develop`. Decisiones de diseño en `docs/nido/anotaciones.md` y plan en `docs/nido/plan.md`.
+> **Nido:** este repo es un fork personal de Mailspring 1.26.2. Sigue las reglas de `NIDO.md` (ramas, Conventional Commits, qué se puede cambiar). Trabajar siempre en `develop`. Decisiones de diseño en `docs/nido/anotaciones.md` y plan en `docs/nido/plan.md`.
 
 ## Forma de trabajar (Nido)
 

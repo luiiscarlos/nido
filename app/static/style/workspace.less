@@ -38,26 +38,38 @@ mailspring-workspace {
   background-color: @background-primary;
 }
 
+// Transform, not left: it slides without laying the sheet out again on every frame.
 .sheet-stack-enter {
-  left: 30px;
+  transform: translateX(30px);
   opacity: 0;
-  transition: all 0.125s ease-out;
+  transition:
+    transform 0.125s ease-out,
+    opacity 0.125s ease-out;
 }
 
 .sheet-stack-enter.sheet-stack-enter-active {
-  left: 0;
+  transform: none;
   opacity: 1;
 }
 
 .sheet-stack-exit {
-  left: 0;
+  transform: none;
   opacity: 1;
-  transition: all 0.125s ease-in;
+  transition:
+    transform 0.125s ease-in,
+    opacity 0.125s ease-in;
 }
 
 .sheet-stack-exit.sheet-stack-exit-active {
-  left: 30px;
+  transform: translateX(30px);
   opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-stack-enter,
+  .sheet-stack-exit.sheet-stack-exit-active {
+    transform: none;
+  }
 }
 
 .toolbar-menu-control {

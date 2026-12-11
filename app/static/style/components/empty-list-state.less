@@ -88,6 +88,227 @@
     }
   }
 
+  // Unread: a blank page folds once into an open, empty envelope. Its corners tuck away and
+  // leave an envelope blank, the side flaps fold in, the bottom flap folds up over them, and
+  // the top flap stays open over the dark, empty inside. Each flap turns in 3D on its crease
+  // and shows the outside of the paper from halfway. Base styles are the folded envelope
+  // (what reduced motion shows); the animations start from the page.
+  // No fade or slide in: on a translucent parent the envelope's stacked parts show through
+  // each other.
+  > .unread-zero {
+    transition: none;
+    transform: none;
+  }
+  .unread-zero {
+    .message {
+      margin-top: 0;
+      font-size: 22px;
+      color: @text-color-very-subtle;
+    }
+  }
+  .unread-envelope {
+    position: relative;
+    width: 256px;
+    height: 178px;
+    margin-bottom: 6px;
+    zoom: 0.8;
+    perspective: 800px;
+    div {
+      position: absolute;
+      transform-style: preserve-3d;
+    }
+    // Once folded, the envelope gets a short shake, as if to show nothing falls out.
+    // Not `.sheet`: that class carries the app's opaque sheet background, which would hide
+    // every part folding behind the page's plane.
+    .fold {
+      inset: 0;
+      animation: unread-env-shake 450ms ease-in-out 1300ms;
+    }
+    // The page's corners beyond the blank fold back out of sight behind it (not a fold paper
+    // allows, but it reads as one): first each corner on the straight line across it, then
+    // the sliver left between that line and the blank, on the blank's edge. Each box hugs its
+    // triangle: Chromium's compositor drops parts of large clipped boxes turning in 3D.
+    .tuck {
+      width: 128px;
+      height: 74px;
+      background: @unread-paper;
+      backface-visibility: hidden;
+      animation: unread-env-unfolded 250ms ease-in both;
+      &.tl-a {
+        left: 0px;
+        top: 0px;
+        clip-path: polygon(0px 0px, 128px 0px, 0px 72px);
+        transform-origin: 0px 72px;
+        transform: rotate3d(128, -72, 0, 180deg);
+        animation-delay: 80ms;
+      }
+      &.tl-b {
+        left: 0px;
+        top: 0px;
+        clip-path: polygon(124.9px 0px, 128px 0px, 64px 48px, 0px 72px, 0px 70.3px);
+        transform-origin: 64px 48px;
+        transform: rotate3d(64, -48, 0, 180deg);
+        animation-delay: 280ms;
+      }
+      &.tr-a {
+        left: 128px;
+        top: 0px;
+        clip-path: polygon(128px 0px, 0px 0px, 128px 72px);
+        transform-origin: 128px 72px;
+        transform: rotate3d(128, 72, 0, 180deg);
+        animation-delay: 80ms;
+      }
+      &.tr-b {
+        left: 128px;
+        top: 0px;
+        clip-path: polygon(3.1px 0px, 0px 0px, 64px 48px, 128px 72px, 128px 70.3px);
+        transform-origin: 64px 48px;
+        transform: rotate3d(64, 48, 0, 180deg);
+        animation-delay: 280ms;
+      }
+      &.bl-a {
+        left: 0px;
+        top: 104px;
+        clip-path: polygon(0px 74px, 0px 0px, 128px 74px);
+        transform-origin: 0px 0px;
+        transform: rotate3d(-128, -74, 0, 180deg);
+        animation-delay: 80ms;
+      }
+      &.bl-b {
+        left: 0px;
+        top: 104px;
+        clip-path: polygon(0px 0px, 64px 24px, 128px 74px, 125px 74px, 0px 1.7px);
+        transform-origin: 64px 24px;
+        transform: rotate3d(-64, -24, 0, 180deg);
+        animation-delay: 280ms;
+      }
+      &.br-a {
+        left: 128px;
+        top: 104px;
+        clip-path: polygon(128px 74px, 128px 0px, 0px 74px);
+        transform-origin: 128px 0px;
+        transform: rotate3d(-128, 74, 0, 180deg);
+        animation-delay: 80ms;
+      }
+      &.br-b {
+        left: 128px;
+        top: 104px;
+        clip-path: polygon(128px 0px, 64px 24px, 0px 74px, 3px 74px, 128px 1.7px);
+        transform-origin: 64px 24px;
+        transform: rotate3d(-64, 24, 0, 180deg);
+        animation-delay: 280ms;
+      }
+    }
+    // The page under its parts hides their seams: whole until the corners fold, then without
+    // them until the slivers fold, then the blank until the flaps. Each reaches 1.5px past
+    // its cut so a folding part's edge never shows the background.
+    .page {
+      left: 0;
+      top: 0;
+      width: 256px;
+      height: 178px;
+      opacity: 0;
+      background: @unread-paper;
+      transform: translateZ(-1px);
+      animation: unread-env-show 0s both;
+      &.whole {
+        animation-delay: 80ms;
+      }
+      &.trimmed {
+        clip-path: polygon(
+          128px 0px,
+          256px 71.1px,
+          256px 104.9px,
+          128px 178px,
+          0px 104.9px,
+          0px 71.1px
+        );
+        animation-delay: 280ms;
+      }
+      &.blank {
+        clip-path: polygon(
+          128px 0px,
+          192.7px 46.7px,
+          256px 71px,
+          256px 105px,
+          192.7px 129.3px,
+          128px 178px,
+          63.3px 129.3px,
+          0px 105px,
+          0px 71px,
+          63.3px 46.7px
+        );
+        animation-delay: 400ms;
+      }
+    }
+    // Body and open top flap: one piece, so no seam between them.
+    .body {
+      left: 64px;
+      top: 0;
+      width: 128px;
+      height: 128px;
+      background: @unread-paper;
+      clip-path: polygon(50% 0, 100% 37.5%, 100% 100%, 0 100%, 0 37.5%);
+    }
+    .inside {
+      left: 64px;
+      top: 48px;
+      width: 128px;
+      height: 80px;
+      background: @unread-inside;
+      // Only the part the folded flaps leave in view.
+      clip-path: polygon(0 0, 100% 0, 50% 30%);
+      transform: translateZ(0.5px);
+      animation: unread-env-hide 400ms ease-in-out 700ms both;
+    }
+    // Each flap reaches 1px under the body so the crease shows no seam.
+    .left {
+      left: 0;
+      background: @unread-outside-left;
+      top: 48px;
+      width: 65px;
+      height: 80px;
+      transform-origin: 64px 50%;
+      transform: translateZ(1px) rotateY(180deg);
+      clip-path: polygon(98.5% 0, 100% 0, 100% 100%, 98.5% 100%, 0 70%, 0 30%);
+      animation:
+        unread-env-flat 400ms ease-in-out 400ms both,
+        unread-env-front 200ms step-end 400ms backwards;
+    }
+    .right {
+      left: 191px;
+      background: @unread-outside-right;
+      top: 48px;
+      width: 65px;
+      height: 80px;
+      transform-origin: 1px 50%;
+      transform: translateZ(2px) rotateY(-180deg);
+      clip-path: polygon(0 0, 1.5% 0, 100% 30%, 100% 70%, 1.5% 100%, 0 100%);
+      animation:
+        unread-env-flat 400ms ease-in-out 500ms both,
+        unread-env-front 200ms step-end 500ms backwards;
+    }
+    .bottom {
+      left: 64px;
+      top: 127px;
+      width: 128px;
+      height: 51px;
+      transform-origin: 50% 1px;
+      // Stretches as it folds (no paper does) so its tip meets the inside's.
+      transform: translateZ(3px) rotateX(180deg) scaleY(1.12);
+      background: @unread-outside-bottom;
+      clip-path: polygon(0 0, 100% 0, 100% 2%, 50% 100%, 0 2%);
+      animation:
+        unread-env-flat 450ms ease-in-out 850ms both,
+        unread-env-front 225ms step-end 850ms backwards;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      div {
+        animation: none !important;
+      }
+    }
+  }
+
   &.active {
     > div {
       opacity: 1;
@@ -97,5 +318,53 @@
         opacity: 1 !important;
       }
     }
+  }
+}
+
+@unread-paper: mix(@text-color, @background-primary, 97%);
+@unread-outside-left: mix(@text-color, @background-primary, 70%);
+@unread-outside-right: mix(@text-color, @background-primary, 80%);
+@unread-outside-bottom: mix(@text-color, @background-primary, 90%);
+@unread-inside: mix(@text-color, @background-primary, 32%);
+// From the flat blank: each flap starts flat, with no z-offset (one would poke past the
+// page's edge in perspective), and on the blank's colour until halfway; the folded state is
+// the flap's own style.
+@keyframes unread-env-flat {
+  from {
+    transform: none;
+  }
+}
+@keyframes unread-env-front {
+  from {
+    background: @unread-paper;
+  }
+}
+@keyframes unread-env-unfolded {
+  from {
+    transform: none;
+  }
+}
+@keyframes unread-env-show {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes unread-env-shake {
+  20% {
+    transform: rotate(-4deg);
+  }
+  40% {
+    transform: rotate(4deg);
+  }
+  60% {
+    transform: rotate(-3deg);
+  }
+  80% {
+    transform: rotate(2deg);
+  }
+}
+@keyframes unread-env-hide {
+  from {
+    opacity: 0;
   }
 }

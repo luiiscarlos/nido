@@ -98,9 +98,6 @@
     .local-data {
       .btn {
         margin: 4px 0 0 8px;
-        border: 1px solid @dropdown-default-border-color;
-        box-shadow: none;
-        border-radius: 5px;
       }
     }
   }
@@ -166,7 +163,6 @@
         .values {
           background: @input-bg;
           border-radius: @border-radius-base;
-          outline: 1px solid @input-border-color;
         }
       }
       &.editing {
@@ -175,7 +171,6 @@
           color: @component-active-color;
 
           border-radius: @border-radius-base;
-          outline: 1px solid @input-border-color;
         }
       }
     }
@@ -506,7 +501,6 @@ body .preferences-wrap {
       background: @background-hover;
       color: @text-color;
     }
-    // not .btn-danger: buttons.less fills that one red on Windows
     &.is-danger {
       color: @color-danger;
     }

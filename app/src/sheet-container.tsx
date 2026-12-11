@@ -39,6 +39,7 @@ export default class SheetContainer extends React.Component<
 
   unsubscribe?: () => void;
   windowPropsDisposable?: Disposable;
+  rootRef = React.createRef<HTMLDivElement>();
 
   constructor(props) {
     super(props);
@@ -50,6 +51,17 @@ export default class SheetContainer extends React.Component<
     // A hot window mounts with the empty window's load settings and receives the real
     // ones (including `toolbar`) only when it is assigned a window type.
     this.windowPropsDisposable = AppEnv.onWindowPropsReceived(this._onStoreChange);
+  }
+
+  // A new page (Mail, Calendar, Contacts…) fades in; sheets stacked on top slide instead
+  // (workspace.less). Same timing as @duration-fast and @ease-nido.
+  componentDidUpdate(_prevProps, prevState: SheetContainerState) {
+    if (prevState.stack[0]?.id !== this.state.stack[0]?.id) {
+      this.rootRef.current?.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: 120,
+        easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+      });
+    }
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
@@ -126,7 +138,9 @@ export default class SheetContainer extends React.Component<
           style={{ order: 2, flex: 1, position: 'relative', zIndex: 1 }}
           aria-label={localized('Email workspace')}
         >
-          <div {...inertWhenStacked(totalSheets > 1)}>{sheetComponents[0]}</div>
+          <div ref={this.rootRef} {...inertWhenStacked(totalSheets > 1)}>
+            {sheetComponents[0]}
+          </div>
           <TransitionGroup component={null}>
             {sheetComponents.slice(1).map((comp) => (
               <CSSTransition key={comp.key} classNames="sheet-stack" timeout={125}>

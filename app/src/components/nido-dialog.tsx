@@ -19,6 +19,9 @@ export interface NidoDialogOptions {
   buttons?: string[];
   defaultId?: number;
   cancelId?: number;
+  // Form fields between the body and the buttons; their values are read by the caller. A form
+  // has no icon in its title.
+  fields?: React.ReactNode;
 }
 
 interface DialogViewProps extends NidoDialogOptions {
@@ -35,6 +38,7 @@ function DialogView({
   buttons,
   defaultId,
   cancelId,
+  fields,
   onDone,
 }: DialogViewProps) {
   const labels = buttons && buttons.length ? buttons : [localized('Okay')];
@@ -61,10 +65,12 @@ function DialogView({
       e.preventDefault();
       onDone(cancel);
     } else if (e.key === 'Tab') {
-      const buttonEls = Array.from(ref.current.querySelectorAll('button')) as HTMLElement[];
-      const at = buttonEls.indexOf(document.activeElement as HTMLElement);
+      const focusable = Array.from(
+        ref.current.querySelectorAll('input, select, button, [tabindex="0"]')
+      ) as HTMLElement[];
+      const at = focusable.indexOf(document.activeElement as HTMLElement);
       e.preventDefault();
-      buttonEls[(at + (e.shiftKey ? -1 : 1) + buttonEls.length) % buttonEls.length].focus();
+      focusable[(at + (e.shiftKey ? -1 : 1) + focusable.length) % focusable.length].focus();
     }
   };
 
@@ -76,14 +82,14 @@ function DialogView({
     >
       <div
         ref={ref}
-        className={`nido-dialog ${tone}`}
+        className={`nido-dialog ${tone}${fields ? ' form' : ''}`}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="nido-dialog-title"
         aria-describedby={detail ? 'nido-dialog-body' : undefined}
       >
         <div className="nido-dialog-title" id="nido-dialog-title">
-          <Icon size={18} strokeWidth={1.6} aria-hidden="true" />
+          {!fields && <Icon size={18} strokeWidth={1.6} aria-hidden="true" />}
           {message}
         </div>
         {detail && (
@@ -91,6 +97,7 @@ function DialogView({
             {detail}
           </p>
         )}
+        {fields && <div className="nido-dialog-fields">{fields}</div>}
         <div className="nido-dialog-actions">
           {labels
             .map((label, index) => ({ label, index }))
@@ -124,10 +131,17 @@ export function showNidoDialog(raw: NidoDialogOptions): Promise<number> {
       const host = document.createElement('div');
       host.className = 'nido-dialog-host';
       document.body.appendChild(host);
+      let closing = false;
       const done = (index: number) => {
-        ReactDOM.unmountComponentAtNode(host);
-        host.remove();
-        resolve(index);
+        if (closing) return;
+        closing = true;
+        // Stays mounted for its exit animation (nido-dialog.less), which ignores the pointer.
+        host.classList.add('closing');
+        setTimeout(() => {
+          ReactDOM.unmountComponentAtNode(host);
+          host.remove();
+          resolve(index);
+        }, 100);
       };
       ReactDOM.render(<DialogView {...options} onDone={done} />, host);
     });

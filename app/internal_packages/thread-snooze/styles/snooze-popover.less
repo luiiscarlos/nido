@@ -6,57 +6,80 @@
   order: -103;
 }
 
+// Nido: same width, padding, title, rows and field as the app menu (nido-menu.less); the
+// fixed-popover around it already draws the menu's surface.
 .snooze-popover {
-  color: fadeout(@btn-default-text-color, 20%);
-  display: flex;
-  flex-direction: column;
+  width: 240px;
+  box-sizing: border-box;
+  padding: 5px;
+  font-size: 13px;
+  color: @text-color;
+  outline: none;
 
-  .snooze-row {
+  .snooze-heading {
+    padding: 6px 10px;
+    color: @text-color-very-subtle;
+    font-size: 11.5px;
+  }
+
+  .snooze-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px;
+  }
+
+  .snooze-item {
     display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    padding: 10px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: default;
+    outline: none;
 
-    .snooze-item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-
-      padding: 15px 0;
-      cursor: default;
-      width: 105px;
-      line-height: initial;
-      text-align: initial;
-
-      img {
-        background-color: fadeout(@btn-default-text-color, 20%);
-      }
-      &:hover {
-        background-color: darken(@btn-default-bg-color, 5%);
-        color: fadeout(@btn-default-text-color, 10%);
-        img {
-          background-color: fadeout(@btn-default-text-color, 10%);
-        }
-      }
-      &:active {
-        background-color: darken(@btn-default-bg-color, 8%);
-        color: fadeout(@btn-default-text-color, 0%);
-        img {
-          background-color: fadeout(@btn-default-text-color, 0%);
-        }
-      }
-      & + .snooze-item {
-        border-left: 1px solid @border-color-divider;
-      }
+    svg {
+      margin-bottom: 4px;
+      color: @text-color-subtle;
     }
-    & + .snooze-row {
-      border-top: 1px solid @border-color-divider;
+    &:hover,
+    &:focus-visible {
+      background: @background-hover;
     }
+  }
+  .snooze-item-label,
+  .snooze-item-date {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .snooze-item-date {
+    color: @text-color-very-subtle;
+    font-size: 11.5px;
   }
 
   .snooze-input {
-    border-top: 1px solid @border-color-divider;
-    padding: @padding-large-vertical @padding-large-horizontal;
+    margin-top: 5px;
 
     input {
-      margin-bottom: 3px;
+      width: 100%;
+      height: 32px;
+      box-sizing: border-box;
+      padding: 0 10px;
+      font: inherit;
+    }
+    .date-interpretation {
+      display: block;
+      padding: 6px 10px 2px;
+      color: @text-color-very-subtle;
+      font-size: 11.5px;
     }
   }
 }

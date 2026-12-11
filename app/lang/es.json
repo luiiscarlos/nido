@@ -1052,5 +1052,15 @@
   "Recipients you chose to ignore warnings for will warn again.": "Los destinatarios cuyos avisos ignoraste volverán a avisar.",
   "Deletes the local cache and syncs every account again.": "Borra la caché local y vuelve a sincronizar todas las cuentas.",
   "Tray icon for new messages": "Icono de la bandeja para correos nuevos",
-  "Source Code": "Código fuente"
+  "Source Code": "Código fuente",
+  "Import Failed": "No se pudo importar",
+  "The file is not a valid calendar (.ics).": "El archivo no es un calendario válido (.ics).",
+  "Nothing to Import": "Nada que importar",
+  "Events Imported": "Eventos importados",
+  "%@ events imported into %@.": "%@ eventos importados en %@.",
+  "%@ could not be read.": "%@ no se pudieron leer.",
+  "Calendar Options": "Opciones del calendario",
+  "Import Events": "Importar eventos",
+  "%@ were already in the calendar.": "%@ ya estaban en el calendario.",
+  "No new events were found in the file.": "No hay eventos nuevos en el archivo."
 }

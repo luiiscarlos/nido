@@ -1,24 +1,31 @@
 @import 'ui-variables';
 
+// Nido: the day as a filled chip, like the text fields (inputs.less); focus opens the month.
 .date-picker {
   display: inline-block;
   position: relative;
+  outline: none;
   .day-text {
+    height: 28px;
+    line-height: 28px;
+    padding: 0 9px;
+    border-radius: 8px;
+    background: @input-bg;
+    color: @text-color;
+    font-variant-numeric: tabular-nums;
     &:hover {
-      color: @text-color-link-hover;
+      background: @background-hover;
     }
-    &.focused {
-      color: @text-color-link-hover;
-    }
-    color: @text-color-link;
+  }
+  &:focus-visible .day-text,
+  .day-text.focused {
+    box-shadow: 0 0 0 2px rgb(from @accent-primary r g b / 40%);
   }
   .mini-month-view-wrap {
     position: absolute;
-    top: 20px;
+    top: 32px;
     left: 0;
-    width: 225px;
-    height: 225px;
+    width: 240px;
     z-index: 999;
   }
 }
-

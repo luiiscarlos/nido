@@ -243,6 +243,30 @@ class EmptyInboxState extends React.Component<{ loading?: boolean }> {
   }
 }
 
+const TUCKED_CORNERS = ['tl-a', 'tl-b', 'tr-a', 'tr-b', 'bl-a', 'bl-b', 'br-a', 'br-b'];
+
+// A blank page folds once into an open, empty envelope (see empty-list-state.less).
+const EmptyUnreadState = () => (
+  <div className="perspective-empty-state unread-zero">
+    <div className="unread-envelope" aria-hidden="true">
+      <div className="fold">
+        <div className="page whole" />
+        <div className="page trimmed" />
+        <div className="page blank" />
+        {TUCKED_CORNERS.map((corner) => (
+          <div key={corner} className={`tuck ${corner}`} />
+        ))}
+        <div className="body" />
+        <div className="inside" />
+        <div className="flap left" />
+        <div className="flap right" />
+        <div className="flap bottom" />
+      </div>
+    </div>
+    <div className="message">{localized('No unread mail')}</div>
+  </div>
+);
+
 class EmptyListState extends React.Component<
   { visible: boolean },
   { active: boolean; syncing: boolean }
@@ -315,7 +339,9 @@ class EmptyListState extends React.Component<
     // `key` remounts the nest so it switches between the loading loop and the one-off weave.
     return (
       <div className={classes}>
-        {syncing || current.isInbox() ? (
+        {!syncing && (current as { unread?: boolean }).unread ? (
+          <EmptyUnreadState />
+        ) : syncing || current.isInbox() ? (
           <EmptyInboxState key={syncing ? 'loading' : 'empty'} loading={syncing} />
         ) : (
           <EmptyPerspectiveState perspective={current} messageContent={current.emptyMessage()} />

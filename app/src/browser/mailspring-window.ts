@@ -364,6 +364,14 @@ export default class MailspringWindow extends EventEmitter {
       event.preventDefault();
     });
 
+    // Only the trackpad's scroll gestures reach the renderer (swipe-container.tsx): every
+    // other input event crossing over would cost a synchronous round trip on each wheel step.
+    this.browserWindow.webContents.on('input-event', (event, input) => {
+      if (input.type === 'gestureScrollBegin' || input.type === 'gestureScrollEnd') {
+        this.browserWindow.webContents.send('gesture-scroll', input.type);
+      }
+    });
+
     this.browserWindow.webContents.setWindowOpenHandler(({ url, frameName, disposition }) => {
       return { action: 'deny' };
     });

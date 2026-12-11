@@ -7,7 +7,7 @@
 .nido-menu-host {
   position: fixed;
   inset: 0;
-  z-index: 10000;
+  z-index: 10003; // above .nido-dialog-scrim: a dialog's dropdowns open over it
   pointer-events: none;
 }
 .nido-menu {
@@ -32,7 +32,6 @@
   font-family: @font-family;
   font-size: 13px;
   color: @text-color;
-  transform-origin: top left;
   animation: nido-menu-in @duration-fast @ease-nido;
   -webkit-app-region: no-drag;
   user-select: none;
@@ -40,7 +39,7 @@
 @keyframes nido-menu-in {
   from {
     opacity: 0;
-    transform: scale(0.98) translateY(-2px);
+    transform: scale(0.98) translateY(var(--nido-menu-dy, -2px)); // set in nido-menu.tsx
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -107,38 +107,27 @@
     }
   }
 
-  // Sized and outlined like .btn so it sits flush with the other controls.
+  // As the other segmented controls (Ajustes): no box, the chosen one in a grey pill.
   .segmented-control {
     display: inline-flex;
-    border-radius: @border-radius-base;
-    background: @background-primary;
+    gap: 2px;
     font-size: @font-size-small;
-    box-shadow:
-      0 0.5px 0 @btn-border-color,
-      0 -0.5px 0 @btn-border-color,
-      0.5px 0 0 @btn-border-color,
-      -0.5px 0 0 @btn-border-color,
-      0 0.5px 1px @btn-border-color;
 
     .segment {
       cursor: default;
       height: 1.9em;
       line-height: 1.9em;
-      padding: 0 0.8em;
-      color: @btn-default-text-color;
+      padding: 0 12px;
+      border-radius: 999px;
+      color: @text-color-subtle;
       white-space: nowrap;
-      &:first-child {
-        border-radius: @border-radius-base 0 0 @border-radius-base;
-      }
-      &:last-child {
-        border-radius: 0 @border-radius-base @border-radius-base 0;
-      }
-      & + .segment {
-        box-shadow: -0.5px 0 0 @btn-border-color;
+      &:hover {
+        background: @background-hover;
+        color: @text-color;
       }
       &.active {
-        background: @accent-primary;
-        color: @text-color-inverse;
+        background: @background-selected;
+        color: @text-color;
       }
       &:focus-visible {
         outline: 2px solid @accent-primary;
@@ -340,7 +329,7 @@
 
 // Nido: Activity as in the mockup («Nido · Activity»): no mail sidebar, and the tabs and the
 // filters are pills with no outline, like Calendar's Day/Week/Month.
-.sheet:has(.column-ActivityContent) .column-RootSidebar {
+.sheet:has(> div > .column-ActivityContent) .column-RootSidebar {
   display: none;
 }
 // Activity has its own search and filters; the mail search and selection bar that land in

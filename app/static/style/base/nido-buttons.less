@@ -4,8 +4,7 @@
 // view's main action (Compose, New Event, New Contact…): a faint tint of the accent with
 // accent text. Send stays solid (composer.less).
 // Secondary = the reader's Reply, grey so it doesn't compete with Compose.
-// The fill is repeated on :hover because body.platform-win32 .btn:hover (windows-btn-bg)
-// outranks a base rule.
+// The fill is repeated on :hover because .btn:hover (buttons.less) paints the grey capsule.
 @nido-btn-primary-bg: ~'color-mix(in srgb, @{accent-primary} 6%, @{background-primary})';
 @nido-btn-primary-bg-hover: ~'color-mix(in srgb, @{accent-primary} 14%, @{background-primary})';
 

@@ -1,33 +1,29 @@
 import React, { Component } from 'react';
-import { Moment } from 'moment';
+import moment, { Moment } from 'moment';
+import { CalendarDays, CalendarRange, Clock, LucideIcon, Moon, Sofa, Sunrise } from 'lucide-react';
 import { localized, DateUtils, Actions, Thread } from 'mailspring-exports';
-import { RetinaImg, DateInput } from 'mailspring-component-kit';
+import { DateInput } from 'mailspring-component-kit';
 import * as SnoozeActions from './snooze-actions';
 
 const { DATE_FORMAT_LONG } = DateUtils;
 
-const SnoozeOptions = [
-  [localized('Later Today'), localized('Tonight'), localized('Tomorrow')],
-  [localized('This Weekend'), localized('Next Week'), localized('Next Month')],
+const SnoozeOptions: { label: string; date: () => Moment; Icon: LucideIcon }[] = [
+  { label: localized('Later Today'), date: DateUtils.laterToday, Icon: Clock },
+  { label: localized('Tonight'), date: DateUtils.tonight, Icon: Moon },
+  { label: localized('Tomorrow'), date: DateUtils.tomorrow, Icon: Sunrise },
+  { label: localized('This Weekend'), date: DateUtils.thisWeekend, Icon: Sofa },
+  { label: localized('Next Week'), date: DateUtils.nextWeek, Icon: CalendarDays },
+  { label: localized('Next Month'), date: DateUtils.nextMonth, Icon: CalendarRange },
 ];
 
-const SnoozeDatesFactory = {
-  [localized('Later Today')]: DateUtils.laterToday,
-  [localized('Tonight')]: DateUtils.tonight,
-  [localized('Tomorrow')]: DateUtils.tomorrow,
-  [localized('This Weekend')]: DateUtils.thisWeekend,
-  [localized('Next Week')]: DateUtils.nextWeek,
-  [localized('Next Month')]: DateUtils.nextMonth,
-};
-
-const SnoozeIconNames = {
-  [localized('Later Today')]: 'later',
-  [localized('Tonight')]: 'tonight',
-  [localized('Tomorrow')]: 'tomorrow',
-  [localized('This Weekend')]: 'weekend',
-  [localized('Next Week')]: 'week',
-  [localized('Next Month')]: 'month',
-};
+// Under each option: the time today, weekday and time within the week, else month and day.
+// DateUtils.shortTimeString is for past dates and would give any future date a weekday.
+export function shortSnoozeDate(date: Moment, now: Moment = moment()) {
+  const time = DateUtils.getTimeFormat({ upperCase: true });
+  if (date.isSame(now, 'day')) return date.format(time);
+  if (date.diff(now.clone().startOf('day'), 'days') < 7) return date.format(`ddd ${time}`);
+  return date.format('MMM D');
+}
 
 class SnoozePopover extends Component<{
   threads: Thread[];
@@ -65,37 +61,26 @@ class SnoozePopover extends Component<{
     }
   };
 
-  renderItem = (itemLabel: string) => {
-    const date = SnoozeDatesFactory[itemLabel]();
-    const iconName = SnoozeIconNames[itemLabel];
-    const iconPath = `mailspring://thread-snooze/assets/ic-snoozepopover-${iconName}@2x.png`;
-    return (
-      <div key={itemLabel} className="snooze-item" onClick={() => this.onSnooze(date, itemLabel)}>
-        <RetinaImg
-          url={iconPath}
-          mode={RetinaImg.Mode.ContentIsMask}
-          style={{ width: 45, height: 45 }}
-        />
-        {itemLabel}
-      </div>
-    );
-  };
-
-  renderRow = (options: string[], idx: number) => {
-    const items = options.map(this.renderItem);
-    return (
-      <div key={`snooze-popover-row-${idx}`} className="snooze-row">
-        {items}
-      </div>
-    );
-  };
-
   render() {
-    const rows = SnoozeOptions.map(this.renderRow);
-
     return (
       <div className="snooze-popover" tabIndex={-1}>
-        {rows}
+        <div className="snooze-heading">{localized('Snooze')}</div>
+        <div className="snooze-grid">
+          {SnoozeOptions.map(({ label, date: dateFor, Icon }) => {
+            const date = dateFor();
+            return (
+              <button
+                key={label}
+                className="snooze-item"
+                onClick={() => this.onSnooze(date, label)}
+              >
+                <Icon size={18} strokeWidth={1.6} aria-hidden="true" />
+                <span className="snooze-item-label">{label}</span>
+                <span className="snooze-item-date">{shortSnoozeDate(date.clone())}</span>
+              </button>
+            );
+          })}
+        </div>
         <DateInput
           className="snooze-input"
           dateFormat={DATE_FORMAT_LONG}

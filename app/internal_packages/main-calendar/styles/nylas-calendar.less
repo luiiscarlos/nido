@@ -760,21 +760,20 @@ body.platform-win32 {
 .mailspring-calendar {
   background: @background-primary;
 
-  // Sidebar: month title, mini month, then the calendars as pill rows.
+  // Sidebar: the calendars as pill rows, then the mini month at the bottom.
   .calendar-source-list {
     flex-direction: column;
     padding: 12px 12px 14px;
     gap: 16px;
     border-right: 1px solid @border-color-secondary;
     // ‹ Today › over the mini month, across its whole width, sized to the column (cqi): at the
-    // 24 px of the title bar's copy they looked lost in it.
-    .calendar-mini-month {
-      order: -1;
+    // 24 px of the title bar's copy they looked lost in it. The options button above the
+    // calendars takes the same look and size.
+    .calendar-mini-month,
+    .calendar-options {
       width: 100%;
       container-type: inline-size;
       > .calendar-date-nav {
-        justify-content: space-between;
-        margin: 0 0 8px;
         .btn {
           height: clamp(28px, 9cqi, 36px);
         }
@@ -791,6 +790,13 @@ body.platform-win32 {
           line-height: normal;
         }
       }
+    }
+    .calendar-mini-month > .calendar-date-nav {
+      justify-content: space-between;
+      margin: 0 0 8px;
+    }
+    .calendar-options > .calendar-date-nav {
+      justify-content: flex-end;
     }
     .calendar-source-list-wrap {
       padding: 0;
@@ -839,20 +845,14 @@ body.platform-win32 {
   }
   .mini-month-view {
     min-width: 0;
-    min-height: 0;
-    height: auto;
+    padding: 0;
     border: 0;
+    border-radius: 0;
+    box-shadow: none;
     background: transparent;
     // The month and its arrows head the calendar list (.calendar-date-header).
     .header {
       display: none;
-    }
-    // Same type and rows as a month of the year view (.year-month).
-    .legend {
-      border: 0;
-      padding: 0 0 4px;
-      font-size: 10.5px;
-      color: @text-color-very-subtle;
     }
     // A year-view month's row height at this window height (.year-view: 52px bar and 56px title
     // bar, 16 + 20px padding, two 16px gaps, then the month's 50px title and weekdays over six
@@ -861,50 +861,6 @@ body.platform-win32 {
     .day-grid .week,
     .day-grid .day {
       min-height: ~'max(25px, ((100vh - 52px - 56px - 68px) / 3 - 50px) / 6)';
-      flex: 1 1 0;
-    }
-    .day-grid .day {
-      font-size: 12px;
-      font-weight: 400;
-      font-variant-numeric: tabular-nums;
-      color: @text-color-very-subtle;
-      opacity: 0.5;
-      border-radius: 999px;
-      &.cur-month {
-        color: @text-color-subtle;
-        opacity: 1;
-      }
-      // Today and the selected day as a 26px circle behind the number, as in the year view.
-      background: none;
-      isolation: isolate;
-      &::before {
-        content: '';
-        position: absolute;
-        left: 50%;
-        top: 50%;
-        width: 26px;
-        height: 26px;
-        margin: -13px 0 0 -13px;
-        border-radius: 50%;
-        z-index: -1;
-      }
-      &:hover::before {
-        background: @background-hover;
-      }
-      &.today {
-        border: 0;
-        color: @text-color-inverse;
-        font-weight: 650;
-        &::before {
-          background: @accent-primary;
-        }
-      }
-      &.cur-day:not(.today) {
-        color: @text-color;
-        &::before {
-          background: @background-selected;
-        }
-      }
     }
   }
 

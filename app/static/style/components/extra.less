@@ -5,18 +5,17 @@
 .quoted-text-control {
   color: @text-color-very-subtle;
   display: inline-block;
-  border: 1px solid fade(@text-color-very-subtle, 15%);
-  border-radius: 3px;
+  border-radius: 999px;
   line-height: 11px;
-  padding: 1px 5px;
+  padding: 2px 6px;
   font-weight: @font-weight-semi-bold;
   font-size: 10.5px;
   margin: 5px 0 3px 0;
 
   &:hover {
     cursor: pointer;
-    color: @text-color-subtle;
-    border: 1px solid fade(@text-color-subtle, 35%);
+    color: @text-color;
+    background: @background-hover;
   }
 
   .dots {
@@ -24,19 +23,6 @@
     font-size: @font-size-smaller * 0.8;
     top: -1px;
     position: relative;
-  }
-}
-
-body.platform-win32 {
-  .quoted-text-control {
-    .windows-btn-bg;
-    .windows-btn-border;
-    &:hover {
-      color: @text-color-very-subtle;
-      .windows-btn-border;
-    }
-  }
-  .mail-label {
   }
 }
 

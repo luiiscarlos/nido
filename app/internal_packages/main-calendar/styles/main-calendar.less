@@ -764,3 +764,29 @@
   padding-right: @padding-base-horizontal;
   border-radius: (@toolbar-btn-height-darwin / 2);
 }
+
+// Import modal (nido-dialog fields): the file drop area under the calendar selector, filled like
+// the fields, no border.
+.calendar-import-drop {
+  grid-column: 2;
+  height: 88px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: @input-bg;
+  color: @text-color-subtle;
+  font: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  &:hover {
+    background: @background-hover;
+    color: @text-color;
+  }
+  &.over,
+  &:focus-visible {
+    outline: none;
+    color: @text-color;
+    box-shadow: 0 0 0 2px rgb(from @accent-primary r g b / 40%);
+  }
+}

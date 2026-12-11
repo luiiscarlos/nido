@@ -50,6 +50,27 @@
   white-space: pre-line;
   user-select: text;
 }
+.nido-dialog.form .nido-dialog-body {
+  margin-left: 0;
+}
+.nido-dialog-fields {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 10px;
+  font-size: 13px;
+  label {
+    color: @text-color-subtle;
+  }
+  .nido-select {
+    justify-self: start;
+    margin-left: -3px; // its text lines up with the dates' (12px vs 9px padding)
+  }
+  .date-picker {
+    justify-self: start;
+  }
+}
 .nido-dialog-actions {
   display: flex;
   justify-content: flex-end;
@@ -61,8 +82,8 @@
   height: 32px;
   padding: 0 14px;
   border-radius: 999px;
-  border: 1px solid @border-color-primary;
-  background: @background-primary;
+  border: 0;
+  background: none;
   color: @text-color;
   font: inherit;
   &:hover {
@@ -70,7 +91,6 @@
   }
   &.primary {
     background: @accent-primary;
-    border-color: @accent-primary;
     color: @text-color-inverse;
     font-weight: 500;
     &:hover {
@@ -79,7 +99,6 @@
   }
   &.danger {
     background: @color-error;
-    border-color: @color-error;
     color: #fff;
     font-weight: 650;
     &:hover {
@@ -98,9 +117,33 @@
     transform: scale(0.97) translateY(4px);
   }
 }
+// Leaves faster than it came, the scrim and the dialog together (100 ms, as in nido-dialog.tsx).
+.nido-dialog-host.closing {
+  pointer-events: none;
+  .nido-dialog-scrim {
+    animation: nido-dialog-fade-out 100ms ease-in forwards;
+  }
+  .nido-dialog {
+    animation: nido-dialog-out 100ms ease-in forwards;
+  }
+}
+@keyframes nido-dialog-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes nido-dialog-out {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .nido-dialog-scrim,
   .nido-dialog {
     animation: none;
+  }
+  .nido-dialog-host.closing .nido-dialog {
+    animation: nido-dialog-fade-out 100ms ease-in forwards;
   }
 }

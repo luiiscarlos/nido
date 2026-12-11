@@ -98,6 +98,7 @@ Decisiones y peticiones confirmadas. Se aplican en la maqueta (`design/nido-mues
 - **Solo para uso propio** (no se publica): no hace falta renombrar ni firmar.
 - **Versión congelada**: se parte de la etiqueta **1.26.2** (la instalada) y no se fusionan versiones nuevas.
 - Se mantiene la regla: cambiar layout y estilos, no funcionalidades; lo nuevo sigue en «Pendiente de discutir».
+- 2026-12-07: hechos los cambios de estilo, se levanta la regla. Se pueden arreglar, modificar y crear funcionalidades; lo nuevo se pregunta antes.
 
 ## Base técnica (enfoque plugin, sustituido por el fork)
 

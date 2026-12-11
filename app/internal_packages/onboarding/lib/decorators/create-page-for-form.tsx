@@ -239,14 +239,12 @@ const CreatePageForForm = (FormComponent: React.ComponentType<any> & Record<stri
 
       if (!this._isValid()) {
         return (
-          <button className="btn btn-large btn-gradient btn-disabled btn-add-account">
-            {buttonLabel}
-          </button>
+          <button className="btn btn-large btn-disabled btn-add-account">{buttonLabel}</button>
         );
       }
 
       return (
-        <button className="btn btn-large btn-gradient btn-add-account" onClick={this.onSubmit}>
+        <button className="btn btn-large btn-add-account" onClick={this.onSubmit}>
           {buttonLabel}
         </button>
       );
@@ -330,7 +328,7 @@ const CreatePageForForm = (FormComponent: React.ComponentType<any> & Record<stri
             onConnect={this.onConnect}
           />
           <div>
-            <div className="btn btn-large btn-gradient" onClick={this.onBack}>
+            <div className="btn btn-large" onClick={this.onBack}>
               {localized('Back')}
             </div>
             {this._renderButton()}
