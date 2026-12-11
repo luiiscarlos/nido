@@ -12,7 +12,7 @@ Personal fork of Mailspring frozen at 1.26.2 (Electron, TypeScript/React, LESS).
 
 ## Users
 
-First user is the author: a developer on Windows who runs two Gmail accounts in Mailspring. Daily mail mixes high-volume automated notifications (App Store Connect, GitHub, services) that need fast triage with conversations with real clients that need careful replies. It replaces the installed Mailspring and is for personal use only.
+First user is the author: a developer on Windows who runs two Gmail accounts in Mailspring. Daily mail mixes high-volume automated notifications (App Store Connect, GitHub, services) that need fast triage with conversations with real clients that need careful replies. It replaces the installed Mailspring.
 
 ## Product Purpose
 
@@ -24,7 +24,7 @@ Not a new mail client: a skin and layout layer over Mailspring that removes chro
 
 ## Capabilities and Constraints
 
-- Fork, not plugin (decided 2026-11-19): layout and styles may change anywhere in the code, and since 2026-12-07 features may be fixed, changed and added too (new ones are agreed first; undecided ones wait in "Pendiente de discutir", `docs/nido/plan.md`). Personal use only, not published.
+- Fork, not plugin (decided 2026-11-19): layout and styles may change anywhere in the code, and since 2026-12-07 features may be fixed, changed and added too (new ones are agreed first; undecided ones wait in "Pendiente de discutir", `docs/nido/plan.md`).
 - Confirmed layout decisions: Windows title bar = app icon left, "Mailspring" centered, minimize/maximize/close right, nothing else. Toolbar hidden. Add account and Settings visible from the main view. Everything else reachable from Settings or a separate page.
 - Light and dark modes (confirmed by the user): it must ship both, following the OS by default with a manual override. The orange accent was rejected; the user chose the monochrome accent: ivory/white in dark mode, near-black in light mode. Typography style (Bricolage display + Inter, weight as state) is approved; greys start from the mockup values and are tuned in the real app.
 - Sidebar (decided 2026-11-26, replaces the Inbox tree): a flat list of cross-account mailboxes under "All Accounts" (All Inboxes, Unread, Starred, Snoozed, All Sent, All Drafts and each account's inbox by default; All Trash, Important, To or CC, Attachments, Today, All Archive and All Junk can be turned on), none of which expands. The user picks which show and their order in the blocking "Choose & Reorder Mailboxes" dialog from the account switcher. Below, each account folds open under its address with Inbox, Drafts, Sent, Spam, Trash, All Mail and its labels/folders. "Flagged" is Important, since Starred and Flagged are the same IMAP flag.
