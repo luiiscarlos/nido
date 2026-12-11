@@ -544,3 +544,4 @@ Se trabaja siempre en la primera pendiente. Lo nuevo se añade al final. Formato
 - [x] 2026-12-12 · README propio de Nido en vez del de Mailspring · commit e117c50
 - [x] 2026-12-12 · PRODUCT.md: quitar «for personal use only» · commit e117c50
 - [x] 2026-12-12 · Reescribir el autor de todos los commits a luiiscarlos con el correo noreply de GitHub y hacer force-push (etiquetas incluidas) · 679 commits y 4 etiquetas reescritos; hashes de esta cola actualizados
+- [x] 2026-12-12 · Release v0.4.0: fusionar develop en main, etiqueta y publicar · develop → main, etiqueta v0.4.0
