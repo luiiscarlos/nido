@@ -18,7 +18,7 @@ export function joinICS(icsStrings: string[]): string {
   for (const ics of icsStrings) {
     const root = new ICAL.Component(ICAL.parse(ics));
     root.getAllSubcomponents('vtimezone').forEach((zone) => {
-      const id = zone.getFirstPropertyValue('tzid');
+      const id = String(zone.getFirstPropertyValue('tzid'));
       if (zones.has(id)) return;
       zones.add(id);
       out.addSubcomponent(new ICAL.Component(zone.toJSON()));
