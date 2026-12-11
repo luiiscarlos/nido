@@ -25,7 +25,7 @@ export function splitICS(text: string): string[] {
   const groups = new Map<string, any[]>();
   root.getAllSubcomponents('vevent').forEach((vevent) => {
     if (!vevent.hasProperty('dtstart')) return;
-    const uid = vevent.getFirstPropertyValue('uid') || crypto.randomUUID();
+    const uid = String(vevent.getFirstPropertyValue('uid') || crypto.randomUUID());
     groups.set(uid, [...(groups.get(uid) || []), vevent]);
   });
 
