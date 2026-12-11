@@ -96,6 +96,7 @@ Decisiones y peticiones confirmadas. Se aplican en la maqueta (`design/nido-mues
 
 - El plugin se queda corto (solo reestiliza, no puede tocar la barra de título ni el layout). Se decide **hacer un fork de Mailspring**.
 - **Solo para uso propio** (no se publica): no hace falta renombrar ni firmar.
+- 2026-12-12: el repo pasa a **público** en GitHub (v0.4.0). Autor de los commits: luiiscarlos con el correo noreply; nada de datos personales en lo que se sube. El instalador sigue sin firmar.
 - **Versión congelada**: se parte de la etiqueta **1.26.2** (la instalada) y no se fusionan versiones nuevas.
 - Se mantiene la regla: cambiar layout y estilos, no funcionalidades; lo nuevo sigue en «Pendiente de discutir».
 - 2026-12-07: hechos los cambios de estilo, se levanta la regla. Se pueden arreglar, modificar y crear funcionalidades; lo nuevo se pregunta antes.
