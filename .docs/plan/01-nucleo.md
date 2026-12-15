@@ -37,7 +37,7 @@ Dónde va lo nuevo: un proveedor = crate nuevo junto a `gmail/`; una operación 
 | IMAP (solo si llega un proveedor genérico) | `async-imap` 0.12 (con `default-features = false` y `runtime-tokio`; por defecto usa `async-std`) | `imap-codec` 1.0 + `imap-next`/`imap-client` 0.3 (stack nuevo y estricto, pero inmaduro, más código propio); `imap` 2.4 (sin actualizar desde feb 2025); `melib` (casi sin uso) |
 | Construir mensajes | `lettre` 0.11 (solo el constructor; su SMTP, si llega IMAP) | `mail-send` 0.7 |
 | MIME | `mail-parser` 1.0 | `mailparse` 0.19 |
-| BD | `rusqlite` 0.44 (FTS5 incluido) | `sqlx` 0.9; `turso` 0.8 (0.x, son datos de correo) |
+| BD | `rusqlite` 0.44 con SQLCipher | `sqlx` 0.9; `turso` 0.8 (0.x, son datos de correo) |
 | Migraciones | `rusqlite_migration` 2.9 | `refinery` |
 | Búsqueda (fase 9) | FTS5 o la del servidor, por decidir | `tantivy` (excesivo) |
 | OAuth | `oauth2` 5.0 (genérico; Gmail y Microsoft son solo configuración) | `yup-oauth2` (orientado a Google, oculta el flujo), `openidconnect` |
@@ -83,7 +83,7 @@ TLS: `rustls` con `aws-lc-rs`, el de `reqwest` por defecto; compila en Windows s
 Las fases 2 (OAuth), 3 (Gmail API), 6 (MIME) y 7 (envío) manejan tokens, credenciales y contenido no fiable. Antes del PR de cada una: revisión con `haiku` y `/security-review` sobre la rama frente a `develop` (ver `CLAUDE.md`). `cargo-deny` (vulnerabilidades, licencias y origen de las dependencias) se ejecuta en la CI desde la fase 2; reglas en `deny.toml`.
 
 Pendientes detectados en la revisión de la fase 1:
-- **Fase 7:** validar que asunto, direcciones e `in_reply_to` no contengan CR/LF antes de construir el mensaje (inyección de cabeceras).
+- **Fase 7:** validar que asunto, direcciones, `message_id`, `in_reply_to` y `references` (los escribe el remitente) no contengan CR/LF antes de construir el mensaje (inyección de cabeceras).
 - **Fase 6/UI:** marcar HTML y cabeceras como no fiables con un tipo propio si hace falta; el saneado (`ammonia`) llega con la UI.
 - Los textos de `Error` son libres: que no incluyan tokens ni contenido de correos es responsabilidad de cada adaptador, y se revisa con `/security-review`.
 
@@ -100,9 +100,17 @@ Los puertos de la fase 1 son provisionales. Cada fase corrige lo suyo antes de e
 - **Fase 7, envío:** `OutgoingMessage` no tiene `cc`, `bcc`, `references` ni adjuntos.
 - **Fase 8, acciones:** `set_flags` sustituye todos los flags y pisa cambios hechos desde otro cliente; debe añadir o quitar. Faltan mover, borrar y etiquetar. Borrar significa mover a la papelera.
 
-## Por decidir con Luis
+## Cifrado de los datos locales (decidido con Luis, 2026-12-15)
 
-- **Datos en disco.** SQLite guardará cabeceras y cuerpos sin cifrar. Decidir antes de la fase 4 si basta con el cifrado del sistema (BitLocker) o hace falta cifrar la base de datos.
+1. **Base de datos cifrada desde la fase 4**, con SQLCipher (SQLite con cifrado AES-256). No se depende de BitLocker ni de nada propio de Windows: no todos los usuarios lo tienen y nido debe poder salir en Linux.
+2. **Clave aleatoria de 256 bits por instalación**, creada en el primer arranque y guardada en el almacén de credenciales del sistema. El usuario no recuerda ninguna contraseña.
+3. **Los tokens nunca van en la base de datos**: solo en el almacén de credenciales.
+4. **La cuenta nido (plan 02) no cifra nada.** Identifica al usuario; su contraseña no es la clave.
+5. Si se pierde la clave, la base de datos es irrecuperable a propósito: se borra y se descarga otra vez.
+
+Cubre el robo del equipo y la copia del archivo. No cubre un programa malicioso en la sesión del usuario, que puede leer lo mismo que nido.
+
+Coste comprobado: en Windows, compilar SQLCipher (`rusqlite` con `bundled-sqlcipher-vendored-openssl`) exige un Perl completo; el de Git no basta. Solo afecta a quien compila. Confirmado con Strawberry Perl (`C:\Strawberry\perl\bin` en el PATH): compila (primera vez ~11 min, OpenSSL desde cero), cifra, rechaza abrir sin clave y FTS5 funciona.
 
 ## Pruebas
 

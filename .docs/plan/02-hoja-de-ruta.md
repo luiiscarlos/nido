@@ -27,3 +27,6 @@ Avisos en tiempo real, cola de envío sin conexión, múltiples cuentas, hilos d
 
 ## G. Distribución
 Linux (AppImage/deb), firma de código en Windows, actualizaciones automáticas. macOS solo si hay firma y notarización.
+
+## H. Cuenta nido (idea a futuro, sin planificar)
+Cuenta creada desde la web de nido (`www`, fuera de este repo) a la que se conecta la app. Antes de diseñarla hará falta un plan propio. Límite acordado con Luis: el servidor guarda registro, plan, pagos y ajustes, **nunca los correos ni el acceso a Gmail**. Con ellos en un servidor, Google exige una evaluación de seguridad anual (bloque A) y un solo ataque expondría a todos los usuarios.
