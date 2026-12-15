@@ -1,4 +1,6 @@
 //! Tipos del dominio. No dependen de ningún protocolo ni proveedor.
+//!
+//! Los tipos con datos personales implementan `Debug` a mano para que no acaben en logs.
 
 use std::fmt;
 
@@ -9,12 +11,21 @@ pub type Timestamp = i64;
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct AccountId(pub String);
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Account {
     pub id: AccountId,
     pub email: String,
     /// Nombre del proveedor (por ejemplo `"gmail"`). Solo informativo para el dominio.
     pub provider: String,
+}
+
+impl fmt::Debug for Account {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Account")
+            .field("id", &self.id)
+            .field("provider", &self.provider)
+            .finish_non_exhaustive()
+    }
 }
 
 /// Dato sensible (token, contraseña). No implementa `Display` y `Debug` lo oculta,
@@ -53,30 +64,45 @@ pub enum MailboxRole {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Mailbox {
+    /// Identificador opaco del proveedor (etiqueta en Gmail, carpeta en Outlook).
+    pub id: String,
     pub name: String,
     pub role: Option<MailboxRole>,
 }
 
-/// Estado de un buzón en el servidor. Si cambia `uid_validity`, los UID guardados dejan de valer.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct MailboxStatus {
-    pub uid_validity: u32,
-    pub uid_next: u32,
-}
-
-/// Identidad de un mensaje en un buzón concreto.
+/// Identidad de un mensaje. `id` es opaco: solo el adaptador del proveedor sabe interpretarlo.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct MessageKey {
     pub account: AccountId,
-    pub mailbox: String,
-    pub uid_validity: u32,
-    pub uid: u32,
+    pub id: String,
 }
 
+/// Punto de la sincronización, opaco y propio de cada proveedor. Se guarda y se devuelve tal cual.
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SyncCursor(pub String);
+
+/// Una página de cambios del servidor.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SyncPage {
+    /// Mensajes nuevos o modificados, con su estado actual completo.
+    pub changed: Vec<MessageHeader>,
+    pub removed: Vec<MessageKey>,
+    /// Se guarda junto con los cambios de esta página; permite continuar desde aquí.
+    pub cursor: SyncCursor,
+    /// Quedan páginas por pedir ahora mismo.
+    pub has_more: bool,
+}
+
+#[derive(Clone, PartialEq, Eq)]
 pub struct Address {
     pub name: Option<String>,
     pub email: String,
+}
+
+impl fmt::Debug for Address {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Address").finish_non_exhaustive()
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -85,22 +111,34 @@ pub struct Flags {
     pub answered: bool,
     pub flagged: bool,
     pub draft: bool,
-    pub deleted: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct MessageHeader {
     pub key: MessageKey,
-    /// Identificador del proveedor para deduplicar el mismo mensaje entre buzones
-    /// (en Gmail, `X-GM-MSGID`). `None` si el proveedor no lo da.
-    pub provider_msg_id: Option<String>,
+    /// Buzones en los que está el mensaje: varios en Gmail (etiquetas), uno en Outlook.
+    pub mailboxes: Vec<String>,
+    /// Cabecera `Message-ID`; hace falta para responder.
+    pub message_id: Option<String>,
+    /// Cabecera `References`; hace falta para responder dentro del hilo.
+    pub references: Vec<String>,
     pub subject: Option<String>,
     pub from: Option<Address>,
     pub to: Vec<Address>,
+    pub cc: Vec<Address>,
     pub date: Option<Timestamp>,
     pub flags: Flags,
-    /// Etiquetas del proveedor (Gmail); vacío si no aplica.
-    pub labels: Vec<String>,
+}
+
+impl fmt::Debug for MessageHeader {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("MessageHeader")
+            .field("key", &self.key)
+            .field("mailboxes", &self.mailboxes)
+            .field("date", &self.date)
+            .field("flags", &self.flags)
+            .finish_non_exhaustive()
+    }
 }
 
 /// Cuerpo tal y como llega: sin sanear. Quien lo muestre debe tratarlo como no fiable.
@@ -126,7 +164,7 @@ pub struct Message {
     pub body: MessageBody,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct OutgoingMessage {
     pub from: Address,
     pub to: Vec<Address>,
@@ -134,6 +172,14 @@ pub struct OutgoingMessage {
     pub body: MessageBody,
     /// `Message-ID` del mensaje al que se responde.
     pub in_reply_to: Option<String>,
+}
+
+impl fmt::Debug for OutgoingMessage {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("OutgoingMessage")
+            .field("body", &self.body)
+            .finish_non_exhaustive()
+    }
 }
 
 #[cfg(test)]
@@ -150,6 +196,44 @@ mod tests {
     #[test]
     fn secret_dentro_de_otra_estructura_tampoco_se_muestra() {
         assert!(!format!("{:?}", Some(Secret::new("clave"))).contains("clave"));
+    }
+
+    #[test]
+    fn los_datos_personales_no_se_muestran_en_debug() {
+        let ana = Address {
+            name: Some("privado".into()),
+            email: "privado@example.com".into(),
+        };
+        let account = Account {
+            id: AccountId("1".into()),
+            email: ana.email.clone(),
+            provider: "gmail".into(),
+        };
+        let header = MessageHeader {
+            key: MessageKey {
+                account: account.id.clone(),
+                id: "m1".into(),
+            },
+            mailboxes: vec![],
+            message_id: Some("privado".into()),
+            references: vec!["privado".into()],
+            subject: Some("privado".into()),
+            from: Some(ana.clone()),
+            to: vec![ana.clone()],
+            cc: vec![ana.clone()],
+            date: None,
+            flags: Flags::default(),
+        };
+        let outgoing = OutgoingMessage {
+            from: ana.clone(),
+            to: vec![ana.clone()],
+            subject: "privado".into(),
+            body: MessageBody::default(),
+            in_reply_to: Some("privado".into()),
+        };
+        let out = format!("{ana:?} {account:?} {header:?} {outgoing:?}");
+        assert!(!out.contains("privado"), "{out}");
+        assert!(out.contains("m1"));
     }
 
     #[test]

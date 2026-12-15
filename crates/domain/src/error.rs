@@ -10,6 +10,9 @@ pub enum Error {
     Network(String),
     #[error("respuesta inesperada del servidor: {0}")]
     Protocol(String),
+    /// El servidor ya no acepta el cursor: hay que sincronizar desde cero.
+    #[error("el punto de sincronización ha caducado")]
+    CursorExpired,
     #[error("no encontrado")]
     NotFound,
     #[error("error de almacenamiento: {0}")]
