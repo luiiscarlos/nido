@@ -29,3 +29,9 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo lint
       - run: cargo test --workspace
+
+  dependencias:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
