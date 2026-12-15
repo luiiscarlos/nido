@@ -45,7 +45,7 @@ Dónde va lo nuevo: un proveedor = crate nuevo junto a `gmail/`; una operación 
 | Credenciales | `keyring` 4.2 | — |
 | Errores | `thiserror` 2 | `snafu` |
 
-Sin verificar aún: versiones de `tokio`, `rustls`, `tracing`, `clap`, `serde`. `rustls` en Windows: preferir proveedor `ring` (evita NASM/CMake), a confirmar al compilar.
+TLS: `rustls` con `aws-lc-rs`, el de `reqwest` por defecto; compila en Windows sin NASM ni CMake. Sin verificar aún: `tracing`.
 
 ## Decisiones tomadas (con Luis)
 
@@ -80,7 +80,7 @@ Sin verificar aún: versiones de `tokio`, `rustls`, `tracing`, `clap`, `serde`. 
 
 ## Seguridad por fase
 
-Las fases 2 (OAuth), 3 (Gmail API), 6 (MIME) y 7 (envío) manejan tokens, credenciales y contenido no fiable. Antes del PR de cada una: revisión con `haiku` y `/security-review` sobre la rama frente a `develop` (ver `CLAUDE.md`). `cargo-deny` (vulnerabilidades y licencias) entra en la CI **en la fase 2**, que es cuando llegan las primeras dependencias de red.
+Las fases 2 (OAuth), 3 (Gmail API), 6 (MIME) y 7 (envío) manejan tokens, credenciales y contenido no fiable. Antes del PR de cada una: revisión con `haiku` y `/security-review` sobre la rama frente a `develop` (ver `CLAUDE.md`). `cargo-deny` (vulnerabilidades, licencias y origen de las dependencias) se ejecuta en la CI desde la fase 2; reglas en `deny.toml`.
 
 Pendientes detectados en la revisión de la fase 1:
 - **Fase 7:** validar que asunto, direcciones e `in_reply_to` no contengan CR/LF antes de construir el mensaje (inyección de cabeceras).
@@ -91,8 +91,7 @@ Pendientes detectados en la revisión de la fase 1:
 
 Los puertos de la fase 1 son provisionales. Cada fase corrige lo suyo antes de escribir el adaptador:
 
-- **Fase 2, cuentas:** `nido login` crea una cuenta, pero no hay dónde guardarla hasta la fase 4, y `TokenStore` no permite listar. Hasta entonces la CLI recibe la cuenta como argumento.
-- **Fase 2, sesión revocada:** el refresh token de Gmail también deja de valer si el usuario cambia la contraseña, revoca el acceso o pasa seis meses sin usarlo. `InvalidCredentials` debe llevar a repetir el login, no a reintentar.
+- **Fase 4, cuentas:** `nido login` guarda el refresh token con la clave `gmail:<correo>`, pero `TokenStore` no permite listar cuentas. Hasta la fase 4, los comandos reciben la cuenta como argumento.
 - **Fase 3, cuota:** Gmail permite 6.000 unidades por minuto y usuario, y cada cabecera cuesta 20: unos 300 mensajes por minuto, casi 3 horas para 50.000. La primera descarga va de lo más reciente a lo más antiguo, en segundo plano y reanudable por cursor. Ante un 403 por cuota, espera creciente.
 - **Fase 4, hilos:** `MessageStore` es síncrono y se llama desde casos de uso asíncronos, así que bloquea el hilo de quien llama; el adaptador no puede elegir otro. Decidir entre hacerlo asíncrono o usar `spawn_blocking` en la entrada.
 - **Fase 4/5, guardado:** `MessageStore` debe aplicar una página entera (cambios, borrados y cursor) en una sola transacción, para que un corte no pierda cambios.
@@ -115,4 +114,3 @@ Los puertos de la fase 1 son provisionales. Cada fase corrige lo suyo antes de e
 - Cada plataforma nativa es un cliente completo que escribir y mantener, y las cuentas que no sean de Gmail u Outlook quedan fuera hasta que haya un adaptador IMAP.
 - La cuota de Gmail API alarga la primera descarga (ver fase 3). Falta confirmar en la referencia de `history.list` cómo informa de los borrados.
 - Refresh token con caducidad de 7 días si la app de Google queda en modo «Testing»; ver plan 02.
-- `rustls` en Windows puede pedir NASM/CMake según el proveedor criptográfico; se prefiere `ring`.

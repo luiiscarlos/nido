@@ -20,7 +20,7 @@ Estabilizar los puertos de `domain` y los casos de uso de `app`, documentar, cob
 Decidir framework (React + TS + Vite frente a Svelte) con una comparación como la del plan 01. Lista de mensajes virtualizada, lector con HTML saneado (`ammonia`, iframe aislado, imágenes remotas bloqueadas), editor de texto, ajustes de cuenta. Las skills de `.claude/skills/` se revisan en este punto.
 
 ## E. Segundo proveedor
-Outlook/Microsoft 365 con Microsoft Graph, en un crate `outlook/`: es la prueba de que el núcleo es de verdad genérico. Si obliga a tocar `domain` o `app` para añadir el proveedor (debería bastar un crate nuevo), hay un fallo de diseño que corregir. Comprobar antes: el id de un mensaje puede cambiar al moverlo de carpeta (Graph ofrece ids inmutables) y el cursor debe cubrir carpetas que se crean o se borran.
+Outlook/Microsoft 365 con Microsoft Graph, en un crate `outlook/`: es la prueba de que el núcleo es de verdad genérico. Si obliga a tocar `domain` o `app` para añadir el proveedor (debería bastar un crate nuevo), hay un fallo de diseño que corregir. Comprobar antes: el id de un mensaje puede cambiar al moverlo de carpeta (Graph ofrece ids inmutables) el cursor debe cubrir carpetas que se crean o se borran, y el refresh token de Microsoft puede no caber en el almacén de Windows, que limita el tamaño de cada credencial.
 
 ## F. Funciones avanzadas
 Avisos en tiempo real, cola de envío sin conexión, múltiples cuentas, hilos de conversación, notificaciones. Opcional: adaptador IMAP/SMTP genérico para el resto de proveedores.
