@@ -1,9 +1,12 @@
 [package]
 name = "nido-domain"
-description = "Modelo del dominio y puertos (traits)"
+description = "Modelo del dominio y puertos (traits). Sin I/O"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+
+[dependencies]
+thiserror = "2"
 
 [lints]
 workspace = true
