@@ -5,9 +5,13 @@ all-features = false
 
 [licenses]
 # Solo licencias compatibles con un producto propietario. Nada GPL/AGPL.
-allow = ["Apache-2.0", "BSD-3-Clause", "ISC", "MIT", "Unicode-3.0"]
+allow = ["Apache-2.0", "BSD-3-Clause", "ISC", "MIT", "Unicode-3.0", "Zlib"]
 # Certificados raíz de Mozilla: licencia permisiva de datos.
-exceptions = [{ allow = ["CDLA-Permissive-2.0"], crate = "webpki-root-certs" }]
+exceptions = [
+    { allow = ["CDLA-Permissive-2.0"], crate = "webpki-root-certs" },
+    # SQLCipher: SQLite (blessing, dominio público) y libtomcrypt (WTFPL, sin restricciones).
+    { allow = ["blessing", "WTFPL"], crate = "sqlcipher-src" },
+]
 # Los crates propios (publish = false) no llevan licencia abierta.
 private = { ignore = true }
 
