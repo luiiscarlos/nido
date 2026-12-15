@@ -40,7 +40,9 @@ pub fn database_key() -> Result<Secret> {
         .map_err(|_| Error::Storage("sin fuente de aleatoriedad del sistema".into()))?;
     let key: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
     entry.set_password(&key).map_err(storage_error)?;
-    Ok(Secret::new(key))
+    // Si otro proceso creó la suya a la vez, vale la que haya quedado guardada.
+    // shortcut: no es un bloqueo real, se cierra con instancia única cuando haya UI.
+    Ok(Secret::new(entry.get_password().map_err(storage_error)?))
 }
 
 impl TokenStore for KeyringTokenStore {

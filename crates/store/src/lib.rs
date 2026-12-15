@@ -42,7 +42,7 @@ impl Store {
         conn.execute_batch(&format!("PRAGMA key = \"x'{hex}'\";"))
             .map_err(db_error)?;
         // Con clave incorrecta, la primera lectura falla.
-        conn.execute_batch("PRAGMA foreign_keys = ON;")
+        conn.execute_batch("PRAGMA foreign_keys = ON; PRAGMA temp_store = MEMORY;")
             .and_then(|()| conn.query_row("SELECT count(*) FROM sqlite_master", [], |_| Ok(())))
             .map_err(|_| Error::Storage("no se puede abrir la base (¿clave incorrecta?)".into()))?;
         migrate(&mut conn)?;
@@ -329,7 +329,10 @@ impl MessageStore for Store {
                 h.references = serde_json::from_str(&refs).map_err(|_| corrupt())?;
                 h.from = match from.as_str() {
                     "" => None,
-                    s => address_from_json(&serde_json::from_str(s).map_err(|_| corrupt())?),
+                    s => Some(
+                        address_from_json(&serde_json::from_str(s).map_err(|_| corrupt())?)
+                            .ok_or_else(corrupt)?,
+                    ),
                 };
                 h.to = parse_addresses(&to)?;
                 h.cc = parse_addresses(&cc)?;
@@ -459,6 +462,19 @@ mod tests {
         h.key.account = ghost.clone();
         assert!(s.apply_page(&ghost, &page(vec![h], vec![], "1")).is_err());
         assert_eq!(s.cursor(&ghost).unwrap(), None);
+    }
+
+    #[test]
+    fn un_remitente_corrupto_da_error_y_no_un_correo_sin_remitente() {
+        let s = store();
+        let id = account().id;
+        s.apply_page(&id, &page(vec![header("a", 1, &["INBOX"])], vec![], "1"))
+            .unwrap();
+        s.conn()
+            .unwrap()
+            .execute("UPDATE messages SET sender = '[1]'", [])
+            .unwrap();
+        assert!(s.headers(&id, "INBOX").is_err());
     }
 
     #[test]
