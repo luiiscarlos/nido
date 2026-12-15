@@ -1,7 +1,6 @@
 # Cola de tareas
 
-- [~] Fase 2 · `feat/oauth`: código y tests hechos, login real con Google probado; falta el PR y el merge
-- [ ] Fase 3 · `feat/gmail-api` (spike de Gmail API)
+- [~] Fase 3 · `feat/gmail-api`: código y tests hechos, probada con Gmail real; falta el merge del PR
 - [ ] Fase 4 · `feat/store`
 - [ ] Fase 5 · `feat/sync`
 - [ ] Fase 6 · `feat/leer-mensaje`
@@ -11,6 +10,7 @@
 
 ## Hechas
 
+- [x] Fase 2 · `feat/oauth` (PR #2)
 - [x] Fase 1 · `feat/dominio` (PR #1)
 - [x] Revisar los planes: correcciones, huecos de los puertos y decisiones pendientes en `plan/01` y `plan/02`
 - [x] Scaffold del repo: workspace hexagonal, CI, `CLAUDE.md`, planes, licencia; `main` y `develop` subidas a GitHub (commit `e283453`)

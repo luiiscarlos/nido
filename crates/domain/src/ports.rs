@@ -30,7 +30,8 @@ pub trait MailBackend {
     fn list_mailboxes(&self) -> impl Future<Output = Result<Vec<Mailbox>>> + Send;
 
     /// Cambios desde `cursor`, en páginas acotadas. `None` empieza de cero.
-    /// Devuelve `Error::CursorExpired` si el servidor ya no acepta el cursor.
+    /// Devuelve `Error::CursorExpired` si el servidor ya no acepta el cursor: al empezar de cero,
+    /// `removed` no incluye lo borrado antes, así que quien llama debe quitar lo que no reaparezca.
     fn sync(&self, cursor: Option<&SyncCursor>) -> impl Future<Output = Result<SyncPage>> + Send;
 
     fn fetch_message(&self, key: &MessageKey) -> impl Future<Output = Result<Message>> + Send;

@@ -1,0 +1,645 @@
+//! Cliente de Gmail API: implementa [`MailBackend`] con la sincronización por historial de Gmail.
+
+use std::collections::BTreeSet;
+use std::time::Duration;
+
+use nido_domain::error::{Error, Result};
+use nido_domain::model::{
+    AccountId, Flags, Mailbox, MailboxRole, Message, MessageHeader, MessageKey, Secret, SyncCursor,
+    SyncPage,
+};
+use nido_domain::ports::{Authenticator, MailBackend};
+use reqwest::{Url, redirect};
+use serde::Deserialize;
+use serde::de::DeserializeOwned;
+
+const BASE_URL: &str = "https://gmail.googleapis.com/gmail/v1/users/me";
+/// Cada cabecera es una petición de 20 unidades de cuota, de 6.000 por minuto.
+const PAGE_SIZE: &str = "50";
+const HEADERS: [&str; 6] = ["From", "To", "Cc", "Subject", "Message-ID", "References"];
+/// Etiquetas que nido trata como marcas del mensaje ([`Flags`]), no como buzones.
+const FLAG_LABELS: [&str; 2] = ["UNREAD", "STARRED"];
+/// Esperas de 1, 2, 4… segundos: suman 63, lo que tarda en renovarse la cuota por minuto.
+const MAX_RETRIES: u32 = 6;
+
+pub(crate) enum ApiError {
+    Status(u16),
+    Other(Error),
+}
+
+impl From<Error> for ApiError {
+    fn from(e: Error) -> Self {
+        Self::Other(e)
+    }
+}
+
+impl From<ApiError> for Error {
+    fn from(e: ApiError) -> Self {
+        match e {
+            ApiError::Other(e) => e,
+            ApiError::Status(401) => Error::InvalidCredentials,
+            ApiError::Status(403) => Error::Protocol(
+                "Gmail denegó el acceso (403); comprueba que Gmail API está activada".into(),
+            ),
+            ApiError::Status(404) => Error::NotFound,
+            ApiError::Status(s) => Error::Protocol(format!("Gmail respondió con HTTP {s}")),
+        }
+    }
+}
+
+/// Peticiones GET a Gmail API, con reintentos ante límites de cuota y fallos del servidor.
+pub(crate) struct Api {
+    http: reqwest::Client,
+    base: Url,
+    retry_delay: Duration,
+}
+
+impl Api {
+    pub(crate) fn new() -> Result<Self> {
+        let http = reqwest::Client::builder()
+            .https_only(true)
+            .redirect(redirect::Policy::none())
+            .timeout(Duration::from_secs(30))
+            .build()
+            .map_err(|_| Error::Network("no se pudo preparar el cliente HTTPS".into()))?;
+        Ok(Self {
+            http,
+            base: Url::parse(BASE_URL).expect("URL constante"),
+            retry_delay: Duration::from_secs(1),
+        })
+    }
+
+    pub(crate) async fn get<T: DeserializeOwned>(
+        &self,
+        token: &Secret,
+        path: &[&str],
+        query: &[(&str, &str)],
+    ) -> std::result::Result<T, ApiError> {
+        let network = |_| Error::Network("no se pudo contactar con Gmail".into());
+        let mut url = self.base.clone();
+        url.path_segments_mut()
+            .expect("URL con ruta")
+            .pop_if_empty()
+            .extend(path);
+        if !query.is_empty() {
+            url.query_pairs_mut().extend_pairs(query);
+        }
+        let mut attempt = 0;
+        loop {
+            let response = self
+                .http
+                .get(url.clone())
+                .bearer_auth(token.expose())
+                .send()
+                .await
+                .map_err(network)?;
+            let status = response.status().as_u16();
+            let body = response.bytes().await.map_err(network)?;
+            if status == 200 {
+                // Sin el error original: podría citar el contenido del correo.
+                return serde_json::from_slice(&body)
+                    .map_err(|_| Error::Protocol("respuesta de Gmail ilegible".into()).into());
+            }
+            if attempt == MAX_RETRIES || !is_temporary(status, &body) {
+                return Err(ApiError::Status(status));
+            }
+            tokio::time::sleep(self.retry_delay * 2u32.pow(attempt)).await;
+            attempt += 1;
+        }
+    }
+}
+
+/// Gmail usa el mismo 403 para la cuota agotada y para la falta de permisos.
+fn is_temporary(status: u16, body: &[u8]) -> bool {
+    #[derive(Deserialize)]
+    struct Body {
+        error: Details,
+    }
+    #[derive(Deserialize)]
+    struct Details {
+        #[serde(default)]
+        errors: Vec<Reason>,
+    }
+    #[derive(Deserialize)]
+    struct Reason {
+        #[serde(default)]
+        reason: String,
+    }
+    match status {
+        429 | 500 | 502..=504 => true,
+        403 => serde_json::from_slice::<Body>(body).is_ok_and(|b| {
+            b.error
+                .errors
+                .iter()
+                .any(|e| matches!(&*e.reason, "rateLimitExceeded" | "userRateLimitExceeded"))
+        }),
+        _ => false,
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Profile {
+    pub(crate) email_address: String,
+    history_id: String,
+}
+
+#[derive(Deserialize)]
+struct Labels {
+    #[serde(default)]
+    labels: Vec<Label>,
+}
+
+#[derive(Deserialize)]
+struct Label {
+    id: String,
+    name: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct MessageList {
+    #[serde(default)]
+    messages: Vec<MessageRef>,
+    next_page_token: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct MessageRef {
+    id: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct HistoryList {
+    #[serde(default)]
+    history: Vec<History>,
+    next_page_token: Option<String>,
+    history_id: String,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+struct History {
+    messages_added: Vec<Change>,
+    messages_deleted: Vec<Change>,
+    labels_added: Vec<Change>,
+    labels_removed: Vec<Change>,
+}
+
+#[derive(Deserialize)]
+struct Change {
+    message: MessageRef,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct MessageMeta {
+    id: String,
+    #[serde(default)]
+    label_ids: Vec<String>,
+    internal_date: Option<String>,
+    payload: Option<Payload>,
+}
+
+#[derive(Deserialize)]
+struct Payload {
+    #[serde(default)]
+    headers: Vec<Header>,
+}
+
+#[derive(Deserialize)]
+struct Header {
+    name: String,
+    value: String,
+}
+
+/// Punto de sincronización. Como texto: `full:<historyId>:<página>` o
+/// `changes:<historyId>:<página>`.
+enum Cursor {
+    /// Primera descarga. `since` es el historial anterior a empezar, para recoger después
+    /// lo que haya cambiado mientras duraba.
+    Full {
+        since: u64,
+        page: String,
+    },
+    Changes {
+        since: u64,
+        page: String,
+    },
+}
+
+impl Cursor {
+    fn parse(cursor: &SyncCursor) -> Result<Self> {
+        let mut parts = cursor.0.splitn(3, ':');
+        let (kind, since, page) = (parts.next(), parts.next(), parts.next());
+        let since = since
+            .and_then(|s| s.parse().ok())
+            .ok_or(Error::CursorExpired)?;
+        let page = page.unwrap_or_default().to_owned();
+        match kind {
+            Some("full") => Ok(Self::Full { since, page }),
+            Some("changes") => Ok(Self::Changes { since, page }),
+            _ => Err(Error::CursorExpired),
+        }
+    }
+
+    fn to_domain(&self) -> SyncCursor {
+        SyncCursor(match self {
+            Self::Full { since, page } => format!("full:{since}:{page}"),
+            Self::Changes { since, page } => format!("changes:{since}:{page}"),
+        })
+    }
+}
+
+fn history_id(value: &str) -> Result<u64> {
+    value
+        .parse()
+        .map_err(|_| Error::Protocol("historyId de Gmail no válido".into()))
+}
+
+/// Parámetros de una petición paginada; `page` vacío pide la primera página.
+fn paged<'a>(page: &'a str, extra: (&'a str, &'a str)) -> Vec<(&'a str, &'a str)> {
+    let mut query = vec![("maxResults", PAGE_SIZE), extra];
+    if !page.is_empty() {
+        query.push(("pageToken", page));
+    }
+    query
+}
+
+/// Buzón de **una** cuenta de Gmail.
+pub struct GmailBackend<A> {
+    api: Api,
+    auth: A,
+    account: AccountId,
+}
+
+impl<A: Authenticator + Send + Sync> GmailBackend<A> {
+    pub fn new(auth: A, account: AccountId) -> Result<Self> {
+        Ok(Self {
+            api: Api::new()?,
+            auth,
+            account,
+        })
+    }
+
+    async fn get<T: DeserializeOwned>(
+        &self,
+        path: &[&str],
+        query: &[(&str, &str)],
+    ) -> std::result::Result<T, ApiError> {
+        let token = self.auth.access_token(&self.account).await?;
+        self.api.get(&token, path, query).await
+    }
+
+    async fn sync_full(&self, since: u64, page: &str) -> Result<SyncPage> {
+        let query = paged(page, ("includeSpamTrash", "true"));
+        let list: MessageList = match self.get(&["messages"], &query).await {
+            // Gmail ya no reconoce la página guardada.
+            Err(ApiError::Status(400)) if !page.is_empty() => return Err(Error::CursorExpired),
+            other => other?,
+        };
+        let next = match list.next_page_token {
+            Some(page) => Cursor::Full { since, page },
+            None => Cursor::Changes {
+                since,
+                page: String::new(),
+            },
+        };
+        let ids = list.messages.into_iter().map(|m| m.id).collect();
+        // Siempre queda algo: más páginas o los cambios ocurridos durante la descarga.
+        self.page(ids, BTreeSet::new(), next, true).await
+    }
+
+    async fn sync_changes(&self, since: u64, page: &str) -> Result<SyncPage> {
+        let start = since.to_string();
+        let query = paged(page, ("startHistoryId", &start));
+        let list: HistoryList = match self.get(&["history"], &query).await {
+            Err(ApiError::Status(404)) => return Err(Error::CursorExpired),
+            Err(ApiError::Status(400)) if !page.is_empty() => return Err(Error::CursorExpired),
+            other => other?,
+        };
+        let has_more = list.next_page_token.is_some();
+        let next = match list.next_page_token {
+            Some(page) => Cursor::Changes { since, page },
+            None => Cursor::Changes {
+                since: history_id(&list.history_id)?,
+                page: String::new(),
+            },
+        };
+        let (mut changed, mut removed) = (BTreeSet::new(), BTreeSet::new());
+        for h in list.history {
+            removed.extend(h.messages_deleted.into_iter().map(|c| c.message.id));
+            for c in [h.messages_added, h.labels_added, h.labels_removed] {
+                changed.extend(c.into_iter().map(|c| c.message.id));
+            }
+        }
+        self.page(changed, removed, next, has_more).await
+    }
+
+    /// Descarga las cabeceras de `changed` y monta la página de resultados.
+    async fn page(
+        &self,
+        changed: BTreeSet<String>,
+        mut removed: BTreeSet<String>,
+        next: Cursor,
+        has_more: bool,
+    ) -> Result<SyncPage> {
+        let mut query = vec![("format", "metadata")];
+        query.extend(HEADERS.map(|h| ("metadataHeaders", h)));
+        let mut headers = Vec::new();
+        for id in changed {
+            if removed.contains(&id) {
+                continue;
+            }
+            match self.get::<MessageMeta>(&["messages", &id], &query).await {
+                Ok(meta) => headers.push(self.header(meta)),
+                // Se borró entre la lista y esta petición.
+                Err(ApiError::Status(404)) => {
+                    removed.insert(id);
+                }
+                Err(e) => return Err(e.into()),
+            }
+        }
+        Ok(SyncPage {
+            changed: headers,
+            removed: removed.into_iter().map(|id| self.key(id)).collect(),
+            cursor: next.to_domain(),
+            has_more,
+        })
+    }
+
+    fn key(&self, id: String) -> MessageKey {
+        MessageKey {
+            account: self.account.clone(),
+            id,
+        }
+    }
+
+    fn header(&self, meta: MessageMeta) -> MessageHeader {
+        let fields = meta.payload.map(|p| p.headers).unwrap_or_default();
+        let h = nido_mail::mime::parse_headers(fields.iter().map(|h| (&*h.name, &*h.value)));
+        let has = |label: &str| meta.label_ids.iter().any(|l| l == label);
+        let flags = Flags {
+            seen: !has("UNREAD"),
+            flagged: has("STARRED"),
+            draft: has("DRAFT"),
+            // Gmail no indica si un mensaje se ha respondido.
+            answered: false,
+        };
+        MessageHeader {
+            key: self.key(meta.id),
+            // Fecha de recepción de Gmail, en milisegundos; la cabecera Date la pone el remitente.
+            date: meta
+                .internal_date
+                .and_then(|ms| ms.parse::<i64>().ok())
+                .map(|ms| ms.div_euclid(1000)),
+            flags,
+            mailboxes: meta
+                .label_ids
+                .into_iter()
+                .filter(|l| !FLAG_LABELS.contains(&l.as_str()))
+                .collect(),
+            message_id: h.message_id,
+            references: h.references,
+            subject: h.subject,
+            from: h.from,
+            to: h.to,
+            cc: h.cc,
+        }
+    }
+}
+
+impl<A: Authenticator + Send + Sync> MailBackend for GmailBackend<A> {
+    async fn list_mailboxes(&self) -> Result<Vec<Mailbox>> {
+        let list: Labels = self.get(&["labels"], &[]).await?;
+        Ok(list
+            .labels
+            .into_iter()
+            .filter(|l| !FLAG_LABELS.contains(&l.id.as_str()))
+            .map(|l| Mailbox {
+                role: match l.id.as_str() {
+                    "INBOX" => Some(MailboxRole::Inbox),
+                    "SENT" => Some(MailboxRole::Sent),
+                    "DRAFT" => Some(MailboxRole::Drafts),
+                    "TRASH" => Some(MailboxRole::Trash),
+                    "SPAM" => Some(MailboxRole::Junk),
+                    _ => None,
+                },
+                id: l.id,
+                name: l.name,
+            })
+            .collect())
+    }
+
+    async fn sync(&self, cursor: Option<&SyncCursor>) -> Result<SyncPage> {
+        match cursor.map(Cursor::parse).transpose()? {
+            None => {
+                let profile: Profile = self.get(&["profile"], &[]).await?;
+                self.sync_full(history_id(&profile.history_id)?, "").await
+            }
+            Some(Cursor::Full { since, page }) => self.sync_full(since, &page).await,
+            Some(Cursor::Changes { since, page }) => self.sync_changes(since, &page).await,
+        }
+    }
+
+    async fn fetch_message(&self, _: &MessageKey) -> Result<Message> {
+        Err(Error::Unsupported("leer el mensaje completo (fase 6)"))
+    }
+
+    async fn set_flags(&self, _: &MessageKey, _: Flags) -> Result<()> {
+        Err(Error::Unsupported("cambiar las marcas (fase 8)"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::{Arc, Mutex};
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::net::TcpListener;
+
+    struct FixedToken;
+
+    impl Authenticator for FixedToken {
+        async fn access_token(&self, _: &AccountId) -> Result<Secret> {
+            Ok(Secret::new("acceso"))
+        }
+    }
+
+    type Requests = Arc<Mutex<Vec<String>>>;
+
+    /// Gmail de mentira: `reply` recibe la ruta con su consulta y devuelve estado y cuerpo.
+    async fn gmail(
+        reply: impl Fn(&str) -> (u16, String) + Send + 'static,
+    ) -> (GmailBackend<FixedToken>, Requests) {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let seen = Requests::default();
+        let log = seen.clone();
+        tokio::spawn(async move {
+            loop {
+                let (mut stream, _) = listener.accept().await.unwrap();
+                let mut data = Vec::new();
+                while !data.ends_with(b"\r\n\r\n") {
+                    let mut chunk = [0; 4096];
+                    let n = stream.read(&mut chunk).await.unwrap();
+                    assert_ne!(n, 0);
+                    data.extend_from_slice(&chunk[..n]);
+                }
+                let request = String::from_utf8(data).unwrap();
+                assert!(request.contains("Bearer acceso"));
+                let target = request.split(' ').nth(1).unwrap().to_owned();
+                let (status, body) = reply(&target);
+                log.lock().unwrap().push(target);
+                let text = format!(
+                    "HTTP/1.1 {status} X\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                stream.write_all(text.as_bytes()).await.unwrap();
+            }
+        });
+        let api = Api {
+            http: reqwest::Client::new(),
+            base: Url::parse(&format!("http://127.0.0.1:{port}")).unwrap(),
+            retry_delay: Duration::ZERO,
+        };
+        let backend = GmailBackend {
+            api,
+            auth: FixedToken,
+            account: AccountId("gmail:a@example.com".into()),
+        };
+        (backend, seen)
+    }
+
+    fn message(id: &str, labels: &str) -> (u16, String) {
+        let body = format!(
+            r#"{{"id":"{id}","labelIds":[{labels}],"internalDate":"1700000000999",
+                "payload":{{"headers":[{{"name":"Subject","value":"Hola"}},
+                {{"name":"From","value":"Ana <ana@example.com>"}}]}}}}"#
+        );
+        (200, body)
+    }
+
+    fn ids(page: &SyncPage) -> (Vec<&str>, Vec<&str>) {
+        (
+            page.changed.iter().map(|h| h.key.id.as_str()).collect(),
+            page.removed.iter().map(|k| k.id.as_str()).collect(),
+        )
+    }
+
+    #[tokio::test]
+    async fn primera_descarga_por_paginas_y_luego_cambios() {
+        let (backend, seen) = gmail(|t| match t {
+            "/profile" => (200, r#"{"emailAddress":"a","historyId":"7"}"#.into()),
+            t if t.starts_with("/messages?") && t.contains("pageToken=p2") => {
+                (200, r#"{"messages":[{"id":"m2"}]}"#.into())
+            }
+            t if t.starts_with("/messages?") => (
+                200,
+                r#"{"messages":[{"id":"m1"},{"id":"ido"}],"nextPageToken":"p2"}"#.into(),
+            ),
+            t if t.starts_with("/messages/m1?") => message("m1", r#""INBOX","UNREAD""#),
+            t if t.starts_with("/messages/m2?") => message("m2", r#""SENT","STARRED""#),
+            t if t.starts_with("/history?") => (200, r#"{"historyId":"9"}"#.into()),
+            _ => (404, String::new()),
+        })
+        .await;
+
+        let first = backend.sync(None).await.unwrap();
+        assert_eq!(ids(&first), (vec!["m1"], vec!["ido"]));
+        assert_eq!(first.cursor.0, "full:7:p2");
+        let h = &first.changed[0];
+        assert_eq!(h.mailboxes, ["INBOX"]);
+        assert!(!h.flags.seen && !h.flags.flagged);
+        assert_eq!(h.date, Some(1_700_000_000));
+        assert_eq!(h.subject.as_deref(), Some("Hola"));
+        assert_eq!(h.from.as_ref().unwrap().email, "ana@example.com");
+
+        let second = backend.sync(Some(&first.cursor)).await.unwrap();
+        assert!(second.has_more && second.changed[0].flags.flagged);
+        assert_eq!(second.cursor.0, "changes:7:");
+
+        let last = backend.sync(Some(&second.cursor)).await.unwrap();
+        assert!(!last.has_more && last.changed.is_empty());
+        assert_eq!(last.cursor.0, "changes:9:");
+        let seen = seen.lock().unwrap();
+        assert!(seen.iter().any(|t| t.contains("includeSpamTrash=true")));
+        assert!(seen.last().unwrap().contains("startHistoryId=7"));
+    }
+
+    #[tokio::test]
+    async fn los_cambios_distinguen_modificados_y_borrados() {
+        let (backend, seen) = gmail(|t| match t {
+            t if t.starts_with("/history?") => (
+                200,
+                r#"{"historyId":"20","nextPageToken":"h2","history":[
+                    {"id":"11","messagesAdded":[{"message":{"id":"nuevo"}}]},
+                    {"id":"12","labelsRemoved":[{"message":{"id":"leido"},"labelIds":["UNREAD"]}]},
+                    {"id":"13","messagesAdded":[{"message":{"id":"fugaz"}}]},
+                    {"id":"14","messagesDeleted":[{"message":{"id":"fugaz"}}]}]}"#
+                    .into(),
+            ),
+            t if t.starts_with("/messages/nuevo?") => message("nuevo", r#""INBOX""#),
+            t if t.starts_with("/messages/leido?") => message("leido", r#""INBOX""#),
+            _ => (400, String::new()),
+        })
+        .await;
+        let page = backend
+            .sync(Some(&SyncCursor("changes:10:".into())))
+            .await
+            .unwrap();
+        assert_eq!(ids(&page), (vec!["leido", "nuevo"], vec!["fugaz"]));
+        // Hasta la última página se conserva el punto de partida.
+        assert!(page.has_more);
+        assert_eq!(page.cursor.0, "changes:10:h2");
+        assert!(!seen.lock().unwrap().iter().any(|t| t.contains("fugaz")));
+    }
+
+    #[tokio::test]
+    async fn cursor_caducado_o_ilegible() {
+        let (backend, _) = gmail(|t| match t {
+            t if t.starts_with("/history?") => (404, String::new()),
+            _ => (400, String::new()),
+        })
+        .await;
+        for cursor in ["changes:1:", "full:1:vieja", "otro", "full:x:", ""] {
+            let result = backend.sync(Some(&SyncCursor(cursor.into()))).await;
+            assert!(matches!(result, Err(Error::CursorExpired)), "{cursor}");
+        }
+    }
+
+    #[tokio::test]
+    async fn reintenta_la_cuota_pero_no_la_falta_de_permiso() {
+        let quota = r#"{"error":{"errors":[{"reason":"rateLimitExceeded"}]}}"#;
+        let calls = Mutex::new(0);
+        let (backend, seen) = gmail(move |_| {
+            let mut calls = calls.lock().unwrap();
+            *calls += 1;
+            match *calls {
+                1 => (403, quota.into()),
+                2 => (429, String::new()),
+                _ => (
+                    200,
+                    r#"{"labels":[{"id":"INBOX","name":"INBOX"},{"id":"UNREAD","name":"UNREAD"},
+                        {"id":"Label_1","name":"Facturas"}]}"#
+                        .into(),
+                ),
+            }
+        })
+        .await;
+        let boxes = backend.list_mailboxes().await.unwrap();
+        assert_eq!(seen.lock().unwrap().len(), 3);
+        assert_eq!(boxes.len(), 2);
+        assert_eq!(boxes[0].role, Some(MailboxRole::Inbox));
+        assert_eq!((&*boxes[1].id, &*boxes[1].name), ("Label_1", "Facturas"));
+
+        let denied = r#"{"error":{"errors":[{"reason":"accessNotConfigured"}]}}"#;
+        let (backend, seen) = gmail(move |_| (403, denied.into())).await;
+        assert!(matches!(
+            backend.list_mailboxes().await,
+            Err(Error::Protocol(_))
+        ));
+        assert_eq!(seen.lock().unwrap().len(), 1);
+    }
+}

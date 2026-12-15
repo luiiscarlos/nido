@@ -3,19 +3,30 @@ use std::process::ExitCode;
 use nido_auth::oauth::{OAuth, OAuthAuthenticator, OAuthConfig};
 use nido_auth::secrets::KeyringTokenStore;
 use nido_domain::error::{Error, Result};
-use nido_domain::ports::{Authenticator, TokenStore};
+use nido_domain::model::SyncCursor;
+use nido_domain::ports::{Authenticator, MailBackend, TokenStore};
+use nido_gmail::GmailBackend;
 
 /// Ruta del JSON de Google; por defecto, dentro de la carpeta no versionada.
 const CREDENTIALS_ENV: &str = "NIDO_GOOGLE_OAUTH";
 const CREDENTIALS_PATH: &str = ".local/google-oauth.json";
+
+const USAGE: &str = "\
+Uso:
+  nido login                      iniciar sesión en Gmail
+  nido mailboxes <correo>         listar los buzones
+  nido headers <correo> [cursor]  una página de mensajes, desde el principio o desde un cursor";
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let result = match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         ["login"] => login().await,
+        ["mailboxes", email] => mailboxes(email).await,
+        ["headers", email] => headers(email, None).await,
+        ["headers", email, cursor] => headers(email, Some(cursor)).await,
         _ => {
-            println!("nido {}\n\nUso: nido login", env!("CARGO_PKG_VERSION"));
+            println!("nido {}\n\n{USAGE}", env!("CARGO_PKG_VERSION"));
             return ExitCode::SUCCESS;
         }
     };
@@ -60,4 +71,59 @@ async fn login() -> Result<()> {
         .await?;
     println!("Sesión iniciada y guardada: {email}");
     Ok(())
+}
+
+fn backend(email: &str) -> Result<GmailBackend<OAuthAuthenticator<KeyringTokenStore>>> {
+    let auth = OAuthAuthenticator::new(gmail_oauth()?, KeyringTokenStore);
+    GmailBackend::new(auth, nido_gmail::account_id(email))
+}
+
+async fn mailboxes(email: &str) -> Result<()> {
+    for m in backend(email)?.list_mailboxes().await? {
+        let role = m.role.map(|r| format!(" ({r:?})")).unwrap_or_default();
+        println!("{}\t{}{role}", printable(&m.id), printable(&m.name));
+    }
+    Ok(())
+}
+
+async fn headers(email: &str, cursor: Option<&str>) -> Result<()> {
+    let cursor = cursor.map(|c| SyncCursor(c.into()));
+    let page = backend(email)?.sync(cursor.as_ref()).await?;
+    for h in &page.changed {
+        println!(
+            "{} {}\t{}\t{}\t[{}]",
+            if h.flags.seen { " " } else { "*" },
+            printable(&h.key.id),
+            printable(h.from.as_ref().map_or("", |a| &a.email)),
+            printable(h.subject.as_deref().unwrap_or("(sin asunto)")),
+            printable(&h.mailboxes.join(", ")),
+        );
+    }
+    println!(
+        "\n{} con cambios, {} borrados. {}\nCursor: {}",
+        page.changed.len(),
+        page.removed.len(),
+        if page.has_more {
+            "Quedan más páginas."
+        } else {
+            "Al día."
+        },
+        printable(&page.cursor.0)
+    );
+    Ok(())
+}
+
+/// Quita los caracteres de control: un asunto malicioso podría dar órdenes a la terminal.
+fn printable(text: &str) -> String {
+    text.chars().filter(|c| !c.is_control()).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn printable_quita_las_secuencias_de_terminal() {
+        assert_eq!(printable("a\u{1b}]0;x\u{7}\u{9b}b ñ"), "a]0;xb ñ");
+    }
 }
