@@ -6,6 +6,8 @@
 pub enum Error {
     #[error("credenciales inválidas o caducadas")]
     InvalidCredentials,
+    #[error("inicio de sesión cancelado, sin permisos o sin respuesta a tiempo")]
+    LoginNotCompleted,
     #[error("sin conexión o servidor inaccesible: {0}")]
     Network(String),
     #[error("respuesta inesperada del servidor: {0}")]

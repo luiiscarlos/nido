@@ -3,7 +3,7 @@ name = "nido-mail"
 description = "Formato de correo común a los proveedores (MIME) y, si llega un proveedor genérico, IMAP y SMTP"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+publish.workspace = true
 
 [lints]
 workspace = true
