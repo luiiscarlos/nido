@@ -1208,6 +1208,10 @@ dependencies = [
 [[package]]
 name = "nido-app"
 version = "0.1.0"
+dependencies = [
+ "nido-domain",
+ "tokio",
+]
 
 [[package]]
 name = "nido-auth"
@@ -1225,9 +1229,11 @@ dependencies = [
 name = "nido-cli"
 version = "0.1.0"
 dependencies = [
+ "nido-app",
  "nido-auth",
  "nido-domain",
  "nido-gmail",
+ "nido-store",
  "tokio",
 ]
 
