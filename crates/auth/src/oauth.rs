@@ -28,8 +28,9 @@ const HTTP_TIMEOUT: Duration = Duration::from_secs(30);
 /// Los navegadores abren conexiones de reserva sin enviar nada; no deben bloquear a la buena.
 const CALLBACK_READ_TIMEOUT: Duration = Duration::from_secs(2);
 const MAX_CALLBACK_BYTES: usize = 8 * 1024;
-/// Margen para no entregar un token que caduque a mitad de una petición.
-const EXPIRY_MARGIN: Duration = Duration::from_secs(60);
+/// Margen para no entregar un token que caduque a mitad de una petición, contando los
+/// reintentos del proveedor (algo más de un minuto en Gmail).
+const EXPIRY_MARGIN: Duration = Duration::from_secs(180);
 
 pub struct OAuthConfig {
     pub client_id: String,
