@@ -58,6 +58,8 @@ pub trait MessageStore {
     fn apply_page(&self, account: &AccountId, page: &SyncPage) -> Result<()>;
     /// Cursor de la última página aplicada; `None` si aún no se ha sincronizado.
     fn cursor(&self, account: &AccountId) -> Result<Option<SyncCursor>>;
+    /// Ids de todos los mensajes de la cuenta; sirve para quitar los que ya no existen.
+    fn message_ids(&self, account: &AccountId) -> Result<Vec<String>>;
 
     /// Cabeceras de un buzón, de la más reciente a la más antigua.
     fn headers(&self, account: &AccountId, mailbox: &str) -> Result<Vec<MessageHeader>>;

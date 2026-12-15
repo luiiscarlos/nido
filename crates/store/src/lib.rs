@@ -303,6 +303,16 @@ impl MessageStore for Store {
             .map_err(db_error)
     }
 
+    fn message_ids(&self, account: &AccountId) -> Result<Vec<String>> {
+        let conn = self.conn()?;
+        let mut stmt = conn
+            .prepare("SELECT id FROM messages WHERE account = ?1")
+            .map_err(db_error)?;
+        stmt.query_map([&account.0], |r| r.get(0))
+            .and_then(Iterator::collect)
+            .map_err(db_error)
+    }
+
     fn headers(&self, account: &AccountId, mailbox: &str) -> Result<Vec<MessageHeader>> {
         let conn = self.conn()?;
         let mut stmt = conn
@@ -439,6 +449,7 @@ mod tests {
         assert!(s.headers(&id, "INBOX").unwrap().is_empty());
         assert_eq!(s.headers(&id, "ARCHIVE").unwrap(), vec![a]);
         assert_eq!(s.cursor(&id).unwrap(), Some(SyncCursor("2".into())));
+        assert_eq!(s.message_ids(&id).unwrap(), vec!["a".to_string()]);
     }
 
     #[test]
