@@ -9,8 +9,8 @@
 
 use crate::error::Result;
 use crate::model::{
-    AccountId, Flags, Mailbox, Message, MessageHeader, MessageKey, OutgoingMessage, Secret,
-    SyncCursor, SyncPage,
+    Account, AccountId, Flags, Mailbox, Message, MessageHeader, MessageKey, OutgoingMessage,
+    Secret, SyncCursor, SyncPage,
 };
 
 /// Entrega un access token válido para una cuenta, renovándolo si hace falta.
@@ -43,9 +43,23 @@ pub trait MailSender {
     fn send(&self, message: &OutgoingMessage) -> impl Future<Output = Result<()>> + Send;
 }
 
-/// Copia local de cabeceras. Síncrono, como SQLite: bloquea el hilo de quien lo llama.
+/// Copia local de cuentas, buzones y cabeceras. Síncrono, como SQLite: bloquea el hilo de quien
+/// lo llama, así que los casos de uso asíncronos lo invocan con `spawn_blocking` (o equivalente).
 pub trait MessageStore {
-    fn save_headers(&self, headers: &[MessageHeader]) -> Result<()>;
+    fn save_account(&self, account: &Account) -> Result<()>;
+    fn accounts(&self) -> Result<Vec<Account>>;
+
+    /// Sustituye la lista de buzones de la cuenta.
+    fn save_mailboxes(&self, account: &AccountId, mailboxes: &[Mailbox]) -> Result<()>;
+    fn mailboxes(&self, account: &AccountId) -> Result<Vec<Mailbox>>;
+
+    /// Aplica cambios, borrados y cursor de una página en una sola transacción: un corte no
+    /// deja la copia a medias. Falla si algún mensaje es de otra cuenta.
+    fn apply_page(&self, account: &AccountId, page: &SyncPage) -> Result<()>;
+    /// Cursor de la última página aplicada; `None` si aún no se ha sincronizado.
+    fn cursor(&self, account: &AccountId) -> Result<Option<SyncCursor>>;
+
+    /// Cabeceras de un buzón, de la más reciente a la más antigua.
     fn headers(&self, account: &AccountId, mailbox: &str) -> Result<Vec<MessageHeader>>;
 }
 
