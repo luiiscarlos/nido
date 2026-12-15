@@ -27,6 +27,31 @@ Dónde va lo nuevo: un proveedor = crate nuevo junto a `gmail/`; una operación 
 
 `async-imap` queda encerrado en `mail/src/imap.rs`, para poder cambiarlo por `imap-next` si madura.
 
+## Stack elegido y alternativas descartadas (datos de crates.io, 2026-12-15)
+
+| Área | Elegida | Descartadas y motivo |
+|---|---|---|
+| IMAP | `async-imap` 0.12 | `imap-codec` 1.0 + `imap-next`/`imap-client` 0.3 (stack nuevo y estricto, pero inmaduro, más código propio); `imap` 2.4 (sin actualizar desde feb 2025); `melib` (casi sin uso) |
+| SMTP | `lettre` 0.11 (soporta XOAUTH2 y trae el constructor de mensajes) | `mail-send` 0.7 |
+| MIME | `mail-parser` 1.0 | `mailparse` 0.19 |
+| BD | `rusqlite` 0.44 (FTS5 incluido) | `sqlx` 0.9; `turso` 0.8 (0.x, son datos de correo) |
+| Migraciones | `rusqlite_migration` 2.9 | `refinery` |
+| Búsqueda | FTS5 | `tantivy` (excesivo) |
+| OAuth | `oauth2` 5.0 (genérico; Gmail y Microsoft son solo configuración) | `yup-oauth2` (orientado a Google, oculta el flujo), `openidconnect` |
+| HTTP | `reqwest` 0.13 | `ureq` |
+| Credenciales | `keyring` 4.2 | — |
+| Errores | `thiserror` 2 | `snafu` |
+
+Sin verificar aún: versiones de `tokio`, `rustls`, `tracing`, `clap`, `serde`. `rustls` en Windows: preferir proveedor `ring` (evita NASM/CMake), a confirmar al compilar.
+
+## Decisiones tomadas (con Luis)
+
+- Solo Gmail al principio, con **OAuth desde el inicio**; el núcleo es genérico (la frontera es el puerto de operaciones, no IMAP) por si algún día entra Gmail API o Graph.
+- Sin UI hasta tener el núcleo; framework de UI aplazado.
+- Arquitectura hexagonal, un crate por capa (opción A).
+- **Repo privado, todos los derechos reservados** (quiere poder vender y tener planes de pago; sin publicidad). Dependencias solo compatibles con producto propietario.
+- Ramas: `main` ← `develop` ← `feat/*`; `fix/*` desde `develop`; `hotfix/*` desde `main`. Releases por tag `v*`, solo Windows al principio.
+
 ## Identidad de mensajes
 
 `MessageKey = (account, mailbox, uidvalidity, uid)`. Campo opcional `provider_msg_id` para deduplicar entre carpetas (en Gmail, `X-GM-MSGID`). Si cambia `UIDVALIDITY`, se resincroniza esa carpeta.
@@ -47,6 +72,12 @@ Dónde va lo nuevo: un proveedor = crate nuevo junto a `gmail/`; una operación 
 ## Seguridad por fase
 
 Las fases 2 (OAuth), 3 (IMAP), 6 (MIME) y 7 (SMTP) manejan tokens, credenciales y contenido no fiable. Antes del PR de cada una: revisión con `haiku` y `/security-review` sobre la rama frente a `develop` (ver `CLAUDE.md`). Pendiente de añadir a la CI: `cargo-audit` o `cargo-deny` (vulnerabilidades y licencias de dependencias).
+
+Pendientes detectados en la revisión de la fase 1:
+- **Fase 3/5:** `fetch_headers` no recibe el `uid_validity` esperado; revisar el puerto para que el llamador no mezcle UID de validez distinta.
+- **Fase 7:** validar que asunto, direcciones e `in_reply_to` no contengan CR/LF antes de construir el mensaje SMTP (inyección de cabeceras).
+- **Fase 6/UI:** marcar HTML y cabeceras como no fiables con un tipo propio si hace falta; el saneado (`ammonia`) llega con la UI.
+- Los textos de `Error` son libres: que no incluyan tokens ni contenido de correos es responsabilidad de cada adaptador, y se revisa con `/security-review`.
 
 ## Pruebas
 
