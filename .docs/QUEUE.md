@@ -1,6 +1,6 @@
 # Cola de tareas
 
-- [~] Fase 2 · `feat/oauth`: código y tests hechos; falta probar `nido login` con las credenciales de Google de Luis (`.local/google-oauth.json`) y el PR
+- [~] Fase 2 · `feat/oauth`: código y tests hechos, login real con Google probado; falta el PR y el merge
 - [ ] Fase 3 · `feat/gmail-api` (spike de Gmail API)
 - [ ] Fase 4 · `feat/store`
 - [ ] Fase 5 · `feat/sync`
