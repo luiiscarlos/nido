@@ -1,7 +1,6 @@
 # Cola de tareas
 
-- [~] Fase 3 · `feat/gmail-api`: código y tests hechos, probada con Gmail real; falta el merge del PR
-- [ ] Fase 4 · `feat/store`
+- [~] Fase 4 · `feat/store`
 - [ ] Fase 5 · `feat/sync`
 - [ ] Fase 6 · `feat/leer-mensaje`
 - [ ] Fase 7 · `feat/enviar`
@@ -10,6 +9,7 @@
 
 ## Hechas
 
+- [x] Fase 3 · `feat/gmail-api` (PR #3)
 - [x] Fase 2 · `feat/oauth` (PR #2)
 - [x] Fase 1 · `feat/dominio` (PR #1)
 - [x] Revisar los planes: correcciones, huecos de los puertos y decisiones pendientes en `plan/01` y `plan/02`
