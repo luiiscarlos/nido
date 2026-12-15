@@ -1,0 +1,13 @@
+[package]
+name = "nido-cli"
+description = "CLI de pruebas del núcleo de nido"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "nido"
+path = "src/main.rs"
+
+[lints]
+workspace = true

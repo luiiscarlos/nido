@@ -1,0 +1,9 @@
+[package]
+name = "nido-app"
+description = "Casos de uso: conectar cuenta, sincronizar, leer, enviar"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true

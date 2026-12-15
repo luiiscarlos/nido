@@ -1,0 +1,1 @@
+//! Casos de uso: conectar cuenta, sincronizar, leer, enviar. Depende solo de `nido-domain`.

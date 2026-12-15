@@ -1,0 +1,9 @@
+Copyright (c) 2026 luiiscarlos. Todos los derechos reservados.
+
+Este repositorio contiene código y documentación de nido escritos por su titular.
+Ningún permiso de uso, copia, modificación ni distribución se concede sobre ese
+material sin autorización expresa y por escrito del titular.
+
+Esta licencia cubre únicamente el material original del titular. Las dependencias
+de terceros (crates de Rust y otras) no forman parte de ella y se rigen por sus
+propias licencias, cuyos avisos deben conservarse al distribuir la aplicación.

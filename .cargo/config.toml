@@ -1,0 +1,3 @@
+[alias]
+# `cargo lint` = lo mismo que ejecuta la CI
+lint = "clippy --workspace --all-targets -- -D warnings"

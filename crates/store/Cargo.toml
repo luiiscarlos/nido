@@ -1,0 +1,9 @@
+[package]
+name = "nido-store"
+description = "Adaptador de almacenamiento: SQLite (rusqlite) y migraciones"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true

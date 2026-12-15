@@ -1,0 +1,89 @@
+# nido
+
+Cliente de correo de escritorio en Rust + Tauri. Repo privado: `github.com/luiiscarlos/nido`. Estado y planes: `.docs/plan/`.
+
+## Cola de tareas
+
+- `.docs/QUEUE.md` es la cola de trabajo. Léela al empezar cada sesión y trabaja siempre en la primera tarea pendiente.
+- Toda tarea nueva que pida el usuario se añade al final de la cola, salvo que diga que va antes.
+- Al empezar una tarea, márcala `[~]`. Al terminarla, `[x]` y muévela a «Hechas».
+- No saltes a otra tarea sin que el usuario lo pida. Si una tarea se bloquea (por ejemplo, falta material del usuario), anótalo en la tarea y pregunta antes de pasar a la siguiente.
+
+## Conducta
+
+- **`HANDOFF.md` (raíz, no versionado) es el diario personal del proyecto.** Al empezar una tarea, léelo y apúntala en «En curso». Al terminar: actualiza «Estado actual», «Decisiones pendientes» y «Pendiente», vacía «En curso» y añade una entrada al «Diario» con fecha (qué se hizo, qué se probó y qué no, último commit). Si una sesión se corta, «En curso» debe bastar para continuar.
+- **Todo el trabajo es una cola.** Los ajustes que proponga Luis se añaden al final; no se interrumpe lo que está en marcha.
+- **Los fallos no se piden perdones.** Un fallo indica un hueco en las instrucciones (`CLAUDE.md`, skills, `.docs/`). Describe qué parte lo causó y propón el arreglo.
+- **YAGNI.** No amplíes el alcance sin permiso; sugiere mejoras, no las hagas. Es un proyecto personal: ingeniería proporcionada.
+- **Existente primero.** Antes de escribir código, mira qué hay en `crates/` y amplíalo. No crees piezas paralelas; si hace falta algo nuevo, justifícalo y pregunta.
+- **Menos es más.** Soluciones concisas. Al terminar, revisa críticamente tu trabajo.
+- **Seguridad y protección de datos, siempre.** Antes de escribir y al revisar cualquier cambio, piensa como un atacante: qué datos del usuario toca (correos, tokens, contraseñas, adjuntos), dónde se guardan, qué se registra en logs, qué entra sin validar (respuestas del servidor, HTML y adjuntos de correos, redirecciones OAuth) y qué sale a la red. Mínimo privilegio, nada de secretos ni datos personales en logs, errores ni commits, y validación en cada frontera. Si dudas, elige la opción más segura y avisa.
+- **Revisión con ojos frescos.** Al terminar un cambio de código, lanza un subagente `haiku` con contexto mínimo que busque problemas **y brechas de seguridad** (secretos o datos personales expuestos, entradas sin validar, tokens o credenciales mal guardados o registrados, dependencias dudosas, permisos excesivos). Máximo un subagente a la vez. Antes de abrir el PR de cualquier rama que toque `auth`, `mail`, `store` o secretos, ejecuta además `/security-review` sobre la rama frente a `develop`, corrige lo que encuentre y anota el resultado en el PR.
+- **Asesor honesto, no complaciente.** Sin halagos ni suavizar: cuestiona suposiciones, señala puntos ciegos y tiempo malgastado. Directo y respetuoso.
+- **Las reglas viven aquí.** Toda regla, convención o decisión de estructura nueva se propone a Luis y, con su visto bueno, se añade a este archivo. No inventes reglas por tu cuenta.
+
+## Ramas y flujo con GitHub
+
+- **`main` no se toca.** Solo recibe `develop` (release) o `hotfix/*`, siempre por pull request. Nunca `push` directo ni `merge` local a `main` (única excepción: el commit inicial del repo).
+- **`develop`** integra las features. También solo por pull request.
+- **`feat/<nombre>`**: una rama por funcionalidad, creada desde `develop` y devuelta a `develop`.
+- **`fix/<nombre>`**: correcciones, desde `develop` y de vuelta a `develop`.
+- **`hotfix/<nombre>`**: corrección urgente sobre `main`, desde `main`; se integra en `main` y también en `develop`.
+- Nombres en minúscula y con guiones. Nunca `push --force` a `main` ni `develop`.
+- **Releases:** un tag `v*` sobre un commit de `main` dispara la construcción de instaladores (cuando exista `src-tauri/`). Solo Windows por ahora; el diseño debe permitir añadir Linux.
+- La CI (`.github/workflows/ci.yml`) debe pasar antes de integrar un PR.
+- Subir ramas, abrir PR, mergear, crear tags o tocar ajustes de GitHub requiere confirmación explícita de Luis.
+
+## Arquitectura (hexagonal)
+
+Workspace de Cargo, un crate por capa. Detalle y reglas completas en `.docs/plan/01-nucleo.md`.
+
+- `crates/domain`: modelo, errores y puertos (traits). Sin I/O ni dependencias del proyecto.
+- `crates/app`: casos de uso. Depende solo de `domain` y es genérico sobre los puertos.
+- `crates/mail`, `store`, `auth`, `gmail`: adaptadores. Dependen de `domain`, no entre sí (salvo `gmail` → `mail` si hace falta).
+- `crates/cli` (y `src-tauri/` más adelante): entradas y ensamblado. Sin lógica de negocio.
+- **Nunca** importes un adaptador desde `domain` o `app`.
+- **Genérico antes que específico.** Lo propio de un proveedor vive solo en su crate (`gmail/`), y solo `cli` y `src-tauri` lo nombran. Si algo no puede ser genérico, va en un crate especializado y separado.
+- `async-imap` se usa solo en `mail/src/imap.rs`, para poder sustituirlo.
+- Dónde va lo nuevo: proveedor = crate nuevo; operación = método del puerto en `domain` + implementación en el adaptador; tabla = migración en `store/migrations/`.
+
+## Seguridad y licencia (repo privado, tratado como si pudiera filtrarse)
+
+- Nunca al repo: `client_id`/`client_secret` de Google, tokens, contraseñas, correos reales, datos de cuentas. Van a `.local/`, variables de entorno o secretos de GitHub.
+- Los tokens se guardan en el almacén del sistema (`keyring`), no en SQLite ni en archivos.
+- Los tests de CI no usan red ni credenciales. Los que tocan Gmail real llevan `#[ignore]` y se ejecutan a mano.
+- No publiques en `.docs/plan/` nada personal.
+- **Licencia:** todos los derechos reservados sobre el código propio (`LICENSE`). Las dependencias conservan su licencia. Solo se aceptan dependencias compatibles con un producto propietario (MIT, Apache-2.0, BSD, MPL…); **nada GPL/AGPL**. Sin PRs externos sin un acuerdo de cesión de derechos.
+- Los instaladores de release llevarán incrustados el `client_id`/`client_secret` de la app de escritorio (extraíbles; Google lo asume). Por eso la cuenta de Google Cloud solo debe servir a este cliente.
+
+## Archivos y carpetas
+
+- `.docs/` se versiona: `QUEUE.md` y `plan/` (todos los planes van en `plan/`).
+- `HANDOFF.md` y `.local/` no se versionan. `.local/` es para diseños y recursos temporales.
+- `.claude/skills/<skill>/` contiene las skills. Las skills de UI se revisan cuando empiece la UI.
+
+## Convención de mensajes de commit
+
+Formato: `<acción>(<lugar>): <descripción>`
+
+**Acciones:** `feat` `fix` `refactor` `style` `docs` `test` `chore` `perf` `ci`
+
+**Lugares:** `domain`, `app`, `mail`, `store`, `auth`, `gmail`, `cli`, `ci`, `docs`, `repo`. Cuando exista UI se añadirán los suyos (con aprobación).
+
+- El lugar es el crate que cambia. `repo` para cambios que afectan a todo el repo.
+- Varios lugares se separan con comas, solo como excepción; si ocurre a menudo, divide el commit.
+- Descripción en minúscula, infinitivo, breve, sin punto final.
+- No añadas líneas de atribución en commits ni PRs.
+
+**Ejemplos:**
+
+```
+feat(auth): añadir el flujo OAuth con PKCE y redirección local
+fix(app): resincronizar el buzón cuando cambia UIDVALIDITY
+docs(repo): documentar el flujo de ramas
+ci(ci): ejecutar los tests también en ubuntu
+```
+
+## Registro de skills
+
+Cada ejecución de una skill añade una entrada a `.claude/skills/<skill>/log.md` (créalo si no existe): fecha, qué se hizo, señales de mejora y acciones repetitivas marcadas `[sugerencia]`.

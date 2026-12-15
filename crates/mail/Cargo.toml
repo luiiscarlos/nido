@@ -1,0 +1,9 @@
+[package]
+name = "nido-mail"
+description = "Adaptador de correo: IMAP (async-imap), SMTP (lettre) y MIME (mail-parser)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
