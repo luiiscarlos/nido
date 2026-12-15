@@ -1,21 +1,26 @@
 use std::process::ExitCode;
 
 use nido_auth::oauth::{OAuth, OAuthAuthenticator, OAuthConfig};
-use nido_auth::secrets::KeyringTokenStore;
+use nido_auth::secrets::{KeyringTokenStore, database_key};
 use nido_domain::error::{Error, Result};
-use nido_domain::model::SyncCursor;
+use nido_domain::model::{Account, SyncCursor};
 use nido_domain::ports::{Authenticator, MailBackend, TokenStore};
 use nido_gmail::GmailBackend;
+use nido_store::Store;
 
 /// Ruta del JSON de Google; por defecto, dentro de la carpeta no versionada.
 const CREDENTIALS_ENV: &str = "NIDO_GOOGLE_OAUTH";
 const CREDENTIALS_PATH: &str = ".local/google-oauth.json";
+/// Base de datos local (cifrada); por defecto, dentro de la carpeta no versionada.
+const DB_ENV: &str = "NIDO_DB";
+const DB_PATH: &str = ".local/nido.db";
 
 const USAGE: &str = "\
 Uso:
   nido login                      iniciar sesión en Gmail
   nido mailboxes <correo>         listar los buzones
-  nido headers <correo> [cursor]  una página de mensajes, desde el principio o desde un cursor";
+  nido headers <correo> [cursor]  una página de mensajes, desde el principio o desde un cursor
+  nido sync <correo>              sincronizar la cuenta con la base local";
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
@@ -25,6 +30,7 @@ async fn main() -> ExitCode {
         ["mailboxes", email] => mailboxes(email).await,
         ["headers", email] => headers(email, None).await,
         ["headers", email, cursor] => headers(email, Some(cursor)).await,
+        ["sync", email] => sync(email).await,
         _ => {
             println!("nido {}\n\n{USAGE}", env!("CARGO_PKG_VERSION"));
             return ExitCode::SUCCESS;
@@ -109,6 +115,28 @@ async fn headers(email: &str, cursor: Option<&str>) -> Result<()> {
             "Al día."
         },
         printable(&page.cursor.0)
+    );
+    Ok(())
+}
+
+async fn sync(email: &str) -> Result<()> {
+    let path = std::env::var(DB_ENV).unwrap_or_else(|_| DB_PATH.into());
+    let store = Store::open(path.as_ref(), &database_key()?)?;
+    let account = Account {
+        id: nido_gmail::account_id(email),
+        email: email.into(),
+        provider: "gmail".into(),
+    };
+    let r = nido_app::sync::sync_account(&backend(email)?, &store, &account).await?;
+    println!(
+        "{} con cambios, {} borrados.{}",
+        r.changed,
+        r.removed,
+        if r.restarted {
+            " El punto de sincronización había caducado: se descargó todo de nuevo."
+        } else {
+            ""
+        }
     );
     Ok(())
 }

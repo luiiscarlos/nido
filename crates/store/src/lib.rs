@@ -303,6 +303,16 @@ impl MessageStore for Store {
             .map_err(db_error)
     }
 
+    fn message_ids(&self, account: &AccountId) -> Result<Vec<String>> {
+        let conn = self.conn()?;
+        let mut stmt = conn
+            .prepare("SELECT id FROM messages WHERE account = ?1")
+            .map_err(db_error)?;
+        stmt.query_map([&account.0], |r| r.get(0))
+            .and_then(Iterator::collect)
+            .map_err(db_error)
+    }
+
     fn headers(&self, account: &AccountId, mailbox: &str) -> Result<Vec<MessageHeader>> {
         let conn = self.conn()?;
         let mut stmt = conn
@@ -439,6 +449,7 @@ mod tests {
         assert!(s.headers(&id, "INBOX").unwrap().is_empty());
         assert_eq!(s.headers(&id, "ARCHIVE").unwrap(), vec![a]);
         assert_eq!(s.cursor(&id).unwrap(), Some(SyncCursor("2".into())));
+        assert_eq!(s.message_ids(&id).unwrap(), vec!["a".to_string()]);
     }
 
     #[test]
@@ -475,6 +486,26 @@ mod tests {
             .execute("UPDATE messages SET sender = '[1]'", [])
             .unwrap();
         assert!(s.headers(&id, "INBOX").is_err());
+    }
+
+    #[test]
+    fn message_ids_solo_devuelve_los_de_la_cuenta() {
+        let s = store();
+        let otra = Account {
+            id: AccountId("otra".into()),
+            ..account()
+        };
+        s.save_account(&otra).unwrap();
+        let mut ajeno = header("z", 1, &["INBOX"]);
+        ajeno.key.account = otra.id.clone();
+        s.apply_page(&otra.id, &page(vec![ajeno], vec![], "1"))
+            .unwrap();
+        s.apply_page(
+            &account().id,
+            &page(vec![header("a", 1, &["INBOX"])], vec![], "1"),
+        )
+        .unwrap();
+        assert_eq!(s.message_ids(&account().id).unwrap(), vec!["a".to_string()]);
     }
 
     #[test]
