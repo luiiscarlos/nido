@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 
 use nido_domain::error::{Error, Result};
-use nido_domain::model::{Account, MessageKey, SyncCursor, SyncPage};
+use nido_domain::model::{Account, MessageKey};
 use nido_domain::ports::{MailBackend, MessageStore};
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -17,11 +17,13 @@ pub struct SyncReport {
 /// Guarda la cuenta y sus buzones y trae los cambios desde el último cursor guardado, página a
 /// página: cada página se aplica en una transacción, así que un corte se reanuda donde quedó.
 ///
-/// Si el servidor rechaza el cursor (`CursorExpired`), empieza de cero y, al terminar, borra lo
-/// que ya no reaparece. Las llamadas al almacén bloquean el hilo unos milisegundos por página.
+/// Si el servidor rechaza el cursor (`CursorExpired`), empieza de cero (una sola vez por
+/// ejecución) y, en la última página, borra en la misma transacción lo que ya no reaparece. Las
+/// llamadas al almacén bloquean el hilo unos milisegundos por página.
 ///
-/// shortcut: la lista de mensajes vistos al reempezar vive en memoria; si ese proceso se corta,
-/// el siguiente retoma el cursor parcial y no borra los huérfanos hasta la próxima caducidad.
+/// shortcut: la lista de mensajes vistos al reempezar vive en memoria; si ese proceso se corta a
+/// mitad de la descarga, el siguiente retoma el cursor parcial y no borra los huérfanos hasta la
+/// próxima caducidad.
 pub async fn sync_account<B, S>(backend: &B, store: &S, account: &Account) -> Result<SyncReport>
 where
     B: MailBackend + Sync,
@@ -36,8 +38,8 @@ where
     let mut seen: Option<HashSet<String>> = None;
 
     loop {
-        let page = match backend.sync(cursor.as_ref()).await {
-            Err(Error::CursorExpired) if cursor.is_some() => {
+        let mut page = match backend.sync(cursor.as_ref()).await {
+            Err(Error::CursorExpired) if cursor.is_some() && !report.restarted => {
                 cursor = None;
                 seen = Some(HashSet::new());
                 report.restarted = true;
@@ -47,28 +49,28 @@ where
         };
         if let Some(seen) = &mut seen {
             seen.extend(page.changed.iter().map(|h| h.key.id.clone()));
+            if !page.has_more {
+                // Mismo `apply_page` que el cursor final: un corte no separa ambas cosas.
+                page.removed.extend(stale(store, account, seen)?);
+            }
         }
         store.apply_page(&account.id, &page)?;
         report.changed += page.changed.len();
         report.removed += page.removed.len();
         if !page.has_more {
-            if let Some(seen) = seen {
-                report.removed += remove_stale(store, account, &seen, page.cursor)?;
-            }
             return Ok(report);
         }
         cursor = Some(page.cursor);
     }
 }
 
-/// Borra de la copia local lo que no ha reaparecido en la descarga completa.
-fn remove_stale<S: MessageStore>(
+/// Mensajes locales que no han reaparecido en la descarga completa.
+fn stale<S: MessageStore>(
     store: &S,
     account: &Account,
     seen: &HashSet<String>,
-    cursor: SyncCursor,
-) -> Result<usize> {
-    let removed: Vec<MessageKey> = store
+) -> Result<Vec<MessageKey>> {
+    Ok(store
         .message_ids(&account.id)?
         .into_iter()
         .filter(|id| !seen.contains(id))
@@ -76,24 +78,15 @@ fn remove_stale<S: MessageStore>(
             account: account.id.clone(),
             id,
         })
-        .collect();
-    let n = removed.len();
-    store.apply_page(
-        &account.id,
-        &SyncPage {
-            changed: vec![],
-            removed,
-            cursor,
-            has_more: false,
-        },
-    )?;
-    Ok(n)
+        .collect())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nido_domain::model::{AccountId, Flags, Mailbox, Message, MessageBody, MessageHeader};
+    use nido_domain::model::{
+        AccountId, Flags, Mailbox, Message, MessageBody, MessageHeader, SyncCursor, SyncPage,
+    };
     use std::collections::{BTreeSet, VecDeque};
     use std::sync::Mutex;
 
@@ -286,6 +279,20 @@ mod tests {
     async fn un_cursor_caducado_al_empezar_de_cero_es_un_error() {
         let backend = Script::new(vec![Err(Error::CursorExpired)]);
         let r = sync_account(&backend, &Memory::default(), &account()).await;
+        assert!(matches!(r, Err(Error::CursorExpired)));
+    }
+
+    #[tokio::test]
+    async fn solo_se_reinicia_una_vez_por_ejecucion() {
+        let store = Memory::default();
+        let first = Script::new(vec![page(&["a"], &[], "7", false)]);
+        sync_account(&first, &store, &account()).await.unwrap();
+        let second = Script::new(vec![
+            Err(Error::CursorExpired),
+            page(&["a"], &[], "20", true),
+            Err(Error::CursorExpired),
+        ]);
+        let r = sync_account(&second, &store, &account()).await;
         assert!(matches!(r, Err(Error::CursorExpired)));
     }
 }

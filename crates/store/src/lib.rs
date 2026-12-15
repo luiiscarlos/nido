@@ -489,6 +489,26 @@ mod tests {
     }
 
     #[test]
+    fn message_ids_solo_devuelve_los_de_la_cuenta() {
+        let s = store();
+        let otra = Account {
+            id: AccountId("otra".into()),
+            ..account()
+        };
+        s.save_account(&otra).unwrap();
+        let mut ajeno = header("z", 1, &["INBOX"]);
+        ajeno.key.account = otra.id.clone();
+        s.apply_page(&otra.id, &page(vec![ajeno], vec![], "1"))
+            .unwrap();
+        s.apply_page(
+            &account().id,
+            &page(vec![header("a", 1, &["INBOX"])], vec![], "1"),
+        )
+        .unwrap();
+        assert_eq!(s.message_ids(&account().id).unwrap(), vec!["a".to_string()]);
+    }
+
+    #[test]
     fn cuentas_y_buzones() {
         let s = store();
         let id = account().id;
