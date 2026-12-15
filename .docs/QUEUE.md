@@ -1,6 +1,6 @@
 # Cola de tareas
 
-- [~] Fase 3 · `feat/gmail-api`: código y tests hechos; falta que Luis pruebe `nido mailboxes` y `nido headers` con su cuenta, y el PR
+- [~] Fase 3 · `feat/gmail-api`: código y tests hechos, probada con Gmail real; falta el merge del PR
 - [ ] Fase 4 · `feat/store`
 - [ ] Fase 5 · `feat/sync`
 - [ ] Fase 6 · `feat/leer-mensaje`
