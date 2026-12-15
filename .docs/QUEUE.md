@@ -1,7 +1,7 @@
 # Cola de tareas
 
 - [~] Fase 4 · `feat/store`
-- [ ] Fase 5 · `feat/sync`
+- [~] Fase 5 · `feat/sync`
 - [ ] Fase 6 · `feat/leer-mensaje`
 - [ ] Fase 7 · `feat/enviar`
 - [ ] Fase 8 · `feat/acciones`
@@ -9,6 +9,7 @@
 
 ## Hechas
 
+- [x] Fase 4 · `feat/store` (PR #4)
 - [x] Fase 3 · `feat/gmail-api` (PR #3)
 - [x] Fase 2 · `feat/oauth` (PR #2)
 - [x] Fase 1 · `feat/dominio` (PR #1)
