@@ -92,7 +92,8 @@ Pendientes detectados en la revisión de la fase 1:
 Los puertos de la fase 1 son provisionales. Cada fase corrige lo suyo antes de escribir el adaptador:
 
 - **Fase 4, cuentas:** `nido login` guarda el refresh token con la clave `gmail:<correo>`, pero `TokenStore` no permite listar cuentas. Hasta la fase 4, los comandos reciben la cuenta como argumento.
-- **Fase 3, cuota:** Gmail permite 6.000 unidades por minuto y usuario, y cada cabecera cuesta 20: unos 300 mensajes por minuto, casi 3 horas para 50.000. La primera descarga va de lo más reciente a lo más antiguo, en segundo plano y reanudable por cursor. Ante un 403 por cuota, espera creciente.
+- **Fase 5, cuota:** Gmail permite 6.000 unidades por minuto y usuario, y cada cabecera cuesta 20: unos 300 mensajes por minuto, casi 3 horas para 50.000. `gmail` ya reintenta con espera creciente y entrega páginas de 50 reanudables por cursor; falta que la primera descarga corra en segundo plano.
+- **Fase 5, cursor caducado:** al sincronizar desde cero hay que borrar de la copia local lo que no vuelva a aparecer.
 - **Fase 4, hilos:** `MessageStore` es síncrono y se llama desde casos de uso asíncronos, así que bloquea el hilo de quien llama; el adaptador no puede elegir otro. Decidir entre hacerlo asíncrono o usar `spawn_blocking` en la entrada.
 - **Fase 4/5, guardado:** `MessageStore` debe aplicar una página entera (cambios, borrados y cursor) en una sola transacción, para que un corte no pierda cambios.
 - **Fase 6, adjuntos:** `Message` no los representa.
@@ -112,5 +113,5 @@ Los puertos de la fase 1 son provisionales. Cada fase corrige lo suyo antes de e
 ## Riesgos
 
 - Cada plataforma nativa es un cliente completo que escribir y mantener, y las cuentas que no sean de Gmail u Outlook quedan fuera hasta que haya un adaptador IMAP.
-- La cuota de Gmail API alarga la primera descarga (ver fase 3). Falta confirmar en la referencia de `history.list` cómo informa de los borrados.
+- La cuota de Gmail API alarga la primera descarga (ver fase 3).
 - Refresh token con caducidad de 7 días si la app de Google queda en modo «Testing»; ver plan 02.
