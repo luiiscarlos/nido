@@ -2,6 +2,8 @@
 
 Objetivo: un núcleo (`domain` + `app` + adaptadores) que, desde la CLI, permita conectar una cuenta de Gmail con OAuth, sincronizar, leer y enviar correo. Sin UI. Gmail es el primer proveedor, pero el núcleo no puede depender de él.
 
+**Cada plataforma usa su tecnología nativa, en su propio crate:** Gmail con Gmail API, Outlook con Microsoft Graph. Lo común es solo lo que declaran los puertos de `domain`.
+
 ## Arquitectura: hexagonal, un crate por capa
 
 ```
@@ -9,10 +11,12 @@ crates/
   domain/   modelo (Account, Mailbox, MessageHeader, Message, MessageKey), errores y PUERTOS (traits):
             MailBackend, MailSender, MessageStore, TokenStore, Authenticator. Sin I/O.
   app/      casos de uso (conectar cuenta, sincronizar, leer, enviar). Solo depende de domain.
-  mail/     adaptador: imap (async-imap), smtp (lettre), mime (mail-parser).
+  mail/     formato de correo común a los proveedores: leer MIME (mail-parser) y construir mensajes (lettre).
+            imap.rs y smtp.rs quedan vacíos hasta que haya un proveedor IMAP genérico.
   store/    adaptador: SQLite (rusqlite) + migrations/.
   auth/     adaptador: oauth (PKCE + loopback, genérico) y secrets (keyring).
-  gmail/    particularidades de Gmail: endpoints, scopes, extensiones X-GM-*.
+  gmail/    todo lo de Gmail: endpoints, scopes y cliente de Gmail API (reqwest).
+  outlook/  (plan 02) todo lo de Outlook: Microsoft Graph.
   cli/      entrada 1 y ensamblado de piezas (composition root).
 src-tauri/  entrada 2 (más adelante), mismo papel que cli.
 ```
@@ -20,33 +24,85 @@ src-tauri/  entrada 2 (más adelante), mismo papel que cli.
 Reglas de dependencia (las impone el compilador):
 - `domain` no depende de ningún otro crate del proyecto.
 - `app` depende solo de `domain`. Los casos de uso son genéricos sobre los puertos (sin `dyn`, sin `async-trait`).
-- Los adaptadores (`mail`, `store`, `auth`, `gmail`) dependen de `domain`, nunca entre sí salvo `gmail` → `mail` si necesita extender IMAP.
+- Los adaptadores (`mail`, `store`, `auth`, `gmail`) dependen de `domain`, nunca entre sí salvo `gmail` → `mail` para el formato MIME.
 - Solo `cli` y `src-tauri` conocen todos los crates y los ensamblan. **Solo ellos nombran a `gmail`.**
 
 Dónde va lo nuevo: un proveedor = crate nuevo junto a `gmail/`; una operación = método de un puerto en `domain` + implementación en el adaptador; un caso de uso = módulo en `app`; una tabla = migración en `store/migrations/`.
 
-`async-imap` queda encerrado en `mail/src/imap.rs`, para poder cambiarlo por `imap-next` si madura.
+## Stack elegido y alternativas descartadas (datos de crates.io, 2026-12-15)
 
-## Identidad de mensajes
+| Área | Elegida | Descartadas y motivo |
+|---|---|---|
+| Gmail | Gmail API directa con `reqwest` y `serde` | IMAP: sirve para cualquier proveedor, pero obliga a deducir borrados, etiquetas e hilos |
+| IMAP (solo si llega un proveedor genérico) | `async-imap` 0.12 (con `default-features = false` y `runtime-tokio`; por defecto usa `async-std`) | `imap-codec` 1.0 + `imap-next`/`imap-client` 0.3 (stack nuevo y estricto, pero inmaduro, más código propio); `imap` 2.4 (sin actualizar desde feb 2025); `melib` (casi sin uso) |
+| Construir mensajes | `lettre` 0.11 (solo el constructor; su SMTP, si llega IMAP) | `mail-send` 0.7 |
+| MIME | `mail-parser` 1.0 | `mailparse` 0.19 |
+| BD | `rusqlite` 0.44 (FTS5 incluido) | `sqlx` 0.9; `turso` 0.8 (0.x, son datos de correo) |
+| Migraciones | `rusqlite_migration` 2.9 | `refinery` |
+| Búsqueda (fase 9) | FTS5 o la del servidor, por decidir | `tantivy` (excesivo) |
+| OAuth | `oauth2` 5.0 (genérico; Gmail y Microsoft son solo configuración) | `yup-oauth2` (orientado a Google, oculta el flujo), `openidconnect` |
+| HTTP | `reqwest` 0.13 | `ureq` |
+| Credenciales | `keyring` 4.2 | — |
+| Errores | `thiserror` 2 | `snafu` |
 
-`MessageKey = (account, mailbox, uidvalidity, uid)`. Campo opcional `provider_msg_id` para deduplicar entre carpetas (en Gmail, `X-GM-MSGID`). Si cambia `UIDVALIDITY`, se resincroniza esa carpeta.
+Sin verificar aún: versiones de `tokio`, `rustls`, `tracing`, `clap`, `serde`. `rustls` en Windows: preferir proveedor `ring` (evita NASM/CMake), a confirmar al compilar.
+
+## Decisiones tomadas (con Luis)
+
+- Solo Gmail al principio, con **OAuth desde el inicio**; el núcleo es genérico y la frontera son los puertos, no un protocolo.
+- **Tecnología nativa por plataforma** (2026-12-15): Gmail API y Graph en lugar de IMAP para todos, cada una en su crate.
+- La búsqueda va en una fase propia.
+- Sin UI hasta tener el núcleo; framework de UI aplazado.
+- Arquitectura hexagonal, un crate por capa (opción A).
+- **Repo privado, todos los derechos reservados** (quiere poder vender y tener planes de pago; sin publicidad). Dependencias solo compatibles con producto propietario.
+- Ramas: `main` ← `develop` ← `feat/*`; `fix/*` desde `develop`; `hotfix/*` desde `main`. Releases por tag `v*`, solo Windows al principio.
+
+## Identidad y sincronización
+
+- `MessageKey = (account, id)`. El `id` es opaco: solo lo interpreta el adaptador. En Gmail es el del mensaje, único en toda la cuenta, así que no hay que deduplicar.
+- Un mensaje lleva la lista de buzones en los que está: varias etiquetas en Gmail, una carpeta en Outlook.
+- `sync(cursor)` devuelve páginas con cambios, borrados y un cursor opaco: `historyId` en Gmail; en Graph, que sincroniza por carpeta, el conjunto de `deltaLink`.
+- Si el cursor caduca (en Gmail, HTTP 404; el historial suele durar al menos una semana), `Error::CursorExpired` obliga a sincronizar desde cero y quitar lo que ya no exista.
 
 ## Fases (cada una es una rama `feat/` desde `develop`)
 
 | # | Rama | Entrega | Necesita de Luis |
 |---|---|---|---|
 | 1 | `feat/dominio` | `domain`: modelo, errores y puertos, con dobles falsos para probar `app` | — |
-| 2 | `feat/oauth` | `auth`: flujo OAuth genérico (PKCE, redirección a `127.0.0.1`) y refresh token en keyring; `gmail`: preset; comando `nido login` | `client_id`, `client_secret`, cuenta de pruebas |
-| 3 | `feat/imap-conexion` | `mail/imap`, **spike del riesgo principal**: login XOAUTH2, listar buzones y cabeceras de Gmail; comando `nido mailboxes` / `nido headers` | fase 2 |
+| 2 | `feat/oauth` (antes: bloque A del plan 02) | `auth`: flujo OAuth genérico (PKCE, redirección a `127.0.0.1`) y refresh token en keyring; `gmail`: endpoints y scope `gmail.modify`; comando `nido login` | `client_id`, `client_secret`, cuenta de pruebas |
+| 3 | `feat/gmail-api` | `gmail`, **spike del riesgo principal**: listar etiquetas y sincronizar cabeceras con Gmail API; comandos `nido mailboxes` / `nido headers` | fase 2 |
 | 4 | `feat/store` | `store`: SQLite, migraciones, guardado de cuentas, buzones y cabeceras | — |
-| 5 | `feat/sync` | `app`: sincronización incremental por UID, detección de cambio de `UIDVALIDITY`, dedupe por `provider_msg_id` | — |
-| 6 | `feat/leer-mensaje` | `mail/mime`: descarga bajo demanda del cuerpo, parseo MIME, adjuntos, FTS5 | — |
-| 7 | `feat/enviar` | `mail/smtp`: SMTP con XOAUTH2, responder y reenviar | — |
+| 5 | `feat/sync` | `app`: sincronización incremental con cursor (mensajes nuevos, cambiados y borrados) y recuperación cuando el cursor caduca | — |
+| 6 | `feat/leer-mensaje` | `mail/mime`: descarga bajo demanda del cuerpo, parseo MIME, adjuntos | — |
+| 7 | `feat/enviar` | construir el mensaje en `mail` y enviarlo con `messages.send`; responder y reenviar | — |
 | 8 | `feat/acciones` | marcar leído, mover, borrar, etiquetar | — |
+| 9 | `feat/buscar` | búsqueda; decidir antes entre la del servidor (nativa de cada plataforma) y FTS5 local, que exige tener descargados los cuerpos | — |
 
 ## Seguridad por fase
 
-Las fases 2 (OAuth), 3 (IMAP), 6 (MIME) y 7 (SMTP) manejan tokens, credenciales y contenido no fiable. Antes del PR de cada una: revisión con `haiku` y `/security-review` sobre la rama frente a `develop` (ver `CLAUDE.md`). Pendiente de añadir a la CI: `cargo-audit` o `cargo-deny` (vulnerabilidades y licencias de dependencias).
+Las fases 2 (OAuth), 3 (Gmail API), 6 (MIME) y 7 (envío) manejan tokens, credenciales y contenido no fiable. Antes del PR de cada una: revisión con `haiku` y `/security-review` sobre la rama frente a `develop` (ver `CLAUDE.md`). `cargo-deny` (vulnerabilidades y licencias) entra en la CI **en la fase 2**, que es cuando llegan las primeras dependencias de red.
+
+Pendientes detectados en la revisión de la fase 1:
+- **Fase 7:** validar que asunto, direcciones e `in_reply_to` no contengan CR/LF antes de construir el mensaje (inyección de cabeceras).
+- **Fase 6/UI:** marcar HTML y cabeceras como no fiables con un tipo propio si hace falta; el saneado (`ammonia`) llega con la UI.
+- Los textos de `Error` son libres: que no incluyan tokens ni contenido de correos es responsabilidad de cada adaptador, y se revisa con `/security-review`.
+
+## Huecos de los puertos (revisión del plan, 2026-12-15)
+
+Los puertos de la fase 1 son provisionales. Cada fase corrige lo suyo antes de escribir el adaptador:
+
+- **Fase 2, cuentas:** `nido login` crea una cuenta, pero no hay dónde guardarla hasta la fase 4, y `TokenStore` no permite listar. Hasta entonces la CLI recibe la cuenta como argumento.
+- **Fase 2, sesión revocada:** el refresh token de Gmail también deja de valer si el usuario cambia la contraseña, revoca el acceso o pasa seis meses sin usarlo. `InvalidCredentials` debe llevar a repetir el login, no a reintentar.
+- **Fase 3, cuota:** Gmail permite 6.000 unidades por minuto y usuario, y cada cabecera cuesta 20: unos 300 mensajes por minuto, casi 3 horas para 50.000. La primera descarga va de lo más reciente a lo más antiguo, en segundo plano y reanudable por cursor. Ante un 403 por cuota, espera creciente.
+- **Fase 4, hilos:** `MessageStore` es síncrono y se llama desde casos de uso asíncronos, así que bloquea el hilo de quien llama; el adaptador no puede elegir otro. Decidir entre hacerlo asíncrono o usar `spawn_blocking` en la entrada.
+- **Fase 4/5, guardado:** `MessageStore` debe aplicar una página entera (cambios, borrados y cursor) en una sola transacción, para que un corte no pierda cambios.
+- **Fase 6, adjuntos:** `Message` no los representa.
+- **Fase 7, envío:** `OutgoingMessage` no tiene `cc`, `bcc`, `references` ni adjuntos.
+- **Fase 8, acciones:** `set_flags` sustituye todos los flags y pisa cambios hechos desde otro cliente; debe añadir o quitar. Faltan mover, borrar y etiquetar. Borrar significa mover a la papelera.
+
+## Por decidir con Luis
+
+- **Datos en disco.** SQLite guardará cabeceras y cuerpos sin cifrar. Decidir antes de la fase 4 si basta con el cifrado del sistema (BitLocker) o hace falta cifrar la base de datos.
 
 ## Pruebas
 
@@ -56,6 +112,7 @@ Las fases 2 (OAuth), 3 (IMAP), 6 (MIME) y 7 (SMTP) manejan tokens, credenciales 
 
 ## Riesgos
 
-- `async-imap` puede no exponer bien `X-GM-*`: se descubre en la fase 3, antes de fijar el esquema de la fase 4.
+- Cada plataforma nativa es un cliente completo que escribir y mantener, y las cuentas que no sean de Gmail u Outlook quedan fuera hasta que haya un adaptador IMAP.
+- La cuota de Gmail API alarga la primera descarga (ver fase 3). Falta confirmar en la referencia de `history.list` cómo informa de los borrados.
 - Refresh token con caducidad de 7 días si la app de Google queda en modo «Testing»; ver plan 02.
 - `rustls` en Windows puede pedir NASM/CMake según el proveedor criptográfico; se prefiere `ring`.

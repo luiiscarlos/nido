@@ -1,1 +1,197 @@
-//! ports
+//! Puertos: lo que el núcleo necesita del mundo exterior. Los implementan los adaptadores.
+//!
+//! No asumen ningún protocolo: cada proveedor los implementa con su API nativa.
+//!
+//! **Provisionales**: se afinan en las fases 3 a 5, cuando se vea cómo responde Gmail de verdad.
+//!
+//! Los métodos asíncronos devuelven `impl Future + Send` para poder usarse con `tokio::spawn`.
+//! Los casos de uso de `app` son genéricos sobre estos traits (sin `dyn`).
+
+use crate::error::Result;
+use crate::model::{
+    AccountId, Flags, Mailbox, Message, MessageHeader, MessageKey, OutgoingMessage, Secret,
+    SyncCursor, SyncPage,
+};
+
+/// Entrega un access token válido para una cuenta, renovándolo si hace falta.
+pub trait Authenticator {
+    fn access_token(&self, account: &AccountId) -> impl Future<Output = Result<Secret>> + Send;
+}
+
+/// Guarda el material secreto de larga duración (refresh token) fuera de la base de datos.
+pub trait TokenStore {
+    fn load(&self, account: &AccountId) -> Result<Option<Secret>>;
+    fn save(&self, account: &AccountId, token: &Secret) -> Result<()>;
+    fn delete(&self, account: &AccountId) -> Result<()>;
+}
+
+/// Lectura y modificación del buzón remoto de **una** cuenta.
+pub trait MailBackend {
+    fn list_mailboxes(&self) -> impl Future<Output = Result<Vec<Mailbox>>> + Send;
+
+    /// Cambios desde `cursor`, en páginas acotadas. `None` empieza de cero.
+    /// Devuelve `Error::CursorExpired` si el servidor ya no acepta el cursor.
+    fn sync(&self, cursor: Option<&SyncCursor>) -> impl Future<Output = Result<SyncPage>> + Send;
+
+    fn fetch_message(&self, key: &MessageKey) -> impl Future<Output = Result<Message>> + Send;
+
+    fn set_flags(&self, key: &MessageKey, flags: Flags) -> impl Future<Output = Result<()>> + Send;
+}
+
+pub trait MailSender {
+    fn send(&self, message: &OutgoingMessage) -> impl Future<Output = Result<()>> + Send;
+}
+
+/// Copia local de cabeceras. Síncrono, como SQLite: bloquea el hilo de quien lo llama.
+pub trait MessageStore {
+    fn save_headers(&self, headers: &[MessageHeader]) -> Result<()>;
+    fn headers(&self, account: &AccountId, mailbox: &str) -> Result<Vec<MessageHeader>>;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::error::Error;
+    use crate::model::{MailboxRole, MessageBody};
+    use std::collections::BTreeMap;
+    use std::pin::pin;
+    use std::task::{Context, Poll, Waker};
+
+    /// Ejecutor mínimo para futuros que ya están listos; evita depender de tokio en `domain`.
+    fn block_on<F: Future>(f: F) -> F::Output {
+        let mut f = pin!(f);
+        let mut cx = Context::from_waker(Waker::noop());
+        match f.as_mut().poll(&mut cx) {
+            Poll::Ready(v) => v,
+            Poll::Pending => panic!("el futuro de prueba debería estar listo"),
+        }
+    }
+
+    fn assert_send<T: Send>(_: &T) {}
+
+    /// Entrega los mensajes de uno en uno; el cursor es la posición. Al final borra el primero.
+    struct FakeBackend {
+        headers: Vec<MessageHeader>,
+    }
+
+    fn header(id: &str, seen: bool) -> MessageHeader {
+        MessageHeader {
+            key: MessageKey {
+                account: AccountId("a".into()),
+                id: id.into(),
+            },
+            mailboxes: vec!["INBOX".into()],
+            message_id: None,
+            references: vec![],
+            subject: None,
+            from: None,
+            to: vec![],
+            cc: vec![],
+            date: None,
+            flags: Flags {
+                seen,
+                ..Flags::default()
+            },
+        }
+    }
+
+    impl MailBackend for FakeBackend {
+        async fn list_mailboxes(&self) -> Result<Vec<Mailbox>> {
+            Ok(vec![Mailbox {
+                id: "INBOX".into(),
+                name: "INBOX".into(),
+                role: Some(MailboxRole::Inbox),
+            }])
+        }
+        async fn sync(&self, cursor: Option<&SyncCursor>) -> Result<SyncPage> {
+            let pos = match cursor {
+                None => 0,
+                Some(c) => c.0.parse::<usize>().map_err(|_| Error::CursorExpired)?,
+            };
+            let has_more = pos < self.headers.len();
+            Ok(SyncPage {
+                changed: self.headers.get(pos).cloned().into_iter().collect(),
+                removed: if has_more {
+                    vec![]
+                } else {
+                    self.headers
+                        .first()
+                        .map(|h| h.key.clone())
+                        .into_iter()
+                        .collect()
+                },
+                cursor: SyncCursor((pos + 1).to_string()),
+                has_more,
+            })
+        }
+        async fn fetch_message(&self, key: &MessageKey) -> Result<Message> {
+            let header = self
+                .headers
+                .iter()
+                .find(|h| &h.key == key)
+                .cloned()
+                .ok_or(Error::NotFound)?;
+            Ok(Message {
+                header,
+                body: MessageBody::default(),
+            })
+        }
+        async fn set_flags(&self, _: &MessageKey, _: Flags) -> Result<()> {
+            Err(Error::Unsupported("set_flags"))
+        }
+    }
+
+    /// Un caso de uso genérico sobre el puerto, como los de `app`.
+    async fn unread<B: MailBackend>(backend: &B) -> Result<usize> {
+        let mut local = BTreeMap::new();
+        let mut cursor = None;
+        loop {
+            let page = backend.sync(cursor.as_ref()).await?;
+            for h in page.changed {
+                local.insert(h.key.id.clone(), h);
+            }
+            for key in page.removed {
+                local.remove(&key.id);
+            }
+            if !page.has_more {
+                return Ok(local.values().filter(|h| !h.flags.seen).count());
+            }
+            cursor = Some(page.cursor);
+        }
+    }
+
+    #[test]
+    fn el_puerto_se_usa_de_forma_generica() {
+        let backend = FakeBackend {
+            headers: vec![header("a", false), header("b", false), header("c", true)],
+        };
+        // «a» se borra en la última página y «c» está leído.
+        assert_eq!(block_on(unread(&backend)).unwrap(), 1);
+    }
+
+    #[test]
+    fn los_futuros_de_los_puertos_son_send() {
+        let backend = FakeBackend { headers: vec![] };
+        assert_send(&backend.list_mailboxes());
+        assert_send(&unread(&backend));
+    }
+
+    #[test]
+    fn errores_distinguibles() {
+        let backend = FakeBackend { headers: vec![] };
+        let key = header("a", false).key;
+        assert!(matches!(
+            block_on(backend.fetch_message(&key)),
+            Err(Error::NotFound)
+        ));
+        assert!(matches!(
+            block_on(backend.set_flags(&key, Flags::default())),
+            Err(Error::Unsupported(_))
+        ));
+        let caducado = SyncCursor("otro".into());
+        assert!(matches!(
+            block_on(backend.sync(Some(&caducado))),
+            Err(Error::CursorExpired)
+        ));
+    }
+}
