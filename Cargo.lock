@@ -1213,6 +1213,7 @@ version = "0.1.0"
 name = "nido-auth"
 version = "0.1.0"
 dependencies = [
+ "getrandom 0.4.4",
  "keyring",
  "nido-domain",
  "oauth2",
@@ -1261,7 +1262,9 @@ dependencies = [
 name = "nido-store"
 version = "0.1.0"
 dependencies = [
+ "nido-domain",
  "rusqlite",
+ "serde_json",
 ]
 
 [[package]]
