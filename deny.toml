@@ -1,0 +1,21 @@
+# Dependencias: vulnerabilidades, licencias y origen. Local: `cargo deny check`.
+
+[graph]
+all-features = false
+
+[licenses]
+# Solo licencias compatibles con un producto propietario. Nada GPL/AGPL.
+allow = ["Apache-2.0", "BSD-3-Clause", "ISC", "MIT", "Unicode-3.0"]
+# Certificados raíz de Mozilla: licencia permisiva de datos.
+exceptions = [{ allow = ["CDLA-Permissive-2.0"], crate = "webpki-root-certs" }]
+# Los crates propios (publish = false) no llevan licencia abierta.
+private = { ignore = true }
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
