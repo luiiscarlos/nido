@@ -174,13 +174,14 @@ impl<S: TokenStore + Send + Sync> Authenticator for OAuthAuthenticator<S> {
         }
         let refresh = self.store.load(account)?.ok_or(Error::InvalidCredentials)?;
         let response = self.oauth.refresh(&refresh).await?;
-        // Algunos proveedores cambian el refresh token en cada renovación.
-        if let Some(new) = response.refresh_token() {
-            self.store.save(account, &Secret::new(new.secret()))?;
-        }
         let token = Secret::new(response.access_token().secret());
         let expires = Instant::now() + response.expires_in().unwrap_or_default();
         cache.insert(account.clone(), (token.clone(), expires));
+        // Algunos proveedores cambian el refresh token en cada renovación. Se guarda después de
+        // la caché: si falla, se avisa, pero el access token obtenido no se pierde.
+        if let Some(new) = response.refresh_token() {
+            self.store.save(account, &Secret::new(new.secret()))?;
+        }
         Ok(token)
     }
 }
@@ -428,6 +429,31 @@ mod tests {
         assert_eq!(seen.lock().unwrap().len(), 1);
         assert!(seen.lock().unwrap()[0].contains("refresh_token=viejo"));
         assert_eq!(auth.store.load(&id).unwrap().unwrap().expose(), "renovar");
+    }
+
+    #[tokio::test]
+    async fn si_falla_el_guardado_no_se_pierde_el_acceso() {
+        struct ReadOnly;
+        impl TokenStore for ReadOnly {
+            fn load(&self, _: &AccountId) -> Result<Option<Secret>> {
+                Ok(Some(Secret::new("viejo")))
+            }
+            fn save(&self, _: &AccountId, _: &Secret) -> Result<()> {
+                Err(Error::Storage("bloqueado".into()))
+            }
+            fn delete(&self, _: &AccountId) -> Result<()> {
+                Ok(())
+            }
+        }
+        let (oauth, seen) = token_server(200, OK).await;
+        let id = AccountId("a".into());
+        let auth = OAuthAuthenticator::new(oauth, ReadOnly);
+        assert!(matches!(
+            auth.access_token(&id).await,
+            Err(Error::Storage(_))
+        ));
+        assert_eq!(auth.access_token(&id).await.unwrap().expose(), "acceso");
+        assert_eq!(seen.lock().unwrap().len(), 1);
     }
 
     #[tokio::test]
