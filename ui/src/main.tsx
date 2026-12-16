@@ -1,4 +1,4 @@
-import { StrictMode, useCallback, useEffect, useState } from "react";
+import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { type Thread, type View, api } from "./api";
 import { Sidebar } from "./Sidebar";
@@ -18,25 +18,45 @@ function App() {
     api.views().then(setViews).catch((e) => setError(String(e)));
   }, []);
 
-  // Loads a page of the current view; the first one replaces the list.
+  // Answers that arrive after the view changed are dropped (`current`), so lists never mix views.
+  const current = useRef(view);
   const load = useCallback(
     (offset: number) => {
+      const requested = view;
       setLoading(true);
       api
-        .threads(view, offset)
+        .threads(requested, offset)
         .then((page) => {
+          if (current.current !== requested) return;
           setError(null);
           setPinned((p) => (offset === 0 ? page.pinned : p));
-          setThreads((t) => (offset === 0 ? page.threads : [...t, ...page.threads]));
+          // Mail that arrives between pages shifts them: keep each conversation once.
+          setThreads((t) => {
+            const base = offset === 0 ? [] : t;
+            const seen = new Set(base.map((x) => `${x.account}/${x.id}`));
+            return [...base, ...page.threads.filter((x) => !seen.has(`${x.account}/${x.id}`))];
+          });
           setMore(page.more);
         })
-        .catch((e) => setError(String(e)))
-        .finally(() => setLoading(false));
+        .catch((e) => {
+          if (current.current !== requested) return;
+          setError(String(e));
+          setMore(false);
+        })
+        .finally(() => {
+          if (current.current === requested) setLoading(false);
+        });
     },
     [view],
   );
 
-  useEffect(() => load(0), [load]);
+  useEffect(() => {
+    current.current = view;
+    setPinned([]);
+    setThreads([]);
+    setMore(false);
+    load(0);
+  }, [view, load]);
 
   const title = views.find((v) => v.id === view)?.name ?? "";
 
