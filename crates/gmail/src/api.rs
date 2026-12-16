@@ -7,8 +7,8 @@ use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use nido_domain::error::{Error, Result};
 use nido_domain::model::{
-    AccountId, Flags, Mailbox, MailboxRole, Message, MessageHeader, MessageKey, OutgoingMessage,
-    Secret, SyncCursor, SyncPage,
+    AccountId, Change as MailChange, Flags, Mailbox, MailboxRole, Message, MessageHeader,
+    MessageKey, OutgoingMessage, Secret, SyncCursor, SyncPage,
 };
 use nido_domain::ports::{Authenticator, MailBackend, MailSender};
 use nido_mail::build::build_message;
@@ -406,6 +406,20 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
         })
     }
 
+    /// Los ids de Gmail son hexadecimales; así no se cuela nada en la ruta.
+    fn check(&self, key: &MessageKey) -> Result<()> {
+        if key.account != self.account || !key.id.chars().all(|c| c.is_ascii_alphanumeric()) {
+            return Err(Error::NotFound);
+        }
+        Ok(())
+    }
+
+    async fn act(&self, path: &[&str], body: &serde_json::Value) -> Result<()> {
+        let token = self.auth.access_token(&self.account).await?;
+        let _: serde::de::IgnoredAny = self.api.post(&token, path, body).await?;
+        Ok(())
+    }
+
     fn key(&self, id: String) -> MessageKey {
         MessageKey {
             account: self.account.clone(),
@@ -489,10 +503,7 @@ impl<A: Authenticator + Send + Sync> MailBackend for GmailBackend<A> {
     }
 
     async fn fetch_message(&self, key: &MessageKey) -> Result<Message> {
-        // Los ids de Gmail son hexadecimales; así no se cuela nada en la ruta.
-        if key.account != self.account || !key.id.chars().all(|c| c.is_ascii_alphanumeric()) {
-            return Err(Error::NotFound);
-        }
+        self.check(key)?;
         let meta: MessageMeta = self
             .get(&["messages", &key.id], &[("format", "raw")])
             .await?;
@@ -512,8 +523,34 @@ impl<A: Authenticator + Send + Sync> MailBackend for GmailBackend<A> {
         })
     }
 
-    async fn set_flags(&self, _: &MessageKey, _: Flags) -> Result<()> {
-        Err(Error::Unsupported("cambiar las marcas (fase 8)"))
+    async fn modify(&self, key: &MessageKey, change: &MailChange) -> Result<()> {
+        self.check(key)?;
+        // En Gmail, leído y destacado también son etiquetas: UNREAD (al revés) y STARRED.
+        // Si `seen`/`flagged` están puestos mandan sobre las mismas etiquetas de `add`/`remove`.
+        let own = |l: &&String| {
+            !((l.as_str() == "UNREAD" && change.seen.is_some())
+                || (l.as_str() == "STARRED" && change.flagged.is_some()))
+        };
+        let mut add: Vec<String> = change.add.iter().filter(own).cloned().collect();
+        let mut remove: Vec<String> = change.remove.iter().filter(own).cloned().collect();
+        for (label, on) in [
+            ("UNREAD", change.seen.map(|s| !s)),
+            ("STARRED", change.flagged),
+        ] {
+            match on {
+                Some(true) => add.push(label.into()),
+                Some(false) => remove.push(label.into()),
+                None => {}
+            }
+        }
+        let body = serde_json::json!({ "addLabelIds": add, "removeLabelIds": remove });
+        self.act(&["messages", &key.id, "modify"], &body).await
+    }
+
+    async fn trash(&self, key: &MessageKey) -> Result<()> {
+        self.check(key)?;
+        self.act(&["messages", &key.id, "trash"], &serde_json::json!({}))
+            .await
     }
 }
 
@@ -603,6 +640,35 @@ mod tests {
             account: AccountId("gmail:a@example.com".into()),
         };
         (backend, seen)
+    }
+
+    #[tokio::test]
+    async fn modifica_etiquetas_sin_pisar_las_demas_y_borra_a_la_papelera() {
+        let (backend, seen) = gmail(|_| (200, "{}".into())).await;
+        let key = MessageKey {
+            account: AccountId("gmail:a@example.com".into()),
+            id: "abc1".into(),
+        };
+        let change = MailChange {
+            seen: Some(true),
+            flagged: Some(false),
+            add: vec!["Label_1".into()],
+            remove: vec!["INBOX".into()],
+        };
+        backend.modify(&key, &change).await.unwrap();
+        backend.trash(&key).await.unwrap();
+        let bad = MessageKey {
+            id: "../x".into(),
+            ..key
+        };
+        assert!(matches!(backend.trash(&bad).await, Err(Error::NotFound)));
+        let seen = seen.lock().unwrap();
+        assert_eq!(seen.len(), 2);
+        assert_eq!(
+            seen[0],
+            r#"/messages/abc1/modify{"addLabelIds":["Label_1"],"removeLabelIds":["INBOX","UNREAD","STARRED"]}"#
+        );
+        assert_eq!(seen[1], "/messages/abc1/trash{}");
     }
 
     #[tokio::test]

@@ -9,7 +9,7 @@
 
 use crate::error::Result;
 use crate::model::{
-    Account, AccountId, Flags, Mailbox, Message, MessageHeader, MessageKey, OutgoingMessage,
+    Account, AccountId, Change, Mailbox, Message, MessageHeader, MessageKey, OutgoingMessage,
     Secret, SyncCursor, SyncPage,
 };
 
@@ -36,7 +36,10 @@ pub trait MailBackend {
 
     fn fetch_message(&self, key: &MessageKey) -> impl Future<Output = Result<Message>> + Send;
 
-    fn set_flags(&self, key: &MessageKey, flags: Flags) -> impl Future<Output = Result<()>> + Send;
+    fn modify(&self, key: &MessageKey, change: &Change) -> impl Future<Output = Result<()>> + Send;
+
+    /// Borrar es mover a la papelera: el mensaje se puede recuperar.
+    fn trash(&self, key: &MessageKey) -> impl Future<Output = Result<()>> + Send;
 }
 
 pub trait MailSender {
@@ -69,7 +72,7 @@ pub trait MessageStore {
 mod tests {
     use super::*;
     use crate::error::Error;
-    use crate::model::{MailboxRole, MessageBody};
+    use crate::model::{Flags, MailboxRole, MessageBody};
     use std::collections::BTreeMap;
     use std::pin::pin;
     use std::task::{Context, Poll, Waker};
@@ -154,8 +157,11 @@ mod tests {
                 attachments: vec![],
             })
         }
-        async fn set_flags(&self, _: &MessageKey, _: Flags) -> Result<()> {
-            Err(Error::Unsupported("set_flags"))
+        async fn modify(&self, _: &MessageKey, _: &Change) -> Result<()> {
+            Err(Error::Unsupported("modify"))
+        }
+        async fn trash(&self, _: &MessageKey) -> Result<()> {
+            Err(Error::Unsupported("trash"))
         }
     }
 
@@ -203,7 +209,7 @@ mod tests {
             Err(Error::NotFound)
         ));
         assert!(matches!(
-            block_on(backend.set_flags(&key, Flags::default())),
+            block_on(backend.modify(&key, &Change::default())),
             Err(Error::Unsupported(_))
         ));
         let caducado = SyncCursor("otro".into());

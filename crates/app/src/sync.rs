@@ -85,7 +85,8 @@ fn stale<S: MessageStore>(
 mod tests {
     use super::*;
     use nido_domain::model::{
-        AccountId, Flags, Mailbox, Message, MessageBody, MessageHeader, SyncCursor, SyncPage,
+        AccountId, Change, Flags, Mailbox, Message, MessageBody, MessageHeader, SyncCursor,
+        SyncPage,
     };
     use std::collections::{BTreeSet, VecDeque};
     use std::sync::Mutex;
@@ -159,8 +160,11 @@ mod tests {
                 attachments: vec![],
             })
         }
-        async fn set_flags(&self, _: &MessageKey, _: Flags) -> Result<()> {
-            Err(Error::Unsupported("set_flags"))
+        async fn modify(&self, _: &MessageKey, _: &Change) -> Result<()> {
+            Err(Error::Unsupported("modify"))
+        }
+        async fn trash(&self, _: &MessageKey) -> Result<()> {
+            Err(Error::Unsupported("trash"))
         }
     }
 
