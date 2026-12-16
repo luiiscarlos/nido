@@ -1,0 +1,94 @@
+import { useEffect, useState } from "react";
+import { type Message, api } from "./api";
+import { longDate, size } from "./format";
+
+// No scripts, no network, no navigation: only what `sanitize_html` left. `allow-same-origin` (without
+// scripts) lets us read the height to fit the frame; it cannot run anything.
+const FRAME_HEAD =
+  `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">` +
+  `<style>body{margin:0;font:14px/1.5 system-ui,sans-serif;color:#ececec;overflow-wrap:anywhere}html{background:#131314}` +
+  `table{max-width:100%}</style>`;
+
+function HtmlBody({ html }: { html: string }) {
+  const [height, setHeight] = useState(120);
+  return (
+    <iframe
+      title="Contenido del mensaje"
+      sandbox="allow-same-origin"
+      scrolling="no"
+      referrerPolicy="no-referrer"
+      srcDoc={FRAME_HEAD + html}
+      style={{ height }}
+      onLoad={(e) => {
+        const doc = e.currentTarget.contentDocument;
+        if (!doc) return;
+        // Follows the content (fonts and tables settle after the load).
+        new ResizeObserver(() => setHeight(doc.body.scrollHeight)).observe(doc.body);
+        setHeight(doc.body.scrollHeight);
+      }}
+    />
+  );
+}
+
+function Body({ m }: { m: Message }) {
+  if (m.html) return <HtmlBody html={m.html} />;
+  if (m.text) return <pre className="text">{m.text}</pre>;
+  return (
+    <>
+      <p className="snippet">{m.snippet}</p>
+      <p className="hint small">El cuerpo aún no está descargado en este equipo.</p>
+    </>
+  );
+}
+
+interface Props {
+  open: { account: string; id: string } | null;
+}
+
+export function Reader({ open }: Props) {
+  const [messages, setMessages] = useState<Message[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setMessages(null);
+    setError(null);
+    if (!open) return;
+    let active = true; // an answer for a conversation that is no longer open is dropped
+    api
+      .thread(open.account, open.id)
+      .then((m) => active && setMessages(m))
+      .catch((e) => active && setError(String(e)));
+    return () => {
+      active = false;
+    };
+  }, [open]);
+
+  if (!open) return <p className="hint">Ninguna conversación abierta</p>;
+  if (error) return <p role="alert">{error}</p>;
+  if (!messages) return <p className="hint small">Cargando…</p>;
+
+  return (
+    <article className="conversation">
+      <h2>{messages[messages.length - 1]?.subject}</h2>
+      {messages.map((m) => (
+        <section key={m.id} className="message">
+          <header>
+            <strong>{m.from}</strong>
+            <time>{longDate(m.date)}</time>
+            {m.to.length > 0 && <div className="to">Para: {m.to.join(", ")}</div>}
+          </header>
+          <Body m={m} />
+          {m.attachments.length > 0 && (
+            <ul className="attachments">
+              {m.attachments.map((a, i) => (
+                <li key={i}>
+                  {a.name} <span>{a.kind} · {size(a.size)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+    </article>
+  );
+}

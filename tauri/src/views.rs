@@ -1,8 +1,10 @@
 //! What the window shows: DTOs for the views and the conversation list. Thin conversion only; text
 //! that comes from outside (senders, subjects, snippets) is cleaned here, once, before it leaves Rust.
 
-use nido_app::text::printable;
-use nido_domain::model::{MailboxRole, Scope, SmartMailbox, ThreadSummary};
+use nido_app::text::{body_text, printable, sanitize_html};
+use nido_domain::model::{
+    Address, MailboxRole, MessageHeader, Scope, SmartMailbox, StoredMessage, ThreadSummary,
+};
 use serde::Serialize;
 
 /// Conversations per page (the store caps it too).
@@ -104,6 +106,62 @@ pub fn thread_dto(t: &ThreadSummary) -> ThreadDto {
     }
 }
 
+#[derive(Serialize, Debug, PartialEq)]
+pub struct AttachmentDto {
+    pub name: String,
+    pub kind: String,
+    pub size: usize,
+}
+
+/// One message of an open conversation. The body is only there if it was kept locally.
+#[derive(Serialize, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct MessageDto {
+    pub id: String,
+    pub from: String,
+    pub to: Vec<String>,
+    pub date: Option<i64>,
+    pub subject: String,
+    pub snippet: String,
+    pub unread: bool,
+    pub text: Option<String>,
+    /// Already sanitised (`sanitize_html`): safe to show inside a sandboxed frame.
+    pub html: Option<String>,
+    pub attachments: Vec<AttachmentDto>,
+}
+
+fn who(a: &Address) -> String {
+    let name = a.name.as_deref().map(str::trim).filter(|n| !n.is_empty());
+    printable(&match name {
+        Some(name) => format!("{name} <{}>", a.email),
+        None => a.email.clone(),
+    })
+}
+
+pub fn message_dto(h: &MessageHeader, body: Option<&StoredMessage>) -> MessageDto {
+    MessageDto {
+        id: h.key.id.clone(),
+        from: h.from.as_ref().map(who).unwrap_or_default(),
+        to: h.to.iter().map(who).collect(),
+        date: h.date,
+        subject: printable(h.subject.as_deref().unwrap_or("(sin asunto)")),
+        snippet: printable(h.snippet.as_deref().unwrap_or("")),
+        unread: !h.flags.seen,
+        text: body.and_then(|b| b.body.text.as_deref()).map(body_text),
+        html: body.and_then(|b| b.body.html.as_deref()).map(sanitize_html),
+        attachments: body.map_or(vec![], |b| {
+            b.attachments
+                .iter()
+                .map(|a| AttachmentDto {
+                    name: printable(a.filename.as_deref().unwrap_or("(sin nombre)")),
+                    kind: printable(&a.content_type),
+                    size: a.size,
+                })
+                .collect()
+        }),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -165,5 +223,36 @@ mod tests {
         assert!(scope_of("trash").is_some());
         assert!(scope_of("../x").is_none());
         assert!(scope_of("").is_none());
+    }
+
+    #[test]
+    fn a_message_without_a_kept_body_still_shows_its_header() {
+        let t = summary(None, Some("Hola"));
+        let dto = message_dto(&t.latest, None);
+        assert_eq!(dto.subject, "Hola");
+        assert!(dto.text.is_none() && dto.html.is_none() && dto.attachments.is_empty());
+    }
+
+    #[test]
+    fn the_body_is_cleaned_and_the_html_sanitised() {
+        use nido_domain::model::{AttachmentInfo, MessageBody};
+        let t = summary(None, Some("Hola"));
+        let stored = StoredMessage {
+            header: t.latest.clone(),
+            body: MessageBody {
+                text: Some("a\u{202e}b\r\nc".into()),
+                html: Some("<p>x</p><script>alert(1)</script>".into()),
+            },
+            attachments: vec![AttachmentInfo {
+                filename: Some("f\u{202e}.txt".into()),
+                content_type: "text/plain".into(),
+                size: 3,
+            }],
+        };
+        let dto = message_dto(&t.latest, Some(&stored));
+        assert_eq!(dto.text.as_deref(), Some("ab\nc"));
+        assert_eq!(dto.html.as_deref(), Some("<p>x</p>"));
+        assert_eq!(dto.attachments[0].name, "f.txt");
+        assert_eq!(dto.attachments[0].size, 3);
     }
 }

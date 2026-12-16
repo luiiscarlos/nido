@@ -2,7 +2,8 @@ import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { type Thread, type View, api } from "./api";
 import { Sidebar } from "./Sidebar";
-import { ThreadList } from "./ThreadList";
+import { Reader } from "./Reader";
+import { type Open, ThreadList } from "./ThreadList";
 import "./styles.css";
 
 function App() {
@@ -13,6 +14,7 @@ function App() {
   const [more, setMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<Open | null>(null);
 
   useEffect(() => {
     api.views().then(setViews).catch((e) => setError(String(e)));
@@ -55,6 +57,7 @@ function App() {
     setPinned([]);
     setThreads([]);
     setMore(false);
+    setOpen(null);
     load(0);
   }, [view, load]);
 
@@ -65,6 +68,8 @@ function App() {
       <Sidebar views={views} current={view} onSelect={setView} />
       <ThreadList
         title={title}
+        open={open}
+        onOpen={setOpen}
         pinned={pinned}
         threads={threads}
         more={more}
@@ -72,7 +77,8 @@ function App() {
         onMore={() => load(threads.length)}
       />
       <main className="reader">
-        {error ? <p role="alert">{error}</p> : <p className="hint">Ninguna conversación abierta</p>}
+        {error && <p role="alert">{error}</p>}
+        <Reader open={open} />
       </main>
     </div>
   );

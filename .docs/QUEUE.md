@@ -1,7 +1,7 @@
 # Cola de tareas
 
 - [ ] `release.yml`: instaladores de Windows con `tauri-action` al subir un tag `v*` de `main` (plan 02, bloque C); necesita `client_id`/`client_secret` como secretos de GitHub
-- [ ] UI 2: lector (texto; HTML saneado con `ammonia` en iframe aislado) y abrir conversación
+- [~] UI 2 · `feat/ui-lector`: lector (texto; HTML saneado con `ammonia` en iframe aislado) y abrir conversación
 - [ ] UI 3: inicio de sesión y sincronización desde la app (aquí se incrusta el `client_id`/`secret` en el instalador)
 - [ ] UI 4: acciones (marcar, mover, papelera, fijar) y barra de búsqueda (local al teclear, servidor con pausa o Intro)
 - [ ] UI 5: redactar, responder y reenviar; adjuntos

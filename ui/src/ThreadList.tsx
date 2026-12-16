@@ -1,8 +1,15 @@
 import type { Thread } from "./api";
 import { shortDate } from "./format";
 
+export interface Open {
+  account: string;
+  id: string;
+}
+
 interface Props {
   title: string;
+  open: Open | null;
+  onOpen: (t: Open) => void;
   pinned: Thread[];
   threads: Thread[];
   more: boolean;
@@ -10,9 +17,10 @@ interface Props {
   onMore: () => void;
 }
 
-function Row({ t }: { t: Thread }) {
+function Row({ t, selected, onOpen }: { t: Thread; selected: boolean; onOpen: () => void }) {
   return (
-    <li className="thread" data-unread={t.unread > 0}>
+    <li className="thread" data-unread={t.unread > 0} data-selected={selected}>
+      <button className="row" onClick={onOpen}>
       <div className="line">
         <span className="from">{t.from}</span>
         {t.messages > 1 && <span className="n">{t.messages}</span>}
@@ -20,11 +28,20 @@ function Row({ t }: { t: Thread }) {
       </div>
       <div className="subject">{t.starred ? "★ " : ""}{t.subject}</div>
       <div className="snippet">{t.snippet}</div>
+      </button>
     </li>
   );
 }
 
-export function ThreadList({ title, pinned, threads, more, loading, onMore }: Props) {
+export function ThreadList({ title, open, onOpen, pinned, threads, more, loading, onMore }: Props) {
+  const row = (t: Thread) => (
+    <Row
+      key={`${t.account}/${t.id}`}
+      t={t}
+      selected={open?.account === t.account && open.id === t.id}
+      onOpen={() => onOpen({ account: t.account, id: t.id })}
+    />
+  );
   const empty = !loading && pinned.length === 0 && threads.length === 0;
   return (
     <section className="list" aria-label={title}>
@@ -33,9 +50,9 @@ export function ThreadList({ title, pinned, threads, more, loading, onMore }: Pr
       </header>
       <ul>
         {pinned.length > 0 && <li className="section">Fijadas</li>}
-        {pinned.map((t) => <Row key={`${t.account}/${t.id}`} t={t} />)}
+        {pinned.map(row)}
         {pinned.length > 0 && threads.length > 0 && <li className="section">Resto</li>}
-        {threads.map((t) => <Row key={`${t.account}/${t.id}`} t={t} />)}
+        {threads.map(row)}
       </ul>
       {empty && <p className="hint">No hay conversaciones.</p>}
       {more && (

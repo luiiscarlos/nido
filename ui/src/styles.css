@@ -30,8 +30,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .list h2 { margin: 0; font-size: 22px; font-weight: 500; }
 .list ul { list-style: none; margin: 0; padding: 0; }
 .section { padding: 8px 16px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line); }
-.thread { padding: 10px 16px; border-bottom: 1px solid var(--line); }
-.thread:hover { background: var(--select); }
+.thread { border-bottom: 1px solid var(--line); }
+.thread:hover, .thread[data-selected="true"] { background: var(--select); }
+.row { display: block; width: 100%; padding: 10px 16px; text-align: left; }
 .line { display: flex; gap: 8px; align-items: baseline; }
 .from { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .thread[data-unread="true"] .from, .thread[data-unread="true"] .subject { font-weight: 700; }
@@ -42,6 +43,18 @@ time { color: var(--muted); font-size: 12px; }
 .more { margin: 12px auto; padding: 8px 16px; border: 1px solid var(--line); border-radius: 10px; }
 .more:disabled { opacity: 0.5; cursor: default; }
 
-.reader { display: grid; place-items: center; }
+.reader { display: grid; place-items: center; overflow-y: auto; }
+.reader:has(.conversation) { display: block; }
+.conversation { padding: 24px 32px; }
+.conversation h2 { margin: 0 0 16px; font-size: 22px; font-weight: 500; }
+.message { padding: 16px 0; border-top: 1px solid var(--line); }
+.message header { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin-bottom: 8px; }
+.message .to { flex-basis: 100%; color: var(--muted); font-size: 12px; }
+.text { margin: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+iframe { width: 100%; border: 0; display: block; }
+.attachments { list-style: none; margin: 12px 0 0; padding: 0; display: flex; gap: 8px; flex-wrap: wrap; }
+.attachments li { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+.attachments span { color: var(--muted); font-size: 12px; }
+.hint.small { font-size: 14px; margin: 8px 0; }
 .hint { color: var(--muted); font-size: 18px; text-align: center; margin: 24px; }
 [role="alert"] { color: #e5544b; }
