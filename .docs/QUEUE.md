@@ -1,12 +1,12 @@
 # Cola de tareas
 
-- [~] Fase 11 · `feat/cuerpos`: guardar cuerpos cifrados (descarga bajo demanda y precarga acotada), búsqueda local también en cuerpos y guardar adjuntos a disco
 - [ ] Esqueleto de Tauri y CI de Windows (bloque C del plan 02); framework decidido: React
 
 - [~] Fase 8 · `feat/acciones`
 
 ## Hechas
 
+- [x] Fase 11 · `feat/cuerpos`: guardar cuerpos cifrados (descarga bajo demanda y precarga acotada), búsqueda local también en cuerpos y guardar adjuntos a disco
 - [x] Fase 10a · `feat/ux-nucleo` (el resaltado de coincidencias lo hace la UI, sin rangos del núcleo): acciones que actualizan la copia local, `threadId` (conversaciones), `headers` paginado, contadores de no leídos por buzón, extracto (`snippet`), participantes y nº de mensajes del hilo
 - [x] Fase 10b · `feat/multicuenta`: **multicuenta unificada** (cabeceras, contadores y sincronización de todas las cuentas; bandejas unificadas por rol: «All Inboxes», no leídos, destacados…; orden y visibilidad de las bandejas como preferencias locales) e **hilos fijados** (estado local por cuenta)
 - [x] Fase 9 · `feat/buscar`: búsqueda local (FTS5) y en el servidor, combinadas (PR #12)
