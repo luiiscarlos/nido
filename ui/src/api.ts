@@ -62,7 +62,24 @@ export interface SearchResults {
   notice: string | null;
 }
 
+export interface Draft {
+  /** Id of the account, or its address as the sidebar shows it. */
+  account: string;
+  mode: { kind: "new" } | { kind: "reply" | "forward"; id: string };
+  to: string;
+  cc: string;
+  bcc: string;
+  subject: string;
+  text: string;
+  files: { name: string; contentType: string; data: string }[];
+}
+
 export const api = {
+  send: (draft: Draft) => invoke<void>("send", { draft }),
+  /** Saves it in Downloads and returns the file name. */
+  saveAttachment: (account: string, id: string, index: number) =>
+    invoke<string>("save_attachment", { account, id, index }),
+  removeAccount: (email: string) => invoke<void>("remove_account", { email }),
   /** `false`: done on the server, the local copy catches up with the next sync. */
   act: (account: string, id: string, action: Action) => invoke<boolean>("act", { account, id, action }),
   moveTargets: (account: string) => invoke<Mailbox[]>("move_targets", { account }),

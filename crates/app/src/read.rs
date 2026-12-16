@@ -1,6 +1,6 @@
 //! Reading a message: from the local copy if its body was kept, otherwise from the server.
 
-use nido_domain::error::{Error, Result};
+use nido_domain::error::Result;
 use nido_domain::model::{Attachment, MessageKey, StoredMessage};
 use nido_domain::ports::{MailBackend, MessageStore};
 
@@ -27,18 +27,14 @@ pub async fn read_attachment<B: MailBackend + Sync>(
     key: &MessageKey,
     index: usize,
 ) -> Result<Attachment> {
-    let message = backend.fetch_message(key).await?;
-    message
-        .attachments
-        .into_iter()
-        .nth(index)
-        .ok_or(Error::NotFound)
+    backend.fetch_attachment(key, index).await
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::testing::{Local, Server, key, text};
+    use nido_domain::error::Error;
     use std::sync::atomic::Ordering;
 
     #[tokio::test]

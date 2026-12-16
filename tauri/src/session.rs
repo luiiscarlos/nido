@@ -100,6 +100,22 @@ pub async fn add_account(store: &Store) -> Result<String, String> {
     Ok(email)
 }
 
+/// Signs an account out: deletes its token and everything kept of it on this computer. Nothing
+/// changes in Gmail. `shown` is the address as the sidebar shows it.
+pub fn remove_account(store: &Store, shown: &str) -> Result<(), String> {
+    // A running sync would write the account back.
+    let _busy = Busy::take(&SYNCING).ok_or("espera a que termine la sincronización")?;
+    let accounts = store.accounts().map_err(|e| e.to_string())?;
+    let account = accounts
+        .iter()
+        .find(|a| nido_app::text::printable(&a.email) == shown)
+        .ok_or("cuenta desconocida")?;
+    KeyringTokenStore
+        .delete(&account.id)
+        .map_err(|e| e.to_string())?;
+    store.remove_account(&account.id).map_err(|e| e.to_string())
+}
+
 pub type Backend = GmailBackend<OAuthAuthenticator<KeyringTokenStore>>;
 
 fn backend(email: &str) -> Result<Backend, String> {

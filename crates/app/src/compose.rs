@@ -66,6 +66,16 @@ pub fn reply(original: &Message, from: Address, text: &str) -> Result<OutgoingMe
     Ok(m)
 }
 
+/// `build_message` refuses `message/*` and `multipart/*`: such a part travels as a plain file.
+fn sendable(content_type: &str) -> String {
+    let lower = content_type.to_ascii_lowercase();
+    if lower.starts_with("message/") || lower.starts_with("multipart/") {
+        "application/octet-stream".into()
+    } else {
+        content_type.into()
+    }
+}
+
 /// Reenvío con el texto original citado y los adjuntos originales.
 pub fn forward(original: &Message, from: Address, to: Address, text: &str) -> OutgoingMessage {
     let h = &original.header;
@@ -84,7 +94,7 @@ pub fn forward(original: &Message, from: Address, to: Address, text: &str) -> Ou
         .iter()
         .map(|a| OutgoingAttachment {
             filename: a.filename.clone().unwrap_or_else(|| "attachment".into()),
-            content_type: a.content_type.clone(),
+            content_type: sendable(&a.content_type),
             data: a.data.clone(),
         })
         .collect();
@@ -94,6 +104,13 @@ pub fn forward(original: &Message, from: Address, to: Address, text: &str) -> Ou
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_attached_message_is_forwarded_as_a_plain_file() {
+        assert_eq!(sendable("message/rfc822"), "application/octet-stream");
+        assert_eq!(sendable("Multipart/mixed"), "application/octet-stream");
+        assert_eq!(sendable("application/pdf"), "application/pdf");
+    }
     use nido_domain::model::{AccountId, Attachment, Flags, MessageHeader, MessageKey};
 
     fn addr(email: &str) -> Address {

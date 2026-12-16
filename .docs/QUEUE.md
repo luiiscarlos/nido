@@ -1,7 +1,8 @@
 # Cola de tareas
-- [ ] UI 5: redactar, responder y reenviar; adjuntos; quitar una cuenta / cerrar sesión
 - [ ] Lista de mensajes virtualizada (plan 02, bloque D)
 - [ ] Primer release: ruleset de tags `v*`, fijar las acciones de la CI a SHA, avisos de licencias de terceros y probar `release.yml` con un tag real
+- [ ] Reanudar la descarga al abrir la app: hoy, si se cierra a media descarga, hay que pulsar «Sincronizar»
+- [ ] Parar una descarga en curso: mientras dura no se puede añadir otra cuenta ni pararla
 
 
 ## Hechas

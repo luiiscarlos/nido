@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod actions;
+mod compose;
 mod session;
 mod views;
 
@@ -211,6 +212,49 @@ fn open_link(url: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+async fn send(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    draft: compose::Draft,
+) -> Result<(), String> {
+    let store = core.store(&app)?;
+    compose::send(&store, draft).await
+}
+
+/// Saves an attachment in the Downloads folder and returns the file name.
+#[tauri::command]
+async fn save_attachment(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    account: String,
+    id: String,
+    index: usize,
+) -> Result<String, String> {
+    if !plain_id(&account) || !plain_id(&id) {
+        return Err("mensaje no válido".into());
+    }
+    let store = core.store(&app)?;
+    let dir = app
+        .path()
+        .download_dir()
+        .map_err(|_| "no se encuentra la carpeta de Descargas")?;
+    let key = MessageKey {
+        account: AccountId(account),
+        id,
+    };
+    compose::save_attachment(&store, &key, index, &dir).await
+}
+
+#[tauri::command(async)]
+fn remove_account(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    email: String,
+) -> Result<(), String> {
+    session::remove_account(&*core.store(&app)?, &email)
+}
+
+#[tauri::command]
 fn cancel_login() {
     session::cancel_login();
 }
@@ -259,6 +303,9 @@ fn main() {
             search,
             open_link,
             cancel_login,
+            send,
+            save_attachment,
+            remove_account,
             accounts,
             add_account,
             sync

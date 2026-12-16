@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { View } from "./api";
 
 interface Props {
@@ -10,11 +11,16 @@ interface Props {
   onSync: () => void;
   onAddAccount: () => void;
   onCancelLogin: () => void;
+  onCompose: () => void;
+  onRemoveAccount: (email: string) => void;
 }
 
-export function Sidebar({ views, current, onSelect, accounts, busy, onSync, onAddAccount, onCancelLogin }: Props) {
+export function Sidebar({ views, current, onSelect, accounts, busy, onSync, onAddAccount, onCancelLogin, onCompose, onRemoveAccount }: Props) {
+  // The account whose removal is waiting for a second click.
+  const [removing, setRemoving] = useState<string | null>(null);
   return (
     <nav className="sidebar" aria-label="Bandejas">
+      {accounts.length > 0 && <button className="tool compose" onClick={onCompose}>Redactar</button>}
       {views.map((v) => (
         <button
           key={v.id}
@@ -28,7 +34,18 @@ export function Sidebar({ views, current, onSelect, accounts, busy, onSync, onAd
       ))}
       <div className="accounts">
         {accounts.map((a) => (
-          <span key={a}>{a}</span>
+          <div key={a} className="account">
+            <span title={a}>{a}</span>
+            {removing === a ? (
+              <>
+                <p>Se borran de este equipo la sesión y el correo descargado. En Gmail no cambia nada.</p>
+                <button onClick={() => { setRemoving(null); onRemoveAccount(a); }}>Quitar cuenta</button>
+                <button onClick={() => setRemoving(null)}>Cancelar</button>
+              </>
+            ) : (
+              <button disabled={busy !== null} onClick={() => setRemoving(a)}>Cerrar sesión</button>
+            )}
+          </div>
         ))}
         {accounts.length > 0 && (
           <button disabled={busy !== null} onClick={onSync}>

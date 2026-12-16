@@ -712,6 +712,16 @@ impl MessageStore for Store {
     }
 }
 
+impl Store {
+    /// Forgets an account and, by cascade, everything kept of it.
+    pub fn remove_account(&self, account: &AccountId) -> Result<()> {
+        self.conn()?
+            .execute("DELETE FROM accounts WHERE id = ?1", [&account.0])
+            .map(drop)
+            .map_err(db_error)
+    }
+}
+
 /// Most a preference value can weigh: they are small settings, not data.
 const MAX_PREFERENCE: usize = 64 << 10;
 
@@ -1834,6 +1844,33 @@ mod tests {
                 .len(),
             2
         );
+    }
+
+    #[test]
+    fn removing_an_account_removes_its_mail_and_leaves_the_others() {
+        let s = store();
+        mailboxes(&s);
+        let a = account().id;
+        let b = second_account(&s);
+        s.apply_page(
+            &a,
+            &page(vec![threaded("a1", "t1", 1, &["INBOX"], true)], vec![], "1"),
+        )
+        .unwrap();
+        s.apply_page(
+            &b,
+            &page(
+                vec![in_account(threaded("b1", "t2", 2, &["INBOX"], true), &b)],
+                vec![],
+                "1",
+            ),
+        )
+        .unwrap();
+        s.remove_account(&a).unwrap();
+        assert!(s.message_ids(&a).unwrap().is_empty());
+        assert!(s.cursor(&a).unwrap().is_none());
+        assert_eq!(s.message_ids(&b).unwrap(), ["b1"]);
+        assert_eq!(s.accounts().unwrap().len(), 1);
     }
 
     #[test]

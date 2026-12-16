@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { type Action, type Mailbox, type Message, api } from "./api";
 import { longDate, size } from "./format";
+import { type Start, forwardOf, replyTo } from "./Composer";
 import type { Open } from "./ThreadList";
 
 // No scripts, no network, no navigation: only what `sanitize_html` left. `allow-same-origin` (without
@@ -45,16 +46,31 @@ function HtmlBody({ html, images, onLink }: { html: string; images: boolean; onL
   );
 }
 
-function Attachments({ m }: { m: Message }) {
+function Attachments({ account, m }: { account: string; m: Message }) {
+  const [status, setStatus] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   if (m.attachments.length === 0) return null;
+  const save = (index: number) => {
+    setBusy(true);
+    setStatus(null);
+    api
+      .saveAttachment(account, m.id, index)
+      .then((name) => setStatus(`Guardado en Descargas: ${name}`))
+      .catch((e) => setStatus(String(e)))
+      .finally(() => setBusy(false));
+  };
   return (
-    <ul className="attachments">
-      {m.attachments.map((a, i) => (
-        <li key={i}>
-          {a.name} <span>{a.kind} · {size(a.size)}</span>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="attachments">
+        {m.attachments.map((a, i) => (
+          <li key={i}>
+            {a.name} <span>{a.kind} · {size(a.size)}</span>{" "}
+            <button className="tool" disabled={busy} onClick={() => save(i)}>Guardar</button>
+          </li>
+        ))}
+      </ul>
+      {status && <p role="status" className="notice">{status}</p>}
+    </>
   );
 }
 
@@ -114,7 +130,7 @@ function Body({ account, initial, onLink }: { account: string; initial: Message;
       )}
       {imageError && <p role="alert">{imageError}</p>}
       {m.html ? <HtmlBody html={m.html} images={images} onLink={onLink} /> : <pre className="text">{m.text}</pre>}
-      <Attachments m={m} />
+      <Attachments account={account} m={m} />
     </>
   );
 }
@@ -197,9 +213,10 @@ function LinkDialog({ url, onClose }: { url: string; onClose: () => void }) {
 interface Props {
   open: Open | null;
   onChanged: (next: Open | null) => void;
+  onCompose: (start: Start) => void;
 }
 
-export function Reader({ open, onChanged }: Props) {
+export function Reader({ open, onChanged, onCompose }: Props) {
   const [messages, setMessages] = useState<Message[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [link, setLink] = useState<string | null>(null);
@@ -239,6 +256,10 @@ export function Reader({ open, onChanged }: Props) {
             {m.to.length > 0 && <div className="to">Para: {m.to.join(", ")}</div>}
           </header>
           <Body account={open.account} initial={m} onLink={setLink} />
+          <div className="actions">
+            <button className="tool" onClick={() => onCompose(replyTo(open.account, m))}>Responder</button>
+            <button className="tool" onClick={() => onCompose(forwardOf(open.account, m))}>Reenviar</button>
+          </div>
         </section>
       ))}
       {link && <LinkDialog url={link} onClose={() => setLink(null)} />}
