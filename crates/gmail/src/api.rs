@@ -7,8 +7,9 @@ use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use nido_domain::error::{Error, Result};
 use nido_domain::model::{
-    AccountId, Change as MailChange, Flags, Mailbox, MailboxRole, Message, MessageHeader,
-    MessageKey, OutgoingMessage, Secret, SyncCursor, SyncPage,
+    AccountId, AttachmentInfo, Change as MailChange, Flags, Mailbox, MailboxRole, Message,
+    MessageBody, MessageHeader, MessageKey, OutgoingMessage, Secret, StoredMessage, SyncCursor,
+    SyncPage,
 };
 use nido_domain::ports::{Authenticator, MailBackend, MailSender};
 use nido_mail::build::build_message;
@@ -247,10 +248,76 @@ struct MessageMeta {
     raw: Option<String>,
 }
 
+/// A node of the MIME tree. With `format=full`, attachments come as an id instead of their bytes.
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct Payload {
     #[serde(default)]
     headers: Vec<Header>,
+    #[serde(default)]
+    mime_type: String,
+    #[serde(default)]
+    filename: String,
+    #[serde(default)]
+    body: PartBody,
+    #[serde(default)]
+    parts: Vec<Payload>,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+struct PartBody {
+    size: usize,
+    data: Option<String>,
+    attachment_id: Option<String>,
+}
+
+impl Payload {
+    fn header(&self, name: &str) -> &str {
+        self.headers
+            .iter()
+            .find(|h| h.name.eq_ignore_ascii_case(name))
+            .map_or("", |h| &h.value)
+    }
+}
+
+/// Splits the tree into the first plain part, the first HTML part and everything else.
+fn split_parts<'a>(
+    part: &'a Payload,
+    text: &mut Option<&'a Payload>,
+    html: &mut Option<&'a Payload>,
+    attachments: &mut Vec<AttachmentInfo>,
+) {
+    let kind = part.mime_type.to_ascii_lowercase();
+    if kind.starts_with("multipart/") {
+        for child in &part.parts {
+            split_parts(child, text, html, attachments);
+        }
+        return;
+    }
+    let attached = !part.filename.is_empty()
+        || part
+            .header("Content-Disposition")
+            .trim_start()
+            .to_ascii_lowercase()
+            .starts_with("attachment");
+    let slot = match kind.as_str() {
+        "text/plain" | "" if !attached => Some(text),
+        "text/html" if !attached => Some(html),
+        _ => None,
+    };
+    match slot {
+        Some(slot) if slot.is_none() => *slot = Some(part),
+        _ => attachments.push(AttachmentInfo {
+            filename: nido_mail::mime::safe_filename(&part.filename),
+            content_type: if kind.is_empty() {
+                "application/octet-stream".into()
+            } else {
+                kind
+            },
+            size: part.body.size,
+        }),
+    }
 }
 
 #[derive(Deserialize)]
@@ -440,6 +507,33 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
         Ok(())
     }
 
+    /// Text of a body part. Gmail leaves large ones out of the message and gives an id instead.
+    async fn part_text(&self, key: &MessageKey, part: &Payload) -> Result<String> {
+        #[derive(Deserialize)]
+        struct Data {
+            data: String,
+        }
+        let encoded = match (&part.body.data, &part.body.attachment_id) {
+            (Some(data), _) => data.clone(),
+            (None, Some(id)) => {
+                let path = ["messages", &key.id, "attachments", id];
+                self.get::<Data>(&path, &[]).await?.data
+            }
+            (None, None) => return Ok(String::new()),
+        };
+        let unreadable = || Error::Protocol("mensaje de Gmail ilegible".into());
+        if encoded.len() > MAX_RAW {
+            return Err(Error::Protocol("mensaje de Gmail demasiado grande".into()));
+        }
+        let bytes = URL_SAFE_NO_PAD
+            .decode(encoded.trim_end_matches('='))
+            .map_err(|_| unreadable())?;
+        Ok(nido_mail::mime::decode_text(
+            part.header("Content-Type"),
+            bytes,
+        ))
+    }
+
     fn key(&self, id: String) -> MessageKey {
         MessageKey {
             account: self.account.clone(),
@@ -607,6 +701,47 @@ impl<A: Authenticator + Send + Sync> MailBackend for GmailBackend<A> {
             ),
             body: parsed.body,
             attachments: parsed.attachments,
+        })
+    }
+
+    async fn fetch_body(&self, key: &MessageKey) -> Result<StoredMessage> {
+        self.check(key)?;
+        let mut meta: MessageMeta = self
+            .get(&["messages", &key.id], &[("format", "full")])
+            .await?;
+        let payload = meta
+            .payload
+            .take()
+            .ok_or_else(|| Error::Protocol("mensaje de Gmail ilegible".into()))?;
+        let (mut text, mut html, mut attachments) = (None, None, Vec::new());
+        split_parts(&payload, &mut text, &mut html, &mut attachments);
+        let mut body = MessageBody {
+            text: None,
+            html: None,
+        };
+        if let Some(part) = text {
+            body.text = Some(self.part_text(key, part).await?);
+        }
+        if let Some(part) = html {
+            body.html = Some(self.part_text(key, part).await?);
+        }
+        let h = nido_mail::mime::parse_headers(
+            payload
+                .headers
+                .iter()
+                .filter(|h| HEADERS.iter().any(|w| w.eq_ignore_ascii_case(&h.name)))
+                .map(|h| (&*h.name, &*h.value)),
+        );
+        Ok(StoredMessage {
+            header: self.header_with(
+                meta.id,
+                meta.label_ids,
+                meta.internal_date,
+                (meta.thread_id, meta.snippet, meta.size_estimate),
+                h,
+            ),
+            body,
+            attachments,
         })
     }
 
@@ -997,6 +1132,41 @@ mod tests {
             Err(Error::NotFound)
         ));
         assert_eq!(seen.lock().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn reading_a_body_leaves_the_attachments_on_the_server() {
+        let b64 = |s: &str| URL_SAFE_NO_PAD.encode(s);
+        let (plain, big) = (b64("hola"), b64("<b>grande</b>"));
+        let (backend, seen) = gmail(move |t| match t {
+            "/messages/m1?format=full" => (
+                200,
+                format!(
+                    r#"{{"id":"m1","payload":{{"mimeType":"multipart/mixed",
+                    "headers":[{{"name":"Subject","value":"Hola"}}],"parts":[
+                      {{"mimeType":"multipart/alternative","parts":[
+                        {{"mimeType":"text/plain","body":{{"size":4,"data":"{plain}"}}}},
+                        {{"mimeType":"text/html","body":{{"size":13,"attachmentId":"htmlpart"}}}}]}},
+                      {{"mimeType":"application/pdf","filename":"factura.pdf",
+                        "body":{{"size":999,"attachmentId":"pdfpart"}}}}]}}}}"#
+                ),
+            ),
+            "/messages/m1/attachments/htmlpart" => (200, format!(r#"{{"data":"{big}"}}"#)),
+            _ => (404, String::new()),
+        })
+        .await;
+        let key = MessageKey {
+            account: AccountId("gmail:a@example.com".into()),
+            id: "m1".into(),
+        };
+        let m = backend.fetch_body(&key).await.unwrap();
+        assert_eq!(m.body.text.as_deref(), Some("hola"));
+        assert_eq!(m.body.html.as_deref(), Some("<b>grande</b>"));
+        assert_eq!(m.header.subject.as_deref(), Some("Hola"));
+        assert_eq!(m.attachments.len(), 1);
+        assert_eq!(m.attachments[0].filename.as_deref(), Some("factura.pdf"));
+        assert_eq!(m.attachments[0].size, 999);
+        assert!(!seen.lock().unwrap().iter().any(|t| t.contains("pdfpart")));
     }
 
     #[tokio::test]

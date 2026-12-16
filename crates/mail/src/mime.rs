@@ -59,10 +59,26 @@ pub fn parse_message(raw: &[u8]) -> Option<Parsed> {
     })
 }
 
+/// Text of a part whose transfer encoding is already undone, in the charset its `Content-Type` says.
+pub fn decode_text(content_type: &str, data: Vec<u8>) -> String {
+    let data = match String::from_utf8(data) {
+        Ok(text) => return text,
+        Err(e) => e.into_bytes(),
+    };
+    let header = content_type.replace(['\r', '\n'], " ");
+    let mut raw =
+        format!("Content-Type: {header}\r\nContent-Transfer-Encoding: binary\r\n\r\n").into_bytes();
+    raw.extend_from_slice(&data);
+    MessageParser::default()
+        .parse(&raw)
+        .and_then(|m| m.body_text(0).map(Into::into))
+        .unwrap_or_else(|| String::from_utf8_lossy(&data).into_owned())
+}
+
 /// Nombre de adjunto apto para mostrar y para usar como archivo: sin controles, sin caracteres
 /// de dirección o ancho cero, sin separadores de ruta ni caracteres vedados en Windows, sin
 /// nombres reservados y de longitud acotada. `None` si no queda nada.
-fn safe_filename(name: &str) -> Option<String> {
+pub fn safe_filename(name: &str) -> Option<String> {
     let clean: String = name
         .chars()
         .filter(|&c| {
@@ -188,6 +204,15 @@ mod tests {
             assert_eq!(safe_filename(entrada).as_deref(), esperado, "{entrada}");
         }
         assert_eq!(safe_filename(&"a".repeat(500)).unwrap().len(), 100);
+    }
+
+    #[test]
+    fn text_is_decoded_with_the_declared_charset() {
+        assert_eq!(decode_text("text/plain", "año".into()), "año");
+        assert_eq!(
+            decode_text("text/plain; charset=iso-8859-1", b"a\xf1o".to_vec()),
+            "año"
+        );
     }
 
     #[test]

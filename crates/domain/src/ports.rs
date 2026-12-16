@@ -37,6 +37,22 @@ pub trait MailBackend {
 
     fn fetch_message(&self, key: &MessageKey) -> impl Future<Output = Result<Message>> + Send;
 
+    /// The message as it is read: body and attachment list, without their contents. Providers
+    /// that can leave the attachments on the server override this.
+    fn fetch_body(&self, key: &MessageKey) -> impl Future<Output = Result<StoredMessage>> + Send
+    where
+        Self: Sync,
+    {
+        async move {
+            let message = self.fetch_message(key).await?;
+            Ok(StoredMessage {
+                attachments: message.attachments.iter().map(Into::into).collect(),
+                header: message.header,
+                body: message.body,
+            })
+        }
+    }
+
     fn modify(&self, key: &MessageKey, change: &Change) -> impl Future<Output = Result<()>> + Send;
 
     /// Borrar es mover a la papelera: el mensaje se puede recuperar.

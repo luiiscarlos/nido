@@ -6,6 +6,7 @@ fn main() {
             "views",
             "threads",
             "thread",
+            "message_body",
             "accounts",
             "add_account",
             "sync",
