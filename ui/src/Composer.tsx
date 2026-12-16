@@ -93,7 +93,7 @@ export function Composer({ start, accounts, onClose }: Props) {
         <label>Cco<input value={bcc} onChange={(e) => setBcc(e.target.value)} /></label>
         <label>Asunto<input value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
         <textarea aria-label="Mensaje" value={text} onChange={(e) => setText(e.target.value)} autoFocus={!!to} />
-        {start.mode.kind === "reply" && <p className="notice">El mensaje original se cita al enviar.</p>}
+        {start.mode.kind === "reply" && <p className="notice">Si el mensaje original tiene texto plano, se cita al enviar.</p>}
         {start.mode.kind === "forward" && <p className="notice">El mensaje original y sus adjuntos se incluyen al enviar.</p>}
         {files.length > 0 && (
           <ul className="attachments">
