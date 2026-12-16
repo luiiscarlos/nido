@@ -11,3 +11,8 @@ SELECT account, id, coalesce(subject, ''),
     coalesce((SELECT group_concat(coalesce(json_extract(value, '$[0]'), '') || ' ' || json_extract(value, '$[1]'), ' ')
               FROM (SELECT value FROM json_each(to_list) UNION ALL SELECT value FROM json_each(cc_list))), '')
 FROM messages;
+
+-- Also fires on cascade, so removing an account leaves nothing behind in the index.
+CREATE TRIGGER message_search_cleanup AFTER DELETE ON messages BEGIN
+    DELETE FROM message_search WHERE account = old.account AND id = old.id;
+END;

@@ -389,7 +389,7 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
             .into_iter()
             .filter(|id| !removed.contains(id))
             .collect();
-        let (headers, vanished) = self.headers_of(&ids).await?;
+        let (headers, vanished) = self.headers_of(&ids, false).await?;
         removed.extend(vanished);
         Ok(SyncPage {
             changed: headers,
@@ -400,7 +400,12 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
     }
 
     /// Descarga las cabeceras de `ids`, en el mismo orden. Devuelve aparte los que ya no existen.
-    async fn headers_of(&self, ids: &[String]) -> Result<(Vec<MessageHeader>, Vec<String>)> {
+    /// Con `partial`, un fallo a mitad (cuota, red) no tira lo ya descargado: se devuelve eso si hay algo.
+    async fn headers_of(
+        &self,
+        ids: &[String],
+        partial: bool,
+    ) -> Result<(Vec<MessageHeader>, Vec<String>)> {
         let mut query = vec![("format", "metadata")];
         query.extend(HEADERS.map(|h| ("metadataHeaders", h)));
         let (mut headers, mut vanished) = (Vec::new(), Vec::new());
@@ -409,6 +414,7 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
                 Ok(meta) => headers.push(self.header(meta)),
                 // Se borró entre la lista y esta petición.
                 Err(ApiError::Status(404)) => vanished.push(id.clone()),
+                Err(_) if partial && !headers.is_empty() => break,
                 Err(e) => return Err(e.into()),
             }
         }
@@ -572,12 +578,12 @@ impl<A: Authenticator + Send + Sync> MailBackend for GmailBackend<A> {
         }
         // Una petición por mensaje: se acota para no agotar la cuota.
         let max = limit.clamp(1, MAX_SEARCH).to_string();
-        // Gmail ya deja fuera la papelera y el spam, y ordena de más reciente a más antiguo.
+        // Sin operadores como `in:trash`, Gmail deja fuera la papelera y el spam; ordena de más reciente a más antiguo.
         let list: MessageList = self
             .get(&["messages"], &[("q", query), ("maxResults", &max)])
             .await?;
         let ids: Vec<_> = list.messages.into_iter().map(|m| m.id).collect();
-        Ok(self.headers_of(&ids).await?.0)
+        Ok(self.headers_of(&ids, true).await?.0)
     }
 }
 

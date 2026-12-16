@@ -20,6 +20,9 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0002_search.sql"),
 ];
 
+/// Most results one local search returns.
+const MAX_SEARCH: usize = 200;
+
 pub struct Store {
     conn: Mutex<Connection>,
 }
@@ -320,11 +323,6 @@ impl MessageStore for Store {
         }
         for k in &page.removed {
             tx.execute(
-                "DELETE FROM message_search WHERE account = ?1 AND id = ?2",
-                params![account.0, k.id],
-            )
-            .map_err(db_error)?;
-            tx.execute(
                 "DELETE FROM messages WHERE account = ?1 AND id = ?2",
                 params![account.0, k.id],
             )
@@ -375,7 +373,7 @@ impl MessageStore for Store {
         let Some(query) = fts_query(query) else {
             return Ok(vec![]);
         };
-        let limit = i64::try_from(limit).unwrap_or(i64::MAX);
+        let limit = limit.min(MAX_SEARCH) as i64;
         self.query(
             account,
             "SELECT m.* FROM message_search
@@ -757,6 +755,35 @@ mod tests {
         assert!(s.search(&a, "", 10).unwrap().is_empty());
         // Operators are plain words: `NOT` does not exclude anything.
         assert_eq!(s.search(&a, "ana NOT", 10).unwrap().len(), 0);
+    }
+
+    #[test]
+    fn removing_a_message_or_an_account_clears_the_search_index() {
+        let s = store();
+        let a = account().id;
+        s.apply_page(
+            &a,
+            &page(
+                vec![header("a", 1, &["INBOX"]), header("b", 2, &["INBOX"])],
+                vec![],
+                "1",
+            ),
+        )
+        .unwrap();
+        s.apply_page(&a, &page(vec![], vec![header("a", 1, &[]).key], "2"))
+            .unwrap();
+        let indexed = |s: &Store| -> i64 {
+            s.conn()
+                .unwrap()
+                .query_row("SELECT count(*) FROM message_search", [], |r| r.get(0))
+                .unwrap()
+        };
+        assert_eq!(indexed(&s), 1);
+        s.conn()
+            .unwrap()
+            .execute("DELETE FROM accounts", [])
+            .unwrap();
+        assert_eq!(indexed(&s), 0);
     }
 
     #[test]
