@@ -77,9 +77,16 @@ export function ThreadList(props: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [viewport, setViewport] = useState(0);
+  const saved = useRef(0);
   useLayoutEffect(() => {
     const el = scroller.current!;
-    const observer = new ResizeObserver(() => setViewport(el.clientHeight));
+    const observer = new ResizeObserver(() => {
+      // Hidden behind the settings: keep what was measured, and put the scroll back on return.
+      if (el.clientHeight === 0) return;
+      setViewport(el.clientHeight);
+      el.scrollTop = saved.current;
+      setScrollTop(el.scrollTop);
+    });
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
@@ -139,7 +146,11 @@ export function ThreadList(props: Props) {
         </form>
         {props.notice && <p role="status" className="mt-2 text-xs text-muted-foreground">{props.notice}</p>}
       </header>
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]" onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}>
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]" onScroll={(e) => {
+        if (e.currentTarget.clientHeight === 0) return;
+        saved.current = e.currentTarget.scrollTop;
+        setScrollTop(saved.current);
+      }}>
         <ul style={{ paddingTop: above, paddingBottom: below }}>
           {(first < 0 ? [] : items.slice(first, last + 1)).map((item) =>
             item === "pinned" ? (
