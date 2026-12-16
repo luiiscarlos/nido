@@ -64,7 +64,7 @@ function Marked({ text, query }: { text: string; query: string }) {
   return out;
 }
 
-const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ς/g, "σ");
 
 interface RowProps {
   t: Thread;
@@ -214,7 +214,7 @@ export function ThreadList(props: Props) {
           )}
         </div>
         <p data-tauri-drag-region className="mt-1 text-xs tabular-nums text-subtle-foreground">
-          {props.unread > 0 ? `${props.unread} sin leer` : "Todo leído"}
+          {props.query.trim() ? "En todo el correo" : props.unread > 0 ? `${props.unread} sin leer` : "Todo leído"}
         </p>
         <form
           role="search"

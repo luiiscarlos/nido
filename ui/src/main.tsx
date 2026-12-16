@@ -230,7 +230,7 @@ function App() {
       />}
       <ThreadList
         title={searching ? "Búsqueda" : title}
-        unread={views.find((v) => v.id === view)?.unread ?? 0}
+        unread={searching ? 0 : (views.find((v) => v.id === view)?.unread ?? 0)}
         accounts={accounts ?? []}
         onAct={act}
         acting={acting}
