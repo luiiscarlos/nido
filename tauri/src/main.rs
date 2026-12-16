@@ -21,10 +21,9 @@ struct Core(Mutex<Option<Arc<Store>>>);
 
 impl Core {
     fn store(&self, app: &tauri::AppHandle) -> Result<Arc<Store>, String> {
-        let mut slot = self
-            .0
-            .lock()
-            .map_err(|_| "estado interno no disponible".to_string())?;
+        // A panic elsewhere must not leave every command failing: the slot is only ever `None` or a
+        // ready store.
+        let mut slot = self.0.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(store) = &*slot {
             return Ok(store.clone());
         }
