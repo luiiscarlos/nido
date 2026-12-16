@@ -1,12 +1,14 @@
 # Cola de tareas
 
-_(Vacía: la siguiente tarea la decide Luis. Candidatas: UI, ver `plan/02`.)_
+- [ ] Fase 10 · `feat/ux-nucleo`: acciones que actualizan la copia local, `threadId` (conversaciones), `headers` paginado y contadores de no leídos por buzón
+- [ ] Fase 11 · `feat/cuerpos`: guardar cuerpos cifrados (descarga bajo demanda y precarga acotada), búsqueda local también en cuerpos y guardar adjuntos a disco
+- [ ] Esqueleto de Tauri y CI de Windows (bloque C del plan 02); antes, decidir el framework de la UI (React o Svelte 5)
 
 - [~] Fase 8 · `feat/acciones`
 
 ## Hechas
 
-- [x] Fase 9 · `feat/buscar`: búsqueda local (FTS5) y en el servidor, combinadas (pendiente de PR)
+- [x] Fase 9 · `feat/buscar`: búsqueda local (FTS5) y en el servidor, combinadas (PR #12)
 - [x] Remate de la fase 7 · `feat/enviar-completo`: reenviar con adjuntos, `--cc`/`--bcc` en el CLI y error propio sin sesión
 - [x] `NOTAS.md` → `NOTES.md`, configuración en inglés y `guia-luis.md` → `.local/GUIDE.md` actualizada (rama `feat/config-ingles`)
 - [x] Fase 7 · `feat/enviar`
