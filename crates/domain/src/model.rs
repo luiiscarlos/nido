@@ -159,7 +159,8 @@ impl fmt::Debug for MessageBody {
 }
 
 /// Adjunto de un mensaje: solo sus datos, sin el contenido. Nombre y tipo los escribe el
-/// remitente (no fiables); `Debug` omite el nombre.
+/// remitente (no fiables); el adaptador ya entrega el nombre saneado para usarlo como archivo.
+/// `Debug` omite el nombre.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Attachment {
     pub filename: Option<String>,

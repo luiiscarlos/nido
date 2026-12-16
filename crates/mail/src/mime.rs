@@ -48,10 +48,7 @@ pub fn parse_message(raw: &[u8]) -> Option<Parsed> {
         attachments: message
             .attachments()
             .map(|part| Attachment {
-                // Sin caracteres de control: el nombre se mostrará en una terminal o se usará en disco.
-                filename: part
-                    .attachment_name()
-                    .map(|n| n.chars().filter(|&c| !c.is_control() && !matches!(c, '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}' | '\u{feff}')).collect()),
+                filename: part.attachment_name().and_then(safe_filename),
                 content_type: part.content_type().map_or_else(
                     || "application/octet-stream".into(),
                     |t| format!("{}/{}", t.ctype(), t.subtype().unwrap_or("octet-stream")),
@@ -59,6 +56,40 @@ pub fn parse_message(raw: &[u8]) -> Option<Parsed> {
                 size: part.raw_body().len(),
             })
             .collect(),
+    })
+}
+
+/// Nombre de adjunto apto para mostrar y para usar como archivo: sin controles, sin caracteres
+/// de dirección o ancho cero, sin separadores de ruta ni caracteres vedados en Windows, sin
+/// nombres reservados y de longitud acotada. `None` si no queda nada.
+fn safe_filename(name: &str) -> Option<String> {
+    let clean: String = name
+        .chars()
+        .filter(|&c| {
+            !c.is_control()
+                && !matches!(c, '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}' | '\u{feff}')
+        })
+        .map(|c| if "/\\:*?\"<>|".contains(c) { '_' } else { c })
+        .take(100)
+        .collect();
+    let clean = clean.trim_matches(|c| c == '.' || c == ' ');
+    if clean.is_empty() {
+        return None;
+    }
+    let stem = clean
+        .split('.')
+        .next()
+        .unwrap_or_default()
+        .to_ascii_uppercase();
+    let reserved = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || ["COM", "LPT"].iter().any(|p| {
+            stem.strip_prefix(p)
+                .is_some_and(|n| matches!(n.as_bytes(), [b'1'..=b'9']))
+        });
+    Some(if reserved {
+        format!("_{clean}")
+    } else {
+        clean.into()
     })
 }
 
@@ -140,6 +171,22 @@ mod tests {
         };
         assert_eq!(a.filename.as_deref(), Some("ab.pdf"));
         assert_eq!(a.content_type, "application/pdf");
+    }
+
+    #[test]
+    fn el_nombre_de_adjunto_es_seguro() {
+        for (entrada, esperado) in [
+            ("../../etc/passwd", Some("_.._etc_passwd")),
+            ("..", None),
+            ("a\\b:c.txt", Some("a_b_c.txt")),
+            ("con.txt", Some("_con.txt")),
+            ("COM1", Some("_COM1")),
+            ("com10.txt", Some("com10.txt")),
+            ("informe.pdf. ", Some("informe.pdf")),
+        ] {
+            assert_eq!(safe_filename(entrada).as_deref(), esperado, "{entrada}");
+        }
+        assert_eq!(safe_filename(&"a".repeat(500)).unwrap().len(), 100);
     }
 
     #[test]
