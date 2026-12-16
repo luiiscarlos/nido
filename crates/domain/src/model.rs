@@ -8,8 +8,15 @@ use std::fmt;
 pub type Timestamp = i64;
 
 /// Identificador estable de una cuenta dentro de nido.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub struct AccountId(pub String);
+
+/// Oculta el valor: contiene el correo de la cuenta.
+impl fmt::Debug for AccountId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("AccountId([redacted])")
+    }
+}
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct Account {
@@ -140,6 +147,10 @@ pub struct MessageHeader {
     pub cc: Vec<Address>,
     pub date: Option<Timestamp>,
     pub flags: Flags,
+    /// Conversación a la que pertenece, opaca como `key.id`. `None` si el proveedor no agrupa.
+    pub thread_id: Option<String>,
+    /// Primeras palabras del cuerpo, como texto plano, para la lista. No fiable.
+    pub snippet: Option<String>,
 }
 
 impl fmt::Debug for MessageHeader {
@@ -149,6 +160,52 @@ impl fmt::Debug for MessageHeader {
             .field("mailboxes", &self.mailboxes)
             .field("date", &self.date)
             .field("flags", &self.flags)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Bandeja que reúne las de todas las cuentas.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SmartMailbox {
+    /// Los buzones con ese rol de todas las cuentas («Todas las bandejas de entrada»).
+    Role(MailboxRole),
+    /// Conversaciones con algún mensaje sin leer, en cualquier buzón salvo papelera y spam.
+    Unread,
+    /// Conversaciones con algún mensaje destacado.
+    Starred,
+}
+
+/// Qué conversaciones muestra una lista.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Scope {
+    /// Un buzón de una cuenta.
+    Mailbox { account: AccountId, mailbox: String },
+    /// Una bandeja unificada de todas las cuentas.
+    Smart(SmartMailbox),
+}
+
+/// Una conversación, tal y como se ve en una lista de mensajes.
+#[derive(Clone, PartialEq, Eq)]
+pub struct ThreadSummary {
+    /// Clave de la conversación dentro de su cuenta (`latest.key.account`): `thread_id` del último
+    /// mensaje o, si no tiene, su `key.id`. Solo es única junto con la cuenta.
+    pub id: String,
+    /// El mensaje más reciente de la conversación.
+    pub latest: MessageHeader,
+    /// Mensajes de la conversación en la copia local (sin papelera ni spam).
+    pub messages: usize,
+    /// De ellos, los no leídos.
+    pub unread: usize,
+    /// Remitentes distintos, del más antiguo al más reciente.
+    pub participants: Vec<Address>,
+}
+
+impl fmt::Debug for ThreadSummary {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ThreadSummary")
+            .field("id", &self.id)
+            .field("messages", &self.messages)
+            .field("unread", &self.unread)
             .finish_non_exhaustive()
     }
 }
@@ -276,6 +333,8 @@ mod tests {
             cc: vec![ana.clone()],
             date: None,
             flags: Flags::default(),
+            thread_id: Some("privado".into()),
+            snippet: Some("privado".into()),
         };
         let outgoing = OutgoingMessage {
             from: ana.clone(),
@@ -292,7 +351,11 @@ mod tests {
                 data: b"privado".to_vec(),
             }],
         };
-        let out = format!("{ana:?} {account:?} {header:?} {outgoing:?}");
+        let scope = Scope::Mailbox {
+            account: AccountId("privado".into()),
+            mailbox: "INBOX".into(),
+        };
+        let out = format!("{ana:?} {account:?} {header:?} {outgoing:?} {scope:?}");
         assert!(!out.contains("privado"), "{out}");
         assert!(out.contains("m1"));
     }

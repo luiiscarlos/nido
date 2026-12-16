@@ -1,7 +1,5 @@
 # Cola de tareas
 
-- [ ] Fase 10a · `feat/ux-nucleo`: acciones que actualizan la copia local, `threadId` (conversaciones), `headers` paginado, contadores de no leídos por buzón, extracto (`snippet`), participantes y nº de mensajes del hilo, y rangos de coincidencia en la búsqueda
-- [ ] Fase 10b · `feat/multicuenta`: **multicuenta unificada** (cabeceras, contadores y sincronización de todas las cuentas; bandejas unificadas por rol: «All Inboxes», no leídos, destacados…; orden y visibilidad de las bandejas como preferencias locales) e **hilos fijados** (estado local por cuenta)
 - [ ] Fase 11 · `feat/cuerpos`: guardar cuerpos cifrados (descarga bajo demanda y precarga acotada), búsqueda local también en cuerpos y guardar adjuntos a disco
 - [ ] Esqueleto de Tauri y CI de Windows (bloque C del plan 02); framework decidido: React
 
@@ -9,6 +7,8 @@
 
 ## Hechas
 
+- [x] Fase 10a · `feat/ux-nucleo` (el resaltado de coincidencias lo hace la UI, sin rangos del núcleo): acciones que actualizan la copia local, `threadId` (conversaciones), `headers` paginado, contadores de no leídos por buzón, extracto (`snippet`), participantes y nº de mensajes del hilo
+- [x] Fase 10b · `feat/multicuenta`: **multicuenta unificada** (cabeceras, contadores y sincronización de todas las cuentas; bandejas unificadas por rol: «All Inboxes», no leídos, destacados…; orden y visibilidad de las bandejas como preferencias locales) e **hilos fijados** (estado local por cuenta)
 - [x] Fase 9 · `feat/buscar`: búsqueda local (FTS5) y en el servidor, combinadas (PR #12)
 - [x] Remate de la fase 7 · `feat/enviar-completo`: reenviar con adjuntos, `--cc`/`--bcc` en el CLI y error propio sin sesión
 - [x] `NOTAS.md` → `NOTES.md`, configuración en inglés y `guia-luis.md` → `.local/GUIDE.md` actualizada (rama `feat/config-ingles`)

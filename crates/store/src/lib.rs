@@ -8,20 +8,25 @@ use std::sync::Mutex;
 
 use nido_domain::error::{Error, Result};
 use nido_domain::model::{
-    Account, AccountId, Address, Flags, Mailbox, MailboxRole, MessageHeader, MessageKey, Secret,
-    SyncCursor, SyncPage,
+    Account, AccountId, Address, Change, Flags, Mailbox, MailboxRole, MessageHeader, MessageKey,
+    Scope, Secret, SmartMailbox, SyncCursor, SyncPage, ThreadSummary,
 };
-use nido_domain::ports::MessageStore;
+use nido_domain::ports::{MessageStore, Preferences};
+use rusqlite::types::Value;
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
 /// Migraciones en orden; `PRAGMA user_version` guarda cuántas se han aplicado.
 const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0001_inicial.sql"),
     include_str!("../migrations/0002_search.sql"),
+    include_str!("../migrations/0003_threads.sql"),
+    include_str!("../migrations/0004_pinned_preferences.sql"),
 ];
 
-/// Most results one local search returns.
-const MAX_SEARCH: usize = 200;
+/// Most conversations that can be pinned per account, so the pinned list always fits one page.
+const MAX_PINNED: i64 = 100;
+/// Most rows one local query returns.
+const MAX_PAGE: usize = 200;
 
 pub struct Store {
     conn: Mutex<Connection>,
@@ -174,6 +179,8 @@ fn header_from_row(
         to: vec![],
         cc: vec![],
         date: row.get("date")?,
+        thread_id: row.get("thread_id")?,
+        snippet: row.get("snippet")?,
         flags: Flags {
             seen: row.get("seen")?,
             answered: row.get("answered")?,
@@ -268,11 +275,12 @@ impl MessageStore for Store {
             };
             tx.execute(
                 "INSERT INTO messages (account, id, message_id, refs, subject, sender, to_list,
-                    cc_list, date, seen, answered, flagged, draft)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
+                    cc_list, date, seen, answered, flagged, draft, thread_id, snippet)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
                  ON CONFLICT(account, id) DO UPDATE SET
                     message_id = ?3, refs = ?4, subject = ?5, sender = ?6, to_list = ?7,
-                    cc_list = ?8, date = ?9, seen = ?10, answered = ?11, flagged = ?12, draft = ?13",
+                    cc_list = ?8, date = ?9, seen = ?10, answered = ?11, flagged = ?12, draft = ?13,
+                    thread_id = ?14, snippet = ?15",
                 params![
                     account.0,
                     h.key.id,
@@ -287,6 +295,8 @@ impl MessageStore for Store {
                     h.flags.answered,
                     h.flags.flagged,
                     h.flags.draft,
+                    h.thread_id,
+                    h.snippet,
                 ],
             )
             .map_err(db_error)?;
@@ -358,22 +368,174 @@ impl MessageStore for Store {
             .map_err(db_error)
     }
 
-    fn headers(&self, account: &AccountId, mailbox: &str) -> Result<Vec<MessageHeader>> {
+    fn headers(
+        &self,
+        account: &AccountId,
+        mailbox: &str,
+        limit: usize,
+        offset: usize,
+    ) -> Result<Vec<MessageHeader>> {
         self.query(
             account,
             "SELECT m.* FROM messages m
              JOIN message_mailboxes mm ON mm.account = m.account AND mm.message = m.id
              WHERE m.account = ?1 AND mm.mailbox = ?2
-             ORDER BY m.date DESC, m.id",
-            params![account.0, mailbox],
+             ORDER BY m.date DESC, m.id
+             LIMIT ?3 OFFSET ?4",
+            params![account.0, mailbox, page_size(limit), skip(offset)],
         )
+    }
+
+    fn threads(&self, scope: &Scope, limit: usize, offset: usize) -> Result<Vec<ThreadSummary>> {
+        thread_page(&*self.conn()?, scope, Pins::Without, limit, offset)
+    }
+
+    fn pinned_threads(&self, scope: &Scope) -> Result<Vec<ThreadSummary>> {
+        thread_page(&*self.conn()?, scope, Pins::Only, MAX_PAGE, 0)
+    }
+
+    fn set_pinned(&self, account: &AccountId, thread: &str, pinned: bool) -> Result<()> {
+        if thread.is_empty() || thread.len() > 256 || thread.chars().any(char::is_control) {
+            return Err(Error::Storage("conversación no válida".into()));
+        }
+        let sql = if pinned {
+            "INSERT OR IGNORE INTO pinned_threads (account, thread) VALUES (?1, ?2)"
+        } else {
+            "DELETE FROM pinned_threads WHERE account = ?1 AND thread = ?2"
+        };
+        let conn = self.conn()?;
+        if pinned {
+            let n: i64 = conn
+                .query_row(
+                    "SELECT count(*) FROM pinned_threads WHERE account = ?1",
+                    [&account.0],
+                    |r| r.get(0),
+                )
+                .map_err(db_error)?;
+            let already = conn
+                .query_row(
+                    "SELECT 1 FROM pinned_threads WHERE account = ?1 AND thread = ?2",
+                    params![account.0, thread],
+                    |_| Ok(()),
+                )
+                .optional()
+                .map_err(db_error)?
+                .is_some();
+            if n >= MAX_PINNED && !already {
+                return Err(Error::Storage("demasiadas conversaciones fijadas".into()));
+            }
+        }
+        // A pin for an account that does not exist violates the foreign key and fails.
+        conn.execute(sql, params![account.0, thread])
+            .map(drop)
+            .map_err(db_error)
+    }
+
+    fn unread_count(&self, scope: &Scope) -> Result<usize> {
+        let conn = self.conn()?;
+        let (from, args, hide) = scope_sql(&conn, scope)?;
+        let sql = format!(
+            "SELECT COUNT(*) FROM (
+                 SELECT 1 FROM messages m {from} {}
+                 AND EXISTS (
+                     SELECT 1 FROM messages u
+                     WHERE u.account = m.account AND u.seen = 0
+                       AND COALESCE(u.thread_id, u.id) = COALESCE(m.thread_id, m.id) {})
+                 GROUP BY m.account, COALESCE(m.thread_id, m.id))",
+            hidden_clause(hide, "m"),
+            hidden_clause(hide, "u")
+        );
+        conn.query_row(&sql, rusqlite::params_from_iter(args), |r| {
+            r.get::<_, i64>(0)
+        })
+        .map(|n| n as usize)
+        .map_err(db_error)
+    }
+
+    fn thread(&self, account: &AccountId, id: &str) -> Result<Vec<MessageHeader>> {
+        load_thread(&*self.conn()?, account, id, true)
+    }
+
+    fn unread_counts(&self, account: &AccountId) -> Result<Vec<(String, usize)>> {
+        let conn = self.conn()?;
+        let mut stmt = conn
+            .prepare(&format!(
+                "SELECT mm.mailbox, COUNT(DISTINCT COALESCE(m.thread_id, m.id)) FROM messages m
+                 JOIN message_mailboxes mm ON mm.account = m.account AND mm.message = m.id
+                 LEFT JOIN mailboxes b ON b.account = mm.account AND b.id = mm.mailbox
+                 WHERE m.account = ?1 AND EXISTS (
+                     SELECT 1 FROM messages u
+                     WHERE u.account = m.account AND u.seen = 0
+                       AND COALESCE(u.thread_id, u.id) = COALESCE(m.thread_id, m.id)
+                       AND (COALESCE(b.role, '') IN ('trash', 'junk') OR 1 {}))
+                 GROUP BY mm.mailbox ORDER BY mm.mailbox",
+                hidden_clause(true, "u")
+            ))
+            .map_err(db_error)?;
+        stmt.query_map([&account.0], |r| {
+            Ok((r.get(0)?, r.get::<_, i64>(1)? as usize))
+        })
+        .and_then(Iterator::collect)
+        .map_err(db_error)
+    }
+
+    fn apply_change(&self, key: &MessageKey, change: &Change) -> Result<()> {
+        let mut conn = self.conn()?;
+        let tx = conn.transaction().map_err(db_error)?;
+        if !exists(&tx, key)? {
+            return Ok(());
+        }
+        for (column, value) in [("seen", change.seen), ("flagged", change.flagged)] {
+            if let Some(value) = value {
+                // `column` comes from the constant above, never from the caller.
+                tx.execute(
+                    &format!("UPDATE messages SET {column} = ?3 WHERE account = ?1 AND id = ?2"),
+                    params![key.account.0, key.id, value],
+                )
+                .map_err(db_error)?;
+            }
+        }
+        for mailbox in &change.remove {
+            tx.execute(
+                "DELETE FROM message_mailboxes WHERE account = ?1 AND message = ?2 AND mailbox = ?3",
+                params![key.account.0, key.id, mailbox],
+            )
+            .map_err(db_error)?;
+        }
+        for mailbox in &change.add {
+            tx.execute(
+                "INSERT OR IGNORE INTO message_mailboxes (account, message, mailbox) VALUES (?1, ?2, ?3)",
+                params![key.account.0, key.id, mailbox],
+            )
+            .map_err(db_error)?;
+        }
+        tx.commit().map_err(db_error)
+    }
+
+    fn apply_trash(&self, key: &MessageKey, trash_mailbox: &str) -> Result<()> {
+        let mut conn = self.conn()?;
+        let tx = conn.transaction().map_err(db_error)?;
+        if !exists(&tx, key)? {
+            return Ok(());
+        }
+        tx.execute(
+            "DELETE FROM message_mailboxes WHERE account = ?1 AND message = ?2",
+            params![key.account.0, key.id],
+        )
+        .map_err(db_error)?;
+        tx.execute(
+            "INSERT INTO message_mailboxes (account, message, mailbox) VALUES (?1, ?2, ?3)",
+            params![key.account.0, key.id, trash_mailbox],
+        )
+        .map_err(db_error)?;
+        tx.commit().map_err(db_error)
     }
 
     fn search(&self, account: &AccountId, query: &str, limit: usize) -> Result<Vec<MessageHeader>> {
         let Some(query) = fts_query(query) else {
             return Ok(vec![]);
         };
-        let limit = limit.min(MAX_SEARCH) as i64;
+        let limit = page_size(limit);
         self.query(
             account,
             "SELECT m.* FROM message_search
@@ -391,43 +553,243 @@ impl MessageStore for Store {
     }
 }
 
+/// Most a preference value can weigh: they are small settings, not data.
+const MAX_PREFERENCE: usize = 64 << 10;
+
+impl Preferences for Store {
+    fn preference(&self, key: &str) -> Result<Option<String>> {
+        self.conn()?
+            .query_row("SELECT value FROM preferences WHERE key = ?1", [key], |r| {
+                r.get(0)
+            })
+            .optional()
+            .map_err(db_error)
+    }
+
+    fn set_preference(&self, key: &str, value: &str) -> Result<()> {
+        let valid = (1..=64).contains(&key.len())
+            && key
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'));
+        if !valid || value.len() > MAX_PREFERENCE {
+            return Err(Error::Storage("preferencia no válida".into()));
+        }
+        self.conn()?
+            .execute(
+                "INSERT INTO preferences (key, value) VALUES (?1, ?2)
+                 ON CONFLICT(key) DO UPDATE SET value = ?2",
+                params![key, value],
+            )
+            .map(drop)
+            .map_err(db_error)
+    }
+}
+
 impl Store {
-    /// Runs a query that returns `messages` rows and completes each with its mailboxes.
     fn query(
         &self,
         account: &AccountId,
         sql: &str,
         params: impl rusqlite::Params,
     ) -> Result<Vec<MessageHeader>> {
-        let conn = self.conn()?;
-        let mut stmt = conn.prepare(sql).map_err(db_error)?;
-        let rows = stmt
-            .query_map(params, |r| header_from_row(account, r))
-            .and_then(Iterator::collect::<rusqlite::Result<Vec<_>>>)
-            .map_err(db_error)?;
-        let mut labels = conn
-            .prepare("SELECT mailbox FROM message_mailboxes WHERE account = ?1 AND message = ?2 ORDER BY mailbox")
-            .map_err(db_error)?;
-        rows.into_iter()
-            .map(|(mut h, [refs, from, to, cc])| {
-                h.mailboxes = labels
-                    .query_map(params![account.0, h.key.id], |r| r.get(0))
-                    .and_then(Iterator::collect)
-                    .map_err(db_error)?;
-                h.references = serde_json::from_str(&refs).map_err(|_| corrupt())?;
-                h.from = match from.as_str() {
-                    "" => None,
-                    s => Some(
-                        address_from_json(&serde_json::from_str(s).map_err(|_| corrupt())?)
-                            .ok_or_else(corrupt)?,
-                    ),
-                };
-                h.to = parse_addresses(&to)?;
-                h.cc = parse_addresses(&cc)?;
-                Ok(h)
-            })
-            .collect()
+        load(&*self.conn()?, account, sql, params)
     }
+}
+
+enum Pins {
+    Without,
+    Only,
+}
+
+/// The `FROM`/`WHERE` part that selects the messages of `scope` (as `m`), its arguments, and
+/// whether trash and spam are left out.
+fn scope_sql(conn: &Connection, scope: &Scope) -> Result<(String, Vec<Value>, bool)> {
+    let text = |s: &str| Value::Text(s.into());
+    Ok(match scope {
+        Scope::Mailbox { account, mailbox } => (
+            "JOIN message_mailboxes mm ON mm.account = m.account AND mm.message = m.id
+             WHERE m.account = ? AND mm.mailbox = ?"
+                .into(),
+            vec![text(&account.0), text(mailbox)],
+            !is_hidden_mailbox(conn, account, mailbox)?,
+        ),
+        Scope::Smart(SmartMailbox::Role(role)) => (
+            "JOIN message_mailboxes mm ON mm.account = m.account AND mm.message = m.id
+             JOIN mailboxes b ON b.account = mm.account AND b.id = mm.mailbox
+             WHERE b.role = ?"
+                .into(),
+            vec![text(role_to_str(*role))],
+            !matches!(role, MailboxRole::Trash | MailboxRole::Junk),
+        ),
+        Scope::Smart(SmartMailbox::Unread) => {
+            ("WHERE m.seen = 0 AND m.draft = 0".into(), vec![], true)
+        }
+        Scope::Smart(SmartMailbox::Starred) => ("WHERE m.flagged = 1".into(), vec![], true),
+    })
+}
+
+/// One page of conversations of `scope`, newest first, with or without the pinned ones.
+fn thread_page(
+    conn: &Connection,
+    scope: &Scope,
+    pins: Pins,
+    limit: usize,
+    offset: usize,
+) -> Result<Vec<ThreadSummary>> {
+    let (from, mut args, hide) = scope_sql(conn, scope)?;
+    let pinned = format!(
+        "AND {} EXISTS (SELECT 1 FROM pinned_threads p
+                        WHERE p.account = m.account AND p.thread = COALESCE(m.thread_id, m.id))",
+        if matches!(pins, Pins::Only) {
+            ""
+        } else {
+            "NOT"
+        }
+    );
+    args.push(Value::Integer(page_size(limit)));
+    args.push(Value::Integer(skip(offset)));
+    let sql = format!(
+        "SELECT m.account, COALESCE(m.thread_id, m.id) AS tid FROM messages m {from} {} {pinned}
+         GROUP BY m.account, tid ORDER BY MAX(m.date) DESC, m.account, tid
+         LIMIT ? OFFSET ?",
+        hidden_clause(hide, "m")
+    );
+    let keys: Vec<(String, String)> = conn
+        .prepare(&sql)
+        .and_then(|mut stmt| {
+            stmt.query_map(rusqlite::params_from_iter(args), |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })
+            .and_then(Iterator::collect)
+        })
+        .map_err(db_error)?;
+    let mut threads = Vec::new();
+    for (account, id) in keys {
+        let messages = load_thread(conn, &AccountId(account), &id, hide)?;
+        let Some(latest) = messages.last().cloned() else {
+            continue;
+        };
+        let mut participants: Vec<Address> = vec![];
+        for a in messages.iter().filter_map(|m| m.from.as_ref()) {
+            if !participants
+                .iter()
+                .any(|p| p.email.eq_ignore_ascii_case(&a.email))
+            {
+                participants.push(a.clone());
+            }
+        }
+        threads.push(ThreadSummary {
+            id,
+            unread: messages.iter().filter(|m| !m.flags.seen).count(),
+            messages: messages.len(),
+            latest,
+            participants,
+        });
+    }
+    Ok(threads)
+}
+
+fn page_size(n: usize) -> i64 {
+    i64::try_from(n.min(MAX_PAGE)).unwrap_or(i64::MAX)
+}
+
+/// Rows to skip: not capped, or the pages after the 200th would repeat.
+fn skip(n: usize) -> i64 {
+    i64::try_from(n).unwrap_or(i64::MAX)
+}
+
+fn exists(conn: &Connection, key: &MessageKey) -> Result<bool> {
+    conn.query_row(
+        "SELECT 1 FROM messages WHERE account = ?1 AND id = ?2",
+        params![key.account.0, key.id],
+        |_| Ok(()),
+    )
+    .optional()
+    .map(|r| r.is_some())
+    .map_err(db_error)
+}
+
+/// Whether `mailbox` is the trash or spam of the account.
+fn is_hidden_mailbox(conn: &Connection, account: &AccountId, mailbox: &str) -> Result<bool> {
+    conn.query_row(
+        "SELECT role IN ('trash', 'junk') FROM mailboxes WHERE account = ?1 AND id = ?2",
+        params![account.0, mailbox],
+        |r| r.get::<_, Option<bool>>(0),
+    )
+    .optional()
+    .map(|r| r.flatten().unwrap_or(false))
+    .map_err(db_error)
+}
+
+/// SQL that leaves out the messages (`m`) that are in the trash or spam, if `hide`.
+fn hidden_clause(hide: bool, m: &str) -> String {
+    if hide {
+        format!(
+            "AND NOT EXISTS (
+                 SELECT 1 FROM message_mailboxes hm
+                 JOIN mailboxes hb ON hb.account = hm.account AND hb.id = hm.mailbox
+                 WHERE hm.account = {m}.account AND hm.message = {m}.id
+                   AND hb.role IN ('trash', 'junk'))"
+        )
+    } else {
+        String::new()
+    }
+}
+
+/// Messages of a conversation, oldest first. `hide` leaves out trash and spam.
+fn load_thread(
+    conn: &Connection,
+    account: &AccountId,
+    id: &str,
+    hide: bool,
+) -> Result<Vec<MessageHeader>> {
+    let hidden = hidden_clause(hide, "m");
+    load(
+        conn,
+        account,
+        &format!(
+            "SELECT m.* FROM messages m
+             WHERE m.account = ?1 AND COALESCE(m.thread_id, m.id) = ?2 {hidden}
+             ORDER BY m.date, m.id"
+        ),
+        params![account.0, id],
+    )
+}
+
+/// Runs a query that returns `messages` rows and completes each with its mailboxes.
+fn load(
+    conn: &Connection,
+    account: &AccountId,
+    sql: &str,
+    params: impl rusqlite::Params,
+) -> Result<Vec<MessageHeader>> {
+    let mut stmt = conn.prepare(sql).map_err(db_error)?;
+    let rows = stmt
+        .query_map(params, |r| header_from_row(account, r))
+        .and_then(Iterator::collect::<rusqlite::Result<Vec<_>>>)
+        .map_err(db_error)?;
+    let mut labels = conn
+        .prepare("SELECT mailbox FROM message_mailboxes WHERE account = ?1 AND message = ?2 ORDER BY mailbox")
+        .map_err(db_error)?;
+    rows.into_iter()
+        .map(|(mut h, [refs, from, to, cc])| {
+            h.mailboxes = labels
+                .query_map(params![account.0, h.key.id], |r| r.get(0))
+                .and_then(Iterator::collect)
+                .map_err(db_error)?;
+            h.references = serde_json::from_str(&refs).map_err(|_| corrupt())?;
+            h.from = match from.as_str() {
+                "" => None,
+                s => Some(
+                    address_from_json(&serde_json::from_str(s).map_err(|_| corrupt())?)
+                        .ok_or_else(corrupt)?,
+                ),
+            };
+            h.to = parse_addresses(&to)?;
+            h.cc = parse_addresses(&cc)?;
+            Ok(h)
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -452,6 +814,8 @@ mod tests {
 
     fn header(id: &str, date: i64, mailboxes: &[&str]) -> MessageHeader {
         MessageHeader {
+            thread_id: None,
+            snippet: Some("Extracto".into()),
             key: MessageKey {
                 account: account().id,
                 id: id.into(),
@@ -496,10 +860,13 @@ mod tests {
         )
         .unwrap();
         assert_eq!(
-            s.headers(&account().id, "INBOX").unwrap(),
+            s.headers(&account().id, "INBOX", 100, 0).unwrap(),
             vec![b, a.clone()]
         );
-        assert_eq!(s.headers(&account().id, "STARRED").unwrap(), vec![a]);
+        assert_eq!(
+            s.headers(&account().id, "STARRED", 100, 0).unwrap(),
+            vec![a]
+        );
         assert_eq!(
             s.cursor(&account().id).unwrap(),
             Some(SyncCursor("10".into()))
@@ -524,8 +891,8 @@ mod tests {
         let removed = vec![header("b", 2, &[]).key];
         s.apply_page(&id, &page(vec![a.clone()], removed, "2"))
             .unwrap();
-        assert!(s.headers(&id, "INBOX").unwrap().is_empty());
-        assert_eq!(s.headers(&id, "ARCHIVE").unwrap(), vec![a]);
+        assert!(s.headers(&id, "INBOX", 100, 0).unwrap().is_empty());
+        assert_eq!(s.headers(&id, "ARCHIVE", 100, 0).unwrap(), vec![a]);
         assert_eq!(s.cursor(&id).unwrap(), Some(SyncCursor("2".into())));
         assert_eq!(s.message_ids(&id).unwrap(), vec!["a".to_string()]);
     }
@@ -563,7 +930,7 @@ mod tests {
             .unwrap()
             .execute("UPDATE messages SET sender = '[1]'", [])
             .unwrap();
-        assert!(s.headers(&id, "INBOX").is_err());
+        assert!(s.headers(&id, "INBOX", 100, 0).is_err());
     }
 
     #[test]
@@ -828,6 +1195,485 @@ mod tests {
             assert_eq!(found(q), 1, "{q}");
         }
         assert_eq!(found("null"), 0);
+    }
+
+    fn threaded(
+        id: &str,
+        thread: &str,
+        date: i64,
+        mailboxes: &[&str],
+        seen: bool,
+    ) -> MessageHeader {
+        MessageHeader {
+            thread_id: Some(thread.into()),
+            flags: Flags {
+                seen,
+                ..Flags::default()
+            },
+            from: Some(Address {
+                name: None,
+                email: format!("{id}@example.com"),
+            }),
+            ..header(id, date, mailboxes)
+        }
+    }
+
+    fn mb(account: &AccountId, mailbox: &str) -> Scope {
+        Scope::Mailbox {
+            account: account.clone(),
+            mailbox: mailbox.into(),
+        }
+    }
+
+    fn mailboxes(s: &Store) {
+        let m = |id: &str, role| Mailbox {
+            id: id.into(),
+            name: id.into(),
+            role,
+        };
+        s.save_mailboxes(
+            &account().id,
+            &[
+                m("INBOX", Some(MailboxRole::Inbox)),
+                m("SENT", Some(MailboxRole::Sent)),
+                m("TRASH", Some(MailboxRole::Trash)),
+            ],
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn headers_are_paginated() {
+        let s = store();
+        let a = account().id;
+        let all = (1..=5)
+            .map(|i| header(&format!("m{i}"), i, &["INBOX"]))
+            .collect();
+        s.apply_page(&a, &page(all, vec![], "1")).unwrap();
+        let ids = |limit, offset| ids(s.headers(&a, "INBOX", limit, offset).unwrap());
+        assert_eq!(ids(2, 0), ["m5", "m4"]);
+        assert_eq!(ids(2, 2), ["m3", "m2"]);
+        assert_eq!(ids(2, 4), ["m1"]);
+        assert!(ids(2, 9).is_empty());
+    }
+
+    #[test]
+    fn threads_summarise_each_conversation_newest_first() {
+        let s = store();
+        mailboxes(&s);
+        let a = account().id;
+        s.apply_page(
+            &a,
+            &page(
+                vec![
+                    threaded("a1", "ta", 1, &["INBOX"], true),
+                    // The reply is in SENT only: the thread is still in the inbox through a1.
+                    threaded("a2", "ta", 5, &["SENT"], true),
+                    threaded("a3", "ta", 6, &["INBOX"], false),
+                    threaded("b1", "tb", 3, &["INBOX"], true),
+                    threaded("c1", "tc", 9, &["INBOX", "TRASH"], false),
+                    MessageHeader {
+                        thread_id: None,
+                        ..threaded("solo", "", 2, &["INBOX"], false)
+                    },
+                ],
+                vec![],
+                "1",
+            ),
+        )
+        .unwrap();
+        let t = s.threads(&mb(&a, "INBOX"), 10, 0).unwrap();
+        let summary: Vec<_> = t
+            .iter()
+            .map(|t| (t.id.as_str(), t.messages, t.unread))
+            .collect();
+        // `tc` is trashed, so its only message is hidden and the thread disappears.
+        assert_eq!(summary, [("ta", 3, 1), ("tb", 1, 0), ("solo", 1, 1)]);
+        assert_eq!(t[0].latest.key.id, "a3");
+        let emails: Vec<_> = t[0].participants.iter().map(|p| p.email.as_str()).collect();
+        assert_eq!(
+            emails,
+            ["a1@example.com", "a2@example.com", "a3@example.com"]
+        );
+        assert_eq!(t[0].latest.snippet.as_deref(), Some("Extracto"));
+        assert_eq!(s.threads(&mb(&a, "INBOX"), 1, 1).unwrap()[0].id, "tb");
+        // In the trash view, trashed messages are the point.
+        assert_eq!(s.threads(&mb(&a, "TRASH"), 10, 0).unwrap()[0].id, "tc");
+        assert_eq!(ids(s.thread(&a, "ta").unwrap()), ["a1", "a2", "a3"]);
+        assert_eq!(ids(s.thread(&a, "solo").unwrap()), ["solo"]);
+        assert!(s.thread(&a, "nope").unwrap().is_empty());
+    }
+
+    #[test]
+    fn pagination_goes_past_the_page_cap() {
+        let s = store();
+        let a = account().id;
+        let all = (0..450)
+            .map(|i| header(&format!("m{i:03}"), i, &["INBOX"]))
+            .collect();
+        s.apply_page(&a, &page(all, vec![], "1")).unwrap();
+        let at = |offset| ids(s.headers(&a, "INBOX", 50, offset).unwrap());
+        assert_eq!(at(400).len(), 50);
+        assert_eq!(at(400)[0], "m049");
+        assert_eq!(at(449), ["m000"]);
+        assert!(at(450).is_empty());
+    }
+
+    #[test]
+    fn a_conversation_is_unread_if_any_message_is_wherever_it_is() {
+        let s = store();
+        mailboxes(&s);
+        let a = account().id;
+        let read = threaded("d1", "td", 5, &["INBOX"], true);
+        let unread = threaded("d2", "td", 6, &["SENT"], false);
+        s.apply_page(&a, &page(vec![read, unread], vec![], "1"))
+            .unwrap();
+        let counts = s.unread_counts(&a).unwrap();
+        assert_eq!(counts, [("INBOX".to_string(), 1), ("SENT".to_string(), 1)]);
+        // The list agrees with the counter.
+        assert_eq!(s.threads(&mb(&a, "INBOX"), 10, 0).unwrap()[0].unread, 1);
+    }
+
+    #[test]
+    fn unread_counts_count_conversations_not_messages() {
+        let s = store();
+        mailboxes(&s);
+        let a = account().id;
+        s.apply_page(
+            &a,
+            &page(
+                vec![
+                    threaded("a1", "ta", 1, &["INBOX"], false),
+                    threaded("a2", "ta", 2, &["INBOX"], false),
+                    threaded("b1", "tb", 3, &["INBOX"], true),
+                    threaded("c1", "tc", 4, &["SENT"], false),
+                ],
+                vec![],
+                "1",
+            ),
+        )
+        .unwrap();
+        assert_eq!(
+            s.unread_counts(&a).unwrap(),
+            [("INBOX".to_string(), 1), ("SENT".to_string(), 1)]
+        );
+    }
+
+    #[test]
+    fn local_changes_mirror_the_server_and_ignore_unknown_messages() {
+        let s = store();
+        mailboxes(&s);
+        let a = account().id;
+        s.apply_page(
+            &a,
+            &page(
+                vec![threaded("a1", "ta", 1, &["INBOX"], false)],
+                vec![],
+                "1",
+            ),
+        )
+        .unwrap();
+        let key = header("a1", 1, &[]).key;
+        let change = Change {
+            seen: Some(true),
+            flagged: Some(true),
+            add: vec!["STARRED".into()],
+            remove: vec!["INBOX".into()],
+        };
+        s.apply_change(&key, &change).unwrap();
+        let h = &s.thread(&a, "ta").unwrap()[0];
+        assert!(h.flags.seen && h.flags.flagged);
+        assert_eq!(h.mailboxes, ["STARRED"]);
+        // Fields left as `None` stay as they are.
+        s.apply_change(
+            &key,
+            &Change {
+                seen: Some(false),
+                ..Change::default()
+            },
+        )
+        .unwrap();
+        let h = &s.thread(&a, "ta").unwrap()[0];
+        assert!(!h.flags.seen && h.flags.flagged);
+        s.apply_trash(&key, "TRASH").unwrap();
+        assert_eq!(s.thread(&a, "ta").unwrap().len(), 0);
+        assert_eq!(
+            s.threads(&mb(&a, "TRASH"), 10, 0).unwrap()[0]
+                .latest
+                .mailboxes,
+            ["TRASH"]
+        );
+        // Not in the local copy: nothing happens, and nothing fails.
+        let unknown = MessageKey {
+            account: a,
+            id: "zzz".into(),
+        };
+        s.apply_change(&unknown, &change).unwrap();
+        s.apply_trash(&unknown, "TRASH").unwrap();
+    }
+
+    #[test]
+    fn the_threads_migration_forgets_cursors_so_the_next_sync_fills_the_new_columns() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(MIGRATIONS[0]).unwrap();
+        conn.execute_batch(MIGRATIONS[1]).unwrap();
+        conn.pragma_update(None, "user_version", 2).unwrap();
+        conn.execute_batch(
+            "INSERT INTO accounts VALUES ('a', 'a@x.com', 'gmail');
+             INSERT INTO sync_state VALUES ('a', 'changes:5:');",
+        )
+        .unwrap();
+        migrate(&mut conn).unwrap();
+        let n: i64 = conn
+            .query_row("SELECT count(*) FROM sync_state", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(n, 0);
+    }
+
+    fn second_account(s: &Store) -> AccountId {
+        let id = AccountId("gmail:b@example.com".into());
+        s.save_account(&Account {
+            id: id.clone(),
+            email: "b@example.com".into(),
+            provider: "gmail".into(),
+        })
+        .unwrap();
+        let m = |id: &str, role| Mailbox {
+            id: id.into(),
+            name: id.into(),
+            role,
+        };
+        s.save_mailboxes(
+            &id,
+            &[
+                m("INBOX", Some(MailboxRole::Inbox)),
+                m("TRASH", Some(MailboxRole::Trash)),
+            ],
+        )
+        .unwrap();
+        id
+    }
+
+    fn in_account(mut h: MessageHeader, account: &AccountId) -> MessageHeader {
+        h.key.account = account.clone();
+        h
+    }
+
+    #[test]
+    fn smart_mailboxes_gather_every_account() {
+        let s = store();
+        mailboxes(&s);
+        let a = account().id;
+        let b = second_account(&s);
+        s.apply_page(
+            &a,
+            &page(
+                vec![
+                    threaded("a1", "t1", 1, &["INBOX"], true),
+                    threaded("a2", "t2", 4, &["SENT"], false),
+                    MessageHeader {
+                        flags: Flags {
+                            flagged: true,
+                            seen: true,
+                            ..Flags::default()
+                        },
+                        ..threaded("a3", "t3", 6, &["INBOX"], true)
+                    },
+                    threaded("a4", "t4", 7, &["TRASH"], false),
+                ],
+                vec![],
+                "1",
+            ),
+        )
+        .unwrap();
+        s.apply_page(
+            &b,
+            &page(
+                vec![
+                    in_account(threaded("b1", "t1", 3, &["INBOX"], false), &b),
+                    in_account(threaded("b2", "t9", 5, &["INBOX"], true), &b),
+                ],
+                vec![],
+                "1",
+            ),
+        )
+        .unwrap();
+        let smart = |m| Scope::Smart(m);
+        let list = |scope: Scope| -> Vec<(String, String)> {
+            s.threads(&scope, 10, 0)
+                .unwrap()
+                .into_iter()
+                .map(|t| (t.latest.key.account.0, t.id))
+                .collect()
+        };
+        let (ga, gb) = (
+            "gmail:a@example.com".to_string(),
+            "gmail:b@example.com".to_string(),
+        );
+        // The same conversation key in two accounts stays two conversations.
+        assert_eq!(
+            list(smart(SmartMailbox::Role(MailboxRole::Inbox))),
+            [
+                (ga.clone(), "t3".into()),
+                (gb.clone(), "t9".into()),
+                (gb.clone(), "t1".into()),
+                (ga.clone(), "t1".into())
+            ]
+        );
+        assert_eq!(
+            list(smart(SmartMailbox::Role(MailboxRole::Sent))),
+            [(ga.clone(), "t2".into())]
+        );
+        // Unread leaves out the trash; Starred finds the flagged one.
+        assert_eq!(
+            list(smart(SmartMailbox::Unread)),
+            [(ga.clone(), "t2".into()), (gb.clone(), "t1".into())]
+        );
+        assert_eq!(
+            list(smart(SmartMailbox::Starred)),
+            [(ga.clone(), "t3".into())]
+        );
+        assert_eq!(
+            list(smart(SmartMailbox::Role(MailboxRole::Trash))),
+            [(ga, "t4".into())]
+        );
+        assert_eq!(s.unread_count(&smart(SmartMailbox::Unread)).unwrap(), 2);
+        assert_eq!(
+            s.unread_count(&smart(SmartMailbox::Role(MailboxRole::Inbox)))
+                .unwrap(),
+            1
+        );
+        assert_eq!(s.unread_count(&mb(&b, "INBOX")).unwrap(), 1);
+        assert_eq!(
+            s.unread_count(&smart(SmartMailbox::Role(MailboxRole::Archive)))
+                .unwrap(),
+            0
+        );
+        assert_eq!(
+            s.threads(&smart(SmartMailbox::Role(MailboxRole::Inbox)), 2, 2)
+                .unwrap()
+                .len(),
+            2
+        );
+    }
+
+    #[test]
+    fn pinned_threads_are_listed_apart_and_only_in_their_scope() {
+        let s = store();
+        mailboxes(&s);
+        let a = account().id;
+        s.apply_page(
+            &a,
+            &page(
+                vec![
+                    threaded("a1", "t1", 1, &["INBOX"], true),
+                    threaded("a2", "t2", 2, &["INBOX"], false),
+                    threaded("a3", "t3", 3, &["SENT"], true),
+                ],
+                vec![],
+                "1",
+            ),
+        )
+        .unwrap();
+        s.set_pinned(&a, "t1", true).unwrap();
+        s.set_pinned(&a, "t1", true).unwrap();
+        s.set_pinned(&a, "t3", true).unwrap();
+        let inbox = mb(&a, "INBOX");
+        let ids = |v: Vec<ThreadSummary>| v.into_iter().map(|t| t.id).collect::<Vec<_>>();
+        assert_eq!(ids(s.pinned_threads(&inbox).unwrap()), ["t1"]);
+        assert_eq!(ids(s.threads(&inbox, 10, 0).unwrap()), ["t2"]);
+        // Pinned conversations still count as unread, and unpinning puts them back in the list.
+        assert_eq!(s.unread_count(&inbox).unwrap(), 1);
+        s.set_pinned(&a, "t1", false).unwrap();
+        assert_eq!(ids(s.threads(&inbox, 10, 0).unwrap()), ["t2", "t1"]);
+        assert!(s.pinned_threads(&inbox).unwrap().is_empty());
+        // The pin of one account does not touch another with the same conversation key.
+        let b = second_account(&s);
+        s.apply_page(
+            &b,
+            &page(
+                vec![in_account(threaded("b1", "t3", 3, &["INBOX"], true), &b)],
+                vec![],
+                "1",
+            ),
+        )
+        .unwrap();
+        assert_eq!(ids(s.threads(&mb(&b, "INBOX"), 10, 0).unwrap()), ["t3"]);
+        // An account that does not exist cannot hold pins.
+        assert!(s.set_pinned(&AccountId("nope".into()), "t1", true).is_err());
+    }
+
+    #[test]
+    fn the_unread_counters_agree_with_the_list_about_trash_and_spam() {
+        let s = store();
+        mailboxes(&s);
+        let a = account().id;
+        // A read message in the inbox and an unread reply that went to the trash.
+        s.apply_page(
+            &a,
+            &page(
+                vec![
+                    threaded("m1", "t1", 1, &["INBOX"], true),
+                    threaded("m2", "t1", 2, &["TRASH"], false),
+                ],
+                vec![],
+                "1",
+            ),
+        )
+        .unwrap();
+        let inbox = mb(&a, "INBOX");
+        assert_eq!(s.threads(&inbox, 10, 0).unwrap()[0].unread, 0);
+        assert_eq!(s.unread_count(&inbox).unwrap(), 0);
+        assert!(
+            s.unread_counts(&a)
+                .unwrap()
+                .iter()
+                .all(|(m, n)| m != "INBOX" || *n == 0)
+        );
+        assert_eq!(
+            s.unread_count(&Scope::Smart(SmartMailbox::Unread)).unwrap(),
+            0
+        );
+        // In the trash view the unread message is what counts.
+        assert_eq!(s.unread_count(&mb(&a, "TRASH")).unwrap(), 1);
+        assert!(
+            s.unread_counts(&a)
+                .unwrap()
+                .contains(&("TRASH".to_string(), 1))
+        );
+    }
+
+    #[test]
+    fn pins_are_bounded_and_validated() {
+        let s = store();
+        let a = account().id;
+        for bad in ["", "a\nb", &"t".repeat(257)] {
+            assert!(s.set_pinned(&a, bad, true).is_err(), "{bad:?}");
+        }
+        for i in 0..MAX_PINNED {
+            s.set_pinned(&a, &format!("t{i}"), true).unwrap();
+        }
+        assert!(s.set_pinned(&a, "one-more", true).is_err());
+        // Pinning one that is already pinned, or unpinning, still works when full.
+        s.set_pinned(&a, "t0", true).unwrap();
+        s.set_pinned(&a, "t0", false).unwrap();
+        s.set_pinned(&a, "one-more", true).unwrap();
+    }
+
+    #[test]
+    fn preferences_are_stored_and_validated() {
+        let s = store();
+        assert_eq!(s.preference("mailboxes.order").unwrap(), None);
+        s.set_preference("mailboxes.order", "[\"INBOX\"]").unwrap();
+        s.set_preference("mailboxes.order", "[]").unwrap();
+        assert_eq!(
+            s.preference("mailboxes.order").unwrap().as_deref(),
+            Some("[]")
+        );
+        for bad in ["", "a b", "a'b", "ñ", &"k".repeat(65)] {
+            assert!(s.set_preference(bad, "x").is_err(), "{bad:?}");
+        }
+        assert!(s.set_preference("big", &"x".repeat(65 << 10)).is_err());
     }
 
     #[test]

@@ -32,6 +32,8 @@ const MAX_RETRIES: u32 = 6;
 /// Largo máximo de una búsqueda y de resultados por búsqueda (cada uno cuesta una petición).
 const MAX_QUERY: usize = 500;
 const MAX_SEARCH: usize = 50;
+/// Caracteres que se guardan del extracto de un mensaje.
+const MAX_SNIPPET: usize = 200;
 
 pub(crate) enum ApiError {
     Status(u16),
@@ -237,6 +239,8 @@ struct MessageMeta {
     #[serde(default)]
     label_ids: Vec<String>,
     internal_date: Option<String>,
+    thread_id: Option<String>,
+    snippet: Option<String>,
     payload: Option<Payload>,
     /// Solo con `format=raw`: el mensaje completo en base64url.
     raw: Option<String>,
@@ -445,7 +449,13 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
     fn header(&self, meta: MessageMeta) -> MessageHeader {
         let fields = meta.payload.map(|p| p.headers).unwrap_or_default();
         let h = nido_mail::mime::parse_headers(fields.iter().map(|h| (&*h.name, &*h.value)));
-        self.header_with(meta.id, meta.label_ids, meta.internal_date, h)
+        self.header_with(
+            meta.id,
+            meta.label_ids,
+            meta.internal_date,
+            (meta.thread_id, meta.snippet),
+            h,
+        )
     }
 
     fn header_with(
@@ -453,6 +463,7 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
         id: String,
         label_ids: Vec<String>,
         internal_date: Option<String>,
+        (thread_id, snippet): (Option<String>, Option<String>),
         h: Headers,
     ) -> MessageHeader {
         let has = |label: &str| label_ids.iter().any(|l| l == label);
@@ -480,8 +491,61 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
             from: h.from,
             to: h.to,
             cc: h.cc,
+            // Los ids de Gmail son hexadecimales; cualquier otra cosa no es de fiar.
+            thread_id: thread_id.filter(|t| {
+                !t.is_empty() && t.len() <= 64 && t.chars().all(|c| c.is_ascii_alphanumeric())
+            }),
+            snippet: snippet.map(|s| plain_snippet(&s)),
         }
     }
+}
+
+/// Texto plano del `snippet` de Gmail, que llega con entidades HTML (`&#39;`, `&amp;`...).
+/// Se quitan los caracteres de control y se acota: el remitente lo escribe.
+fn plain_snippet(raw: &str) -> String {
+    let mut out = String::new();
+    let mut rest = raw;
+    while let Some(i) = rest.find('&') {
+        out.push_str(&rest[..i]);
+        rest = &rest[i..];
+        let decoded = rest.find(';').filter(|&end| end <= 10).and_then(|end| {
+            let c = match &rest[1..end] {
+                "amp" => '&',
+                "lt" => '<',
+                "gt" => '>',
+                "quot" => '"',
+                "apos" => '\'',
+                n => {
+                    let n = n.strip_prefix('#')?;
+                    let code = match n.strip_prefix(['x', 'X']) {
+                        Some(hex) => u32::from_str_radix(hex, 16).ok()?,
+                        None => n.parse().ok()?,
+                    };
+                    char::from_u32(code)?
+                }
+            };
+            Some((c, end + 1))
+        });
+        match decoded {
+            Some((c, len)) => {
+                out.push(c);
+                rest = &rest[len..];
+            }
+            None => {
+                out.push('&');
+                rest = &rest[1..];
+            }
+        }
+    }
+    out.push_str(rest);
+    // Sin controles ni marcas de dirección o ancho cero: no se puede esconder ni invertir texto.
+    out.chars()
+        .filter(|c| {
+            !c.is_control()
+                && !matches!(c, '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}' | '\u{feff}')
+        })
+        .take(MAX_SNIPPET)
+        .collect()
 }
 
 impl<A: Authenticator + Send + Sync> MailBackend for GmailBackend<A> {
@@ -532,7 +596,13 @@ impl<A: Authenticator + Send + Sync> MailBackend for GmailBackend<A> {
             .map_err(|_| unreadable())?;
         let parsed = parse_message(&raw).ok_or_else(unreadable)?;
         Ok(Message {
-            header: self.header_with(meta.id, meta.label_ids, meta.internal_date, parsed.headers),
+            header: self.header_with(
+                meta.id,
+                meta.label_ids,
+                meta.internal_date,
+                (meta.thread_id, meta.snippet),
+                parsed.headers,
+            ),
             body: parsed.body,
             attachments: parsed.attachments,
         })
@@ -863,6 +933,21 @@ mod tests {
         assert!(backend.search("   ", 10).await.unwrap().is_empty());
         assert!(backend.search(&"a".repeat(501), 10).await.is_err());
         assert!(seen.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn the_snippet_is_decoded_to_plain_text_and_bounded() {
+        assert_eq!(
+            plain_snippet("Hola &amp; adi&oacute;s &#39;x&#39; &lt;b&gt; &#x1F600; &quot;"),
+            "Hola & adi&oacute;s 'x' <b> \u{1F600} \""
+        );
+        assert_eq!(
+            plain_snippet("a&b &; &#; &#99999999; &#xZZ; fin"),
+            "a&b &; &#; &#99999999; &#xZZ; fin"
+        );
+        assert_eq!(plain_snippet("a\u{1b}[0m\nb"), "a[0mb");
+        assert_eq!(plain_snippet("a\u{202e}b\u{200b}c&#x202e;d"), "abcd");
+        assert_eq!(plain_snippet(&"x".repeat(500)).chars().count(), MAX_SNIPPET);
     }
 
     #[tokio::test]

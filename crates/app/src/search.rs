@@ -60,11 +60,14 @@ where
 mod tests {
     use super::*;
     use nido_domain::model::{
-        Account, Change, Flags, Mailbox, Message, MessageKey, SyncCursor, SyncPage,
+        Account, Change, Flags, Mailbox, Message, MessageKey, Scope, SyncCursor, SyncPage,
+        ThreadSummary,
     };
 
     fn header(id: &str, date: Option<i64>, seen: bool) -> MessageHeader {
         MessageHeader {
+            thread_id: None,
+            snippet: None,
             key: MessageKey {
                 account: AccountId("a".into()),
                 id: id.into(),
@@ -112,6 +115,39 @@ mod tests {
     }
 
     impl MessageStore for Local {
+        fn headers(
+            &self,
+            _: &AccountId,
+            _: &str,
+            _: usize,
+            _: usize,
+        ) -> Result<Vec<MessageHeader>> {
+            unimplemented!()
+        }
+        fn threads(&self, _: &Scope, _: usize, _: usize) -> Result<Vec<ThreadSummary>> {
+            unimplemented!()
+        }
+        fn pinned_threads(&self, _: &Scope) -> Result<Vec<ThreadSummary>> {
+            unimplemented!()
+        }
+        fn set_pinned(&self, _: &AccountId, _: &str, _: bool) -> Result<()> {
+            unimplemented!()
+        }
+        fn unread_count(&self, _: &Scope) -> Result<usize> {
+            unimplemented!()
+        }
+        fn thread(&self, _: &AccountId, _: &str) -> Result<Vec<MessageHeader>> {
+            unimplemented!()
+        }
+        fn unread_counts(&self, _: &AccountId) -> Result<Vec<(String, usize)>> {
+            unimplemented!()
+        }
+        fn apply_change(&self, _: &MessageKey, _: &Change) -> Result<()> {
+            unimplemented!()
+        }
+        fn apply_trash(&self, _: &MessageKey, _: &str) -> Result<()> {
+            unimplemented!()
+        }
         fn search(&self, _: &AccountId, _: &str, _: usize) -> Result<Vec<MessageHeader>> {
             Ok(self.0.clone())
         }
@@ -134,9 +170,6 @@ mod tests {
             unimplemented!()
         }
         fn message_ids(&self, _: &AccountId) -> Result<Vec<String>> {
-            unimplemented!()
-        }
-        fn headers(&self, _: &AccountId, _: &str) -> Result<Vec<MessageHeader>> {
             unimplemented!()
         }
     }
