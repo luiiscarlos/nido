@@ -492,7 +492,9 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
             to: h.to,
             cc: h.cc,
             // Los ids de Gmail son hexadecimales; cualquier otra cosa no es de fiar.
-            thread_id: thread_id.filter(|t| t.chars().all(|c| c.is_ascii_alphanumeric())),
+            thread_id: thread_id.filter(|t| {
+                !t.is_empty() && t.len() <= 64 && t.chars().all(|c| c.is_ascii_alphanumeric())
+            }),
             snippet: snippet.map(|s| plain_snippet(&s)),
         }
     }
@@ -536,8 +538,12 @@ fn plain_snippet(raw: &str) -> String {
         }
     }
     out.push_str(rest);
+    // Sin controles ni marcas de dirección o ancho cero: no se puede esconder ni invertir texto.
     out.chars()
-        .filter(|c| !c.is_control())
+        .filter(|c| {
+            !c.is_control()
+                && !matches!(c, '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}' | '\u{feff}')
+        })
         .take(MAX_SNIPPET)
         .collect()
 }
@@ -940,6 +946,7 @@ mod tests {
             "a&b &; &#; &#99999999; &#xZZ; fin"
         );
         assert_eq!(plain_snippet("a\u{1b}[0m\nb"), "a[0mb");
+        assert_eq!(plain_snippet("a\u{202e}b\u{200b}c&#x202e;d"), "abcd");
         assert_eq!(plain_snippet(&"x".repeat(500)).chars().count(), MAX_SNIPPET);
     }
 

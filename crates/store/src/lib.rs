@@ -378,7 +378,7 @@ impl MessageStore for Store {
              WHERE m.account = ?1 AND mm.mailbox = ?2
              ORDER BY m.date DESC, m.id
              LIMIT ?3 OFFSET ?4",
-            params![account.0, mailbox, page_size(limit), page_size(offset)],
+            params![account.0, mailbox, page_size(limit), skip(offset)],
         )
     }
 
@@ -403,7 +403,7 @@ impl MessageStore for Store {
             ))
             .and_then(|mut stmt| {
                 stmt.query_map(
-                    params![account.0, mailbox, page_size(limit), page_size(offset)],
+                    params![account.0, mailbox, page_size(limit), skip(offset)],
                     |r| r.get(0),
                 )
                 .and_then(Iterator::collect)
@@ -445,7 +445,10 @@ impl MessageStore for Store {
             .prepare(
                 "SELECT mm.mailbox, COUNT(DISTINCT COALESCE(m.thread_id, m.id)) FROM messages m
                  JOIN message_mailboxes mm ON mm.account = m.account AND mm.message = m.id
-                 WHERE m.account = ?1 AND m.seen = 0 AND m.draft = 0
+                 WHERE m.account = ?1 AND EXISTS (
+                     SELECT 1 FROM messages u
+                     WHERE u.account = m.account AND u.seen = 0 AND u.draft = 0
+                       AND COALESCE(u.thread_id, u.id) = COALESCE(m.thread_id, m.id))
                  GROUP BY mm.mailbox ORDER BY mm.mailbox",
             )
             .map_err(db_error)?;
@@ -543,6 +546,11 @@ impl Store {
 
 fn page_size(n: usize) -> i64 {
     i64::try_from(n.min(MAX_PAGE)).unwrap_or(i64::MAX)
+}
+
+/// Rows to skip: not capped, or the pages after the 200th would repeat.
+fn skip(n: usize) -> i64 {
+    i64::try_from(n).unwrap_or(i64::MAX)
 }
 
 fn exists(conn: &Connection, key: &MessageKey) -> Result<bool> {
@@ -1139,6 +1147,36 @@ mod tests {
         assert_eq!(ids(s.thread(&a, "ta").unwrap()), ["a1", "a2", "a3"]);
         assert_eq!(ids(s.thread(&a, "solo").unwrap()), ["solo"]);
         assert!(s.thread(&a, "nope").unwrap().is_empty());
+    }
+
+    #[test]
+    fn pagination_goes_past_the_page_cap() {
+        let s = store();
+        let a = account().id;
+        let all = (0..450)
+            .map(|i| header(&format!("m{i:03}"), i, &["INBOX"]))
+            .collect();
+        s.apply_page(&a, &page(all, vec![], "1")).unwrap();
+        let at = |offset| ids(s.headers(&a, "INBOX", 50, offset).unwrap());
+        assert_eq!(at(400).len(), 50);
+        assert_eq!(at(400)[0], "m049");
+        assert_eq!(at(449), ["m000"]);
+        assert!(at(450).is_empty());
+    }
+
+    #[test]
+    fn a_conversation_is_unread_if_any_message_is_wherever_it_is() {
+        let s = store();
+        mailboxes(&s);
+        let a = account().id;
+        let read = threaded("d1", "td", 5, &["INBOX"], true);
+        let unread = threaded("d2", "td", 6, &["SENT"], false);
+        s.apply_page(&a, &page(vec![read, unread], vec![], "1"))
+            .unwrap();
+        let counts = s.unread_counts(&a).unwrap();
+        assert_eq!(counts, [("INBOX".to_string(), 1), ("SENT".to_string(), 1)]);
+        // The list agrees with the counter.
+        assert_eq!(s.threads(&a, "INBOX", 10, 0).unwrap()[0].unread, 1);
     }
 
     #[test]

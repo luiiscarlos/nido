@@ -210,7 +210,7 @@ fn threads(email: &str, mailbox: &str, page: usize) -> Result<()> {
         &nido_gmail::account_id(email),
         mailbox,
         THREAD_PAGE,
-        page * THREAD_PAGE,
+        page.saturating_mul(THREAD_PAGE),
     )?;
     for t in &found {
         let who: Vec<_> = t
