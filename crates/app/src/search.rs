@@ -165,7 +165,7 @@ mod tests {
         fn body(&self, _: &MessageKey) -> Result<Option<StoredMessage>> {
             unimplemented!()
         }
-        fn save_body(&self, _: &MessageKey, _: &MessageBody, _: &[AttachmentInfo]) -> Result<()> {
+        fn save_body(&self, _: &MessageKey, _: &MessageBody, _: &[AttachmentInfo]) -> Result<bool> {
             unimplemented!()
         }
         fn uncached(

@@ -112,14 +112,15 @@ impl MessageStore for Local {
                 attachments: a.clone(),
             }))
     }
-    fn save_body(&self, k: &MessageKey, b: &MessageBody, a: &[AttachmentInfo]) -> Result<()> {
-        if self.known.contains(&k.id.as_str()) {
+    fn save_body(&self, k: &MessageKey, b: &MessageBody, a: &[AttachmentInfo]) -> Result<bool> {
+        let known = self.known.contains(&k.id.as_str());
+        if known {
             self.bodies
                 .lock()
                 .unwrap()
                 .insert(k.id.clone(), (b.clone(), a.to_vec()));
         }
-        Ok(())
+        Ok(known)
     }
     fn uncached(
         &self,

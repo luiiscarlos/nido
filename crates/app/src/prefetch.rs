@@ -7,7 +7,8 @@ use nido_domain::ports::{MailBackend, MessageStore};
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct PrefetchReport {
     pub fetched: usize,
-    /// Messages that could not be kept (deleted meanwhile, unreadable); they are tried again later.
+    /// Messages that could not be kept (deleted meanwhile, unreadable, too big); they are tried
+    /// again on the next run, so many of them leave less room for the rest.
     pub failed: usize,
 }
 
@@ -33,8 +34,11 @@ where
             Ok(message) => {
                 let attachments: Vec<AttachmentInfo> =
                     message.attachments.iter().map(Into::into).collect();
-                store.save_body(&key, &message.body, &attachments)?;
-                report.fetched += 1;
+                if store.save_body(&key, &message.body, &attachments)? {
+                    report.fetched += 1;
+                } else {
+                    report.failed += 1;
+                }
             }
             Err(Error::NotFound | Error::Protocol(_)) => report.failed += 1,
             Err(e) => return Err(e),
@@ -76,6 +80,28 @@ mod tests {
         );
         assert!(local.body(&key("m1")).unwrap().is_some());
         assert!(local.body(&key("m2")).unwrap().is_none());
+    }
+
+    #[tokio::test]
+    async fn what_the_store_refuses_to_keep_is_not_counted_as_kept() {
+        let server = Server {
+            ids: vec!["m1"],
+            ..Server::default()
+        };
+        let local = Local {
+            pending: vec!["m1"],
+            ..Local::default()
+        };
+        let r = prefetch(&server, &local, &account(), 0, 1000, 10)
+            .await
+            .unwrap();
+        assert_eq!(
+            r,
+            PrefetchReport {
+                fetched: 0,
+                failed: 1
+            }
+        );
     }
 
     #[tokio::test]

@@ -104,14 +104,14 @@ pub trait MessageStore {
     fn body(&self, key: &MessageKey) -> Result<Option<StoredMessage>>;
 
     /// Guarda el cuerpo y la lista de adjuntos de un mensaje que ya está en la copia local, y los
-    /// indexa para la búsqueda. Si el cuerpo es demasiado grande no se guarda (sin error): se
-    /// pedirá al servidor cada vez. Si el mensaje no está en local, no hace nada.
+    /// indexa para la búsqueda. Devuelve si lo guardó: no lo hace (sin error) si el cuerpo es demasiado
+    /// grande, que se pedirá al servidor cada vez, o si el mensaje no está en la copia local.
     fn save_body(
         &self,
         key: &MessageKey,
         body: &MessageBody,
         attachments: &[AttachmentInfo],
-    ) -> Result<()>;
+    ) -> Result<bool>;
 
     /// Mensajes sin cuerpo guardado, desde `since` (segundos Unix), de hasta `max_size` bytes,
     /// más recientes primero y sin papelera ni spam. Los de tamaño desconocido no salen.

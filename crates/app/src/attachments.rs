@@ -14,6 +14,45 @@ fn failed() -> Error {
     Error::Storage("no se puede guardar el adjunto".into())
 }
 
+/// Names Windows reserves for devices, with or without an extension.
+const RESERVED: [&str; 22] = [
+    "con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8",
+    "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
+];
+
+/// A name that is safe on every system: no characters Windows forbids (`:` would also open an NTFS
+/// stream), no trailing dots or spaces, and no device names.
+fn safe_name(name: &str) -> String {
+    let mut name: String = name
+        .chars()
+        .map(|c| {
+            if c.is_control() || "<>:\"/\\|?*".contains(c) {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    name.truncate(name.trim_end_matches(['.', ' ']).len());
+    let stem = name.split('.').next().unwrap_or("").to_ascii_lowercase();
+    if name.is_empty() || RESERVED.contains(&stem.as_str()) {
+        name.insert(0, '_');
+    }
+    name
+}
+
+/// Marks the file as coming from the internet, so Windows warns before opening what is risky.
+#[cfg(windows)]
+fn mark_from_internet(path: &Path) {
+    let mut stream = path.as_os_str().to_owned();
+    stream.push(":Zone.Identifier");
+    // Best effort: only NTFS has streams.
+    let _ = std::fs::write(stream, "[ZoneTransfer]\r\nZoneId=3\r\n");
+}
+
+#[cfg(not(windows))]
+fn mark_from_internet(_: &Path) {}
+
 /// Writes the attachment inside `dir` and returns the path. It never overwrites a file: if the name
 /// is taken it adds ` (1)`, ` (2)`... The name comes from the sender, so only its last component is
 /// used (nothing can leave `dir`), and an empty one becomes `adjunto`.
@@ -28,6 +67,8 @@ pub fn save_attachment(dir: &Path, attachment: &Attachment) -> Result<PathBuf> {
         .and_then(|n| n.to_str())
         .filter(|n| !n.is_empty() && *n != "." && *n != "..")
         .unwrap_or("adjunto");
+    let name = safe_name(name);
+    let name = name.as_str();
     let path = Path::new(name);
     let stem = path
         .file_stem()
@@ -48,6 +89,8 @@ pub fn save_attachment(dir: &Path, attachment: &Attachment) -> Result<PathBuf> {
         {
             Ok(mut file) => {
                 file.write_all(&attachment.data).map_err(|_| failed())?;
+                drop(file);
+                mark_from_internet(&target);
                 return Ok(target);
             }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
@@ -112,6 +155,41 @@ mod tests {
             assert_eq!(path.parent().unwrap(), dir, "{name:?}");
         }
         assert!(!dir.parent().unwrap().join("escape.txt").exists());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn windows_device_names_and_streams_are_defused() {
+        assert_eq!(
+            safe_name("informe.pdf:Zone.Identifier"),
+            "informe.pdf_Zone.Identifier"
+        );
+        assert_eq!(safe_name("CON"), "_CON");
+        assert_eq!(safe_name("nul.txt"), "_nul.txt");
+        assert_eq!(safe_name("Aux.tar.gz"), "_Aux.tar.gz");
+        assert_eq!(safe_name("com1"), "_com1");
+        assert_eq!(safe_name("console.txt"), "console.txt");
+        assert_eq!(safe_name("a b. . "), "a b");
+        assert_eq!(safe_name("..."), "_");
+        assert_eq!(safe_name("a<b>|c?.txt"), "a_b__c_.txt");
+        let dir = folder("device");
+        let path = save_attachment(&dir, &attachment(Some("CON.txt"), b"x")).unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), b"x");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_saved_file_is_marked_as_coming_from_the_internet() {
+        let dir = folder("motw");
+        let path = save_attachment(&dir, &attachment(Some("a.exe"), b"x")).unwrap();
+        let mut stream = path.as_os_str().to_owned();
+        stream.push(":Zone.Identifier");
+        assert!(
+            std::fs::read_to_string(stream)
+                .unwrap()
+                .contains("ZoneId=3")
+        );
         std::fs::remove_dir_all(dir).unwrap();
     }
 

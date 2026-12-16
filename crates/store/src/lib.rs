@@ -29,6 +29,9 @@ const MIGRATIONS: &[&str] = &[
 const MAX_BODY: usize = 2 << 20;
 /// Most attachments listed per message.
 const MAX_ATTACHMENTS: usize = 200;
+/// Longest attachment name and media type that are kept, in characters.
+const MAX_NAME: usize = 255;
+const MAX_TYPE: usize = 100;
 /// Most characters of a body that go into the search index.
 const MAX_INDEXED: usize = 100_000;
 /// Most conversations that can be pinned per account, so the pinned list always fits one page.
@@ -524,16 +527,16 @@ impl MessageStore for Store {
         key: &MessageKey,
         body: &MessageBody,
         attachments: &[AttachmentInfo],
-    ) -> Result<()> {
+    ) -> Result<bool> {
         let size =
             body.text.as_ref().map_or(0, String::len) + body.html.as_ref().map_or(0, String::len);
         if size > MAX_BODY || attachments.len() > MAX_ATTACHMENTS {
-            return Ok(());
+            return Ok(false);
         }
         let mut conn = self.conn()?;
         let tx = conn.transaction().map_err(db_error)?;
         if !exists(&tx, key)? {
-            return Ok(());
+            return Ok(false);
         }
         let indexed = search_text(body);
         tx.execute(
@@ -560,14 +563,15 @@ impl MessageStore for Store {
                     key.account.0,
                     key.id,
                     position as i64,
-                    a.filename,
-                    a.content_type,
+                    a.filename.as_deref().map(|n| clip(n, MAX_NAME)),
+                    clip(&a.content_type, MAX_TYPE),
                     i64::try_from(a.size).unwrap_or(i64::MAX)
                 ],
             )
             .map_err(db_error)?;
         }
-        tx.commit().map_err(db_error)
+        tx.commit().map_err(db_error)?;
+        Ok(true)
     }
 
     fn uncached(
@@ -854,41 +858,113 @@ fn search_text(body: &MessageBody) -> String {
     text.chars().take(MAX_INDEXED).collect()
 }
 
-/// Drops tags (and what is inside `script` and `style`) and decodes the common entities. Only for
-/// searching: what is shown comes from the sanitised HTML, never from this.
+/// Drops tags, comments and what is inside `script` and `style`, and decodes entities. Only for
+/// searching: what is shown comes from the sanitised HTML, never from this. One pass over the
+/// text, so a hostile message cannot make it slow.
 fn html_to_text(html: &str) -> String {
+    let lower = html.to_ascii_lowercase(); // same byte offsets as `html`
     let mut out = String::with_capacity(html.len() / 2);
-    let mut rest = html;
-    while let Some(i) = rest.find('<') {
-        out.push_str(&rest[..i]);
-        rest = &rest[i + 1..];
-        let name: String = rest
-            .chars()
-            .take_while(char::is_ascii_alphanumeric)
-            .collect::<String>()
-            .to_ascii_lowercase();
-        let end = if matches!(name.as_str(), "script" | "style") {
-            let close = format!("</{name}");
-            rest.to_ascii_lowercase()
-                .find(&close)
-                .map(|j| j + close.len())
-        } else {
-            None
-        };
-        let after = &rest[end.unwrap_or(0)..];
-        match after.find('>') {
-            Some(j) => rest = &after[j + 1..],
-            None => rest = "",
+    let mut at = 0;
+    while let Some(i) = html[at..].find('<').map(|i| i + at) {
+        out.push_str(&html[at..i]);
+        let next = html[i + 1..].chars().next();
+        // A lone `<` ("1 < 2") is text, not a tag.
+        if !matches!(next, Some(c) if c.is_ascii_alphabetic() || c == '/' || c == '!') {
+            out.push('<');
+            at = i + 1;
+            continue;
         }
         out.push(' ');
+        let skip_to =
+            |close: &str, from: usize| lower[from..].find(close).map(|j| from + j + close.len());
+        at = if html[i..].starts_with("<!--") {
+            skip_to("-->", i + 4).unwrap_or(html.len())
+        } else {
+            let name: String = lower[i + 1..]
+                .chars()
+                .take_while(char::is_ascii_alphanumeric)
+                .collect();
+            let from = if matches!(name.as_str(), "script" | "style") {
+                // Everything up to the closing tag; if it never closes, the rest of the message.
+                skip_to(&format!("</{name}"), i + 1).unwrap_or(html.len())
+            } else {
+                i + 1
+            };
+            html[from..].find('>').map_or(html.len(), |j| from + j + 1)
+        };
+    }
+    out.push_str(&html[at.min(html.len())..]);
+    decode_entities(&out)
+}
+
+/// Common entities, numeric ones and the accented letters of Spanish and Portuguese.
+fn decode_entities(text: &str) -> String {
+    const NAMED: [(&str, char); 31] = [
+        ("amp", '&'),
+        ("lt", '<'),
+        ("gt", '>'),
+        ("quot", '"'),
+        ("apos", '\''),
+        ("nbsp", ' '),
+        ("aacute", 'á'),
+        ("eacute", 'é'),
+        ("iacute", 'í'),
+        ("oacute", 'ó'),
+        ("uacute", 'ú'),
+        ("Aacute", 'Á'),
+        ("Eacute", 'É'),
+        ("Iacute", 'Í'),
+        ("Oacute", 'Ó'),
+        ("Uacute", 'Ú'),
+        ("ntilde", 'ñ'),
+        ("Ntilde", 'Ñ'),
+        ("uuml", 'ü'),
+        ("ccedil", 'ç'),
+        ("atilde", 'ã'),
+        ("otilde", 'õ'),
+        ("agrave", 'à'),
+        ("egrave", 'è'),
+        ("ecirc", 'ê'),
+        ("ocirc", 'ô'),
+        ("rsquo", '\''),
+        ("lsquo", '\''),
+        ("ldquo", '"'),
+        ("rdquo", '"'),
+        ("ndash", '-'),
+    ];
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(i) = rest.find('&') {
+        out.push_str(&rest[..i]);
+        rest = &rest[i..];
+        let decoded = rest.find(';').filter(|&end| end <= 10).and_then(|end| {
+            let name = &rest[1..end];
+            let c = match name.strip_prefix('#') {
+                Some(n) => char::from_u32(match n.strip_prefix(['x', 'X']) {
+                    Some(hex) => u32::from_str_radix(hex, 16).ok()?,
+                    None => n.parse().ok()?,
+                })?,
+                None => NAMED.iter().find(|(n, _)| *n == name)?.1,
+            };
+            Some((c, end + 1))
+        });
+        match decoded {
+            Some((c, len)) => {
+                out.push(c);
+                rest = &rest[len..];
+            }
+            None => {
+                out.push('&');
+                rest = &rest[1..];
+            }
+        }
     }
     out.push_str(rest);
-    out.replace("&nbsp;", " ")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&quot;", "\"")
-        .replace("&#39;", "'")
-        .replace("&amp;", "&")
+    out
+}
+
+fn clip(text: &str, max: usize) -> String {
+    text.chars().take(max).collect()
 }
 
 fn page_size(n: usize) -> i64 {
@@ -1921,7 +1997,7 @@ mod tests {
             account: a.clone(),
             id: "zzz".into(),
         };
-        s.save_body(&unknown, &body_of("x"), &[]).unwrap();
+        assert!(!s.save_body(&unknown, &body_of("x"), &[]).unwrap());
         assert_eq!(s.body(&unknown).unwrap(), None);
         s.save_body(&key, &body_of(&"x".repeat(MAX_BODY + 1)), &[])
             .unwrap();
@@ -2038,7 +2114,20 @@ mod tests {
             ["a", "b", "c"]
         );
         assert_eq!(html_to_text("sin cerrar <b").trim(), "sin cerrar");
-        assert_eq!(html_to_text("1 < 2").trim(), "1");
+        assert_eq!(html_to_text("1 < 2 y 3 > 2").trim(), "1 < 2 y 3 > 2");
+        assert_eq!(
+            html_to_text("a<!-- oculto -->b <script>nunca cierra")
+                .split_whitespace()
+                .collect::<Vec<_>>(),
+            ["a", "b"]
+        );
+        assert_eq!(
+            html_to_text("adi&oacute;s &#xE9; &ntilde; &rsquo;a&rsquo; &desconocida;").trim(),
+            "adiós é ñ 'a' &desconocida;"
+        );
+        // Many tags in a row stay linear (no quadratic rescanning).
+        let hostile = "<script>x</script>".repeat(50_000);
+        assert!(html_to_text(&hostile).trim().is_empty());
     }
 
     #[test]
@@ -2051,7 +2140,7 @@ mod tests {
         conn.execute_batch(
             "INSERT INTO accounts VALUES ('a', 'a@x.com', 'gmail');
              INSERT INTO messages (account, id, refs, subject, sender, to_list, cc_list, date, seen, answered, flagged, draft)
-                 VALUES ('a', 'm1', '[]', 'Presupuesto', '[\"Ana\",\"ana@x.com\"]', '[]', '[]', 1, 1, 0, 0, 0);
+                 VALUES ('a', 'm1', '[]', 'Presupuesto', '[\"Ana\",\"ana@x.com\"]', '[[null,\"luis@y.com\"]]', '[[\"Carla\",\"carla@z.com\"]]', 1, 1, 0, 0, 0);
              INSERT INTO message_search (account, id, subject, sender, recipients) VALUES ('a', 'm1', 'Presupuesto', 'Ana', '');
              INSERT INTO sync_state VALUES ('a', 'changes:5:');",
         )
@@ -2063,6 +2152,11 @@ mod tests {
             1
         );
         assert_eq!(n("SELECT count(*) FROM sync_state"), 0);
+        for q in ["luis", "carla", "ana"] {
+            let sql =
+                format!("SELECT count(*) FROM message_search WHERE message_search MATCH '{q}'");
+            assert_eq!(n(&sql), 1, "{q}");
+        }
         conn.execute("DELETE FROM messages", []).unwrap();
         assert_eq!(n("SELECT count(*) FROM message_search"), 0);
     }
