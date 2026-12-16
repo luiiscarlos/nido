@@ -175,7 +175,19 @@ pub async fn search(store: &Store, query: &str, remote: bool) -> Result<SearchDt
             );
             continue;
         }
-        let backend = backend_of(store, &account.id.0)?;
+        let backend = match backend_of(store, &account.id.0) {
+            Ok(backend) => backend,
+            // One account that cannot connect must not hide the others' results.
+            Err(e) => {
+                headers.extend(
+                    store
+                        .search(&account.id, query, LIMIT)
+                        .map_err(|e| e.to_string())?,
+                );
+                notice = Some(e);
+                continue;
+            }
+        };
         let found = search_account(&backend, store, &account.id, query, LIMIT, Server::Always)
             .await
             .map_err(|e| e.to_string())?;

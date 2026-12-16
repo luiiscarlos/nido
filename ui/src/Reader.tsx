@@ -136,7 +136,11 @@ function Toolbar({ open, onChanged }: { open: Open; onChanged: (next: Open | nul
         if (!synced) setMessage("Hecho en Gmail. Se verá aquí tras sincronizar.");
         onChanged(synced ? next : open);
       })
-      .catch((e) => setMessage(String(e)))
+      .catch((e) => {
+        setMessage(String(e));
+        // It may have been applied to some of the messages.
+        onChanged(open);
+      })
       .finally(() => setBusy(false));
   };
   const tool = (label: string, action: Action, next: Open | null) => (
