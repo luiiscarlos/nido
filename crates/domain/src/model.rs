@@ -113,6 +113,18 @@ pub struct Flags {
     pub draft: bool,
 }
 
+/// Cambio incremental sobre un mensaje: solo toca lo indicado y deja el resto como está,
+/// así no pisa lo que otro cliente haya cambiado a la vez.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Change {
+    pub seen: Option<bool>,
+    pub flagged: Option<bool>,
+    /// Ids de buzón a los que añadir el mensaje (etiquetar, o mover junto con `remove`).
+    pub add: Vec<String>,
+    /// Ids de buzón de los que quitarlo.
+    pub remove: Vec<String>,
+}
+
 #[derive(Clone, PartialEq, Eq)]
 pub struct MessageHeader {
     pub key: MessageKey,

@@ -3,7 +3,9 @@ use std::process::ExitCode;
 use nido_auth::oauth::{OAuth, OAuthAuthenticator, OAuthConfig};
 use nido_auth::secrets::{KeyringTokenStore, database_key};
 use nido_domain::error::{Error, Result};
-use nido_domain::model::{Account, Address, MessageBody, MessageKey, OutgoingMessage, SyncCursor};
+use nido_domain::model::{
+    Account, Address, Change, MessageBody, MessageKey, OutgoingMessage, SyncCursor,
+};
 use nido_domain::ports::{Authenticator, MailBackend, MailSender, TokenStore};
 use nido_gmail::GmailBackend;
 use nido_store::Store;
@@ -25,6 +27,11 @@ Uso:
   nido send <correo> <para> <asunto>     enviar un mensaje; el texto se lee de la entrada estándar
   nido reply <correo> <id>               responder a un mensaje; texto por la entrada estándar
   nido forward <correo> <id> <para>      reenviar un mensaje (con sus adjuntos); texto por la entrada estándar
+  nido mark <correo> <id> <read|unread|star|unstar>   cambiar una marca del mensaje
+  nido move <correo> <id> <desde> <hacia>             mover entre buzones (ids de `mailboxes`)
+  nido label <correo> <id> <buzón>                    añadir un buzón o etiqueta
+  nido unlabel <correo> <id> <buzón>                  quitar un buzón o etiqueta
+  nido trash <correo> <id>                            mover a la papelera
 
   `send` y `forward` aceptan --cc y --bcc con direcciones separadas por comas;
   `send` también acepta varias en <para>.";
@@ -48,6 +55,13 @@ async fn main() -> ExitCode {
         ["read", email, id] => read(email, id).await,
         ["send", email, to, subject] => send(email, to, subject, cc, bcc).await,
         ["reply", email, id] => reply(email, id).await,
+        ["mark", email, id, mark] => mark_message(email, id, mark).await,
+        ["move", email, id, from, to] => {
+            modify(email, id, vec![to.into()], vec![from.into()]).await
+        }
+        ["label", email, id, mailbox] => modify(email, id, vec![mailbox.into()], vec![]).await,
+        ["unlabel", email, id, mailbox] => modify(email, id, vec![], vec![mailbox.into()]).await,
+        ["trash", email, id] => trash(email, id).await,
         ["forward", email, id, to] => forward(email, id, to, cc, bcc).await,
         _ => {
             println!("nido {}\n\n{USAGE}", env!("CARGO_PKG_VERSION"));
@@ -234,12 +248,46 @@ fn stdin_text() -> Result<String> {
     Ok(text)
 }
 
-async fn fetch(email: &str, id: &str) -> Result<nido_domain::model::Message> {
-    let key = MessageKey {
+fn key(email: &str, id: &str) -> MessageKey {
+    MessageKey {
         account: nido_gmail::account_id(email),
         id: id.into(),
+    }
+}
+
+async fn fetch(email: &str, id: &str) -> Result<nido_domain::model::Message> {
+    backend(email)?.fetch_message(&key(email, id)).await
+}
+
+async fn modify(email: &str, id: &str, add: Vec<String>, remove: Vec<String>) -> Result<()> {
+    let change = Change {
+        add,
+        remove,
+        ..Change::default()
     };
-    backend(email)?.fetch_message(&key).await
+    backend(email)?.modify(&key(email, id), &change).await?;
+    println!("Hecho.");
+    Ok(())
+}
+
+async fn trash(email: &str, id: &str) -> Result<()> {
+    backend(email)?.trash(&key(email, id)).await?;
+    println!("Mensaje movido a la papelera.");
+    Ok(())
+}
+
+async fn mark_message(email: &str, id: &str, mark: &str) -> Result<()> {
+    let mut change = Change::default();
+    match mark {
+        "read" => change.seen = Some(true),
+        "unread" => change.seen = Some(false),
+        "star" => change.flagged = Some(true),
+        "unstar" => change.flagged = Some(false),
+        _ => return Err(Error::Protocol("marca desconocida".into())),
+    }
+    backend(email)?.modify(&key(email, id), &change).await?;
+    println!("Hecho.");
+    Ok(())
 }
 
 async fn send(

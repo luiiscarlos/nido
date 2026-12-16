@@ -1,6 +1,6 @@
 # Cola de tareas
 
-- [ ] Fase 8 · `feat/acciones`
+- [~] Fase 8 · `feat/acciones`
 - [ ] Fase 9 · `feat/buscar`
 
 ## Hechas
