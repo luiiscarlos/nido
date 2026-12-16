@@ -1,4 +1,4 @@
-import { Archive, FileText, Flag, Inbox, type LucideIcon, Mail, RefreshCw, Send, Settings, SlidersHorizontal, Star, Trash2, TriangleAlert } from "lucide-react";
+import { Archive, X, FileText, Flag, Inbox, type LucideIcon, Mail, RefreshCw, Send, Settings, SlidersHorizontal, Star, Trash2, TriangleAlert } from "lucide-react";
 import type { View } from "./api";
 import { IconButton } from "./components/ui";
 
@@ -10,6 +10,7 @@ interface Props {
   /** What is running, if anything. "download" is the sync that follows a sign-in. */
   busy: "sync" | "login" | "download" | null;
   onSync: () => void;
+  onCancelLogin: () => void;
   onSettings: () => void;
   onOrganize: () => void;
 }
@@ -20,7 +21,7 @@ const icons: Record<string, LucideIcon> = {
 
 const status = { sync: "Sincronizando…", login: "Esperando al navegador…", download: "Descargando correo…" };
 
-export function Sidebar({ views, current, onSelect, hasAccounts, busy, onSync, onSettings, onOrganize }: Props) {
+export function Sidebar({ views, current, onSelect, hasAccounts, busy, onSync, onCancelLogin, onSettings, onOrganize }: Props) {
   const icon = { size: 16, strokeWidth: 1.7, "aria-hidden": true } as const;
   return (
     <nav className="flex min-h-0 flex-col border-r border-border px-2 pt-2.5" aria-label="Bandejas">
@@ -49,9 +50,13 @@ export function Sidebar({ views, current, onSelect, hasAccounts, busy, onSync, o
       {(hasAccounts || busy !== null) && (
         <div className="flex items-center justify-between gap-1.5 border-t border-border py-2 pl-3 pr-1 text-xs text-subtle-foreground">
           <span role="status" className="min-w-0 truncate">{busy ? status[busy] : ""}</span>
-          <IconButton label="Sincronizar" disabled={busy !== null} onClick={onSync}>
-            <RefreshCw size={14} strokeWidth={1.8} aria-hidden className={busy === "sync" || busy === "download" ? "motion-safe:animate-spin" : undefined} />
-          </IconButton>
+          {busy === "login" ? (
+            <IconButton label="Cancelar el inicio de sesión" onClick={onCancelLogin}><X size={14} aria-hidden /></IconButton>
+          ) : (
+            <IconButton label="Sincronizar" disabled={busy !== null} onClick={onSync}>
+              <RefreshCw size={14} strokeWidth={1.8} aria-hidden className={busy ? "motion-safe:animate-spin" : undefined} />
+            </IconButton>
+          )}
         </div>
       )}
     </nav>

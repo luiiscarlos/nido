@@ -35,14 +35,13 @@ function App() {
   useEffect(() => {
     api.hiddenViews().then((ids) => setHidden(ids ?? [])).catch((e) => setError(String(e)));
   }, []);
+  // Shown at once, so a second switch builds on the first; saved in order, so the last one wins.
+  const saving = useRef(Promise.resolve());
   const hide = (ids: string[]) => {
-    setError(null);
-    api
-      .setHiddenViews(ids)
-      .then(() => {
-        setHidden(ids);
-        setView((v) => (ids.includes(v) ? "inbox" : v));
-      })
+    setHidden(ids);
+    setView((v) => (ids.includes(v) ? "inbox" : v));
+    saving.current = saving.current
+      .then(() => api.setHiddenViews(ids))
       .catch((e) => setError(String(e)));
   };
   // A form in progress is never replaced by another one.
@@ -196,6 +195,7 @@ function App() {
         hasAccounts={!!accounts?.length}
         busy={busy}
         onSync={() => run("sync", api.sync)}
+        onCancelLogin={() => void api.cancelLogin()}
         onSettings={() => setSettings("accounts")}
         onOrganize={() => setSettings("views")}
       />
