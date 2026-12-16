@@ -11,10 +11,10 @@ Proyecto, pantalla de consentimiento «Externo», Gmail API activada, cliente OA
 Estabilizar los puertos de `domain` y los casos de uso de `app`, documentar, cobertura de tests razonable, `nido` CLI usable de extremo a extremo.
 
 ## C. Tauri y release
-- Crear `src-tauri/` como capa fina de entrada, igual que `cli`: ensambla los crates sin lógica propia (comandos Tauri, sin lógica).
+- Crear `tauri/` como capa fina de entrada, igual que `cli`: ensambla los crates sin lógica propia (comandos Tauri, sin lógica).
 - Comprobar WebView2.
 - Workflow `release.yml`: se dispara al subir un tag `v*`; verifica que el tag cuelga de `main`, ejecuta todos los tests y construye los instaladores de Windows con `tauri-action`. El instalador llevará el `client_id`/`secret` incrustado (extraíble; asumido por Google en apps de escritorio). Sin firma de código: aparecerá SmartScreen.
-- Hasta que exista `src-tauri/`, no hay release.
+- Hasta que exista `tauri/`, no hay release.
 
 ## D. UI
 **Framework decidido (2026-12-16): React + TypeScript + Vite**, con el ecosistema ya resuelto (lista virtual, editor, componentes accesibles) por encima del menor tamaño de Svelte. El diseño está especificado fuera del repo (artefacto de Luis, solo diseño); los componentes se reescriben, sin copiar código de `nido-electron` (GPL, ver `CLAUDE.md`). Lista de mensajes virtualizada, lector con HTML saneado (`ammonia`, iframe aislado, imágenes remotas bloqueadas), editor de texto, ajustes de cuenta. Las skills de `.claude/skills/` se revisan en este punto.

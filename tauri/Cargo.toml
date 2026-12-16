@@ -1,0 +1,20 @@
+[package]
+name = "nido-desktop"
+description = "Desktop shell (Tauri): assembles the crates, with no business logic"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+nido-auth = { path = "../crates/auth" }
+nido-domain = { path = "../crates/domain" }
+nido-store = { path = "../crates/store" }
+serde = { version = "1", features = ["derive"] }
+tauri = { version = "2", features = [] }
+tauri-plugin-single-instance = "2"
