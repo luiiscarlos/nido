@@ -93,6 +93,8 @@ export const api = {
   addAccount: () => invoke<string>("add_account"),
   sync: () => invoke<void>("sync"),
   views: () => invoke<View[]>("views"),
+  hiddenViews: () => invoke<string[]>("hidden_views"),
+  setHiddenViews: (ids: string[]) => invoke<void>("set_hidden_views", { ids }),
   threads: (view: string, offset: number) =>
     invoke<ThreadsPage>("threads", { view, offset }),
 };

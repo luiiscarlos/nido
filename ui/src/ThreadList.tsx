@@ -25,16 +25,17 @@ interface Props {
   onQuery: (q: string) => void;
   onSubmit: () => void;
   notice: string | null;
+  snippet: boolean;
 }
 
-function Row({ t, selected, onOpen }: { t: Thread; selected: boolean; onOpen: () => void }) {
+function Row({ t, selected, snippet, onOpen }: { t: Thread; selected: boolean; snippet: boolean; onOpen: () => void }) {
   const unread = t.unread > 0;
   return (
     <li>
       <button
         aria-current={selected || undefined}
         onClick={onOpen}
-        className="relative block h-[104px] w-full border-b border-border pl-[42px] pr-5 pt-[13px] text-left hover:bg-muted aria-[current]:bg-accent"
+        className={`relative block w-full border-b border-border pl-[42px] pr-5 pt-[13px] text-left hover:bg-muted aria-[current]:bg-accent ${snippet ? "h-[104px]" : "h-[69px]"}`}
       >
         {t.starred && (
           <Star size={14} aria-label="Destacada" className="absolute left-4 top-[38px] fill-current text-muted-foreground" />
@@ -48,7 +49,7 @@ function Row({ t, selected, onOpen }: { t: Thread; selected: boolean; onOpen: ()
           <time className="text-[13px] tabular-nums text-subtle-foreground">{shortDate(t.date)}</time>
         </span>
         <span className={`mt-px block truncate leading-[21px] ${unread ? "text-foreground" : "text-muted-foreground"}`}>{t.subject}</span>
-        <span className={`line-clamp-2 text-[13px] leading-[18px] ${selected ? "text-muted-foreground" : "text-subtle-foreground"}`}>{t.snippet}</span>
+        {snippet && <span className={`line-clamp-2 text-[13px] leading-[18px] ${selected ? "text-muted-foreground" : "text-subtle-foreground"}`}>{t.snippet}</span>}
       </button>
     </li>
   );
@@ -62,6 +63,7 @@ export function ThreadList(props: Props) {
     <Row
       key={`${t.account}/${t.id}`}
       t={t}
+      snippet={props.snippet}
       selected={open?.account === t.account && open.id === t.id}
       onOpen={() =>
         onOpen({ account: t.account, id: t.id, message: t.message, pinned: pinned.includes(t), starred: t.starred })

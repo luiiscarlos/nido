@@ -59,8 +59,9 @@ export function Menu({ label, icon, disabled, items }: {
   );
 }
 
-export function Confirm({ title, children, action, onConfirm, onClose }: {
+export function Confirm({ title, children, action, destructive, onConfirm, onClose }: {
   title: string;
+  destructive?: boolean;
   children: ReactNode;
   action: string;
   /** The dialog stays open: the caller closes it once the action succeeded. */
@@ -78,7 +79,7 @@ export function Confirm({ title, children, action, onConfirm, onClose }: {
           </AlertDialog.Description>
           <div className="mt-5 flex justify-end gap-2">
             <AlertDialog.Cancel className={btn.ghost}>Cancelar</AlertDialog.Cancel>
-            <button type="button" className={btn.primary} onClick={onConfirm}>{action}</button>
+            <button type="button" className={`${btn.primary} ${destructive ? "bg-destructive!" : ""}`} onClick={onConfirm}>{action}</button>
           </div>
         </AlertDialog.Content>
       </AlertDialog.Portal>

@@ -11,11 +11,13 @@ use std::sync::{Arc, Mutex};
 
 use nido_app::text::printable;
 use nido_domain::model::{AccountId, MessageKey};
-use nido_domain::ports::MessageStore;
+use nido_domain::ports::{MessageStore, Preferences};
 use nido_store::Store;
 use serde::Serialize;
 use tauri::Manager;
-use views::{MessageDto, PAGE, ThreadsPage, ViewDto, message_dto, scope_of, thread_dto, view_ids};
+use views::{
+    MessageDto, PAGE, ThreadsPage, ViewDto, hideable, message_dto, scope_of, thread_dto, view_ids,
+};
 
 /// Local database; `NIDO_DB` overrides it (same variable as the CLI).
 const DB_ENV: &str = "NIDO_DB";
@@ -74,6 +76,34 @@ fn views(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<Vec<ViewDto>
             Ok(ViewDto { id, name, unread })
         })
         .collect()
+}
+
+const HIDDEN_VIEWS: &str = "views.hidden";
+
+/// The views the person took out of the sidebar.
+#[tauri::command(async)]
+fn hidden_views(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+) -> Result<Vec<&'static str>, String> {
+    let saved = core
+        .store(&app)?
+        .preference(HIDDEN_VIEWS)
+        .map_err(|e| e.to_string())?
+        .unwrap_or_default();
+    Ok(hideable(saved.split(',')))
+}
+
+#[tauri::command(async)]
+fn set_hidden_views(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    ids: Vec<String>,
+) -> Result<(), String> {
+    let value = hideable(ids.iter().map(String::as_str)).join(",");
+    core.store(&app)?
+        .set_preference(HIDDEN_VIEWS, &value)
+        .map_err(|e| e.to_string())
 }
 
 /// A page of conversations of a view; the pinned ones come only with the first page.
@@ -295,6 +325,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             core_status,
             views,
+            hidden_views,
+            set_hidden_views,
             threads,
             thread,
             message_body,

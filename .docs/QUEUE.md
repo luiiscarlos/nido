@@ -1,5 +1,4 @@
 # Cola de tareas
-- [ ] Diseño 3/3: página de Ajustes según el artefacto, con shadcn para select y switch
 - [ ] Lista de mensajes virtualizada (plan 02, bloque D)
 - [ ] Primer release: ruleset de tags `v*`, fijar las acciones de la CI a SHA, avisos de licencias de terceros (incluidas las fuentes, OFL-1.1) y probar `release.yml` con un tag real
 - [ ] Reanudar la descarga al abrir la app: hoy, si se cierra a media descarga, hay que pulsar «Sincronizar»
@@ -9,6 +8,7 @@
 
 ## Hechas
 
+- [x] Diseño 3/3 · `feat/ui-ajustes`: página de Ajustes (cuentas, tema, extracto, bandejas visibles y privacidad)
 - [x] Diseño 2/3 · `feat/ui-correo`: pantalla de correo con Tailwind y el diseño nuevo; shadcn (Radix) para menú, diálogo y tooltips
 - [x] Diseño 1/3 · `feat/ui-tailwind`: Tailwind v4 (sin preflight hasta rehacer las pantallas), tokens de los dos temas y fuentes dentro de la app
 - [x] UI 3 · `feat/ui-sesion`: iniciar sesión con Gmail y sincronizar desde la app (comandos `accounts`, `add_account` y `sync`; credenciales de Google por `NIDO_GOOGLE_OAUTH` en desarrollo o incrustadas al compilar con `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`)
