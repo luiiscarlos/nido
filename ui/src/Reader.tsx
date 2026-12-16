@@ -131,7 +131,7 @@ function Body({ account, initial, onLink }: { account: string; initial: Message;
     <>
       {m.blockedImages && (
         <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-input py-2 pl-3.5 pr-2 text-[13px] text-muted-foreground">
-          Imágenes remotas bloqueadas para que el remitente no sepa que lo has abierto.
+          Imágenes remotas bloqueadas: al cargarlas, el remitente puede saber que has abierto el correo.
           <button className={`${btn.secondary} h-7 shrink-0 text-foreground`} onClick={showImages}>Cargar imágenes</button>
         </div>
       )}

@@ -35,7 +35,7 @@ const base64 = (file: File) =>
     reader.readAsDataURL(file);
   });
 
-const field = "flex min-h-[42px] items-center gap-3 border-b border-border text-[13px]";
+const field = "flex min-h-[42px] items-center gap-3 border-b border-border text-[13px] focus-within:border-ring";
 const name = "w-[52px] shrink-0 text-subtle-foreground";
 const input = "min-w-0 flex-1 bg-transparent outline-none! placeholder:text-subtle-foreground";
 
@@ -98,7 +98,7 @@ export function Composer({ start, accounts, onClose }: Props) {
         <label className={field}><span className={name}>Cc</span><input className={input} value={cc} onChange={(e) => setCc(e.target.value)} /></label>
         <label className={field}><span className={name}>Cco</span><input className={input} value={bcc} onChange={(e) => setBcc(e.target.value)} /></label>
         <label className={field}><span className={name}>Asunto</span><input className={input} value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
-        <textarea className="min-h-40 flex-1 resize-none py-[18px] leading-[1.7] outline-none! placeholder:text-subtle-foreground" aria-label="Mensaje" placeholder="Escribe el mensaje" value={text} onChange={(e) => setText(e.target.value)} autoFocus={!!to} />
+        <textarea className="min-h-40 flex-1 resize-none py-[18px] leading-[1.7] placeholder:text-subtle-foreground" aria-label="Mensaje" placeholder="Escribe el mensaje" value={text} onChange={(e) => setText(e.target.value)} autoFocus={!!to} />
         {start.mode.kind === "reply" && <p className="pb-3 text-xs text-muted-foreground">Si el mensaje original tiene texto plano, se cita al enviar.</p>}
         {start.mode.kind === "forward" && <p className="pb-3 text-xs text-muted-foreground">El mensaje original y sus adjuntos se incluyen al enviar.</p>}
         {files.length > 0 && (
