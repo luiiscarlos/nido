@@ -71,8 +71,9 @@ impl Drop for Busy {
     }
 }
 
-/// Signs in with Gmail in the system browser, keeps the refresh token in the keyring and downloads
-/// the headers. Returns the account's address.
+/// Signs in with Gmail in the system browser, keeps the refresh token in the keyring and saves the
+/// account. Downloads nothing: the window starts a sync afterwards, which can take hours the first
+/// time. Returns the account's address.
 pub async fn add_account(store: &Store) -> Result<String, String> {
     let _busy = Busy::take(&SIGNING_IN).ok_or("ya hay un inicio de sesión en curso")?;
     let oauth = oauth()?;
@@ -93,7 +94,9 @@ pub async fn add_account(store: &Store) -> Result<String, String> {
     KeyringTokenStore
         .save(&nido_gmail::account_id(&email), &tokens.refresh)
         .map_err(|e| e.to_string())?;
-    sync_one(store, &email).await?;
+    store
+        .save_account(&account(&email))
+        .map_err(|e| e.to_string())?;
     Ok(email)
 }
 
@@ -117,14 +120,16 @@ pub fn backend_of(store: &Store, id: &str) -> Result<Backend, String> {
     backend(&account.email)
 }
 
-async fn sync_one(store: &Store, email: &str) -> Result<(), String> {
-    let backend = backend(email)?;
-    let account = Account {
+fn account(email: &str) -> Account {
+    Account {
         id: nido_gmail::account_id(email),
         email: email.into(),
         provider: "gmail".into(),
-    };
-    nido_app::sync::sync_account(&backend, store, &account)
+    }
+}
+
+async fn sync_one(store: &Store, email: &str) -> Result<(), String> {
+    nido_app::sync::sync_account(&backend(email)?, store, &account(email))
         .await
         .map(drop)
         .map_err(|e| e.to_string())

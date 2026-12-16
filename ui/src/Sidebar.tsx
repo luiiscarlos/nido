@@ -5,8 +5,8 @@ interface Props {
   current: string;
   onSelect: (id: string) => void;
   accounts: string[];
-  /** What is running ("sync" or "login"), if anything. */
-  busy: "sync" | "login" | null;
+  /** What is running, if anything. "download" is the sync that follows a sign-in. */
+  busy: "sync" | "login" | "download" | null;
   onSync: () => void;
   onAddAccount: () => void;
   onCancelLogin: () => void;
@@ -38,6 +38,9 @@ export function Sidebar({ views, current, onSelect, accounts, busy, onSync, onAd
         <button disabled={busy !== null} onClick={onAddAccount}>
           {busy === "login" ? "Esperando al navegador…" : "Añadir cuenta de Gmail"}
         </button>
+        {busy === "download" && (
+          <span role="status">Descargando correo… Puedes ir leyendo lo que llega.</span>
+        )}
         {busy === "login" && <button onClick={onCancelLogin}>Cancelar</button>}
       </div>
     </nav>

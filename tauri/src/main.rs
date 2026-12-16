@@ -222,7 +222,7 @@ fn accounts(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<Vec<Strin
     Ok(accounts.iter().map(|a| printable(&a.email)).collect())
 }
 
-/// Signs in with Gmail (opens the system browser) and downloads the new account's headers.
+/// Signs in with Gmail (opens the system browser). The window calls `sync` afterwards.
 #[tauri::command]
 async fn add_account(
     app: tauri::AppHandle,
