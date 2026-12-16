@@ -16,7 +16,8 @@ struct CoreStatus {
 }
 
 /// Thin entry point: it only assembles the core. The error text has no personal data (see `Error`).
-#[tauri::command]
+// `async`: it opens the database and asks the keyring, so it must not block the main thread.
+#[tauri::command(async)]
 fn core_status(app: tauri::AppHandle) -> Result<CoreStatus, String> {
     let path = match std::env::var_os(DB_ENV) {
         Some(path) => path.into(),
