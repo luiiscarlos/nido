@@ -5,6 +5,9 @@ import { Sidebar } from "./Sidebar";
 import { Reader } from "./Reader";
 import { Composer, type Start } from "./Composer";
 import { type Open, ThreadList } from "./ThreadList";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/bricolage-grotesque";
+import "./theme.css";
 import "./styles.css";
 
 function App() {

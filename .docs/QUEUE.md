@@ -1,4 +1,6 @@
 # Cola de tareas
+- [ ] Diseño 2/3: pantalla de correo según el artefacto, con shadcn para menú, diálogos y tooltip
+- [ ] Diseño 3/3: página de Ajustes según el artefacto, con shadcn para select y switch
 - [ ] Lista de mensajes virtualizada (plan 02, bloque D)
 - [ ] Primer release: ruleset de tags `v*`, fijar las acciones de la CI a SHA, avisos de licencias de terceros y probar `release.yml` con un tag real
 - [ ] Reanudar la descarga al abrir la app: hoy, si se cierra a media descarga, hay que pulsar «Sincronizar»
@@ -7,6 +9,7 @@
 
 ## Hechas
 
+- [x] Diseño 1/3 · `feat/ui-tailwind`: Tailwind v4 (sin preflight hasta rehacer las pantallas), tokens de los dos temas y fuentes dentro de la app
 - [x] UI 3 · `feat/ui-sesion`: iniciar sesión con Gmail y sincronizar desde la app (comandos `accounts`, `add_account` y `sync`; credenciales de Google por `NIDO_GOOGLE_OAUTH` en desarrollo o incrustadas al compilar con `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`)
 - [x] `release.yml`: instaladores de Windows con el CLI de Tauri (sin `tauri-action`) al subir un tag `v*` de `main` (plan 02, bloque C); necesita `client_id`/`client_secret` como secretos de GitHub
 - [x] UI 2 · `feat/ui-lector`: lector (texto; HTML saneado con `ammonia` en iframe aislado) y abrir conversación (cuerpos ya guardados; el HTML sin enlaces ni imágenes; bajar del servidor llega con el login de la UI 3)

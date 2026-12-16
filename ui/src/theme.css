@@ -1,0 +1,65 @@
+/* Design tokens. Names follow shadcn so its components take this palette as is.
+   No preflight yet: the screens still use styles.css; it comes with their rewrite. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+:root {
+  color-scheme: light;
+  --background: #fbfaf7;
+  --foreground: #1d1c19;
+  --accent: #e3e1da;
+  --muted: #efede8;
+  --muted-foreground: #57534b;
+  --subtle-foreground: #6e695f;
+  --secondary: #eeedea;
+  --popover: #ffffff;
+  --border: #e1dfd8;
+  --input: #d6d3ca;
+  --primary: #1d1c19;
+  --primary-foreground: #fbfaf7;
+  --ring: #3f678f;
+  --destructive: #b3261e;
+}
+
+[data-theme=dark] {
+  color-scheme: dark;
+  --background: #141414;
+  --foreground: #ececec;
+  --accent: #292929;
+  --muted: #1e1e1e;
+  --muted-foreground: #a3a3a3;
+  --subtle-foreground: #8a8a8a;
+  --secondary: #212121;
+  --popover: #1c1c1c;
+  --border: #222222;
+  --input: #292929;
+  --primary: #ececec;
+  --primary-foreground: #141414;
+  --ring: #82a7cc;
+  --destructive: #f07168;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-accent: var(--accent);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-secondary: var(--secondary);
+  --color-popover: var(--popover);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+}
+
+@theme static {
+  --font-sans: "Inter Variable", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Segoe UI", system-ui, sans-serif;
+}
