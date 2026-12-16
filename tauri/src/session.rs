@@ -50,6 +50,14 @@ fn oauth() -> Result<OAuth, String> {
 static SIGNING_IN: AtomicBool = AtomicBool::new(false);
 static SYNCING: AtomicBool = AtomicBool::new(false);
 
+static CANCEL: tokio::sync::Notify = tokio::sync::Notify::const_new();
+
+/// Stops waiting for the browser, if a sign-in is waiting. Once the browser has answered, the
+/// sign-in finishes.
+pub fn cancel_login() {
+    CANCEL.notify_waiters();
+}
+
 /// Holds a flag until dropped.
 struct Busy(&'static AtomicBool);
 impl Busy {
@@ -68,16 +76,17 @@ impl Drop for Busy {
 pub async fn add_account(store: &Store) -> Result<String, String> {
     let _busy = Busy::take(&SIGNING_IN).ok_or("ya hay un inicio de sesión en curso")?;
     let oauth = oauth()?;
-    let tokens = oauth
-        .login(|url| {
-            // The URL is built by us from the provider's constants; check it anyway before handing it
-            // to the system.
-            if url.starts_with("https://") {
-                let _ = tauri_plugin_opener::open_url(url, None::<&str>);
-            }
-        })
-        .await
-        .map_err(|e| e.to_string())?;
+    let login = oauth.login(|url| {
+        // The URL is built by us from the provider's constants; check it anyway before handing it
+        // to the system.
+        if url.starts_with("https://") {
+            let _ = tauri_plugin_opener::open_url(url, None::<&str>);
+        }
+    });
+    let tokens = tokio::select! {
+        result = login => result.map_err(|e| e.to_string())?,
+        () = CANCEL.notified() => return Err("inicio de sesión cancelado".into()),
+    };
     let email = nido_gmail::profile_email(&tokens.access)
         .await
         .map_err(|e| e.to_string())?;

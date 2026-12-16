@@ -1,6 +1,6 @@
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { type Thread, type View, api } from "./api";
+import { type SearchResults, type Thread, type View, api } from "./api";
 import { Sidebar } from "./Sidebar";
 import { Reader } from "./Reader";
 import { type Open, ThreadList } from "./ThreadList";
@@ -17,8 +17,34 @@ function App() {
   const [open, setOpen] = useState<Open | null>(null);
   const [accounts, setAccounts] = useState<string[] | null>(null);
   const [busy, setBusy] = useState<"sync" | "login" | null>(null);
-  // Bumped after a sync or sign-in so the sidebar and the list reload.
+  // Bumped after a sync, a sign-in or an action so the sidebar and the list reload.
   const [stamp, setStamp] = useState(0);
+  const [query, setQuery] = useState("");
+  const [found, setFound] = useState<SearchResults | null>(null);
+  // Only the answer to the latest search is shown.
+  const searchId = useRef(0);
+  const find = useCallback((q: string, remote: boolean) => {
+    const id = ++searchId.current;
+    api
+      .search(q, remote)
+      .then((r) => id === searchId.current && setFound(r))
+      .catch((e) => id === searchId.current && setError(String(e)));
+  }, []);
+  const searching = query.trim() !== "";
+  // Local results while typing; the server (which costs quota) only after a pause or on Enter.
+  useEffect(() => {
+    if (!searching) {
+      searchId.current++;
+      setFound(null);
+      return;
+    }
+    const local = setTimeout(() => find(query, false), 150);
+    const remote = query.trim().length >= 3 ? setTimeout(() => find(query, true), 900) : undefined;
+    return () => {
+      clearTimeout(local);
+      clearTimeout(remote);
+    };
+  }, [query, searching, find, stamp]);
 
   useEffect(() => {
     api.views().then(setViews).catch((e) => setError(String(e)));
@@ -75,8 +101,9 @@ function App() {
     setThreads([]);
     setMore(false);
     setOpen(null);
-    load(0);
-  }, [view, load, stamp]);
+  }, [view]);
+  // A reload after an action keeps the open conversation.
+  useEffect(() => load(0), [load, stamp]);
 
   const title = views.find((v) => v.id === view)?.name ?? "";
 
@@ -90,23 +117,34 @@ function App() {
         busy={busy}
         onSync={() => run("sync", api.sync)}
         onAddAccount={() => run("login", api.addAccount)}
+        onCancelLogin={() => void api.cancelLogin()}
       />
       <ThreadList
         title={title}
         open={open}
         onOpen={setOpen}
-        pinned={pinned}
-        threads={threads}
-        more={more}
-        loading={loading}
+        pinned={searching ? [] : pinned}
+        threads={searching ? (found?.threads ?? []) : threads}
+        more={!searching && more}
+        loading={searching ? found === null : loading}
         onMore={() => load(threads.length)}
+        query={query}
+        onQuery={setQuery}
+        onSubmit={() => searching && find(query, true)}
+        notice={searching ? (found?.notice ?? null) : null}
       />
       <main className="reader">
         {error && <p role="alert">{error}</p>}
         {accounts?.length === 0 && (
           <p className="hint">Añade una cuenta de Gmail para empezar.</p>
         )}
-        <Reader open={open} />
+        <Reader
+          open={open}
+          onChanged={(next) => {
+            setOpen(next);
+            setStamp((n) => n + 1);
+          }}
+        />
       </main>
     </div>
   );
