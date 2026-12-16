@@ -1,6 +1,6 @@
 # Cola de tareas
 
-- [ ] Fase 10 · `feat/ux-nucleo`: acciones que actualizan la copia local, `threadId` (conversaciones), `headers` paginado contadores de no leídos por buzón, y lo que pide la lista del diseño: extracto (`snippet`), participantes y nº de mensajes del hilo, rangos de coincidencia en la búsqueda, **hilos fijados** (estado local por cuenta) y **multicuenta unificada** (cabeceras, contadores y sincronización de todas las cuentas, y bandejas unificadas por rol: «All Inboxes», no leídos, destacados…; orden y visibilidad de las bandejas guardados como preferencias locales)
+- [ ] Fase 10 · `feat/ux-nucleo`: acciones que actualizan la copia local, `threadId` (conversaciones), `headers` paginado, contadores de no leídos por buzón, y lo que pide la lista del diseño: extracto (`snippet`), participantes y nº de mensajes del hilo, rangos de coincidencia en la búsqueda, **hilos fijados** (estado local por cuenta) y **multicuenta unificada** (cabeceras, contadores y sincronización de todas las cuentas, y bandejas unificadas por rol: «All Inboxes», no leídos, destacados…; orden y visibilidad de las bandejas guardados como preferencias locales)
 - [ ] Fase 11 · `feat/cuerpos`: guardar cuerpos cifrados (descarga bajo demanda y precarga acotada), búsqueda local también en cuerpos y guardar adjuntos a disco
 - [ ] Esqueleto de Tauri y CI de Windows (bloque C del plan 02); framework decidido: React
 
