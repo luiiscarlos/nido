@@ -8,8 +8,15 @@ use std::fmt;
 pub type Timestamp = i64;
 
 /// Identificador estable de una cuenta dentro de nido.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub struct AccountId(pub String);
+
+/// Oculta el valor: contiene el correo de la cuenta.
+impl fmt::Debug for AccountId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("AccountId([redacted])")
+    }
+}
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct Account {
@@ -344,7 +351,11 @@ mod tests {
                 data: b"privado".to_vec(),
             }],
         };
-        let out = format!("{ana:?} {account:?} {header:?} {outgoing:?}");
+        let scope = Scope::Mailbox {
+            account: AccountId("privado".into()),
+            mailbox: "INBOX".into(),
+        };
+        let out = format!("{ana:?} {account:?} {header:?} {outgoing:?} {scope:?}");
         assert!(!out.contains("privado"), "{out}");
         assert!(out.contains("m1"));
     }

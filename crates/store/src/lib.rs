@@ -23,6 +23,8 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0004_pinned_preferences.sql"),
 ];
 
+/// Most conversations that can be pinned per account, so the pinned list always fits one page.
+const MAX_PINNED: i64 = 100;
 /// Most rows one local query returns.
 const MAX_PAGE: usize = 200;
 
@@ -393,14 +395,38 @@ impl MessageStore for Store {
     }
 
     fn set_pinned(&self, account: &AccountId, thread: &str, pinned: bool) -> Result<()> {
+        if thread.is_empty() || thread.len() > 256 || thread.chars().any(char::is_control) {
+            return Err(Error::Storage("conversación no válida".into()));
+        }
         let sql = if pinned {
             "INSERT OR IGNORE INTO pinned_threads (account, thread) VALUES (?1, ?2)"
         } else {
             "DELETE FROM pinned_threads WHERE account = ?1 AND thread = ?2"
         };
+        let conn = self.conn()?;
+        if pinned {
+            let n: i64 = conn
+                .query_row(
+                    "SELECT count(*) FROM pinned_threads WHERE account = ?1",
+                    [&account.0],
+                    |r| r.get(0),
+                )
+                .map_err(db_error)?;
+            let already = conn
+                .query_row(
+                    "SELECT 1 FROM pinned_threads WHERE account = ?1 AND thread = ?2",
+                    params![account.0, thread],
+                    |_| Ok(()),
+                )
+                .optional()
+                .map_err(db_error)?
+                .is_some();
+            if n >= MAX_PINNED && !already {
+                return Err(Error::Storage("demasiadas conversaciones fijadas".into()));
+            }
+        }
         // A pin for an account that does not exist violates the foreign key and fails.
-        self.conn()?
-            .execute(sql, params![account.0, thread])
+        conn.execute(sql, params![account.0, thread])
             .map(drop)
             .map_err(db_error)
     }
@@ -413,10 +439,11 @@ impl MessageStore for Store {
                  SELECT 1 FROM messages m {from} {}
                  AND EXISTS (
                      SELECT 1 FROM messages u
-                     WHERE u.account = m.account AND u.seen = 0 AND u.draft = 0
-                       AND COALESCE(u.thread_id, u.id) = COALESCE(m.thread_id, m.id))
+                     WHERE u.account = m.account AND u.seen = 0
+                       AND COALESCE(u.thread_id, u.id) = COALESCE(m.thread_id, m.id) {})
                  GROUP BY m.account, COALESCE(m.thread_id, m.id))",
-            hidden_clause(hide)
+            hidden_clause(hide, "m"),
+            hidden_clause(hide, "u")
         );
         conn.query_row(&sql, rusqlite::params_from_iter(args), |r| {
             r.get::<_, i64>(0)
@@ -432,15 +459,18 @@ impl MessageStore for Store {
     fn unread_counts(&self, account: &AccountId) -> Result<Vec<(String, usize)>> {
         let conn = self.conn()?;
         let mut stmt = conn
-            .prepare(
+            .prepare(&format!(
                 "SELECT mm.mailbox, COUNT(DISTINCT COALESCE(m.thread_id, m.id)) FROM messages m
                  JOIN message_mailboxes mm ON mm.account = m.account AND mm.message = m.id
+                 LEFT JOIN mailboxes b ON b.account = mm.account AND b.id = mm.mailbox
                  WHERE m.account = ?1 AND EXISTS (
                      SELECT 1 FROM messages u
-                     WHERE u.account = m.account AND u.seen = 0 AND u.draft = 0
-                       AND COALESCE(u.thread_id, u.id) = COALESCE(m.thread_id, m.id))
+                     WHERE u.account = m.account AND u.seen = 0
+                       AND COALESCE(u.thread_id, u.id) = COALESCE(m.thread_id, m.id)
+                       AND (COALESCE(b.role, '') IN ('trash', 'junk') OR 1 {}))
                  GROUP BY mm.mailbox ORDER BY mm.mailbox",
-            )
+                hidden_clause(true, "u")
+            ))
             .map_err(db_error)?;
         stmt.query_map([&account.0], |r| {
             Ok((r.get(0)?, r.get::<_, i64>(1)? as usize))
@@ -622,7 +652,7 @@ fn thread_page(
         "SELECT m.account, COALESCE(m.thread_id, m.id) AS tid FROM messages m {from} {} {pinned}
          GROUP BY m.account, tid ORDER BY MAX(m.date) DESC, m.account, tid
          LIMIT ? OFFSET ?",
-        hidden_clause(hide)
+        hidden_clause(hide, "m")
     );
     let keys: Vec<(String, String)> = conn
         .prepare(&sql)
@@ -692,14 +722,17 @@ fn is_hidden_mailbox(conn: &Connection, account: &AccountId, mailbox: &str) -> R
 }
 
 /// SQL that leaves out the messages (`m`) that are in the trash or spam, if `hide`.
-fn hidden_clause(hide: bool) -> &'static str {
+fn hidden_clause(hide: bool, m: &str) -> String {
     if hide {
-        "AND NOT EXISTS (
-             SELECT 1 FROM message_mailboxes hm
-             JOIN mailboxes hb ON hb.account = hm.account AND hb.id = hm.mailbox
-             WHERE hm.account = m.account AND hm.message = m.id AND hb.role IN ('trash', 'junk'))"
+        format!(
+            "AND NOT EXISTS (
+                 SELECT 1 FROM message_mailboxes hm
+                 JOIN mailboxes hb ON hb.account = hm.account AND hb.id = hm.mailbox
+                 WHERE hm.account = {m}.account AND hm.message = {m}.id
+                   AND hb.role IN ('trash', 'junk'))"
+        )
     } else {
-        ""
+        String::new()
     }
 }
 
@@ -710,7 +743,7 @@ fn load_thread(
     id: &str,
     hide: bool,
 ) -> Result<Vec<MessageHeader>> {
-    let hidden = hidden_clause(hide);
+    let hidden = hidden_clause(hide, "m");
     load(
         conn,
         account,
@@ -1568,6 +1601,63 @@ mod tests {
         assert_eq!(ids(s.threads(&mb(&b, "INBOX"), 10, 0).unwrap()), ["t3"]);
         // An account that does not exist cannot hold pins.
         assert!(s.set_pinned(&AccountId("nope".into()), "t1", true).is_err());
+    }
+
+    #[test]
+    fn the_unread_counters_agree_with_the_list_about_trash_and_spam() {
+        let s = store();
+        mailboxes(&s);
+        let a = account().id;
+        // A read message in the inbox and an unread reply that went to the trash.
+        s.apply_page(
+            &a,
+            &page(
+                vec![
+                    threaded("m1", "t1", 1, &["INBOX"], true),
+                    threaded("m2", "t1", 2, &["TRASH"], false),
+                ],
+                vec![],
+                "1",
+            ),
+        )
+        .unwrap();
+        let inbox = mb(&a, "INBOX");
+        assert_eq!(s.threads(&inbox, 10, 0).unwrap()[0].unread, 0);
+        assert_eq!(s.unread_count(&inbox).unwrap(), 0);
+        assert!(
+            s.unread_counts(&a)
+                .unwrap()
+                .iter()
+                .all(|(m, n)| m != "INBOX" || *n == 0)
+        );
+        assert_eq!(
+            s.unread_count(&Scope::Smart(SmartMailbox::Unread)).unwrap(),
+            0
+        );
+        // In the trash view the unread message is what counts.
+        assert_eq!(s.unread_count(&mb(&a, "TRASH")).unwrap(), 1);
+        assert!(
+            s.unread_counts(&a)
+                .unwrap()
+                .contains(&("TRASH".to_string(), 1))
+        );
+    }
+
+    #[test]
+    fn pins_are_bounded_and_validated() {
+        let s = store();
+        let a = account().id;
+        for bad in ["", "a\nb", &"t".repeat(257)] {
+            assert!(s.set_pinned(&a, bad, true).is_err(), "{bad:?}");
+        }
+        for i in 0..MAX_PINNED {
+            s.set_pinned(&a, &format!("t{i}"), true).unwrap();
+        }
+        assert!(s.set_pinned(&a, "one-more", true).is_err());
+        // Pinning one that is already pinned, or unpinning, still works when full.
+        s.set_pinned(&a, "t0", true).unwrap();
+        s.set_pinned(&a, "t0", false).unwrap();
+        s.set_pinned(&a, "one-more", true).unwrap();
     }
 
     #[test]
