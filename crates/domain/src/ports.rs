@@ -10,7 +10,7 @@
 use crate::error::Result;
 use crate::model::{
     Account, AccountId, Change, Mailbox, Message, MessageHeader, MessageKey, OutgoingMessage,
-    Secret, SyncCursor, SyncPage,
+    Secret, SyncCursor, SyncPage, ThreadSummary,
 };
 
 /// Entrega un access token válido para una cuenta, renovándolo si hace falta.
@@ -73,8 +73,37 @@ pub trait MessageStore {
     /// Ids de todos los mensajes de la cuenta; sirve para quitar los que ya no existen.
     fn message_ids(&self, account: &AccountId) -> Result<Vec<String>>;
 
-    /// Cabeceras de un buzón, de la más reciente a la más antigua.
-    fn headers(&self, account: &AccountId, mailbox: &str) -> Result<Vec<MessageHeader>>;
+    /// Cabeceras de un buzón, de la más reciente a la más antigua. `limit` y `offset` paginan.
+    fn headers(
+        &self,
+        account: &AccountId,
+        mailbox: &str,
+        limit: usize,
+        offset: usize,
+    ) -> Result<Vec<MessageHeader>>;
+
+    /// Conversaciones con algún mensaje en el buzón, por el mensaje más reciente que tengan en él.
+    /// Cada resumen cuenta toda la conversación, sin papelera ni spam. `limit` y `offset` paginan.
+    fn threads(
+        &self,
+        account: &AccountId,
+        mailbox: &str,
+        limit: usize,
+        offset: usize,
+    ) -> Result<Vec<ThreadSummary>>;
+
+    /// Mensajes de una conversación (su `ThreadSummary::id`), del más antiguo al más reciente.
+    fn thread(&self, account: &AccountId, id: &str) -> Result<Vec<MessageHeader>>;
+
+    /// Conversaciones con algún mensaje sin leer, por buzón. Solo los buzones que tienen alguna.
+    fn unread_counts(&self, account: &AccountId) -> Result<Vec<(String, usize)>>;
+
+    /// Aplica un cambio a la copia local, igual que el servidor tras un `modify` correcto. Si el
+    /// mensaje no está en local no hace nada: llegará con la siguiente sincronización.
+    fn apply_change(&self, key: &MessageKey, change: &Change) -> Result<()>;
+
+    /// Deja el mensaje solo en el buzón de la papelera, igual que tras `trash`.
+    fn apply_trash(&self, key: &MessageKey, trash_mailbox: &str) -> Result<()>;
 
     /// Busca en la copia local, sin red: palabras sueltas (cada una por prefijo, sin distinguir
     /// mayúsculas ni acentos) en asunto, remitente y destinatarios. Deja fuera la papelera y el
@@ -110,6 +139,8 @@ mod tests {
 
     fn header(id: &str, seen: bool) -> MessageHeader {
         MessageHeader {
+            thread_id: None,
+            snippet: None,
             key: MessageKey {
                 account: AccountId("a".into()),
                 id: id.into(),

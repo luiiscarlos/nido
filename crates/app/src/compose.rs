@@ -106,6 +106,8 @@ mod tests {
     fn original(subject: &str) -> Message {
         Message {
             header: MessageHeader {
+                thread_id: None,
+                snippet: None,
                 key: MessageKey {
                     account: AccountId("a".into()),
                     id: "1".into(),

@@ -140,6 +140,10 @@ pub struct MessageHeader {
     pub cc: Vec<Address>,
     pub date: Option<Timestamp>,
     pub flags: Flags,
+    /// Conversación a la que pertenece, opaca como `key.id`. `None` si el proveedor no agrupa.
+    pub thread_id: Option<String>,
+    /// Primeras palabras del cuerpo, como texto plano, para la lista. No fiable.
+    pub snippet: Option<String>,
 }
 
 impl fmt::Debug for MessageHeader {
@@ -149,6 +153,31 @@ impl fmt::Debug for MessageHeader {
             .field("mailboxes", &self.mailboxes)
             .field("date", &self.date)
             .field("flags", &self.flags)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Una conversación, tal y como se ve en una lista de mensajes.
+#[derive(Clone, PartialEq, Eq)]
+pub struct ThreadSummary {
+    /// Clave de la conversación: `thread_id` del último mensaje o, si no tiene, su `key.id`.
+    pub id: String,
+    /// El mensaje más reciente de la conversación.
+    pub latest: MessageHeader,
+    /// Mensajes de la conversación en la copia local (sin papelera ni spam).
+    pub messages: usize,
+    /// De ellos, los no leídos.
+    pub unread: usize,
+    /// Remitentes distintos, del más antiguo al más reciente.
+    pub participants: Vec<Address>,
+}
+
+impl fmt::Debug for ThreadSummary {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ThreadSummary")
+            .field("id", &self.id)
+            .field("messages", &self.messages)
+            .field("unread", &self.unread)
             .finish_non_exhaustive()
     }
 }
@@ -276,6 +305,8 @@ mod tests {
             cc: vec![ana.clone()],
             date: None,
             flags: Flags::default(),
+            thread_id: Some("privado".into()),
+            snippet: Some("privado".into()),
         };
         let outgoing = OutgoingMessage {
             from: ana.clone(),

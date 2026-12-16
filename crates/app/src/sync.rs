@@ -86,7 +86,7 @@ mod tests {
     use super::*;
     use nido_domain::model::{
         AccountId, Change, Flags, Mailbox, Message, MessageBody, MessageHeader, SyncCursor,
-        SyncPage,
+        SyncPage, ThreadSummary,
     };
     use std::collections::{BTreeSet, VecDeque};
     use std::sync::Mutex;
@@ -101,6 +101,8 @@ mod tests {
 
     fn header(id: &str) -> MessageHeader {
         MessageHeader {
+            thread_id: None,
+            snippet: None,
             key: MessageKey {
                 account: account().id,
                 id: id.into(),
@@ -205,8 +207,35 @@ mod tests {
         fn message_ids(&self, _: &AccountId) -> Result<Vec<String>> {
             Ok(self.ids.lock().unwrap().iter().cloned().collect())
         }
-        fn headers(&self, _: &AccountId, _: &str) -> Result<Vec<MessageHeader>> {
-            Ok(vec![])
+        fn headers(
+            &self,
+            _: &AccountId,
+            _: &str,
+            _: usize,
+            _: usize,
+        ) -> Result<Vec<MessageHeader>> {
+            unimplemented!()
+        }
+        fn threads(
+            &self,
+            _: &AccountId,
+            _: &str,
+            _: usize,
+            _: usize,
+        ) -> Result<Vec<ThreadSummary>> {
+            unimplemented!()
+        }
+        fn thread(&self, _: &AccountId, _: &str) -> Result<Vec<MessageHeader>> {
+            unimplemented!()
+        }
+        fn unread_counts(&self, _: &AccountId) -> Result<Vec<(String, usize)>> {
+            unimplemented!()
+        }
+        fn apply_change(&self, _: &MessageKey, _: &Change) -> Result<()> {
+            unimplemented!()
+        }
+        fn apply_trash(&self, _: &MessageKey, _: &str) -> Result<()> {
+            unimplemented!()
         }
         fn search(&self, _: &AccountId, _: &str, _: usize) -> Result<Vec<MessageHeader>> {
             unimplemented!()

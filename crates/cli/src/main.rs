@@ -23,6 +23,8 @@ Uso:
   nido mailboxes <correo>         listar los buzones
   nido headers <correo> [cursor]  una página de mensajes, desde el principio o desde un cursor
   nido sync <correo>              sincronizar la cuenta con la base local
+  nido threads <correo> <buzón> [página]   conversaciones de la base local (ids de `mailboxes`)
+  nido unread <correo>            conversaciones sin leer por buzón, en la base local
   nido search <correo> <consulta> [--local]  buscar en la base local y en Gmail; --local, solo en la local (sin red)
   nido read <correo> <id>         leer un mensaje (cuerpo en texto y adjuntos)
   nido send <correo> <para> <asunto>     enviar un mensaje; el texto se lee de la entrada estándar
@@ -55,6 +57,14 @@ async fn main() -> ExitCode {
         ["headers", email] => headers(email, None).await,
         ["headers", email, cursor] => headers(email, Some(cursor)).await,
         ["sync", email] => sync(email).await,
+        ["threads", email, mailbox] => threads(email, mailbox, 0),
+        ["threads", email, mailbox, page] => match page.parse::<usize>() {
+            Ok(page) if page > 0 => threads(email, mailbox, page - 1),
+            _ => Err(Error::Protocol(
+                "la página debe ser un número desde 1".into(),
+            )),
+        },
+        ["unread", email] => unread(email),
         ["search", email, query] => search(email, query, local).await,
         ["read", email, id] => read(email, id).await,
         ["send", email, to, subject] => send(email, to, subject, cc, bcc).await,
@@ -193,6 +203,47 @@ async fn sync(email: &str) -> Result<()> {
     Ok(())
 }
 
+const THREAD_PAGE: usize = 25;
+
+fn threads(email: &str, mailbox: &str, page: usize) -> Result<()> {
+    let found = open_store()?.threads(
+        &nido_gmail::account_id(email),
+        mailbox,
+        THREAD_PAGE,
+        page * THREAD_PAGE,
+    )?;
+    for t in &found {
+        let who: Vec<_> = t
+            .participants
+            .iter()
+            .map(|a| a.name.as_deref().unwrap_or(&a.email))
+            .collect();
+        println!(
+            "{} {}\t({}{})\t{}\t{}\t{}",
+            if t.unread > 0 { "*" } else { " " },
+            printable(&t.id),
+            t.messages,
+            if t.unread > 0 {
+                format!(", {} sin leer", t.unread)
+            } else {
+                String::new()
+            },
+            printable(&who.join(", ")),
+            printable(t.latest.subject.as_deref().unwrap_or("(sin asunto)")),
+            printable(t.latest.snippet.as_deref().unwrap_or("")),
+        );
+    }
+    println!("\n{} conversaciones.", found.len());
+    Ok(())
+}
+
+fn unread(email: &str) -> Result<()> {
+    for (mailbox, n) in open_store()?.unread_counts(&nido_gmail::account_id(email))? {
+        println!("{}\t{n}", printable(&mailbox));
+    }
+    Ok(())
+}
+
 /// Shows at most this many results; each server result costs a request.
 const SEARCH_LIMIT: usize = 25;
 
@@ -312,13 +363,13 @@ async fn modify(email: &str, id: &str, add: Vec<String>, remove: Vec<String>) ->
         remove,
         ..Change::default()
     };
-    backend(email)?.modify(&key(email, id), &change).await?;
+    nido_app::actions::modify(&backend(email)?, &open_store()?, &key(email, id), &change).await?;
     println!("Hecho.");
     Ok(())
 }
 
 async fn trash(email: &str, id: &str) -> Result<()> {
-    backend(email)?.trash(&key(email, id)).await?;
+    nido_app::actions::trash(&backend(email)?, &open_store()?, &key(email, id)).await?;
     println!("Mensaje movido a la papelera.");
     Ok(())
 }
@@ -332,7 +383,7 @@ async fn mark_message(email: &str, id: &str, mark: &str) -> Result<()> {
         "unstar" => change.flagged = Some(false),
         _ => return Err(Error::Protocol("marca desconocida".into())),
     }
-    backend(email)?.modify(&key(email, id), &change).await?;
+    nido_app::actions::modify(&backend(email)?, &open_store()?, &key(email, id), &change).await?;
     println!("Hecho.");
     Ok(())
 }

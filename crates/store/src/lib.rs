@@ -8,8 +8,8 @@ use std::sync::Mutex;
 
 use nido_domain::error::{Error, Result};
 use nido_domain::model::{
-    Account, AccountId, Address, Flags, Mailbox, MailboxRole, MessageHeader, MessageKey, Secret,
-    SyncCursor, SyncPage,
+    Account, AccountId, Address, Change, Flags, Mailbox, MailboxRole, MessageHeader, MessageKey,
+    Secret, SyncCursor, SyncPage, ThreadSummary,
 };
 use nido_domain::ports::MessageStore;
 use rusqlite::{Connection, OptionalExtension, Row, params};
@@ -18,10 +18,11 @@ use rusqlite::{Connection, OptionalExtension, Row, params};
 const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0001_inicial.sql"),
     include_str!("../migrations/0002_search.sql"),
+    include_str!("../migrations/0003_threads.sql"),
 ];
 
-/// Most results one local search returns.
-const MAX_SEARCH: usize = 200;
+/// Most rows one local query returns.
+const MAX_PAGE: usize = 200;
 
 pub struct Store {
     conn: Mutex<Connection>,
@@ -174,6 +175,8 @@ fn header_from_row(
         to: vec![],
         cc: vec![],
         date: row.get("date")?,
+        thread_id: row.get("thread_id")?,
+        snippet: row.get("snippet")?,
         flags: Flags {
             seen: row.get("seen")?,
             answered: row.get("answered")?,
@@ -268,11 +271,12 @@ impl MessageStore for Store {
             };
             tx.execute(
                 "INSERT INTO messages (account, id, message_id, refs, subject, sender, to_list,
-                    cc_list, date, seen, answered, flagged, draft)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
+                    cc_list, date, seen, answered, flagged, draft, thread_id, snippet)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
                  ON CONFLICT(account, id) DO UPDATE SET
                     message_id = ?3, refs = ?4, subject = ?5, sender = ?6, to_list = ?7,
-                    cc_list = ?8, date = ?9, seen = ?10, answered = ?11, flagged = ?12, draft = ?13",
+                    cc_list = ?8, date = ?9, seen = ?10, answered = ?11, flagged = ?12, draft = ?13,
+                    thread_id = ?14, snippet = ?15",
                 params![
                     account.0,
                     h.key.id,
@@ -287,6 +291,8 @@ impl MessageStore for Store {
                     h.flags.answered,
                     h.flags.flagged,
                     h.flags.draft,
+                    h.thread_id,
+                    h.snippet,
                 ],
             )
             .map_err(db_error)?;
@@ -358,22 +364,155 @@ impl MessageStore for Store {
             .map_err(db_error)
     }
 
-    fn headers(&self, account: &AccountId, mailbox: &str) -> Result<Vec<MessageHeader>> {
+    fn headers(
+        &self,
+        account: &AccountId,
+        mailbox: &str,
+        limit: usize,
+        offset: usize,
+    ) -> Result<Vec<MessageHeader>> {
         self.query(
             account,
             "SELECT m.* FROM messages m
              JOIN message_mailboxes mm ON mm.account = m.account AND mm.message = m.id
              WHERE m.account = ?1 AND mm.mailbox = ?2
-             ORDER BY m.date DESC, m.id",
-            params![account.0, mailbox],
+             ORDER BY m.date DESC, m.id
+             LIMIT ?3 OFFSET ?4",
+            params![account.0, mailbox, page_size(limit), page_size(offset)],
         )
+    }
+
+    fn threads(
+        &self,
+        account: &AccountId,
+        mailbox: &str,
+        limit: usize,
+        offset: usize,
+    ) -> Result<Vec<ThreadSummary>> {
+        let conn = self.conn()?;
+        // In the trash or spam views, trashed messages are what the user came to see.
+        let hide = !is_hidden_mailbox(&conn, account, mailbox)?;
+        let ids: Vec<String> = conn
+            .prepare(&format!(
+                "SELECT COALESCE(m.thread_id, m.id) AS tid FROM messages m
+                 JOIN message_mailboxes mm ON mm.account = m.account AND mm.message = m.id
+                 WHERE m.account = ?1 AND mm.mailbox = ?2 {}
+                 GROUP BY tid ORDER BY MAX(m.date) DESC, tid
+                 LIMIT ?3 OFFSET ?4",
+                hidden_clause(hide)
+            ))
+            .and_then(|mut stmt| {
+                stmt.query_map(
+                    params![account.0, mailbox, page_size(limit), page_size(offset)],
+                    |r| r.get(0),
+                )
+                .and_then(Iterator::collect)
+            })
+            .map_err(db_error)?;
+        let mut threads = Vec::new();
+        for id in ids {
+            let messages = load_thread(&conn, account, &id, hide)?;
+            let Some(latest) = messages.last().cloned() else {
+                continue;
+            };
+            let mut participants: Vec<Address> = vec![];
+            for a in messages.iter().filter_map(|m| m.from.as_ref()) {
+                if !participants
+                    .iter()
+                    .any(|p| p.email.eq_ignore_ascii_case(&a.email))
+                {
+                    participants.push(a.clone());
+                }
+            }
+            threads.push(ThreadSummary {
+                id,
+                unread: messages.iter().filter(|m| !m.flags.seen).count(),
+                messages: messages.len(),
+                latest,
+                participants,
+            });
+        }
+        Ok(threads)
+    }
+
+    fn thread(&self, account: &AccountId, id: &str) -> Result<Vec<MessageHeader>> {
+        load_thread(&*self.conn()?, account, id, true)
+    }
+
+    fn unread_counts(&self, account: &AccountId) -> Result<Vec<(String, usize)>> {
+        let conn = self.conn()?;
+        let mut stmt = conn
+            .prepare(
+                "SELECT mm.mailbox, COUNT(DISTINCT COALESCE(m.thread_id, m.id)) FROM messages m
+                 JOIN message_mailboxes mm ON mm.account = m.account AND mm.message = m.id
+                 WHERE m.account = ?1 AND m.seen = 0 AND m.draft = 0
+                 GROUP BY mm.mailbox ORDER BY mm.mailbox",
+            )
+            .map_err(db_error)?;
+        stmt.query_map([&account.0], |r| {
+            Ok((r.get(0)?, r.get::<_, i64>(1)? as usize))
+        })
+        .and_then(Iterator::collect)
+        .map_err(db_error)
+    }
+
+    fn apply_change(&self, key: &MessageKey, change: &Change) -> Result<()> {
+        let mut conn = self.conn()?;
+        let tx = conn.transaction().map_err(db_error)?;
+        if !exists(&tx, key)? {
+            return Ok(());
+        }
+        for (column, value) in [("seen", change.seen), ("flagged", change.flagged)] {
+            if let Some(value) = value {
+                // `column` comes from the constant above, never from the caller.
+                tx.execute(
+                    &format!("UPDATE messages SET {column} = ?3 WHERE account = ?1 AND id = ?2"),
+                    params![key.account.0, key.id, value],
+                )
+                .map_err(db_error)?;
+            }
+        }
+        for mailbox in &change.remove {
+            tx.execute(
+                "DELETE FROM message_mailboxes WHERE account = ?1 AND message = ?2 AND mailbox = ?3",
+                params![key.account.0, key.id, mailbox],
+            )
+            .map_err(db_error)?;
+        }
+        for mailbox in &change.add {
+            tx.execute(
+                "INSERT OR IGNORE INTO message_mailboxes (account, message, mailbox) VALUES (?1, ?2, ?3)",
+                params![key.account.0, key.id, mailbox],
+            )
+            .map_err(db_error)?;
+        }
+        tx.commit().map_err(db_error)
+    }
+
+    fn apply_trash(&self, key: &MessageKey, trash_mailbox: &str) -> Result<()> {
+        let mut conn = self.conn()?;
+        let tx = conn.transaction().map_err(db_error)?;
+        if !exists(&tx, key)? {
+            return Ok(());
+        }
+        tx.execute(
+            "DELETE FROM message_mailboxes WHERE account = ?1 AND message = ?2",
+            params![key.account.0, key.id],
+        )
+        .map_err(db_error)?;
+        tx.execute(
+            "INSERT INTO message_mailboxes (account, message, mailbox) VALUES (?1, ?2, ?3)",
+            params![key.account.0, key.id, trash_mailbox],
+        )
+        .map_err(db_error)?;
+        tx.commit().map_err(db_error)
     }
 
     fn search(&self, account: &AccountId, query: &str, limit: usize) -> Result<Vec<MessageHeader>> {
         let Some(query) = fts_query(query) else {
             return Ok(vec![]);
         };
-        let limit = limit.min(MAX_SEARCH) as i64;
+        let limit = page_size(limit);
         self.query(
             account,
             "SELECT m.* FROM message_search
@@ -392,42 +531,109 @@ impl MessageStore for Store {
 }
 
 impl Store {
-    /// Runs a query that returns `messages` rows and completes each with its mailboxes.
     fn query(
         &self,
         account: &AccountId,
         sql: &str,
         params: impl rusqlite::Params,
     ) -> Result<Vec<MessageHeader>> {
-        let conn = self.conn()?;
-        let mut stmt = conn.prepare(sql).map_err(db_error)?;
-        let rows = stmt
-            .query_map(params, |r| header_from_row(account, r))
-            .and_then(Iterator::collect::<rusqlite::Result<Vec<_>>>)
-            .map_err(db_error)?;
-        let mut labels = conn
-            .prepare("SELECT mailbox FROM message_mailboxes WHERE account = ?1 AND message = ?2 ORDER BY mailbox")
-            .map_err(db_error)?;
-        rows.into_iter()
-            .map(|(mut h, [refs, from, to, cc])| {
-                h.mailboxes = labels
-                    .query_map(params![account.0, h.key.id], |r| r.get(0))
-                    .and_then(Iterator::collect)
-                    .map_err(db_error)?;
-                h.references = serde_json::from_str(&refs).map_err(|_| corrupt())?;
-                h.from = match from.as_str() {
-                    "" => None,
-                    s => Some(
-                        address_from_json(&serde_json::from_str(s).map_err(|_| corrupt())?)
-                            .ok_or_else(corrupt)?,
-                    ),
-                };
-                h.to = parse_addresses(&to)?;
-                h.cc = parse_addresses(&cc)?;
-                Ok(h)
-            })
-            .collect()
+        load(&*self.conn()?, account, sql, params)
     }
+}
+
+fn page_size(n: usize) -> i64 {
+    i64::try_from(n.min(MAX_PAGE)).unwrap_or(i64::MAX)
+}
+
+fn exists(conn: &Connection, key: &MessageKey) -> Result<bool> {
+    conn.query_row(
+        "SELECT 1 FROM messages WHERE account = ?1 AND id = ?2",
+        params![key.account.0, key.id],
+        |_| Ok(()),
+    )
+    .optional()
+    .map(|r| r.is_some())
+    .map_err(db_error)
+}
+
+/// Whether `mailbox` is the trash or spam of the account.
+fn is_hidden_mailbox(conn: &Connection, account: &AccountId, mailbox: &str) -> Result<bool> {
+    conn.query_row(
+        "SELECT role IN ('trash', 'junk') FROM mailboxes WHERE account = ?1 AND id = ?2",
+        params![account.0, mailbox],
+        |r| r.get::<_, Option<bool>>(0),
+    )
+    .optional()
+    .map(|r| r.flatten().unwrap_or(false))
+    .map_err(db_error)
+}
+
+/// SQL that leaves out the messages (`m`) that are in the trash or spam, if `hide`.
+fn hidden_clause(hide: bool) -> &'static str {
+    if hide {
+        "AND NOT EXISTS (
+             SELECT 1 FROM message_mailboxes hm
+             JOIN mailboxes hb ON hb.account = hm.account AND hb.id = hm.mailbox
+             WHERE hm.account = m.account AND hm.message = m.id AND hb.role IN ('trash', 'junk'))"
+    } else {
+        ""
+    }
+}
+
+/// Messages of a conversation, oldest first. `hide` leaves out trash and spam.
+fn load_thread(
+    conn: &Connection,
+    account: &AccountId,
+    id: &str,
+    hide: bool,
+) -> Result<Vec<MessageHeader>> {
+    let hidden = hidden_clause(hide);
+    load(
+        conn,
+        account,
+        &format!(
+            "SELECT m.* FROM messages m
+             WHERE m.account = ?1 AND COALESCE(m.thread_id, m.id) = ?2 {hidden}
+             ORDER BY m.date, m.id"
+        ),
+        params![account.0, id],
+    )
+}
+
+/// Runs a query that returns `messages` rows and completes each with its mailboxes.
+fn load(
+    conn: &Connection,
+    account: &AccountId,
+    sql: &str,
+    params: impl rusqlite::Params,
+) -> Result<Vec<MessageHeader>> {
+    let mut stmt = conn.prepare(sql).map_err(db_error)?;
+    let rows = stmt
+        .query_map(params, |r| header_from_row(account, r))
+        .and_then(Iterator::collect::<rusqlite::Result<Vec<_>>>)
+        .map_err(db_error)?;
+    let mut labels = conn
+        .prepare("SELECT mailbox FROM message_mailboxes WHERE account = ?1 AND message = ?2 ORDER BY mailbox")
+        .map_err(db_error)?;
+    rows.into_iter()
+        .map(|(mut h, [refs, from, to, cc])| {
+            h.mailboxes = labels
+                .query_map(params![account.0, h.key.id], |r| r.get(0))
+                .and_then(Iterator::collect)
+                .map_err(db_error)?;
+            h.references = serde_json::from_str(&refs).map_err(|_| corrupt())?;
+            h.from = match from.as_str() {
+                "" => None,
+                s => Some(
+                    address_from_json(&serde_json::from_str(s).map_err(|_| corrupt())?)
+                        .ok_or_else(corrupt)?,
+                ),
+            };
+            h.to = parse_addresses(&to)?;
+            h.cc = parse_addresses(&cc)?;
+            Ok(h)
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -452,6 +658,8 @@ mod tests {
 
     fn header(id: &str, date: i64, mailboxes: &[&str]) -> MessageHeader {
         MessageHeader {
+            thread_id: None,
+            snippet: Some("Extracto".into()),
             key: MessageKey {
                 account: account().id,
                 id: id.into(),
@@ -496,10 +704,13 @@ mod tests {
         )
         .unwrap();
         assert_eq!(
-            s.headers(&account().id, "INBOX").unwrap(),
+            s.headers(&account().id, "INBOX", 100, 0).unwrap(),
             vec![b, a.clone()]
         );
-        assert_eq!(s.headers(&account().id, "STARRED").unwrap(), vec![a]);
+        assert_eq!(
+            s.headers(&account().id, "STARRED", 100, 0).unwrap(),
+            vec![a]
+        );
         assert_eq!(
             s.cursor(&account().id).unwrap(),
             Some(SyncCursor("10".into()))
@@ -524,8 +735,8 @@ mod tests {
         let removed = vec![header("b", 2, &[]).key];
         s.apply_page(&id, &page(vec![a.clone()], removed, "2"))
             .unwrap();
-        assert!(s.headers(&id, "INBOX").unwrap().is_empty());
-        assert_eq!(s.headers(&id, "ARCHIVE").unwrap(), vec![a]);
+        assert!(s.headers(&id, "INBOX", 100, 0).unwrap().is_empty());
+        assert_eq!(s.headers(&id, "ARCHIVE", 100, 0).unwrap(), vec![a]);
         assert_eq!(s.cursor(&id).unwrap(), Some(SyncCursor("2".into())));
         assert_eq!(s.message_ids(&id).unwrap(), vec!["a".to_string()]);
     }
@@ -563,7 +774,7 @@ mod tests {
             .unwrap()
             .execute("UPDATE messages SET sender = '[1]'", [])
             .unwrap();
-        assert!(s.headers(&id, "INBOX").is_err());
+        assert!(s.headers(&id, "INBOX", 100, 0).is_err());
     }
 
     #[test]
@@ -828,6 +1039,200 @@ mod tests {
             assert_eq!(found(q), 1, "{q}");
         }
         assert_eq!(found("null"), 0);
+    }
+
+    fn threaded(
+        id: &str,
+        thread: &str,
+        date: i64,
+        mailboxes: &[&str],
+        seen: bool,
+    ) -> MessageHeader {
+        MessageHeader {
+            thread_id: Some(thread.into()),
+            flags: Flags {
+                seen,
+                ..Flags::default()
+            },
+            from: Some(Address {
+                name: None,
+                email: format!("{id}@example.com"),
+            }),
+            ..header(id, date, mailboxes)
+        }
+    }
+
+    fn mailboxes(s: &Store) {
+        let m = |id: &str, role| Mailbox {
+            id: id.into(),
+            name: id.into(),
+            role,
+        };
+        s.save_mailboxes(
+            &account().id,
+            &[
+                m("INBOX", Some(MailboxRole::Inbox)),
+                m("SENT", Some(MailboxRole::Sent)),
+                m("TRASH", Some(MailboxRole::Trash)),
+            ],
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn headers_are_paginated() {
+        let s = store();
+        let a = account().id;
+        let all = (1..=5)
+            .map(|i| header(&format!("m{i}"), i, &["INBOX"]))
+            .collect();
+        s.apply_page(&a, &page(all, vec![], "1")).unwrap();
+        let ids = |limit, offset| ids(s.headers(&a, "INBOX", limit, offset).unwrap());
+        assert_eq!(ids(2, 0), ["m5", "m4"]);
+        assert_eq!(ids(2, 2), ["m3", "m2"]);
+        assert_eq!(ids(2, 4), ["m1"]);
+        assert!(ids(2, 9).is_empty());
+    }
+
+    #[test]
+    fn threads_summarise_each_conversation_newest_first() {
+        let s = store();
+        mailboxes(&s);
+        let a = account().id;
+        s.apply_page(
+            &a,
+            &page(
+                vec![
+                    threaded("a1", "ta", 1, &["INBOX"], true),
+                    // The reply is in SENT only: the thread is still in the inbox through a1.
+                    threaded("a2", "ta", 5, &["SENT"], true),
+                    threaded("a3", "ta", 6, &["INBOX"], false),
+                    threaded("b1", "tb", 3, &["INBOX"], true),
+                    threaded("c1", "tc", 9, &["INBOX", "TRASH"], false),
+                    MessageHeader {
+                        thread_id: None,
+                        ..threaded("solo", "", 2, &["INBOX"], false)
+                    },
+                ],
+                vec![],
+                "1",
+            ),
+        )
+        .unwrap();
+        let t = s.threads(&a, "INBOX", 10, 0).unwrap();
+        let summary: Vec<_> = t
+            .iter()
+            .map(|t| (t.id.as_str(), t.messages, t.unread))
+            .collect();
+        // `tc` is trashed, so its only message is hidden and the thread disappears.
+        assert_eq!(summary, [("ta", 3, 1), ("tb", 1, 0), ("solo", 1, 1)]);
+        assert_eq!(t[0].latest.key.id, "a3");
+        let emails: Vec<_> = t[0].participants.iter().map(|p| p.email.as_str()).collect();
+        assert_eq!(
+            emails,
+            ["a1@example.com", "a2@example.com", "a3@example.com"]
+        );
+        assert_eq!(t[0].latest.snippet.as_deref(), Some("Extracto"));
+        assert_eq!(s.threads(&a, "INBOX", 1, 1).unwrap()[0].id, "tb");
+        // In the trash view, trashed messages are the point.
+        assert_eq!(s.threads(&a, "TRASH", 10, 0).unwrap()[0].id, "tc");
+        assert_eq!(ids(s.thread(&a, "ta").unwrap()), ["a1", "a2", "a3"]);
+        assert_eq!(ids(s.thread(&a, "solo").unwrap()), ["solo"]);
+        assert!(s.thread(&a, "nope").unwrap().is_empty());
+    }
+
+    #[test]
+    fn unread_counts_count_conversations_not_messages() {
+        let s = store();
+        mailboxes(&s);
+        let a = account().id;
+        s.apply_page(
+            &a,
+            &page(
+                vec![
+                    threaded("a1", "ta", 1, &["INBOX"], false),
+                    threaded("a2", "ta", 2, &["INBOX"], false),
+                    threaded("b1", "tb", 3, &["INBOX"], true),
+                    threaded("c1", "tc", 4, &["SENT"], false),
+                ],
+                vec![],
+                "1",
+            ),
+        )
+        .unwrap();
+        assert_eq!(
+            s.unread_counts(&a).unwrap(),
+            [("INBOX".to_string(), 1), ("SENT".to_string(), 1)]
+        );
+    }
+
+    #[test]
+    fn local_changes_mirror_the_server_and_ignore_unknown_messages() {
+        let s = store();
+        mailboxes(&s);
+        let a = account().id;
+        s.apply_page(
+            &a,
+            &page(
+                vec![threaded("a1", "ta", 1, &["INBOX"], false)],
+                vec![],
+                "1",
+            ),
+        )
+        .unwrap();
+        let key = header("a1", 1, &[]).key;
+        let change = Change {
+            seen: Some(true),
+            flagged: Some(true),
+            add: vec!["STARRED".into()],
+            remove: vec!["INBOX".into()],
+        };
+        s.apply_change(&key, &change).unwrap();
+        let h = &s.thread(&a, "ta").unwrap()[0];
+        assert!(h.flags.seen && h.flags.flagged);
+        assert_eq!(h.mailboxes, ["STARRED"]);
+        // Fields left as `None` stay as they are.
+        s.apply_change(
+            &key,
+            &Change {
+                seen: Some(false),
+                ..Change::default()
+            },
+        )
+        .unwrap();
+        let h = &s.thread(&a, "ta").unwrap()[0];
+        assert!(!h.flags.seen && h.flags.flagged);
+        s.apply_trash(&key, "TRASH").unwrap();
+        assert_eq!(s.thread(&a, "ta").unwrap().len(), 0);
+        assert_eq!(
+            s.threads(&a, "TRASH", 10, 0).unwrap()[0].latest.mailboxes,
+            ["TRASH"]
+        );
+        // Not in the local copy: nothing happens, and nothing fails.
+        let unknown = MessageKey {
+            account: a,
+            id: "zzz".into(),
+        };
+        s.apply_change(&unknown, &change).unwrap();
+        s.apply_trash(&unknown, "TRASH").unwrap();
+    }
+
+    #[test]
+    fn the_threads_migration_forgets_cursors_so_the_next_sync_fills_the_new_columns() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(MIGRATIONS[0]).unwrap();
+        conn.execute_batch(MIGRATIONS[1]).unwrap();
+        conn.pragma_update(None, "user_version", 2).unwrap();
+        conn.execute_batch(
+            "INSERT INTO accounts VALUES ('a', 'a@x.com', 'gmail');
+             INSERT INTO sync_state VALUES ('a', 'changes:5:');",
+        )
+        .unwrap();
+        migrate(&mut conn).unwrap();
+        let n: i64 = conn
+            .query_row("SELECT count(*) FROM sync_state", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(n, 0);
     }
 
     #[test]
