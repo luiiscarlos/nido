@@ -29,6 +29,9 @@ const MAX_RAW: usize = 64 << 20;
 /// Tope de Gmail para un mensaje enviado.
 const MAX_SEND: usize = 25 << 20;
 const MAX_RETRIES: u32 = 6;
+/// Largo máximo de una búsqueda y de resultados por búsqueda (cada uno cuesta una petición).
+const MAX_QUERY: usize = 500;
+const MAX_SEARCH: usize = 50;
 
 pub(crate) enum ApiError {
     Status(u16),
@@ -382,28 +385,40 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
         next: Cursor,
         has_more: bool,
     ) -> Result<SyncPage> {
-        let mut query = vec![("format", "metadata")];
-        query.extend(HEADERS.map(|h| ("metadataHeaders", h)));
-        let mut headers = Vec::new();
-        for id in changed {
-            if removed.contains(&id) {
-                continue;
-            }
-            match self.get::<MessageMeta>(&["messages", &id], &query).await {
-                Ok(meta) => headers.push(self.header(meta)),
-                // Se borró entre la lista y esta petición.
-                Err(ApiError::Status(404)) => {
-                    removed.insert(id);
-                }
-                Err(e) => return Err(e.into()),
-            }
-        }
+        let ids: Vec<_> = changed
+            .into_iter()
+            .filter(|id| !removed.contains(id))
+            .collect();
+        let (headers, vanished) = self.headers_of(&ids, false).await?;
+        removed.extend(vanished);
         Ok(SyncPage {
             changed: headers,
             removed: removed.into_iter().map(|id| self.key(id)).collect(),
             cursor: next.to_domain(),
             has_more,
         })
+    }
+
+    /// Descarga las cabeceras de `ids`, en el mismo orden. Devuelve aparte los que ya no existen.
+    /// Con `partial`, un fallo a mitad (cuota, red) no tira lo ya descargado: se devuelve eso si hay algo.
+    async fn headers_of(
+        &self,
+        ids: &[String],
+        partial: bool,
+    ) -> Result<(Vec<MessageHeader>, Vec<String>)> {
+        let mut query = vec![("format", "metadata")];
+        query.extend(HEADERS.map(|h| ("metadataHeaders", h)));
+        let (mut headers, mut vanished) = (Vec::new(), Vec::new());
+        for id in ids {
+            match self.get::<MessageMeta>(&["messages", id], &query).await {
+                Ok(meta) => headers.push(self.header(meta)),
+                // Se borró entre la lista y esta petición.
+                Err(ApiError::Status(404)) => vanished.push(id.clone()),
+                Err(_) if partial && !headers.is_empty() => break,
+                Err(e) => return Err(e.into()),
+            }
+        }
+        Ok((headers, vanished))
     }
 
     /// Los ids de Gmail son hexadecimales; así no se cuela nada en la ruta.
@@ -551,6 +566,24 @@ impl<A: Authenticator + Send + Sync> MailBackend for GmailBackend<A> {
         self.check(key)?;
         self.act(&["messages", &key.id, "trash"], &serde_json::json!({}))
             .await
+    }
+
+    async fn search(&self, query: &str, limit: usize) -> Result<Vec<MessageHeader>> {
+        let query = query.trim();
+        if query.is_empty() {
+            return Ok(vec![]);
+        }
+        if query.chars().count() > MAX_QUERY {
+            return Err(Error::Protocol("la búsqueda es demasiado larga".into()));
+        }
+        // Una petición por mensaje: se acota para no agotar la cuota.
+        let max = limit.clamp(1, MAX_SEARCH).to_string();
+        // Sin operadores como `in:trash`, Gmail deja fuera la papelera y el spam; ordena de más reciente a más antiguo.
+        let list: MessageList = self
+            .get(&["messages"], &[("q", query), ("maxResults", &max)])
+            .await?;
+        let ids: Vec<_> = list.messages.into_iter().map(|m| m.id).collect();
+        Ok(self.headers_of(&ids, true).await?.0)
     }
 }
 
@@ -790,6 +823,46 @@ mod tests {
         assert!(page.has_more);
         assert_eq!(page.cursor.0, "changes:10:h2");
         assert!(!seen.lock().unwrap().iter().any(|t| t.contains("fugaz")));
+    }
+
+    #[tokio::test]
+    async fn search_sends_the_query_and_returns_headers_in_the_server_order() {
+        let (backend, seen) = gmail(|target| {
+            if target.starts_with("/messages?") {
+                (
+                    200,
+                    r#"{"messages":[{"id":"b2"},{"id":"gone"},{"id":"a1"}]}"#.into(),
+                )
+            } else if target.contains("/gone") {
+                (404, "{}".into())
+            } else {
+                message(target.split(['/', '?']).nth(2).unwrap(), r#""INBOX""#)
+            }
+        })
+        .await;
+        let found = backend
+            .search("  from:ana has:attachment ñ&x ", 500)
+            .await
+            .unwrap();
+        assert_eq!(
+            found.iter().map(|h| h.key.id.as_str()).collect::<Vec<_>>(),
+            ["b2", "a1"]
+        );
+        let first = seen.lock().unwrap()[0].clone();
+        // Trimmed, percent-encoded, and the limit is capped.
+        assert!(
+            first.contains("q=from%3Aana+has%3Aattachment+%C3%B1%26x"),
+            "{first}"
+        );
+        assert!(first.contains("maxResults=50"), "{first}");
+    }
+
+    #[tokio::test]
+    async fn search_ignores_blank_queries_and_rejects_huge_ones() {
+        let (backend, seen) = gmail(|_| (200, "{}".into())).await;
+        assert!(backend.search("   ", 10).await.unwrap().is_empty());
+        assert!(backend.search(&"a".repeat(501), 10).await.is_err());
+        assert!(seen.lock().unwrap().is_empty());
     }
 
     #[tokio::test]

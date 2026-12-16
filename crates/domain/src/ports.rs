@@ -40,6 +40,15 @@ pub trait MailBackend {
 
     /// Borrar es mover a la papelera: el mensaje se puede recuperar.
     fn trash(&self, key: &MessageKey) -> impl Future<Output = Result<()>> + Send;
+
+    /// Busca en el servidor, también en los cuerpos y adjuntos que no se guardan en local. La
+    /// consulta usa la sintaxis del proveedor (se pasa tal cual). Como mucho `limit` resultados,
+    /// de más reciente a más antiguo.
+    fn search(
+        &self,
+        query: &str,
+        limit: usize,
+    ) -> impl Future<Output = Result<Vec<MessageHeader>>> + Send;
 }
 
 pub trait MailSender {
@@ -66,6 +75,11 @@ pub trait MessageStore {
 
     /// Cabeceras de un buzón, de la más reciente a la más antigua.
     fn headers(&self, account: &AccountId, mailbox: &str) -> Result<Vec<MessageHeader>>;
+
+    /// Busca en la copia local, sin red: palabras sueltas (cada una por prefijo, sin distinguir
+    /// mayúsculas ni acentos) en asunto, remitente y destinatarios. Deja fuera la papelera y el
+    /// spam. De más reciente a más antiguo, como mucho `limit`.
+    fn search(&self, account: &AccountId, query: &str, limit: usize) -> Result<Vec<MessageHeader>>;
 }
 
 #[cfg(test)]
@@ -162,6 +176,9 @@ mod tests {
         }
         async fn trash(&self, _: &MessageKey) -> Result<()> {
             Err(Error::Unsupported("trash"))
+        }
+        async fn search(&self, _: &str, _: usize) -> Result<Vec<MessageHeader>> {
+            Err(Error::Unsupported("search"))
         }
     }
 

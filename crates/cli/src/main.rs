@@ -6,7 +6,7 @@ use nido_domain::error::{Error, Result};
 use nido_domain::model::{
     Account, Address, Change, MessageBody, MessageKey, OutgoingMessage, SyncCursor,
 };
-use nido_domain::ports::{Authenticator, MailBackend, MailSender, TokenStore};
+use nido_domain::ports::{Authenticator, MailBackend, MailSender, MessageStore, TokenStore};
 use nido_gmail::GmailBackend;
 use nido_store::Store;
 
@@ -23,6 +23,7 @@ Uso:
   nido mailboxes <correo>         listar los buzones
   nido headers <correo> [cursor]  una página de mensajes, desde el principio o desde un cursor
   nido sync <correo>              sincronizar la cuenta con la base local
+  nido search <correo> <consulta> [--local]  buscar en la base local y en Gmail; --local, solo en la local (sin red)
   nido read <correo> <id>         leer un mensaje (cuerpo en texto y adjuntos)
   nido send <correo> <para> <asunto>     enviar un mensaje; el texto se lee de la entrada estándar
   nido reply <correo> <id>               responder a un mensaje; texto por la entrada estándar
@@ -46,12 +47,15 @@ async fn main() -> ExitCode {
     } else {
         (vec![], vec![])
     };
+    let local =
+        args.first().map(String::as_str) == Some("search") && take_switch(&mut args, "--local");
     let result = match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         ["login"] => login().await,
         ["mailboxes", email] => mailboxes(email).await,
         ["headers", email] => headers(email, None).await,
         ["headers", email, cursor] => headers(email, Some(cursor)).await,
         ["sync", email] => sync(email).await,
+        ["search", email, query] => search(email, query, local).await,
         ["read", email, id] => read(email, id).await,
         ["send", email, to, subject] => send(email, to, subject, cc, bcc).await,
         ["reply", email, id] => reply(email, id).await,
@@ -132,18 +136,22 @@ async fn mailboxes(email: &str) -> Result<()> {
     Ok(())
 }
 
+fn print_header(h: &nido_domain::model::MessageHeader) {
+    println!(
+        "{} {}\t{}\t{}\t[{}]",
+        if h.flags.seen { " " } else { "*" },
+        printable(&h.key.id),
+        printable(h.from.as_ref().map_or("", |a| &a.email)),
+        printable(h.subject.as_deref().unwrap_or("(sin asunto)")),
+        printable(&h.mailboxes.join(", ")),
+    );
+}
+
 async fn headers(email: &str, cursor: Option<&str>) -> Result<()> {
     let cursor = cursor.map(|c| SyncCursor(c.into()));
     let page = backend(email)?.sync(cursor.as_ref()).await?;
     for h in &page.changed {
-        println!(
-            "{} {}\t{}\t{}\t[{}]",
-            if h.flags.seen { " " } else { "*" },
-            printable(&h.key.id),
-            printable(h.from.as_ref().map_or("", |a| &a.email)),
-            printable(h.subject.as_deref().unwrap_or("(sin asunto)")),
-            printable(&h.mailboxes.join(", ")),
-        );
+        print_header(h);
     }
     println!(
         "\n{} con cambios, {} borrados. {}\nCursor: {}",
@@ -159,9 +167,13 @@ async fn headers(email: &str, cursor: Option<&str>) -> Result<()> {
     Ok(())
 }
 
-async fn sync(email: &str) -> Result<()> {
+fn open_store() -> Result<Store> {
     let path = std::env::var(DB_ENV).unwrap_or_else(|_| DB_PATH.into());
-    let store = Store::open(path.as_ref(), &database_key()?)?;
+    Store::open(path.as_ref(), &database_key()?)
+}
+
+async fn sync(email: &str) -> Result<()> {
+    let store = open_store()?;
     let account = Account {
         id: nido_gmail::account_id(email),
         email: email.into(),
@@ -178,6 +190,31 @@ async fn sync(email: &str) -> Result<()> {
             ""
         }
     );
+    Ok(())
+}
+
+/// Shows at most this many results; each server result costs a request.
+const SEARCH_LIMIT: usize = 25;
+
+async fn search(email: &str, query: &str, local_only: bool) -> Result<()> {
+    let store = open_store()?;
+    let account = nido_gmail::account_id(email);
+    let (found, notice) = if local_only {
+        (store.search(&account, query, SEARCH_LIMIT)?, None)
+    } else {
+        let r = nido_app::search::search(&backend(email)?, &store, &account, query, SEARCH_LIMIT)
+            .await?;
+        (r.headers, r.server_error)
+    };
+    for h in &found {
+        print_header(h);
+    }
+    println!("\n{} resultados.", found.len());
+    if let Some(e) = notice {
+        eprintln!(
+            "Aviso: no se pudo buscar en Gmail ({e}); solo se muestran los resultados locales."
+        );
+    }
     Ok(())
 }
 
@@ -238,6 +275,13 @@ fn take_flag(args: &mut Vec<String>, flag: &str) -> Vec<Address> {
         }
         _ => vec![],
     }
+}
+
+/// Quita un interruptor sin valor (`--local`) y dice si estaba.
+fn take_switch(args: &mut Vec<String>, flag: &str) -> bool {
+    let before = args.len();
+    args.retain(|a| a != flag);
+    args.len() != before
 }
 
 fn stdin_text() -> Result<String> {
@@ -365,6 +409,14 @@ mod tests {
         assert_eq!(args, ["send", "yo"]);
         assert_eq!(cc.len(), 2);
         assert!(take_flag(&mut args, "--bcc").is_empty());
+    }
+
+    #[test]
+    fn take_switch_quita_el_interruptor_y_lo_avisa() {
+        let mut args: Vec<String> = ["search", "--local", "yo", "hola"].map(Into::into).into();
+        assert!(take_switch(&mut args, "--local"));
+        assert_eq!(args, ["search", "yo", "hola"]);
+        assert!(!take_switch(&mut args, "--local"));
     }
 
     #[test]

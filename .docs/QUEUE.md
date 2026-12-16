@@ -1,10 +1,12 @@
 # Cola de tareas
 
+_(Vacía: la siguiente tarea la decide Luis. Candidatas: UI, ver `plan/02`.)_
+
 - [~] Fase 8 · `feat/acciones`
-- [ ] Fase 9 · `feat/buscar`
 
 ## Hechas
 
+- [x] Fase 9 · `feat/buscar`: búsqueda local (FTS5) y en el servidor, combinadas (pendiente de PR)
 - [x] Remate de la fase 7 · `feat/enviar-completo`: reenviar con adjuntos, `--cc`/`--bcc` en el CLI y error propio sin sesión
 - [x] `NOTAS.md` → `NOTES.md`, configuración en inglés y `guia-luis.md` → `.local/GUIDE.md` actualizada (rama `feat/config-ingles`)
 - [x] Fase 7 · `feat/enviar`

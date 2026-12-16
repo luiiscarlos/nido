@@ -76,7 +76,7 @@ TLS: `rustls` con `aws-lc-rs`, el de `reqwest` por defecto; compila en Windows s
 | 6 | `feat/leer-mensaje` | `mail/mime`: descarga bajo demanda del cuerpo, parseo MIME, adjuntos | — |
 | 7 | `feat/enviar` | construir el mensaje en `mail` y enviarlo con `messages.send`; responder y reenviar | — |
 | 8 | `feat/acciones` | marcar leído, mover, borrar, etiquetar | — |
-| 9 | `feat/buscar` | búsqueda; decidir antes entre la del servidor (nativa de cada plataforma) y FTS5 local, que exige tener descargados los cuerpos | — |
+| 9 | `feat/buscar` | búsqueda en dos capas: FTS5 local sobre asunto, remitente y destinatarios (instantánea, sin red) y la del servidor (cubre cuerpos y adjuntos); `app::search` las combina | — |
 
 ## Seguridad por fase
 
