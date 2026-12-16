@@ -38,7 +38,8 @@ export function useColumns() {
   useEffect(() => {
     const resize = () => setWidth(window.innerWidth);
     const key = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() !== "b" || !(e.ctrlKey || e.metaKey) || e.repeat) return;
+      if (e.key.toLowerCase() !== "b" || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.repeat) return;
+      if (e.target instanceof Element && e.target.closest("input, textarea, [contenteditable]")) return;
       e.preventDefault();
       setCollapsed((c) => !c);
     };
