@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Main window: only our own commands, no plugins or file access",
   "windows": ["main"],
-  "permissions": ["allow-core-status", "allow-views", "allow-threads", "allow-thread"]
+  "permissions": ["allow-core-status", "allow-views", "allow-threads", "allow-thread", "allow-accounts", "allow-add-account", "allow-sync"]
 }

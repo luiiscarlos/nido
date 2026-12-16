@@ -4,9 +4,14 @@ interface Props {
   views: View[];
   current: string;
   onSelect: (id: string) => void;
+  accounts: string[];
+  /** What is running ("sync" or "login"), if anything. */
+  busy: "sync" | "login" | null;
+  onSync: () => void;
+  onAddAccount: () => void;
 }
 
-export function Sidebar({ views, current, onSelect }: Props) {
+export function Sidebar({ views, current, onSelect, accounts, busy, onSync, onAddAccount }: Props) {
   return (
     <nav className="sidebar" aria-label="Bandejas">
       {views.map((v) => (
@@ -20,6 +25,19 @@ export function Sidebar({ views, current, onSelect }: Props) {
           {v.unread > 0 && <span className="count">{v.unread}</span>}
         </button>
       ))}
+      <div className="accounts">
+        {accounts.map((a) => (
+          <span key={a}>{a}</span>
+        ))}
+        {accounts.length > 0 && (
+          <button disabled={busy !== null} onClick={onSync}>
+            {busy === "sync" ? "Sincronizando…" : "Sincronizar"}
+          </button>
+        )}
+        <button disabled={busy !== null} onClick={onAddAccount}>
+          {busy === "login" ? "Esperando al navegador…" : "Añadir cuenta de Gmail"}
+        </button>
+      </div>
     </nav>
   );
 }

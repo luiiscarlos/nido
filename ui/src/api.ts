@@ -47,6 +47,9 @@ export interface Message {
 
 export const api = {
   thread: (account: string, id: string) => invoke<Message[]>("thread", { account, id }),
+  accounts: () => invoke<string[]>("accounts"),
+  addAccount: () => invoke<string>("add_account"),
+  sync: () => invoke<void>("sync"),
   views: () => invoke<View[]>("views"),
   threads: (view: string, offset: number) =>
     invoke<ThreadsPage>("threads", { view, offset }),
