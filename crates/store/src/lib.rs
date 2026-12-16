@@ -15,7 +15,10 @@ use nido_domain::ports::MessageStore;
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
 /// Migraciones en orden; `PRAGMA user_version` guarda cuántas se han aplicado.
-const MIGRATIONS: &[&str] = &[include_str!("../migrations/0001_inicial.sql")];
+const MIGRATIONS: &[&str] = &[
+    include_str!("../migrations/0001_inicial.sql"),
+    include_str!("../migrations/0002_search.sql"),
+];
 
 pub struct Store {
     conn: Mutex<Connection>,
@@ -115,6 +118,28 @@ fn address_from_json(v: &serde_json::Value) -> Option<Address> {
         name: name.as_str().map(String::from),
         email: email.as_str()?.to_owned(),
     })
+}
+
+/// Names and addresses as plain text, for the search index.
+fn address_text<'a>(list: impl IntoIterator<Item = &'a Address>) -> String {
+    let parts: Vec<_> = list
+        .into_iter()
+        .map(|a| format!("{} {}", a.name.as_deref().unwrap_or(""), a.email))
+        .collect();
+    parts.join(" ")
+}
+
+/// Turns what the user typed into an FTS5 query: every word is quoted (so no operator or syntax
+/// from the input gets through) and matches by prefix; all words must match. `None` if nothing
+/// searchable is left.
+fn fts_query(text: &str) -> Option<String> {
+    let words: Vec<_> = text
+        .split_whitespace()
+        .map(|w| w.replace('"', ""))
+        .filter(|w| w.chars().any(char::is_alphanumeric))
+        .map(|w| format!("\"{w}\"*"))
+        .collect();
+    (!words.is_empty()).then(|| words.join(" "))
 }
 
 fn corrupt() -> Error {
@@ -263,6 +288,23 @@ impl MessageStore for Store {
             )
             .map_err(db_error)?;
             tx.execute(
+                "DELETE FROM message_search WHERE account = ?1 AND id = ?2",
+                params![account.0, h.key.id],
+            )
+            .map_err(db_error)?;
+            tx.execute(
+                "INSERT INTO message_search (account, id, subject, sender, recipients)
+                 VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![
+                    account.0,
+                    h.key.id,
+                    h.subject.as_deref().unwrap_or(""),
+                    address_text(&h.from),
+                    address_text(h.to.iter().chain(&h.cc)),
+                ],
+            )
+            .map_err(db_error)?;
+            tx.execute(
                 "DELETE FROM message_mailboxes WHERE account = ?1 AND message = ?2",
                 params![account.0, h.key.id],
             )
@@ -277,6 +319,11 @@ impl MessageStore for Store {
             }
         }
         for k in &page.removed {
+            tx.execute(
+                "DELETE FROM message_search WHERE account = ?1 AND id = ?2",
+                params![account.0, k.id],
+            )
+            .map_err(db_error)?;
             tx.execute(
                 "DELETE FROM messages WHERE account = ?1 AND id = ?2",
                 params![account.0, k.id],
@@ -314,17 +361,50 @@ impl MessageStore for Store {
     }
 
     fn headers(&self, account: &AccountId, mailbox: &str) -> Result<Vec<MessageHeader>> {
+        self.query(
+            account,
+            "SELECT m.* FROM messages m
+             JOIN message_mailboxes mm ON mm.account = m.account AND mm.message = m.id
+             WHERE m.account = ?1 AND mm.mailbox = ?2
+             ORDER BY m.date DESC, m.id",
+            params![account.0, mailbox],
+        )
+    }
+
+    fn search(&self, account: &AccountId, query: &str, limit: usize) -> Result<Vec<MessageHeader>> {
+        let Some(query) = fts_query(query) else {
+            return Ok(vec![]);
+        };
+        let limit = i64::try_from(limit).unwrap_or(i64::MAX);
+        self.query(
+            account,
+            "SELECT m.* FROM message_search
+             JOIN messages m ON m.account = message_search.account AND m.id = message_search.id
+             WHERE message_search MATCH ?2 AND message_search.account = ?1
+               AND NOT EXISTS (
+                   SELECT 1 FROM message_mailboxes mm
+                   JOIN mailboxes b ON b.account = mm.account AND b.id = mm.mailbox
+                   WHERE mm.account = m.account AND mm.message = m.id
+                     AND b.role IN ('trash', 'junk'))
+             ORDER BY m.date DESC, m.id
+             LIMIT ?3",
+            params![account.0, query, limit],
+        )
+    }
+}
+
+impl Store {
+    /// Runs a query that returns `messages` rows and completes each with its mailboxes.
+    fn query(
+        &self,
+        account: &AccountId,
+        sql: &str,
+        params: impl rusqlite::Params,
+    ) -> Result<Vec<MessageHeader>> {
         let conn = self.conn()?;
-        let mut stmt = conn
-            .prepare(
-                "SELECT m.* FROM messages m
-                 JOIN message_mailboxes mm ON mm.account = m.account AND mm.message = m.id
-                 WHERE m.account = ?1 AND mm.mailbox = ?2
-                 ORDER BY m.date DESC, m.id",
-            )
-            .map_err(db_error)?;
+        let mut stmt = conn.prepare(sql).map_err(db_error)?;
         let rows = stmt
-            .query_map(params![account.0, mailbox], |r| header_from_row(account, r))
+            .query_map(params, |r| header_from_row(account, r))
             .and_then(Iterator::collect::<rusqlite::Result<Vec<_>>>)
             .map_err(db_error)?;
         let mut labels = conn
@@ -560,6 +640,167 @@ mod tests {
         assert_eq!(s.accounts().unwrap(), vec![account()]);
         drop(s);
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    fn with_subject(id: &str, date: i64, mailboxes: &[&str], subject: &str) -> MessageHeader {
+        MessageHeader {
+            subject: Some(subject.into()),
+            ..header(id, date, mailboxes)
+        }
+    }
+
+    fn ids(found: Vec<MessageHeader>) -> Vec<String> {
+        found.into_iter().map(|h| h.key.id).collect()
+    }
+
+    #[test]
+    fn search_matches_prefixes_without_case_or_accents_and_newest_first() {
+        let s = store();
+        let a = account().id;
+        s.apply_page(
+            &a,
+            &page(
+                vec![
+                    with_subject("old", 1, &["INBOX"], "Factura de enero"),
+                    with_subject("new", 2, &["INBOX"], "FACTURA de febrero"),
+                    with_subject("other", 3, &["INBOX"], "Vacaciónes"),
+                ],
+                vec![],
+                "1",
+            ),
+        )
+        .unwrap();
+        assert_eq!(ids(s.search(&a, "fact", 10).unwrap()), ["new", "old"]);
+        assert_eq!(ids(s.search(&a, "VACACIONES", 10).unwrap()).len(), 1);
+        assert_eq!(ids(s.search(&a, "enero fáctura", 10).unwrap()), ["old"]);
+        // Sender name, sender address and recipients are searchable too.
+        assert_eq!(s.search(&a, "ANA", 10).unwrap().len(), 3);
+        assert_eq!(s.search(&a, "ana@example.com", 10).unwrap().len(), 3);
+        assert_eq!(s.search(&a, "b@example", 10).unwrap().len(), 3);
+        assert_eq!(s.search(&a, "factura", 1).unwrap().len(), 1);
+        assert!(s.search(&a, "inexistente", 10).unwrap().is_empty());
+        // The result is a full header, like `headers`.
+        assert_eq!(
+            s.search(&a, "vacacionés", 10).unwrap(),
+            vec![with_subject("other", 3, &["INBOX"], "Vacaciónes")]
+        );
+    }
+
+    #[test]
+    fn search_follows_changes_and_removals_and_skips_trash_and_spam() {
+        let s = store();
+        let a = account().id;
+        s.save_mailboxes(
+            &a,
+            &[
+                Mailbox {
+                    id: "INBOX".into(),
+                    name: "INBOX".into(),
+                    role: Some(MailboxRole::Inbox),
+                },
+                Mailbox {
+                    id: "TRASH".into(),
+                    name: "Trash".into(),
+                    role: Some(MailboxRole::Trash),
+                },
+                Mailbox {
+                    id: "SPAM".into(),
+                    name: "Spam".into(),
+                    role: Some(MailboxRole::Junk),
+                },
+            ],
+        )
+        .unwrap();
+        s.apply_page(
+            &a,
+            &page(
+                vec![
+                    with_subject("a", 1, &["INBOX"], "tema uno"),
+                    with_subject("b", 2, &["TRASH"], "tema dos"),
+                    with_subject("c", 3, &["SPAM"], "tema tres"),
+                    with_subject("d", 4, &["INBOX"], "tema cuatro"),
+                ],
+                vec![],
+                "1",
+            ),
+        )
+        .unwrap();
+        assert_eq!(ids(s.search(&a, "tema", 10).unwrap()), ["d", "a"]);
+        let moved = with_subject("a", 1, &["INBOX"], "asunto nuevo");
+        s.apply_page(&a, &page(vec![moved], vec![header("d", 4, &[]).key], "2"))
+            .unwrap();
+        assert!(s.search(&a, "uno", 10).unwrap().is_empty());
+        assert_eq!(ids(s.search(&a, "nuevo", 10).unwrap()), ["a"]);
+        assert!(s.search(&a, "cuatro", 10).unwrap().is_empty());
+    }
+
+    #[test]
+    fn search_input_is_never_interpreted_as_fts_syntax() {
+        let s = store();
+        let a = account().id;
+        s.apply_page(&a, &page(vec![header("a", 1, &["INBOX"])], vec![], "1"))
+            .unwrap();
+        for q in [
+            "",
+            "   ",
+            "\"",
+            "a\" OR \"b",
+            "(",
+            "*",
+            "NOT",
+            "subject:x",
+            "-ana",
+            "@ # !",
+        ] {
+            assert!(s.search(&a, q, 10).is_ok(), "{q:?}");
+        }
+        assert!(s.search(&a, "", 10).unwrap().is_empty());
+        // Operators are plain words: `NOT` does not exclude anything.
+        assert_eq!(s.search(&a, "ana NOT", 10).unwrap().len(), 0);
+    }
+
+    #[test]
+    fn search_only_sees_its_own_account() {
+        let s = store();
+        let other = AccountId("gmail:o@example.com".into());
+        s.save_account(&Account {
+            id: other.clone(),
+            email: "o@example.com".into(),
+            provider: "gmail".into(),
+        })
+        .unwrap();
+        s.apply_page(
+            &account().id,
+            &page(vec![header("a", 1, &["INBOX"])], vec![], "1"),
+        )
+        .unwrap();
+        assert!(s.search(&other, "ana", 10).unwrap().is_empty());
+    }
+
+    #[test]
+    fn the_search_migration_indexes_messages_that_already_exist() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(MIGRATIONS[0]).unwrap();
+        conn.pragma_update(None, "user_version", 1).unwrap();
+        conn.execute_batch(
+            "INSERT INTO accounts VALUES ('a', 'a@x.com', 'gmail');
+             INSERT INTO messages VALUES ('a', 'm1', NULL, '[]', 'Presupuesto', '[\"Ana Pérez\",\"ana@x.com\"]',
+                 '[[null,\"luis@y.com\"]]', '[[\"Carla\",\"carla@z.com\"]]', 1, 1, 0, 0, 0);",
+        )
+        .unwrap();
+        migrate(&mut conn).unwrap();
+        let found = |q: &str| -> i64 {
+            conn.query_row(
+                "SELECT count(*) FROM message_search WHERE message_search MATCH ?1",
+                [q],
+                |r| r.get(0),
+            )
+            .unwrap()
+        };
+        for q in ["presupuesto", "perez", "luis", "carla"] {
+            assert_eq!(found(q), 1, "{q}");
+        }
+        assert_eq!(found("null"), 0);
     }
 
     #[test]

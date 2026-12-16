@@ -166,6 +166,9 @@ mod tests {
         async fn trash(&self, _: &MessageKey) -> Result<()> {
             Err(Error::Unsupported("trash"))
         }
+        async fn search(&self, _: &str, _: usize) -> Result<Vec<MessageHeader>> {
+            unimplemented!()
+        }
     }
 
     #[derive(Default)]
@@ -204,6 +207,9 @@ mod tests {
         }
         fn headers(&self, _: &AccountId, _: &str) -> Result<Vec<MessageHeader>> {
             Ok(vec![])
+        }
+        fn search(&self, _: &AccountId, _: &str, _: usize) -> Result<Vec<MessageHeader>> {
+            unimplemented!()
         }
     }
 

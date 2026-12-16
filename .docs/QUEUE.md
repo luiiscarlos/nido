@@ -1,7 +1,7 @@
 # Cola de tareas
 
 - [~] Fase 8 · `feat/acciones`
-- [ ] Fase 9 · `feat/buscar`
+- [~] Fase 9 · `feat/buscar`: búsqueda local (FTS5 sobre cabeceras) y en el servidor (cuerpos), combinadas
 
 ## Hechas
 
