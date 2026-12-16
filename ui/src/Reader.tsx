@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { type Action, type Mailbox, type Message, api } from "./api";
 import { longDate, size } from "./format";
 import { type Start, forwardOf, replyTo } from "./Composer";
+import { Archive, File, FolderInput, Forward, Mail, MailOpen, Pin, PinOff, Reply, Star, StarOff, Trash2 } from "lucide-react";
+import { Confirm, IconButton, Menu, btn } from "./components/ui";
 import type { Open } from "./ThreadList";
 
 // No scripts, no network, no navigation: only what `sanitize_html` left. `allow-same-origin` (without
@@ -9,8 +11,8 @@ import type { Open } from "./ThreadList";
 // NEVER add `allow-scripts` next to `allow-same-origin`: the frame would then have the app's origin.
 const frameHead = (images: boolean) =>
   `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'${images ? "; img-src https:" : ""}">` +
-  `<style>body{margin:0;font:14px/1.5 system-ui,sans-serif;color:#ececec;overflow-wrap:anywhere}html{background:#131314}` +
-  `a{color:#82a7cc}table,img{max-width:100%}img{height:auto}</style>`;
+  `<style>body{margin:0;font:14px/1.5 system-ui,sans-serif;color:#1f1f1f;padding:16px;overflow-wrap:anywhere}html{background:#fff}` +
+  `a{color:#2a5db0}table,img{max-width:100%}img{height:auto}</style>`;
 
 function HtmlBody({ html, images, onLink }: { html: string; images: boolean; onLink: (url: string) => void }) {
   const [height, setHeight] = useState(120);
@@ -23,6 +25,7 @@ function HtmlBody({ html, images, onLink }: { html: string; images: boolean; onL
       scrolling="no"
       referrerPolicy="no-referrer"
       srcDoc={frameHead(images) + html}
+      className="block w-full bg-white"
       style={{ height }}
       onLoad={(e) => {
         const doc = e.currentTarget.contentDocument;
@@ -61,15 +64,19 @@ function Attachments({ account, m }: { account: string; m: Message }) {
   };
   return (
     <>
-      <ul className="attachments">
+      <ul className="mt-3.5 flex flex-wrap gap-2">
         {m.attachments.map((a, i) => (
-          <li key={i}>
-            {a.name} <span>{a.kind} · {size(a.size)}</span>{" "}
-            <button className="tool" disabled={busy} onClick={() => save(i)}>Guardar</button>
+          <li key={i} className="flex w-[340px] max-w-full items-center gap-3 rounded-xl border border-input py-2 pl-3 pr-2">
+            <File size={18} strokeWidth={1.7} className="shrink-0 text-muted-foreground" aria-hidden />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13px]" title={a.name}>{a.name}</span>
+              <span className="block truncate text-xs text-subtle-foreground">{a.kind} · {size(a.size)}</span>
+            </span>
+            <button className={`${btn.secondary} h-7`} disabled={busy} onClick={() => save(i)}>Guardar</button>
           </li>
         ))}
       </ul>
-      {status && <p role="status" className="notice">{status}</p>}
+      {status && <p role="status" className="mt-2 text-xs text-muted-foreground">{status}</p>}
     </>
   );
 }
@@ -110,12 +117,12 @@ function Body({ account, initial, onLink }: { account: string; initial: Message;
   if (state !== "done")
     return (
       <>
-        <p className="snippet">{m.snippet}</p>
+        <p className="text-muted-foreground">{m.snippet}</p>
         {state === "loading" ? (
-          <p className="hint small">Descargando el mensaje…</p>
+          <p className="my-2 text-[13px] text-muted-foreground">Descargando el mensaje…</p>
         ) : (
           <p role="alert">
-            {state} <button className="more" onClick={() => setAttempt((n) => n + 1)}>Reintentar</button>
+            {state} <button className={btn.secondary} onClick={() => setAttempt((n) => n + 1)}>Reintentar</button>
           </p>
         )}
       </>
@@ -123,34 +130,36 @@ function Body({ account, initial, onLink }: { account: string; initial: Message;
   return (
     <>
       {m.blockedImages && (
-        <p className="blocked">
-          Las imágenes están bloqueadas: al cargarlas, el remitente puede saber que has abierto el correo.
-          <button className="tool" onClick={showImages}>Mostrar imágenes</button>
-        </p>
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-input py-2 pl-3.5 pr-2 text-[13px] text-muted-foreground">
+          Imágenes remotas bloqueadas para que el remitente no sepa que lo has abierto.
+          <button className={`${btn.secondary} h-7 shrink-0 text-foreground`} onClick={showImages}>Cargar imágenes</button>
+        </div>
       )}
       {imageError && <p role="alert">{imageError}</p>}
-      {m.html ? <HtmlBody html={m.html} images={images} onLink={onLink} /> : <pre className="text">{m.text}</pre>}
+      {m.html ? <HtmlBody html={m.html} images={images} onLink={onLink} /> : <pre className="whitespace-pre-wrap bg-white p-4 font-sans text-[#1f1f1f] [overflow-wrap:anywhere]">{m.text}</pre>}
       <Attachments account={account} m={m} />
     </>
   );
 }
 
-function Toolbar({ open, onChanged }: { open: Open; onChanged: (next: Open | null) => void }) {
+export function Toolbar({ open, onChanged }: { open: Open | null; onChanged: (next: Open | null) => void }) {
   const [targets, setTargets] = useState<Mailbox[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const account = open?.account;
   useEffect(() => {
-    api.moveTargets(open.account).then(setTargets).catch((e) => setMessage(String(e)));
-  }, [open.account]);
+    if (account) api.moveTargets(account).then(setTargets).catch((e) => setMessage(String(e)));
+  }, [account]);
 
-  const run = (action: Action, next: Open | null) => {
+  const run = (action: Action, next: (o: Open) => Open | null) => {
+    if (!open) return;
     setBusy(true);
     setMessage(null);
     api
       .act(open.account, open.id, action)
       .then((synced) => {
         if (!synced) setMessage("Hecho en Gmail. Se verá aquí tras sincronizar.");
-        onChanged(synced ? next : open);
+        onChanged(synced ? next(open) : open);
       })
       .catch((e) => {
         setMessage(String(e));
@@ -159,64 +168,67 @@ function Toolbar({ open, onChanged }: { open: Open; onChanged: (next: Open | nul
       })
       .finally(() => setBusy(false));
   };
-  const tool = (label: string, action: Action, next: Open | null) => (
-    <button className="tool" disabled={busy} onClick={() => run(action, next)}>{label}</button>
-  );
+  const off = busy || !open;
+  const icon = { size: 16, strokeWidth: 1.7, "aria-hidden": true } as const;
+  const close = () => null;
+  const keep = (o: Open) => o;
+  const divider = <span className="mx-1.5 h-8 w-px bg-border" aria-hidden />;
   return (
-    <div className="toolbar" role="toolbar" aria-label="Acciones de la conversación">
-      {tool("Leído", { kind: "read" }, open)}
-      {tool("No leído", { kind: "unread" }, null)}
-      {open.starred
-        ? tool("Quitar estrella", { kind: "unstar" }, { ...open, starred: false })
-        : tool("Destacar", { kind: "star" }, { ...open, starred: true })}
-      {open.pinned
-        ? tool("Desfijar", { kind: "unpin" }, { ...open, pinned: false })
-        : tool("Fijar", { kind: "pin" }, { ...open, pinned: true })}
-      {tool("Archivar", { kind: "archive" }, null)}
-      {tool("Papelera", { kind: "trash" }, null)}
-      <select
-        className="tool"
-        aria-label="Mover a"
-        disabled={busy || targets.length === 0}
-        value=""
-        onChange={(e) => run({ kind: "move", mailbox: e.target.value }, null)}
-      >
-        <option value="" disabled>Mover a…</option>
-        {targets.map((t) => (
-          <option key={t.id} value={t.id}>{t.name}</option>
-        ))}
-      </select>
-      {message && <span role="status" className="notice">{message}</span>}
+    <div className="flex flex-1 items-center justify-center gap-0.5" role="toolbar" aria-label="Acciones de la conversación">
+      <IconButton label="Archivar" disabled={off} onClick={() => run({ kind: "archive" }, close)}><Archive {...icon} /></IconButton>
+      <IconButton label="Mover a la papelera" disabled={off} onClick={() => run({ kind: "trash" }, close)}><Trash2 {...icon} /></IconButton>
+      {divider}
+      {open?.starred ? (
+        <IconButton label="Quitar estrella" disabled={off} onClick={() => run({ kind: "unstar" }, (o) => ({ ...o, starred: false }))}><StarOff {...icon} /></IconButton>
+      ) : (
+        <IconButton label="Destacar" disabled={off} onClick={() => run({ kind: "star" }, (o) => ({ ...o, starred: true }))}><Star {...icon} /></IconButton>
+      )}
+      <IconButton label="Marcar como leído" disabled={off} onClick={() => run({ kind: "read" }, keep)}><MailOpen {...icon} /></IconButton>
+      <IconButton label="Marcar como no leído" disabled={off} onClick={() => run({ kind: "unread" }, close)}><Mail {...icon} /></IconButton>
+      {divider}
+      <Menu
+        label="Mover a"
+        icon={<FolderInput {...icon} />}
+        disabled={off || targets.length === 0}
+        items={targets.map((t) => ({ id: t.id, name: t.name, select: () => run({ kind: "move", mailbox: t.id }, close) }))}
+      />
+      {open?.pinned ? (
+        <IconButton label="Desfijar" disabled={off} onClick={() => run({ kind: "unpin" }, (o) => ({ ...o, pinned: false }))}><PinOff {...icon} /></IconButton>
+      ) : (
+        <IconButton label="Fijar" disabled={off} onClick={() => run({ kind: "pin" }, (o) => ({ ...o, pinned: true }))}><Pin {...icon} /></IconButton>
+      )}
+      {message && (
+        <span role="status" className="absolute left-1/2 top-[58px] z-10 max-w-md -translate-x-1/2 rounded-xl border border-input bg-popover px-3 py-1.5 text-xs text-muted-foreground shadow-md">
+          {message}
+        </span>
+      )}
     </div>
   );
 }
 
 function LinkDialog({ url, onClose }: { url: string; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    if (!ref.current?.open) ref.current?.showModal();
-  }, []);
   return (
-    <dialog ref={ref} className="link" onClose={onClose}>
-      <p>¿Abrir este enlace en el navegador?</p>
-      <code>{url}</code>
-      {error && <p role="alert">{error}</p>}
-      <div>
-        <button className="tool" autoFocus onClick={onClose}>Cancelar</button>
-        <button className="tool" onClick={() => api.openLink(url).then(onClose, (e) => setError(String(e)))}>Abrir</button>
-      </div>
-    </dialog>
+    <Confirm
+      title="¿Abrir este enlace en el navegador?"
+      action="Abrir"
+      onConfirm={() => api.openLink(url).then(onClose, (e) => setError(String(e)))}
+      onClose={onClose}
+    >
+      <code className="block max-h-40 overflow-y-auto rounded-lg bg-muted p-2 text-foreground [overflow-wrap:anywhere]">{url}</code>
+      {error && <p role="alert" className="mt-2">{error}</p>}
+    </Confirm>
   );
 }
 
 interface Props {
   open: Open | null;
-  onChanged: (next: Open | null) => void;
   onCompose: (start: Start) => void;
 }
 
-export function Reader({ open, onChanged, onCompose }: Props) {
+const empty = "grid flex-1 place-items-center font-display text-[22px] font-light text-muted-foreground";
+
+export function Reader({ open, onCompose }: Props) {
   const [messages, setMessages] = useState<Message[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [link, setLink] = useState<string | null>(null);
@@ -240,26 +252,33 @@ export function Reader({ open, onChanged, onCompose }: Props) {
     };
   }, [account, id, latest]);
 
-  if (!open) return <p className="hint">Ninguna conversación abierta</p>;
-  if (error) return <p role="alert">{error}</p>;
-  if (!messages) return <p className="hint small">Cargando…</p>;
+  if (!open) return <p className={empty}>Ninguna conversación abierta</p>;
+  if (error) return <p role="alert" className="px-6 py-4 text-[13px]">{error}</p>;
+  if (!messages) return <p className={empty}>Cargando…</p>;
 
   return (
-    <article className="conversation">
-      <Toolbar key={`${open.account}/${open.id}`} open={open} onChanged={onChanged} />
-      <h2>{messages[messages.length - 1]?.subject}</h2>
+    <article key={`${open.account}/${open.id}`} className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-6 pt-1.5">
+      <header className="border-b border-border px-10 pb-[18px] pt-[26px]">
+        <h2 className="text-balance font-display text-[30px] font-[560] leading-[1.12] [overflow-wrap:anywhere]">{messages[messages.length - 1]?.subject}</h2>
+      </header>
       {messages.map((m) => (
-        <section key={m.id} className="message">
-          <header>
-            <strong>{m.from}</strong>
-            <time>{longDate(m.date)}</time>
-            {m.to.length > 0 && <div className="to">Para: {m.to.join(", ")}</div>}
+        <section key={m.id} className="border-b border-border px-10 py-3.5 last:border-b-0">
+          <header className="mb-4 flex items-start gap-3">
+            <div className="min-w-0 flex-1 text-[13px]">
+              <div className="font-semibold [overflow-wrap:anywhere]">{m.from}</div>
+              {m.to.length > 0 && <div className="text-subtle-foreground [overflow-wrap:anywhere]">Para: {m.to.join(", ")}</div>}
+            </div>
+            <time className="text-[13px] leading-[30px] tabular-nums text-subtle-foreground">{longDate(m.date)}</time>
+            <div className="flex h-[30px] shrink-0 overflow-hidden rounded-full bg-muted">
+              <button className="flex items-center gap-2 pl-3.5 pr-2.5 text-[13px] font-medium hover:bg-accent" onClick={() => onCompose(replyTo(open.account, m))}>
+                <Reply size={15} aria-hidden />Responder
+              </button>
+              <button className="grid w-8 place-items-center border-l border-input hover:bg-accent" aria-label="Reenviar" title="Reenviar" onClick={() => onCompose(forwardOf(open.account, m))}>
+                <Forward size={15} aria-hidden />
+              </button>
+            </div>
           </header>
           <Body account={open.account} initial={m} onLink={setLink} />
-          <div className="actions">
-            <button className="tool" onClick={() => onCompose(replyTo(open.account, m))}>Responder</button>
-            <button className="tool" onClick={() => onCompose(forwardOf(open.account, m))}>Reenviar</button>
-          </div>
         </section>
       ))}
       {link && <LinkDialog url={link} onClose={() => setLink(null)} />}

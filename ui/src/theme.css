@@ -1,10 +1,17 @@
-/* Design tokens. Names follow shadcn so its components take this palette as is.
-   No preflight yet: the screens still use styles.css; it comes with their rewrite. */
-@layer theme, base, components, utilities;
-@import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities);
+/* Design tokens. Names follow shadcn so its components take this palette as is. */
+@import "tailwindcss";
 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body { @apply bg-background font-sans text-sm text-foreground antialiased; }
+  * { scrollbar-width: thin; scrollbar-color: var(--accent) transparent; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+  ::selection { background: color-mix(in srgb, var(--ring) 35%, transparent); }
+  [role=alert] { color: var(--destructive); }
+  button:not(:disabled) { cursor: pointer; }
+}
 
 :root {
   color-scheme: light;
