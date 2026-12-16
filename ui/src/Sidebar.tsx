@@ -9,9 +9,10 @@ interface Props {
   busy: "sync" | "login" | null;
   onSync: () => void;
   onAddAccount: () => void;
+  onCancelLogin: () => void;
 }
 
-export function Sidebar({ views, current, onSelect, accounts, busy, onSync, onAddAccount }: Props) {
+export function Sidebar({ views, current, onSelect, accounts, busy, onSync, onAddAccount, onCancelLogin }: Props) {
   return (
     <nav className="sidebar" aria-label="Bandejas">
       {views.map((v) => (
@@ -37,6 +38,7 @@ export function Sidebar({ views, current, onSelect, accounts, busy, onSync, onAd
         <button disabled={busy !== null} onClick={onAddAccount}>
           {busy === "login" ? "Esperando al navegador…" : "Añadir cuenta de Gmail"}
         </button>
+        {busy === "login" && <button onClick={onCancelLogin}>Cancelar</button>}
       </div>
     </nav>
   );

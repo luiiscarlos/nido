@@ -5,34 +5,33 @@ use nido_domain::error::Result;
 use nido_domain::model::{Change, MailboxRole, MessageKey};
 use nido_domain::ports::{MailBackend, MessageStore};
 
-/// Applies `change` on the server and, if that works, in the local copy. If the server refuses,
-/// the local copy stays as it was. If only the local update fails, the action is already done on
-/// the server and the next sync brings the copy back in line.
-pub async fn modify<B, S>(backend: &B, store: &S, key: &MessageKey, change: &Change) -> Result<()>
+/// Applies `change` on the server and, if that works, in the local copy. An error means nothing was
+/// done. `Ok(false)` means it was done on the server but the local copy could not be updated: the
+/// next sync brings it back in line.
+pub async fn modify<B, S>(backend: &B, store: &S, key: &MessageKey, change: &Change) -> Result<bool>
 where
     B: MailBackend + Sync,
     S: MessageStore + Sync,
 {
     backend.modify(key, change).await?;
-    store.apply_change(key, change)
+    Ok(store.apply_change(key, change).is_ok())
 }
 
 /// Moves the message to the trash on the server and in the local copy. Without a trash mailbox
 /// in the local copy, only the server changes; the next sync catches up.
-pub async fn trash<B, S>(backend: &B, store: &S, key: &MessageKey) -> Result<()>
+pub async fn trash<B, S>(backend: &B, store: &S, key: &MessageKey) -> Result<bool>
 where
     B: MailBackend + Sync,
     S: MessageStore + Sync,
 {
     backend.trash(key).await?;
-    let mailboxes = store.mailboxes(&key.account)?;
-    match mailboxes
+    let Ok(mailboxes) = store.mailboxes(&key.account) else {
+        return Ok(false);
+    };
+    Ok(mailboxes
         .iter()
         .find(|m| m.role == Some(MailboxRole::Trash))
-    {
-        Some(trash) => store.apply_trash(key, &trash.id),
-        None => Ok(()),
-    }
+        .is_some_and(|trash| store.apply_trash(key, &trash.id).is_ok()))
 }
 
 #[cfg(test)]

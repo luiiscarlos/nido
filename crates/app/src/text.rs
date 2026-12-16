@@ -29,16 +29,26 @@ pub fn body_text(text: &str) -> String {
         .collect()
 }
 
-/// HTML of a message made safe to show: no scripts, styles, comments, forms or frames, no images
-/// (nothing is fetched from the network, which would tell the sender that it was read), and no
-/// links (nothing in the message can take the person anywhere). What is left is structure and text.
-pub fn sanitize_html(html: &str) -> String {
-    ammonia::Builder::default()
-        .rm_tags(["img"])
-        .rm_tag_attributes("a", ["href"])
-        .strip_comments(true)
-        .clean(html)
-        .to_string()
+/// HTML of a message made safe to show: no scripts, styles, comments, forms or frames. Links keep
+/// only absolute web or mail addresses (the window asks before opening one). Images are removed
+/// unless `images` is set, because fetching them tells the sender that the message was read; even
+/// then only `https` ones stay.
+pub fn sanitize_html(html: &str, images: bool) -> String {
+    let mut builder = ammonia::Builder::default();
+    builder
+        .url_schemes(["http", "https", "mailto"].into())
+        .url_relative(ammonia::UrlRelative::Deny)
+        .attribute_filter(|tag, attribute, value| {
+            let insecure = tag == "img"
+                && attribute == "src"
+                && !value.to_ascii_lowercase().starts_with("https://");
+            (!insecure).then(|| value.into())
+        })
+        .strip_comments(true);
+    if !images {
+        builder.rm_tags(["img"]);
+    }
+    builder.clean(html).to_string()
 }
 
 #[cfg(test)]
@@ -66,17 +76,44 @@ mod tests {
     }
 
     #[test]
-    fn sanitize_html_removes_active_content_remote_images_and_links() {
+    fn sanitize_html_removes_active_content_and_remote_images() {
         let out = sanitize_html(
             r#"<p onclick="x()">Hola <b>mundo</b></p><script>alert(1)</script><style>p{}</style>
-            <img src="https://track.example/p.gif"><a href="https://evil.example">pincha</a>
+            <img src="https://track.example/p.gif">
             <iframe src="https://evil.example"></iframe><form action="/x"><input></form><!-- c -->"#,
+            false,
         );
         for bad in [
-            "script", "onclick", "style", "img", "href", "evil", "iframe", "form", "input", "<!--",
+            "script", "onclick", "style", "img", "evil", "iframe", "form", "input", "<!--",
         ] {
             assert!(!out.contains(bad), "{bad} in {out}");
         }
-        assert!(out.contains("Hola <b>mundo</b>") && out.contains("pincha"));
+        assert!(out.contains("Hola <b>mundo</b>"));
+    }
+
+    #[test]
+    fn only_web_and_mail_links_survive() {
+        for (href, kept) in [
+            ("https://a.example/x", true),
+            ("mailto:a@example.com", true),
+            ("javascript:alert(1)", false),
+            ("file:///c:/x", false),
+            ("ms-msdt:x", false),
+            ("data:text/html,x", false),
+            ("/relative", false),
+        ] {
+            let out = sanitize_html(&format!(r#"<a href="{href}">x</a>"#), false);
+            assert_eq!(out.contains("href"), kept, "{href} -> {out}");
+        }
+    }
+
+    #[test]
+    fn images_on_request_are_https_only() {
+        let out = sanitize_html(r#"<img src="https://a.example/1.png">"#, true);
+        assert!(out.contains("https://a.example/1.png"));
+        for src in ["http://a.example/1.png", "file:///x.png", "/x.png", "cid:x"] {
+            let out = sanitize_html(&format!(r#"<img src="{src}">"#), true);
+            assert!(!out.contains("src"), "{src} -> {out}");
+        }
     }
 }

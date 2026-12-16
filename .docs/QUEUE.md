@@ -1,6 +1,5 @@
 # Cola de tareas
 - [ ] Primera descarga en segundo plano: que añadir una cuenta no espere a bajar todas las cabeceras, con «Descargando correo…» en la UI (verificar que esta es la causa del «esperando al navegador»)
-- [~] UI 4: acciones (marcar, mover, papelera, fijar), barra de búsqueda (local al teclear, servidor con pausa o Intro), enlaces e imágenes de los correos (ver `NOTES.md`) y cancelar un inicio de sesión en curso
 - [ ] UI 5: redactar, responder y reenviar; adjuntos; quitar una cuenta / cerrar sesión
 - [ ] Lista de mensajes virtualizada (plan 02, bloque D)
 - [ ] Primer release: ruleset de tags `v*`, fijar las acciones de la CI a SHA, avisos de licencias de terceros y probar `release.yml` con un tag real

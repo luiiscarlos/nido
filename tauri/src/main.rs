@@ -1,6 +1,7 @@
 // No console window on Windows in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod actions;
 mod session;
 mod views;
 
@@ -124,7 +125,7 @@ fn thread(
         .iter()
         .map(|h| {
             let body = store.body(&h.key).map_err(|e| e.to_string())?;
-            Ok(message_dto(h, body.as_ref()))
+            Ok(message_dto(h, body.as_ref(), false))
         })
         .collect()
 }
@@ -136,6 +137,7 @@ async fn message_body(
     core: tauri::State<'_, Core>,
     account: String,
     id: String,
+    images: bool,
 ) -> Result<MessageDto, String> {
     if !plain_id(&account) || !plain_id(&id) {
         return Err("mensaje no válido".into());
@@ -154,7 +156,63 @@ async fn message_body(
     Ok(message_dto(
         local.as_ref().unwrap_or(&message.header),
         Some(&message),
+        images,
     ))
+}
+
+#[tauri::command]
+async fn act(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    account: String,
+    id: String,
+    action: actions::Action,
+) -> Result<bool, String> {
+    if !plain_id(&account) || !plain_id(&id) {
+        return Err("conversación no válida".into());
+    }
+    let store = core.store(&app)?;
+    actions::act(&store, account, &id, action).await
+}
+
+#[tauri::command(async)]
+fn move_targets(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+) -> Result<Vec<actions::MailboxDto>, String> {
+    actions::move_targets(&*core.store(&app)?, account)
+}
+
+#[tauri::command]
+async fn search(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    query: String,
+    remote: bool,
+) -> Result<actions::SearchDto, String> {
+    let store = core.store(&app)?;
+    actions::search(&store, &query, remote).await
+}
+
+/// Only web and mail addresses without embedded credentials leave the app.
+fn openable(url: &str) -> Option<tauri::Url> {
+    let url = tauri::Url::parse(url).ok()?;
+    let allowed = matches!(url.scheme(), "http" | "https" | "mailto");
+    (allowed && url.username().is_empty() && url.password().is_none()).then_some(url)
+}
+
+/// Opens a link of a message in the system browser. The window asks the person first.
+#[tauri::command(async)]
+fn open_link(url: String) -> Result<(), String> {
+    let url = openable(&url).ok_or("ese enlace no se puede abrir")?;
+    tauri_plugin_opener::open_url(url.as_str(), None::<&str>)
+        .map_err(|_| "no se pudo abrir el enlace".into())
+}
+
+#[tauri::command]
+fn cancel_login() {
+    session::cancel_login();
 }
 
 /// The addresses of the connected accounts.
@@ -196,6 +254,11 @@ fn main() {
             threads,
             thread,
             message_body,
+            act,
+            move_targets,
+            search,
+            open_link,
+            cancel_login,
             accounts,
             add_account,
             sync
@@ -206,7 +269,22 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::plain_id;
+    use super::{openable, plain_id};
+
+    #[test]
+    fn only_web_and_mail_links_are_opened() {
+        assert!(openable("https://example.com/a").is_some());
+        assert!(openable("mailto:a@example.com").is_some());
+        for bad in [
+            "file:///c:/x",
+            "javascript:alert(1)",
+            "ms-msdt:x",
+            "https://bank.com@evil.com",
+            "nope",
+        ] {
+            assert!(openable(bad).is_none(), "{bad}");
+        }
+    }
 
     #[test]
     fn only_plain_bounded_ids_reach_the_store() {

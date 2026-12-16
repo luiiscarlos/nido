@@ -66,6 +66,8 @@ pub struct ThreadDto {
     /// Account and thread together make the identity: a thread id is only unique per account.
     pub account: String,
     pub id: String,
+    /// Id of the latest message: opens a search result that is not in the local copy.
+    pub message: String,
     pub from: String,
     pub subject: String,
     pub snippet: String,
@@ -96,6 +98,7 @@ pub fn thread_dto(t: &ThreadSummary) -> ThreadDto {
     ThreadDto {
         account: t.latest.key.account.0.clone(),
         id: t.id.clone(),
+        message: t.latest.key.id.clone(),
         from,
         subject: printable(t.latest.subject.as_deref().unwrap_or("(sin asunto)")),
         snippet: printable(t.latest.snippet.as_deref().unwrap_or("")),
@@ -127,6 +130,8 @@ pub struct MessageDto {
     pub text: Option<String>,
     /// Already sanitised (`sanitize_html`): safe to show inside a sandboxed frame.
     pub html: Option<String>,
+    /// The message has images that were left out.
+    pub blocked_images: bool,
     pub attachments: Vec<AttachmentDto>,
 }
 
@@ -138,7 +143,8 @@ fn who(a: &Address) -> String {
     })
 }
 
-pub fn message_dto(h: &MessageHeader, body: Option<&StoredMessage>) -> MessageDto {
+pub fn message_dto(h: &MessageHeader, body: Option<&StoredMessage>, images: bool) -> MessageDto {
+    let raw = body.and_then(|b| b.body.html.as_deref());
     MessageDto {
         id: h.key.id.clone(),
         from: h.from.as_ref().map(who).unwrap_or_default(),
@@ -148,7 +154,9 @@ pub fn message_dto(h: &MessageHeader, body: Option<&StoredMessage>) -> MessageDt
         snippet: printable(h.snippet.as_deref().unwrap_or("")),
         unread: !h.flags.seen,
         text: body.and_then(|b| b.body.text.as_deref()).map(body_text),
-        html: body.and_then(|b| b.body.html.as_deref()).map(sanitize_html),
+        html: raw.map(|html| sanitize_html(html, images)),
+        blocked_images: !images
+            && raw.is_some_and(|html| sanitize_html(html, true).contains("src=\"https://")),
         attachments: body.map_or(vec![], |b| {
             b.attachments
                 .iter()
@@ -228,7 +236,7 @@ mod tests {
     #[test]
     fn a_message_without_a_kept_body_still_shows_its_header() {
         let t = summary(None, Some("Hola"));
-        let dto = message_dto(&t.latest, None);
+        let dto = message_dto(&t.latest, None, false);
         assert_eq!(dto.subject, "Hola");
         assert!(dto.text.is_none() && dto.html.is_none() && dto.attachments.is_empty());
     }
@@ -249,7 +257,7 @@ mod tests {
                 size: 3,
             }],
         };
-        let dto = message_dto(&t.latest, Some(&stored));
+        let dto = message_dto(&t.latest, Some(&stored), false);
         assert_eq!(dto.text.as_deref(), Some("ab\nc"));
         assert_eq!(dto.html.as_deref(), Some("<p>x</p>"));
         assert_eq!(dto.attachments[0].name, "f.txt");
