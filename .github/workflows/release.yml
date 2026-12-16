@@ -56,8 +56,8 @@ jobs:
       # Google accepts that for desktop clients).
       - name: Build the installer
         env:
-          NIDO_GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-          NIDO_GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: node ui/node_modules/@tauri-apps/cli/tauri.js build
       - name: Checksums
         shell: bash
