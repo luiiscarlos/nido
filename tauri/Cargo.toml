@@ -12,6 +12,7 @@ workspace = true
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+base64 = "0.22"
 nido-app = { path = "../crates/app" }
 nido-auth = { path = "../crates/auth" }
 nido-domain = { path = "../crates/domain" }

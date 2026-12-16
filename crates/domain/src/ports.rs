@@ -7,11 +7,11 @@
 //! Los métodos asíncronos devuelven `impl Future + Send` para poder usarse con `tokio::spawn`.
 //! Los casos de uso de `app` son genéricos sobre estos traits (sin `dyn`).
 
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::model::{
-    Account, AccountId, AttachmentInfo, Change, Mailbox, Message, MessageBody, MessageHeader,
-    MessageKey, OutgoingMessage, Scope, Secret, StoredMessage, SyncCursor, SyncPage, ThreadSummary,
-    Timestamp,
+    Account, AccountId, Attachment, AttachmentInfo, Change, Mailbox, Message, MessageBody,
+    MessageHeader, MessageKey, OutgoingMessage, Scope, Secret, StoredMessage, SyncCursor, SyncPage,
+    ThreadSummary, Timestamp,
 };
 
 /// Entrega un access token válido para una cuenta, renovándolo si hace falta.
@@ -50,6 +50,25 @@ pub trait MailBackend {
                 header: message.header,
                 body: message.body,
             })
+        }
+    }
+
+    /// Attachment number `index`, numbered as in the list `fetch_body` returns.
+    fn fetch_attachment(
+        &self,
+        key: &MessageKey,
+        index: usize,
+    ) -> impl Future<Output = Result<Attachment>> + Send
+    where
+        Self: Sync,
+    {
+        async move {
+            let message = self.fetch_message(key).await?;
+            message
+                .attachments
+                .into_iter()
+                .nth(index)
+                .ok_or(Error::NotFound)
         }
     }
 

@@ -1,7 +1,7 @@
 //! Keeps the bodies of recent messages, so they open and search without network.
 
 use nido_domain::error::{Error, Result};
-use nido_domain::model::{AccountId, AttachmentInfo, Timestamp};
+use nido_domain::model::{AccountId, Timestamp};
 use nido_domain::ports::{MailBackend, MessageStore};
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -30,11 +30,9 @@ where
 {
     let mut report = PrefetchReport::default();
     for key in store.uncached(account, since, max_size, limit)? {
-        match backend.fetch_message(&key).await {
+        match backend.fetch_body(&key).await {
             Ok(message) => {
-                let attachments: Vec<AttachmentInfo> =
-                    message.attachments.iter().map(Into::into).collect();
-                if store.save_body(&key, &message.body, &attachments)? {
+                if store.save_body(&key, &message.body, &message.attachments)? {
                     report.fetched += 1;
                 } else {
                     report.failed += 1;

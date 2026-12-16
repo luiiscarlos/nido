@@ -7,9 +7,9 @@ use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use nido_domain::error::{Error, Result};
 use nido_domain::model::{
-    AccountId, AttachmentInfo, Change as MailChange, Flags, Mailbox, MailboxRole, Message,
-    MessageBody, MessageHeader, MessageKey, OutgoingMessage, Secret, StoredMessage, SyncCursor,
-    SyncPage,
+    AccountId, Attachment, AttachmentInfo, Change as MailChange, Flags, Mailbox, MailboxRole,
+    Message, MessageBody, MessageHeader, MessageKey, OutgoingMessage, Secret, StoredMessage,
+    SyncCursor, SyncPage,
 };
 use nido_domain::ports::{Authenticator, MailBackend, MailSender};
 use nido_mail::build::build_message;
@@ -286,7 +286,7 @@ fn split_parts<'a>(
     part: &'a Payload,
     text: &mut Option<&'a Payload>,
     html: &mut Option<&'a Payload>,
-    attachments: &mut Vec<AttachmentInfo>,
+    attachments: &mut Vec<&'a Payload>,
 ) {
     let kind = part.mime_type.to_ascii_lowercase();
     if kind.starts_with("multipart/") {
@@ -308,15 +308,19 @@ fn split_parts<'a>(
     };
     match slot {
         Some(slot) if slot.is_none() => *slot = Some(part),
-        _ => attachments.push(AttachmentInfo {
-            filename: nido_mail::mime::safe_filename(&part.filename),
-            content_type: if kind.is_empty() {
-                "application/octet-stream".into()
-            } else {
-                kind
-            },
-            size: part.body.size,
-        }),
+        _ => attachments.push(part),
+    }
+}
+
+fn info_of(part: &Payload) -> AttachmentInfo {
+    AttachmentInfo {
+        filename: nido_mail::mime::safe_filename(&part.filename),
+        content_type: if part.mime_type.is_empty() {
+            "application/octet-stream".into()
+        } else {
+            part.mime_type.to_ascii_lowercase()
+        },
+        size: part.body.size,
     }
 }
 
@@ -507,8 +511,16 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
         Ok(())
     }
 
-    /// Text of a body part. Gmail leaves large ones out of the message and gives an id instead.
     async fn part_text(&self, key: &MessageKey, part: &Payload) -> Result<String> {
+        let bytes = self.part_bytes(key, part).await?;
+        Ok(nido_mail::mime::decode_text(
+            part.header("Content-Type"),
+            bytes,
+        ))
+    }
+
+    /// Contents of a part. Gmail leaves large ones out of the message and gives an id instead.
+    async fn part_bytes(&self, key: &MessageKey, part: &Payload) -> Result<Vec<u8>> {
         #[derive(Deserialize)]
         struct Data {
             data: String,
@@ -519,19 +531,27 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
                 let path = ["messages", &key.id, "attachments", id];
                 self.get::<Data>(&path, &[]).await?.data
             }
-            (None, None) => return Ok(String::new()),
+            (None, None) => return Ok(Vec::new()),
         };
         let unreadable = || Error::Protocol("mensaje de Gmail ilegible".into());
         if encoded.len() > MAX_RAW {
             return Err(Error::Protocol("mensaje de Gmail demasiado grande".into()));
         }
-        let bytes = URL_SAFE_NO_PAD
+        URL_SAFE_NO_PAD
             .decode(encoded.trim_end_matches('='))
-            .map_err(|_| unreadable())?;
-        Ok(nido_mail::mime::decode_text(
-            part.header("Content-Type"),
-            bytes,
-        ))
+            .map_err(|_| unreadable())
+    }
+
+    async fn payload_of(&self, key: &MessageKey) -> Result<(MessageMeta, Payload)> {
+        self.check(key)?;
+        let mut meta: MessageMeta = self
+            .get(&["messages", &key.id], &[("format", "full")])
+            .await?;
+        let payload = meta
+            .payload
+            .take()
+            .ok_or_else(|| Error::Protocol("mensaje de Gmail ilegible".into()))?;
+        Ok((meta, payload))
     }
 
     fn key(&self, id: String) -> MessageKey {
@@ -704,15 +724,21 @@ impl<A: Authenticator + Send + Sync> MailBackend for GmailBackend<A> {
         })
     }
 
+    async fn fetch_attachment(&self, key: &MessageKey, index: usize) -> Result<Attachment> {
+        let (_, payload) = self.payload_of(key).await?;
+        let (mut text, mut html, mut parts) = (None, None, Vec::new());
+        split_parts(&payload, &mut text, &mut html, &mut parts);
+        let part = parts.get(index).ok_or(Error::NotFound)?;
+        let info = info_of(part);
+        Ok(Attachment {
+            filename: info.filename,
+            content_type: info.content_type,
+            data: self.part_bytes(key, part).await?,
+        })
+    }
+
     async fn fetch_body(&self, key: &MessageKey) -> Result<StoredMessage> {
-        self.check(key)?;
-        let mut meta: MessageMeta = self
-            .get(&["messages", &key.id], &[("format", "full")])
-            .await?;
-        let payload = meta
-            .payload
-            .take()
-            .ok_or_else(|| Error::Protocol("mensaje de Gmail ilegible".into()))?;
+        let (meta, payload) = self.payload_of(key).await?;
         let (mut text, mut html, mut attachments) = (None, None, Vec::new());
         split_parts(&payload, &mut text, &mut html, &mut attachments);
         let mut body = MessageBody {
@@ -741,7 +767,7 @@ impl<A: Authenticator + Send + Sync> MailBackend for GmailBackend<A> {
                 h,
             ),
             body,
-            attachments,
+            attachments: attachments.into_iter().map(info_of).collect(),
         })
     }
 
@@ -1152,6 +1178,7 @@ mod tests {
                 ),
             ),
             "/messages/m1/attachments/htmlpart" => (200, format!(r#"{{"data":"{big}"}}"#)),
+            "/messages/m1/attachments/pdfpart" => (200, r#"{"data":"cGRm"}"#.into()),
             _ => (404, String::new()),
         })
         .await;
@@ -1167,6 +1194,16 @@ mod tests {
         assert_eq!(m.attachments[0].filename.as_deref(), Some("factura.pdf"));
         assert_eq!(m.attachments[0].size, 999);
         assert!(!seen.lock().unwrap().iter().any(|t| t.contains("pdfpart")));
+        // The position in that list is the one that downloads it.
+        let a = backend.fetch_attachment(&key, 0).await.unwrap();
+        assert_eq!(
+            (a.filename.as_deref(), a.data.as_slice()),
+            (Some("factura.pdf"), &b"pdf"[..])
+        );
+        assert!(matches!(
+            backend.fetch_attachment(&key, 1).await,
+            Err(Error::NotFound)
+        ));
     }
 
     #[tokio::test]

@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Main window: only our own commands, no plugins or file access",
   "windows": ["main"],
-  "permissions": ["allow-core-status", "allow-views", "allow-threads", "allow-thread", "allow-message-body", "allow-act", "allow-move-targets", "allow-search", "allow-open-link", "allow-cancel-login", "allow-accounts", "allow-add-account", "allow-sync"]
+  "permissions": ["allow-core-status", "allow-views", "allow-threads", "allow-thread", "allow-message-body", "allow-act", "allow-move-targets", "allow-search", "allow-open-link", "allow-cancel-login", "allow-send", "allow-save-attachment", "allow-remove-account", "allow-accounts", "allow-add-account", "allow-sync"]
 }

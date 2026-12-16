@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { type SearchResults, type Thread, type View, api } from "./api";
 import { Sidebar } from "./Sidebar";
 import { Reader } from "./Reader";
+import { Composer, type Start } from "./Composer";
 import { type Open, ThreadList } from "./ThreadList";
 import "./styles.css";
 
@@ -19,6 +20,9 @@ function App() {
   const [busy, setBusy] = useState<"sync" | "login" | "download" | null>(null);
   // Bumped after a sync, a sign-in or an action so the sidebar and the list reload.
   const [stamp, setStamp] = useState(0);
+  const [draft, setDraft] = useState<Start | null>(null);
+  // A form in progress is never replaced by another one.
+  const compose = (start: Start) => setDraft((current) => current ?? start);
   const [query, setQuery] = useState("");
   const [found, setFound] = useState<SearchResults | null>(null);
   // Only the answer to the latest search is shown.
@@ -137,6 +141,15 @@ function App() {
           })
         }
         onCancelLogin={() => void api.cancelLogin()}
+        onCompose={() =>
+          compose({ account: accounts?.[0] ?? "", mode: { kind: "new" }, to: "", subject: "" })
+        }
+        onRemoveAccount={(email) =>
+          run("sync", async () => {
+            await api.removeAccount(email);
+            setOpen(null);
+          })
+        }
       />
       <ThreadList
         title={title}
@@ -157,13 +170,17 @@ function App() {
         {accounts?.length === 0 && (
           <p className="hint">Añade una cuenta de Gmail para empezar.</p>
         )}
-        <Reader
+        {draft && (
+          <Composer start={draft} accounts={accounts ?? []} onClose={() => setDraft(null)} />
+        )}
+        {!draft && <Reader
           open={open}
+          onCompose={compose}
           onChanged={(next) => {
             setOpen(next);
             setStamp((n) => n + 1);
           }}
-        />
+        />}
       </main>
     </div>
   );
