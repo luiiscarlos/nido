@@ -9,8 +9,9 @@
 
 use crate::error::Result;
 use crate::model::{
-    Account, AccountId, Change, Mailbox, Message, MessageHeader, MessageKey, OutgoingMessage,
-    Scope, Secret, SyncCursor, SyncPage, ThreadSummary,
+    Account, AccountId, AttachmentInfo, Change, Mailbox, Message, MessageBody, MessageHeader,
+    MessageKey, OutgoingMessage, Scope, Secret, StoredMessage, SyncCursor, SyncPage, ThreadSummary,
+    Timestamp,
 };
 
 /// Entrega un access token válido para una cuenta, renovándolo si hace falta.
@@ -96,6 +97,32 @@ pub trait MessageStore {
     /// Conversaciones del ámbito con algún mensaje sin leer, fijadas incluidas.
     fn unread_count(&self, scope: &Scope) -> Result<usize>;
 
+    /// Cabecera de un mensaje de la copia local.
+    fn header(&self, key: &MessageKey) -> Result<Option<MessageHeader>>;
+
+    /// Cuerpo guardado de un mensaje, con sus adjuntos sin contenido. `None` si no se ha guardado.
+    fn body(&self, key: &MessageKey) -> Result<Option<StoredMessage>>;
+
+    /// Guarda el cuerpo y la lista de adjuntos de un mensaje que ya está en la copia local, y los
+    /// indexa para la búsqueda. Devuelve si lo guardó: no lo hace (sin error) si el cuerpo es demasiado
+    /// grande, que se pedirá al servidor cada vez, o si el mensaje no está en la copia local.
+    fn save_body(
+        &self,
+        key: &MessageKey,
+        body: &MessageBody,
+        attachments: &[AttachmentInfo],
+    ) -> Result<bool>;
+
+    /// Mensajes sin cuerpo guardado, desde `since` (segundos Unix), de hasta `max_size` bytes,
+    /// más recientes primero y sin papelera ni spam. Los de tamaño desconocido no salen.
+    fn uncached(
+        &self,
+        account: &AccountId,
+        since: Timestamp,
+        max_size: u64,
+        limit: usize,
+    ) -> Result<Vec<MessageKey>>;
+
     /// Mensajes de una conversación (su `ThreadSummary::id`), del más antiguo al más reciente.
     fn thread(&self, account: &AccountId, id: &str) -> Result<Vec<MessageHeader>>;
 
@@ -154,6 +181,7 @@ mod tests {
         MessageHeader {
             thread_id: None,
             snippet: None,
+            size: None,
             key: MessageKey {
                 account: AccountId("a".into()),
                 id: id.into(),

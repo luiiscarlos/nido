@@ -108,6 +108,7 @@ mod tests {
             header: MessageHeader {
                 thread_id: None,
                 snippet: None,
+                size: None,
                 key: MessageKey {
                     account: AccountId("a".into()),
                     id: "1".into(),

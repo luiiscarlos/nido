@@ -151,6 +151,8 @@ pub struct MessageHeader {
     pub thread_id: Option<String>,
     /// Primeras palabras del cuerpo, como texto plano, para la lista. No fiable.
     pub snippet: Option<String>,
+    /// Tamaño aproximado del mensaje entero, en bytes, si el servidor lo da.
+    pub size: Option<u64>,
 }
 
 impl fmt::Debug for MessageHeader {
@@ -246,6 +248,42 @@ impl fmt::Debug for Attachment {
     }
 }
 
+/// Lo que se sabe de un adjunto sin tener su contenido.
+/// `Debug` omite el nombre.
+#[derive(Clone, PartialEq, Eq)]
+pub struct AttachmentInfo {
+    pub filename: Option<String>,
+    pub content_type: String,
+    pub size: usize,
+}
+
+impl fmt::Debug for AttachmentInfo {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("AttachmentInfo")
+            .field("content_type", &self.content_type)
+            .field("size", &self.size)
+            .finish_non_exhaustive()
+    }
+}
+
+impl From<&Attachment> for AttachmentInfo {
+    fn from(a: &Attachment) -> Self {
+        Self {
+            filename: a.filename.clone(),
+            content_type: a.content_type.clone(),
+            size: a.data.len(),
+        }
+    }
+}
+
+/// Un mensaje para leerlo: cabecera, cuerpo y adjuntos sin contenido (se piden aparte).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredMessage {
+    pub header: MessageHeader,
+    pub body: MessageBody,
+    pub attachments: Vec<AttachmentInfo>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Message {
     pub header: MessageHeader,
@@ -335,6 +373,7 @@ mod tests {
             flags: Flags::default(),
             thread_id: Some("privado".into()),
             snippet: Some("privado".into()),
+            size: Some(1),
         };
         let outgoing = OutgoingMessage {
             from: ana.clone(),
@@ -351,11 +390,16 @@ mod tests {
                 data: b"privado".to_vec(),
             }],
         };
+        let info = AttachmentInfo {
+            filename: Some("privado.txt".into()),
+            content_type: "text/plain".into(),
+            size: 7,
+        };
         let scope = Scope::Mailbox {
             account: AccountId("privado".into()),
             mailbox: "INBOX".into(),
         };
-        let out = format!("{ana:?} {account:?} {header:?} {outgoing:?} {scope:?}");
+        let out = format!("{ana:?} {account:?} {header:?} {outgoing:?} {scope:?} {info:?}");
         assert!(!out.contains("privado"), "{out}");
         assert!(out.contains("m1"));
     }

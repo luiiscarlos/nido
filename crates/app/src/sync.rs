@@ -85,8 +85,8 @@ fn stale<S: MessageStore>(
 mod tests {
     use super::*;
     use nido_domain::model::{
-        AccountId, Change, Flags, Mailbox, Message, MessageBody, MessageHeader, Scope, SyncCursor,
-        SyncPage, ThreadSummary,
+        AccountId, AttachmentInfo, Change, Flags, Mailbox, Message, MessageBody, MessageHeader,
+        Scope, StoredMessage, SyncCursor, SyncPage, ThreadSummary, Timestamp,
     };
     use std::collections::{BTreeSet, VecDeque};
     use std::sync::Mutex;
@@ -103,6 +103,7 @@ mod tests {
         MessageHeader {
             thread_id: None,
             snippet: None,
+            size: None,
             key: MessageKey {
                 account: account().id,
                 id: id.into(),
@@ -226,6 +227,24 @@ mod tests {
             unimplemented!()
         }
         fn unread_count(&self, _: &Scope) -> Result<usize> {
+            unimplemented!()
+        }
+        fn header(&self, _: &MessageKey) -> Result<Option<MessageHeader>> {
+            unimplemented!()
+        }
+        fn body(&self, _: &MessageKey) -> Result<Option<StoredMessage>> {
+            unimplemented!()
+        }
+        fn save_body(&self, _: &MessageKey, _: &MessageBody, _: &[AttachmentInfo]) -> Result<bool> {
+            unimplemented!()
+        }
+        fn uncached(
+            &self,
+            _: &AccountId,
+            _: Timestamp,
+            _: u64,
+            _: usize,
+        ) -> Result<Vec<MessageKey>> {
             unimplemented!()
         }
         fn thread(&self, _: &AccountId, _: &str) -> Result<Vec<MessageHeader>> {

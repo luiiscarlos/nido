@@ -241,6 +241,7 @@ struct MessageMeta {
     internal_date: Option<String>,
     thread_id: Option<String>,
     snippet: Option<String>,
+    size_estimate: Option<u64>,
     payload: Option<Payload>,
     /// Solo con `format=raw`: el mensaje completo en base64url.
     raw: Option<String>,
@@ -453,7 +454,7 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
             meta.id,
             meta.label_ids,
             meta.internal_date,
-            (meta.thread_id, meta.snippet),
+            (meta.thread_id, meta.snippet, meta.size_estimate),
             h,
         )
     }
@@ -463,7 +464,7 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
         id: String,
         label_ids: Vec<String>,
         internal_date: Option<String>,
-        (thread_id, snippet): (Option<String>, Option<String>),
+        (thread_id, snippet, size): (Option<String>, Option<String>, Option<u64>),
         h: Headers,
     ) -> MessageHeader {
         let has = |label: &str| label_ids.iter().any(|l| l == label);
@@ -496,6 +497,7 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
                 !t.is_empty() && t.len() <= 64 && t.chars().all(|c| c.is_ascii_alphanumeric())
             }),
             snippet: snippet.map(|s| plain_snippet(&s)),
+            size,
         }
     }
 }
@@ -600,7 +602,7 @@ impl<A: Authenticator + Send + Sync> MailBackend for GmailBackend<A> {
                 meta.id,
                 meta.label_ids,
                 meta.internal_date,
-                (meta.thread_id, meta.snippet),
+                (meta.thread_id, meta.snippet, meta.size_estimate),
                 parsed.headers,
             ),
             body: parsed.body,
@@ -813,7 +815,7 @@ mod tests {
 
     fn message(id: &str, labels: &str) -> (u16, String) {
         let body = format!(
-            r#"{{"id":"{id}","labelIds":[{labels}],"internalDate":"1700000000999",
+            r#"{{"id":"{id}","labelIds":[{labels}],"internalDate":"1700000000999","sizeEstimate":1234,"threadId":"t1","snippet":"Hola &amp; adi&#243;s",
                 "payload":{{"headers":[{{"name":"Subject","value":"Hola"}},
                 {{"name":"From","value":"Ana <ana@example.com>"}}]}}}}"#
         );
@@ -918,6 +920,9 @@ mod tests {
             found.iter().map(|h| h.key.id.as_str()).collect::<Vec<_>>(),
             ["b2", "a1"]
         );
+        assert_eq!(found[0].size, Some(1234));
+        assert_eq!(found[0].thread_id.as_deref(), Some("t1"));
+        assert_eq!(found[0].snippet.as_deref(), Some("Hola & adi\u{f3}s"));
         let first = seen.lock().unwrap()[0].clone();
         // Trimmed, percent-encoded, and the limit is capped.
         assert!(

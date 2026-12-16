@@ -1,5 +1,6 @@
 use std::process::ExitCode;
 
+use nido_app::search::Server as SearchServer;
 use nido_auth::oauth::{OAuth, OAuthAuthenticator, OAuthConfig};
 use nido_auth::secrets::{KeyringTokenStore, database_key};
 use nido_domain::error::{Error, Result};
@@ -30,7 +31,11 @@ Uso:
   nido pin <correo> <conversación>     fijar una conversación (id de `threads`); `unpin` la suelta
   nido threads <correo> <buzón> [página]   conversaciones de la base local (ids de `mailboxes`)
   nido unread <correo>            conversaciones sin leer por buzón, en la base local
-  nido search <correo> <consulta> [--local]  buscar en la base local y en Gmail; --local, solo en la local (sin red)
+  nido search <correo> <consulta> [--local|--server]   buscar en la base local (asunto, personas y cuerpos
+                                  guardados) y, si salen pocos, en Gmail; --local nunca pregunta a Gmail
+                                  (sin red) y --server pregunta siempre
+  nido prefetch <correo>          guardar los cuerpos de los mensajes recientes y pequeños
+  nido save <correo> <id> <n> [carpeta]   guardar el adjunto n (de `read`) sin sobrescribir nada
   nido read <correo> <id>         leer un mensaje (cuerpo en texto y adjuntos)
   nido send <correo> <para> <asunto>     enviar un mensaje; el texto se lee de la entrada estándar
   nido reply <correo> <id>               responder a un mensaje; texto por la entrada estándar
@@ -54,8 +59,9 @@ async fn main() -> ExitCode {
     } else {
         (vec![], vec![])
     };
-    let local =
-        args.first().map(String::as_str) == Some("search") && take_switch(&mut args, "--local");
+    let searching = args.first().map(String::as_str) == Some("search");
+    let local = searching && take_switch(&mut args, "--local");
+    let server = searching && take_switch(&mut args, "--server");
     let result = match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         ["login"] => login().await,
         ["mailboxes", email] => mailboxes(email).await,
@@ -80,7 +86,13 @@ async fn main() -> ExitCode {
         },
         ["pin", email, thread] => pin(email, thread, true),
         ["unpin", email, thread] => pin(email, thread, false),
-        ["search", email, query] => search(email, query, local).await,
+        ["search", _, _] if local && server => Err(Error::Protocol(
+            "--local y --server se excluyen entre sí".into(),
+        )),
+        ["search", email, query] => search(email, query, local, server).await,
+        ["prefetch", email] => prefetch(email).await,
+        ["save", email, id, n] => save(email, id, n, None).await,
+        ["save", email, id, n, dir] => save(email, id, n, Some(dir)).await,
         ["read", email, id] => read(email, id).await,
         ["send", email, to, subject] => send(email, to, subject, cc, bcc).await,
         ["reply", email, id] => reply(email, id).await,
@@ -242,6 +254,8 @@ async fn sync_all() -> Result<()> {
 }
 
 const THREAD_PAGE: usize = 25;
+/// Asks Gmail too when the local search finds fewer than this many.
+const SEARCH_MIN_LOCAL: usize = 5;
 
 fn print_thread(t: &ThreadSummary, show_account: bool) {
     let who: Vec<_> = t
@@ -332,14 +346,26 @@ fn unread(email: &str) -> Result<()> {
 /// Shows at most this many results; each server result costs a request.
 const SEARCH_LIMIT: usize = 25;
 
-async fn search(email: &str, query: &str, local_only: bool) -> Result<()> {
+async fn search(email: &str, query: &str, local_only: bool, always: bool) -> Result<()> {
     let store = open_store()?;
     let account = nido_gmail::account_id(email);
     let (found, notice) = if local_only {
         (store.search(&account, query, SEARCH_LIMIT)?, None)
     } else {
-        let r = nido_app::search::search(&backend(email)?, &store, &account, query, SEARCH_LIMIT)
-            .await?;
+        let policy = if always {
+            SearchServer::Always
+        } else {
+            SearchServer::IfFewerThan(SEARCH_MIN_LOCAL)
+        };
+        let r = nido_app::search::search(
+            &backend(email)?,
+            &store,
+            &account,
+            query,
+            SEARCH_LIMIT,
+            policy,
+        )
+        .await?;
         (r.headers, r.server_error)
     };
     for h in &found {
@@ -354,12 +380,52 @@ async fn search(email: &str, query: &str, local_only: bool) -> Result<()> {
     Ok(())
 }
 
-async fn read(email: &str, id: &str) -> Result<()> {
-    let key = MessageKey {
-        account: nido_gmail::account_id(email),
-        id: id.into(),
+/// Messages of the last 30 days, up to 1 MiB each, at most 300 per run.
+const PREFETCH_DAYS: i64 = 30;
+const PREFETCH_MAX_SIZE: u64 = 1 << 20;
+const PREFETCH_LIMIT: usize = 300;
+
+async fn prefetch(email: &str) -> Result<()> {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(0));
+    let r = nido_app::prefetch::prefetch(
+        &backend(email)?,
+        &open_store()?,
+        &nido_gmail::account_id(email),
+        now - PREFETCH_DAYS * 86_400,
+        PREFETCH_MAX_SIZE,
+        PREFETCH_LIMIT,
+    )
+    .await?;
+    println!("{} guardados, {} sin poder guardar.", r.fetched, r.failed);
+    Ok(())
+}
+
+/// Where `save` puts attachments if no folder is given: inside the folder that is not versioned.
+const DOWNLOADS_PATH: &str = ".local/adjuntos";
+
+async fn save(email: &str, id: &str, n: &str, dir: Option<&str>) -> Result<()> {
+    let index = match n.parse::<usize>() {
+        Ok(n) if n > 0 => n - 1,
+        _ => {
+            return Err(Error::Protocol(
+                "el adjunto debe ser un número desde 1".into(),
+            ));
+        }
     };
-    let m = backend(email)?.fetch_message(&key).await?;
+    let dir = std::path::Path::new(dir.unwrap_or(DOWNLOADS_PATH));
+    std::fs::create_dir_all(dir)
+        .map_err(|_| Error::Storage("no se puede crear la carpeta de destino".into()))?;
+    let attachment =
+        nido_app::read::read_attachment(&backend(email)?, &key(email, id), index).await?;
+    let path = nido_app::attachments::save_attachment(dir, &attachment)?;
+    println!("Guardado en {}", printable(&path.display().to_string()));
+    Ok(())
+}
+
+async fn read(email: &str, id: &str) -> Result<()> {
+    let m = nido_app::read::read_message(&backend(email)?, &open_store()?, &key(email, id)).await?;
     let h = &m.header;
     println!(
         "De: {}",
@@ -375,12 +441,13 @@ async fn read(email: &str, id: &str) -> Result<()> {
         "\n{}",
         text.lines().map(printable).collect::<Vec<_>>().join("\n")
     );
-    for a in &m.attachments {
+    for (i, a) in m.attachments.iter().enumerate() {
         println!(
-            "Adjunto: {} ({}, {} bytes)",
+            "Adjunto {}: {} ({}, {} bytes)",
+            i + 1,
             printable(a.filename.as_deref().unwrap_or("(sin nombre)")),
             printable(&a.content_type),
-            a.data.len()
+            a.size
         );
     }
     Ok(())
