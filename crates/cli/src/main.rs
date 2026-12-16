@@ -4,7 +4,8 @@ use nido_auth::oauth::{OAuth, OAuthAuthenticator, OAuthConfig};
 use nido_auth::secrets::{KeyringTokenStore, database_key};
 use nido_domain::error::{Error, Result};
 use nido_domain::model::{
-    Account, Address, Change, MessageBody, MessageKey, OutgoingMessage, SyncCursor,
+    Account, Address, Change, MailboxRole, MessageBody, MessageKey, OutgoingMessage, Scope,
+    SmartMailbox, SyncCursor, ThreadSummary,
 };
 use nido_domain::ports::{Authenticator, MailBackend, MailSender, MessageStore, TokenStore};
 use nido_gmail::GmailBackend;
@@ -23,6 +24,10 @@ Uso:
   nido mailboxes <correo>         listar los buzones
   nido headers <correo> [cursor]  una página de mensajes, desde el principio o desde un cursor
   nido sync <correo>              sincronizar la cuenta con la base local
+  nido sync                       sincronizar todas las cuentas de la base local
+  nido unified <vista> [página]   bandeja de todas las cuentas: inbox, sent, drafts, archive,
+                                  trash, junk, all, unread o starred
+  nido pin <correo> <conversación>     fijar una conversación (id de `threads`); `unpin` la suelta
   nido threads <correo> <buzón> [página]   conversaciones de la base local (ids de `mailboxes`)
   nido unread <correo>            conversaciones sin leer por buzón, en la base local
   nido search <correo> <consulta> [--local]  buscar en la base local y en Gmail; --local, solo en la local (sin red)
@@ -56,6 +61,7 @@ async fn main() -> ExitCode {
         ["mailboxes", email] => mailboxes(email).await,
         ["headers", email] => headers(email, None).await,
         ["headers", email, cursor] => headers(email, Some(cursor)).await,
+        ["sync"] => sync_all().await,
         ["sync", email] => sync(email).await,
         ["threads", email, mailbox] => threads(email, mailbox, 0),
         ["threads", email, mailbox, page] => match page.parse::<usize>() {
@@ -65,6 +71,15 @@ async fn main() -> ExitCode {
             )),
         },
         ["unread", email] => unread(email),
+        ["unified", view] => unified(view, 0),
+        ["unified", view, page] => match page.parse::<usize>() {
+            Ok(page) if page > 0 => unified(view, page - 1),
+            _ => Err(Error::Protocol(
+                "la página debe ser un número desde 1".into(),
+            )),
+        },
+        ["pin", email, thread] => pin(email, thread, true),
+        ["unpin", email, thread] => pin(email, thread, false),
         ["search", email, query] => search(email, query, local).await,
         ["read", email, id] => read(email, id).await,
         ["send", email, to, subject] => send(email, to, subject, cc, bcc).await,
@@ -203,37 +218,107 @@ async fn sync(email: &str) -> Result<()> {
     Ok(())
 }
 
+async fn sync_all() -> Result<()> {
+    let accounts = open_store()?.accounts()?;
+    if accounts.is_empty() {
+        return Err(Error::Protocol(
+            "no hay cuentas en la base; sincroniza una con `nido sync <correo>`".into(),
+        ));
+    }
+    let mut failed = 0;
+    for account in accounts {
+        println!("{}", printable(&account.email));
+        if let Err(e) = sync(&account.email).await {
+            eprintln!("Error: {e}");
+            failed += 1;
+        }
+    }
+    if failed > 0 {
+        return Err(Error::Protocol(format!(
+            "{failed} cuentas no se sincronizaron"
+        )));
+    }
+    Ok(())
+}
+
 const THREAD_PAGE: usize = 25;
 
-fn threads(email: &str, mailbox: &str, page: usize) -> Result<()> {
-    let found = open_store()?.threads(
-        &nido_gmail::account_id(email),
-        mailbox,
-        THREAD_PAGE,
-        page.saturating_mul(THREAD_PAGE),
-    )?;
-    for t in &found {
-        let who: Vec<_> = t
-            .participants
-            .iter()
-            .map(|a| a.name.as_deref().unwrap_or(&a.email))
-            .collect();
-        println!(
-            "{} {}\t({}{})\t{}\t{}\t{}",
-            if t.unread > 0 { "*" } else { " " },
-            printable(&t.id),
-            t.messages,
-            if t.unread > 0 {
-                format!(", {} sin leer", t.unread)
-            } else {
-                String::new()
-            },
-            printable(&who.join(", ")),
-            printable(t.latest.subject.as_deref().unwrap_or("(sin asunto)")),
-            printable(t.latest.snippet.as_deref().unwrap_or("")),
-        );
+fn print_thread(t: &ThreadSummary, show_account: bool) {
+    let who: Vec<_> = t
+        .participants
+        .iter()
+        .map(|a| a.name.as_deref().unwrap_or(&a.email))
+        .collect();
+    println!(
+        "{} {}{}\t({}{})\t{}\t{}\t{}",
+        if t.unread > 0 { "*" } else { " " },
+        if show_account {
+            format!("{} ", printable(&t.latest.key.account.0))
+        } else {
+            String::new()
+        },
+        printable(&t.id),
+        t.messages,
+        if t.unread > 0 {
+            format!(", {} sin leer", t.unread)
+        } else {
+            String::new()
+        },
+        printable(&who.join(", ")),
+        printable(t.latest.subject.as_deref().unwrap_or("(sin asunto)")),
+        printable(t.latest.snippet.as_deref().unwrap_or("")),
+    );
+}
+
+/// Lists a scope: the pinned conversations first (on the first page), then the page asked for.
+fn list(scope: &Scope, page: usize, show_account: bool) -> Result<()> {
+    let store = open_store()?;
+    if page == 0 {
+        for t in store.pinned_threads(scope)? {
+            print!("[fijada] ");
+            print_thread(&t, show_account);
+        }
     }
-    println!("\n{} conversaciones.", found.len());
+    let found = store.threads(scope, THREAD_PAGE, page.saturating_mul(THREAD_PAGE))?;
+    for t in &found {
+        print_thread(t, show_account);
+    }
+    println!(
+        "\n{} conversaciones. Sin leer en total: {}.",
+        found.len(),
+        store.unread_count(scope)?
+    );
+    Ok(())
+}
+
+fn threads(email: &str, mailbox: &str, page: usize) -> Result<()> {
+    let scope = Scope::Mailbox {
+        account: nido_gmail::account_id(email),
+        mailbox: mailbox.into(),
+    };
+    list(&scope, page, false)
+}
+
+fn unified(view: &str, page: usize) -> Result<()> {
+    let role = |r| SmartMailbox::Role(r);
+    let view = match view {
+        "inbox" => role(MailboxRole::Inbox),
+        "sent" => role(MailboxRole::Sent),
+        "drafts" => role(MailboxRole::Drafts),
+        "archive" => role(MailboxRole::Archive),
+        "trash" => role(MailboxRole::Trash),
+        "junk" => role(MailboxRole::Junk),
+        "all" => role(MailboxRole::All),
+        "unread" => SmartMailbox::Unread,
+        "starred" => SmartMailbox::Starred,
+        _ => return Err(Error::Protocol("vista desconocida".into())),
+    };
+    list(&Scope::Smart(view), page, true)
+}
+
+fn pin(email: &str, thread: &str, pinned: bool) -> Result<()> {
+    open_store()?.set_pinned(&nido_gmail::account_id(email), thread, pinned)?;
+    println!("Hecho.");
     Ok(())
 }
 

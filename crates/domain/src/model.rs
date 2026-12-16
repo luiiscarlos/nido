@@ -157,10 +157,31 @@ impl fmt::Debug for MessageHeader {
     }
 }
 
+/// Bandeja que reúne las de todas las cuentas.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SmartMailbox {
+    /// Los buzones con ese rol de todas las cuentas («Todas las bandejas de entrada»).
+    Role(MailboxRole),
+    /// Conversaciones con algún mensaje sin leer, en cualquier buzón salvo papelera y spam.
+    Unread,
+    /// Conversaciones con algún mensaje destacado.
+    Starred,
+}
+
+/// Qué conversaciones muestra una lista.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Scope {
+    /// Un buzón de una cuenta.
+    Mailbox { account: AccountId, mailbox: String },
+    /// Una bandeja unificada de todas las cuentas.
+    Smart(SmartMailbox),
+}
+
 /// Una conversación, tal y como se ve en una lista de mensajes.
 #[derive(Clone, PartialEq, Eq)]
 pub struct ThreadSummary {
-    /// Clave de la conversación: `thread_id` del último mensaje o, si no tiene, su `key.id`.
+    /// Clave de la conversación dentro de su cuenta (`latest.key.account`): `thread_id` del último
+    /// mensaje o, si no tiene, su `key.id`. Solo es única junto con la cuenta.
     pub id: String,
     /// El mensaje más reciente de la conversación.
     pub latest: MessageHeader,

@@ -40,7 +40,8 @@ mod tests {
     use super::*;
     use nido_domain::error::Error;
     use nido_domain::model::{
-        Account, AccountId, Mailbox, Message, MessageHeader, SyncCursor, SyncPage, ThreadSummary,
+        Account, AccountId, Mailbox, Message, MessageHeader, Scope, SyncCursor, SyncPage,
+        ThreadSummary,
     };
     use std::sync::Mutex;
 
@@ -136,13 +137,16 @@ mod tests {
         ) -> Result<Vec<MessageHeader>> {
             unimplemented!()
         }
-        fn threads(
-            &self,
-            _: &AccountId,
-            _: &str,
-            _: usize,
-            _: usize,
-        ) -> Result<Vec<ThreadSummary>> {
+        fn threads(&self, _: &Scope, _: usize, _: usize) -> Result<Vec<ThreadSummary>> {
+            unimplemented!()
+        }
+        fn pinned_threads(&self, _: &Scope) -> Result<Vec<ThreadSummary>> {
+            unimplemented!()
+        }
+        fn set_pinned(&self, _: &AccountId, _: &str, _: bool) -> Result<()> {
+            unimplemented!()
+        }
+        fn unread_count(&self, _: &Scope) -> Result<usize> {
             unimplemented!()
         }
         fn thread(&self, _: &AccountId, _: &str) -> Result<Vec<MessageHeader>> {

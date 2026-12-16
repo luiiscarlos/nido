@@ -10,7 +10,7 @@
 use crate::error::Result;
 use crate::model::{
     Account, AccountId, Change, Mailbox, Message, MessageHeader, MessageKey, OutgoingMessage,
-    Secret, SyncCursor, SyncPage, ThreadSummary,
+    Scope, Secret, SyncCursor, SyncPage, ThreadSummary,
 };
 
 /// Entrega un access token válido para una cuenta, renovándolo si hace falta.
@@ -82,20 +82,24 @@ pub trait MessageStore {
         offset: usize,
     ) -> Result<Vec<MessageHeader>>;
 
-    /// Conversaciones con algún mensaje en el buzón, por el mensaje más reciente que tengan en él.
-    /// Cada resumen cuenta toda la conversación, sin papelera ni spam. `limit` y `offset` paginan.
-    fn threads(
-        &self,
-        account: &AccountId,
-        mailbox: &str,
-        limit: usize,
-        offset: usize,
-    ) -> Result<Vec<ThreadSummary>>;
+    /// Conversaciones del ámbito, por el mensaje más reciente que tengan en él, sin las fijadas
+    /// (ver `pinned_threads`). Cada resumen cuenta toda la conversación, sin papelera ni spam
+    /// (salvo al mirar la papelera o el spam). `limit` y `offset` paginan.
+    fn threads(&self, scope: &Scope, limit: usize, offset: usize) -> Result<Vec<ThreadSummary>>;
+
+    /// Las conversaciones fijadas del ámbito, para mostrarlas aparte, arriba.
+    fn pinned_threads(&self, scope: &Scope) -> Result<Vec<ThreadSummary>>;
+
+    /// Fija o desfija una conversación (`ThreadSummary::id`). Es un estado solo local.
+    fn set_pinned(&self, account: &AccountId, thread: &str, pinned: bool) -> Result<()>;
+
+    /// Conversaciones del ámbito con algún mensaje sin leer, fijadas incluidas.
+    fn unread_count(&self, scope: &Scope) -> Result<usize>;
 
     /// Mensajes de una conversación (su `ThreadSummary::id`), del más antiguo al más reciente.
     fn thread(&self, account: &AccountId, id: &str) -> Result<Vec<MessageHeader>>;
 
-    /// Conversaciones con algún mensaje sin leer, por buzón. Solo los buzones que tienen alguna.
+    /// Conversaciones con algún mensaje sin leer, por buzón de una cuenta. Solo los buzones que tienen alguna.
     fn unread_counts(&self, account: &AccountId) -> Result<Vec<(String, usize)>>;
 
     /// Aplica un cambio a la copia local, igual que el servidor tras un `modify` correcto. Si el
@@ -109,6 +113,15 @@ pub trait MessageStore {
     /// mayúsculas ni acentos) en asunto, remitente y destinatarios. Deja fuera la papelera y el
     /// spam. De más reciente a más antiguo, como mucho `limit`.
     fn search(&self, account: &AccountId, query: &str, limit: usize) -> Result<Vec<MessageHeader>>;
+}
+
+/// Preferencias locales de la persona (orden y visibilidad de las bandejas, por ejemplo): pares
+/// clave-valor de texto que solo interpreta quien las guarda. Nunca guardar secretos aquí.
+pub trait Preferences {
+    fn preference(&self, key: &str) -> Result<Option<String>>;
+    /// Falla si la clave no es válida (1 a 64 caracteres: letras, cifras, `.`, `_` o `-`) o el
+    /// valor pasa de 64 KiB.
+    fn set_preference(&self, key: &str, value: &str) -> Result<()>;
 }
 
 #[cfg(test)]
