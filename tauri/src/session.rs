@@ -88,12 +88,28 @@ pub async fn add_account(store: &Store) -> Result<String, String> {
     Ok(email)
 }
 
-async fn sync_one(store: &Store, email: &str) -> Result<(), String> {
-    let backend = GmailBackend::new(
+pub type Backend = GmailBackend<OAuthAuthenticator<KeyringTokenStore>>;
+
+fn backend(email: &str) -> Result<Backend, String> {
+    GmailBackend::new(
         OAuthAuthenticator::new(oauth()?, KeyringTokenStore),
         nido_gmail::account_id(email),
     )
-    .map_err(|e| e.to_string())?;
+    .map_err(|e| e.to_string())
+}
+
+/// The backend of a connected account, by the id the window sends; unknown ids are refused.
+pub fn backend_of(store: &Store, id: &str) -> Result<Backend, String> {
+    let accounts = store.accounts().map_err(|e| e.to_string())?;
+    let account = accounts
+        .iter()
+        .find(|a| a.id.0 == id)
+        .ok_or("cuenta desconocida")?;
+    backend(&account.email)
+}
+
+async fn sync_one(store: &Store, email: &str) -> Result<(), String> {
+    let backend = backend(email)?;
     let account = Account {
         id: nido_gmail::account_id(email),
         email: email.into(),

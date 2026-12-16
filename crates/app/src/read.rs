@@ -1,7 +1,7 @@
 //! Reading a message: from the local copy if its body was kept, otherwise from the server.
 
 use nido_domain::error::{Error, Result};
-use nido_domain::model::{Attachment, AttachmentInfo, MessageKey, StoredMessage};
+use nido_domain::model::{Attachment, MessageKey, StoredMessage};
 use nido_domain::ports::{MailBackend, MessageStore};
 
 /// The message with its body and its attachments (without contents). A kept body is read with no
@@ -14,15 +14,10 @@ where
     if let Some(message) = store.body(key)? {
         return Ok(message);
     }
-    let message = backend.fetch_message(key).await?;
-    let attachments: Vec<AttachmentInfo> = message.attachments.iter().map(Into::into).collect();
+    let message = backend.fetch_body(key).await?;
     // Keeping it is only a speed-up: if it fails, the message is read all the same.
-    let _ = store.save_body(key, &message.body, &attachments);
-    Ok(StoredMessage {
-        header: message.header,
-        body: message.body,
-        attachments,
-    })
+    let _ = store.save_body(key, &message.body, &message.attachments);
+    Ok(message)
 }
 
 /// The contents of attachment number `index` (its position in `StoredMessage::attachments`).

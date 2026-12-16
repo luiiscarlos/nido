@@ -35,13 +35,59 @@ function HtmlBody({ html }: { html: string }) {
   );
 }
 
-function Body({ m }: { m: Message }) {
-  if (m.html) return <HtmlBody html={m.html} />;
-  if (m.text) return <pre className="text">{m.text}</pre>;
+function Attachments({ m }: { m: Message }) {
+  if (m.attachments.length === 0) return null;
+  return (
+    <ul className="attachments">
+      {m.attachments.map((a, i) => (
+        <li key={i}>
+          {a.name} <span>{a.kind} · {size(a.size)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Body({ account, initial }: { account: string; initial: Message }) {
+  const [m, setM] = useState(initial);
+  const missing = initial.html === null && initial.text === null;
+  const [state, setState] = useState<"loading" | "done" | string>(missing ? "loading" : "done");
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!missing) return;
+    let active = true;
+    setState("loading");
+    api
+      .messageBody(account, initial.id)
+      .then((full) => {
+        if (!active) return;
+        setM(full);
+        setState("done");
+      })
+      .catch((e) => active && setState(String(e)));
+    return () => {
+      active = false;
+    };
+  }, [account, initial.id, missing, attempt]);
+
+  if (state !== "done")
+    return (
+      <>
+        <p className="snippet">{m.snippet}</p>
+        {state === "loading" ? (
+          <p className="hint small">Descargando el mensaje…</p>
+        ) : (
+          <p role="alert">
+            {state} <button className="more" onClick={() => setAttempt((n) => n + 1)}>Reintentar</button>
+          </p>
+        )}
+      </>
+    );
   return (
     <>
-      <p className="snippet">{m.snippet}</p>
-      <p className="hint small">El cuerpo aún no está descargado en este equipo.</p>
+      {m.html ? <HtmlBody html={m.html} /> : <pre className="text">{m.text}</pre>}
+      <Attachments m={m} />
     </>
   );
 }
@@ -82,16 +128,7 @@ export function Reader({ open }: Props) {
             <time>{longDate(m.date)}</time>
             {m.to.length > 0 && <div className="to">Para: {m.to.join(", ")}</div>}
           </header>
-          <Body m={m} />
-          {m.attachments.length > 0 && (
-            <ul className="attachments">
-              {m.attachments.map((a, i) => (
-                <li key={i}>
-                  {a.name} <span>{a.kind} · {size(a.size)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <Body account={open.account} initial={m} />
         </section>
       ))}
     </article>
