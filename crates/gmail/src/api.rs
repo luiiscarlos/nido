@@ -7,10 +7,11 @@ use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use nido_domain::error::{Error, Result};
 use nido_domain::model::{
-    AccountId, Flags, Mailbox, MailboxRole, Message, MessageHeader, MessageKey, Secret, SyncCursor,
-    SyncPage,
+    AccountId, Flags, Mailbox, MailboxRole, Message, MessageHeader, MessageKey, OutgoingMessage,
+    Secret, SyncCursor, SyncPage,
 };
-use nido_domain::ports::{Authenticator, MailBackend};
+use nido_domain::ports::{Authenticator, MailBackend, MailSender};
+use nido_mail::build::build_message;
 use nido_mail::mime::{Headers, parse_message};
 use reqwest::{Url, redirect};
 use serde::Deserialize;
@@ -25,6 +26,8 @@ const FLAG_LABELS: [&str; 2] = ["UNREAD", "STARRED"];
 /// Esperas de 1, 2, 4… segundos: suman 63, lo que tarda en renovarse la cuota por minuto.
 /// Tope del mensaje en base64; Gmail admite unos 35 MB.
 const MAX_RAW: usize = 64 << 20;
+/// Tope de Gmail para un mensaje enviado.
+const MAX_SEND: usize = 25 << 20;
 const MAX_RETRIES: u32 = 6;
 
 pub(crate) enum ApiError {
@@ -52,7 +55,7 @@ impl From<ApiError> for Error {
     }
 }
 
-/// Peticiones GET a Gmail API, con reintentos ante límites de cuota y fallos del servidor.
+/// Peticiones a Gmail API, con reintentos ante límites de cuota y fallos del servidor.
 pub(crate) struct Api {
     http: reqwest::Client,
     base: Url,
@@ -80,6 +83,26 @@ impl Api {
         path: &[&str],
         query: &[(&str, &str)],
     ) -> std::result::Result<T, ApiError> {
+        self.request(token, path, query, None).await
+    }
+
+    /// POST con cuerpo JSON. No reintenta los fallos del servidor: el envío pudo haberse hecho.
+    pub(crate) async fn post<T: DeserializeOwned>(
+        &self,
+        token: &Secret,
+        path: &[&str],
+        body: &serde_json::Value,
+    ) -> std::result::Result<T, ApiError> {
+        self.request(token, path, &[], Some(body)).await
+    }
+
+    async fn request<T: DeserializeOwned>(
+        &self,
+        token: &Secret,
+        path: &[&str],
+        query: &[(&str, &str)],
+        json: Option<&serde_json::Value>,
+    ) -> std::result::Result<T, ApiError> {
         let network = |_| Error::Network("no se pudo contactar con Gmail".into());
         let mut url = self.base.clone();
         url.path_segments_mut()
@@ -91,9 +114,15 @@ impl Api {
         }
         let mut attempt = 0;
         loop {
-            let response = self
-                .http
-                .get(url.clone())
+            let request = match json {
+                Some(body) => self
+                    .http
+                    .post(url.clone())
+                    .header("content-type", "application/json")
+                    .body(body.to_string()),
+                None => self.http.get(url.clone()),
+            };
+            let response = request
                 .bearer_auth(token.expose())
                 .send()
                 .await
@@ -105,7 +134,8 @@ impl Api {
                 return serde_json::from_slice(&body)
                     .map_err(|_| Error::Protocol("respuesta de Gmail ilegible".into()).into());
             }
-            if attempt == MAX_RETRIES || !is_temporary(status, &body) {
+            let ambiguous = json.is_some() && matches!(status, 500 | 502..=504);
+            if attempt == MAX_RETRIES || ambiguous || !is_temporary(status, &body) {
                 return Err(ApiError::Status(status));
             }
             tokio::time::sleep(self.retry_delay * 2u32.pow(attempt)).await;
@@ -487,6 +517,19 @@ impl<A: Authenticator + Send + Sync> MailBackend for GmailBackend<A> {
     }
 }
 
+impl<A: Authenticator + Send + Sync> MailSender for GmailBackend<A> {
+    async fn send(&self, message: &OutgoingMessage) -> Result<()> {
+        let raw = build_message(message)?;
+        if raw.len() > MAX_SEND {
+            return Err(Error::Protocol("mensaje demasiado grande".into()));
+        }
+        let token = self.auth.access_token(&self.account).await?;
+        let body = serde_json::json!({ "raw": URL_SAFE_NO_PAD.encode(raw) });
+        let _: serde::de::IgnoredAny = self.api.post(&token, &["messages", "send"], &body).await?;
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -516,17 +559,32 @@ mod tests {
             loop {
                 let (mut stream, _) = listener.accept().await.unwrap();
                 let mut data = Vec::new();
-                while !data.ends_with(b"\r\n\r\n") {
+                let end = loop {
+                    let mut chunk = [0; 4096];
+                    let n = stream.read(&mut chunk).await.unwrap();
+                    assert_ne!(n, 0);
+                    data.extend_from_slice(&chunk[..n]);
+                    if let Some(i) = data.windows(4).position(|w| w == b"\r\n\r\n") {
+                        break i + 4;
+                    }
+                };
+                let head = String::from_utf8(data[..end].to_vec()).unwrap();
+                assert!(head.contains("Bearer acceso"));
+                let length: usize = head
+                    .to_lowercase()
+                    .split("content-length: ")
+                    .nth(1)
+                    .map_or(0, |l| l.split("\r\n").next().unwrap().parse().unwrap());
+                while data.len() < end + length {
                     let mut chunk = [0; 4096];
                     let n = stream.read(&mut chunk).await.unwrap();
                     assert_ne!(n, 0);
                     data.extend_from_slice(&chunk[..n]);
                 }
-                let request = String::from_utf8(data).unwrap();
-                assert!(request.contains("Bearer acceso"));
-                let target = request.split(' ').nth(1).unwrap().to_owned();
+                let sent = String::from_utf8(data[end..].to_vec()).unwrap();
+                let target = head.split(' ').nth(1).unwrap().to_owned();
                 let (status, body) = reply(&target);
-                log.lock().unwrap().push(target);
+                log.lock().unwrap().push(format!("{target}{sent}"));
                 let text = format!(
                     "HTTP/1.1 {status} X\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
                     body.len()
@@ -545,6 +603,43 @@ mod tests {
             account: AccountId("gmail:a@example.com".into()),
         };
         (backend, seen)
+    }
+
+    #[tokio::test]
+    async fn envia_el_mensaje_en_base64_y_no_reintenta_un_fallo_del_servidor() {
+        use nido_domain::model::{Address, MessageBody};
+        let status = Arc::new(Mutex::new(200));
+        let s = status.clone();
+        let (backend, seen) = gmail(move |_| (*s.lock().unwrap(), "{\"id\":\"1\"}".into())).await;
+        let me = Address {
+            name: None,
+            email: "yo@example.com".into(),
+        };
+        let m = OutgoingMessage {
+            from: me.clone(),
+            to: vec![me],
+            cc: vec![],
+            bcc: vec![],
+            subject: "Hola".into(),
+            body: MessageBody {
+                text: Some("texto".into()),
+                html: None,
+            },
+            in_reply_to: None,
+            references: vec![],
+            attachments: vec![],
+        };
+        backend.send(&m).await.unwrap();
+        *status.lock().unwrap() = 503;
+        assert!(backend.send(&m).await.is_err());
+        let seen = seen.lock().unwrap();
+        assert_eq!(seen.len(), 2, "{seen:?}");
+        let raw = seen[0]
+            .strip_prefix("/messages/send{\"raw\":\"")
+            .and_then(|r| r.strip_suffix("\"}"))
+            .unwrap();
+        let raw = String::from_utf8(URL_SAFE_NO_PAD.decode(raw).unwrap()).unwrap();
+        assert!(raw.contains("Subject: Hola"));
     }
 
     fn message(id: &str, labels: &str) -> (u16, String) {

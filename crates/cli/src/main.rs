@@ -3,8 +3,8 @@ use std::process::ExitCode;
 use nido_auth::oauth::{OAuth, OAuthAuthenticator, OAuthConfig};
 use nido_auth::secrets::{KeyringTokenStore, database_key};
 use nido_domain::error::{Error, Result};
-use nido_domain::model::{Account, MessageKey, SyncCursor};
-use nido_domain::ports::{Authenticator, MailBackend, TokenStore};
+use nido_domain::model::{Account, Address, MessageBody, MessageKey, OutgoingMessage, SyncCursor};
+use nido_domain::ports::{Authenticator, MailBackend, MailSender, TokenStore};
 use nido_gmail::GmailBackend;
 use nido_store::Store;
 
@@ -21,7 +21,10 @@ Uso:
   nido mailboxes <correo>         listar los buzones
   nido headers <correo> [cursor]  una página de mensajes, desde el principio o desde un cursor
   nido sync <correo>              sincronizar la cuenta con la base local
-  nido read <correo> <id>         leer un mensaje (cuerpo en texto y adjuntos)";
+  nido read <correo> <id>         leer un mensaje (cuerpo en texto y adjuntos)
+  nido send <correo> <para> <asunto>     enviar un mensaje; el texto se lee de la entrada estándar
+  nido reply <correo> <id>               responder a un mensaje; texto por la entrada estándar
+  nido forward <correo> <id> <para>      reenviar un mensaje; texto por la entrada estándar";
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
@@ -33,6 +36,9 @@ async fn main() -> ExitCode {
         ["headers", email, cursor] => headers(email, Some(cursor)).await,
         ["sync", email] => sync(email).await,
         ["read", email, id] => read(email, id).await,
+        ["send", email, to, subject] => send(email, to, subject).await,
+        ["reply", email, id] => reply(email, id).await,
+        ["forward", email, id, to] => forward(email, id, to).await,
         _ => {
             println!("nido {}\n\n{USAGE}", env!("CARGO_PKG_VERSION"));
             return ExitCode::SUCCESS;
@@ -172,6 +178,69 @@ async fn read(email: &str, id: &str) -> Result<()> {
             a.size
         );
     }
+    Ok(())
+}
+
+fn address(email: &str) -> Address {
+    Address {
+        name: None,
+        email: email.into(),
+    }
+}
+
+fn stdin_text() -> Result<String> {
+    use std::io::Read;
+    // Tope de 1 MiB: es el texto de un mensaje escrito a mano, no un adjunto.
+    let mut text = String::new();
+    std::io::stdin()
+        .take(1 << 20)
+        .read_to_string(&mut text)
+        .map_err(|_| Error::Storage("no se puede leer la entrada estándar".into()))?;
+    Ok(text)
+}
+
+async fn fetch(email: &str, id: &str) -> Result<nido_domain::model::Message> {
+    let key = MessageKey {
+        account: nido_gmail::account_id(email),
+        id: id.into(),
+    };
+    backend(email)?.fetch_message(&key).await
+}
+
+async fn send(email: &str, to: &str, subject: &str) -> Result<()> {
+    let message = OutgoingMessage {
+        from: address(email),
+        to: vec![address(to)],
+        cc: vec![],
+        bcc: vec![],
+        subject: subject.into(),
+        body: MessageBody {
+            text: Some(stdin_text()?),
+            html: None,
+        },
+        in_reply_to: None,
+        references: vec![],
+        attachments: vec![],
+    };
+    backend(email)?.send(&message).await?;
+    println!("Mensaje enviado.");
+    Ok(())
+}
+
+async fn reply(email: &str, id: &str) -> Result<()> {
+    let original = fetch(email, id).await?;
+    let message = nido_app::compose::reply(&original, address(email), &stdin_text()?)?;
+    backend(email)?.send(&message).await?;
+    println!("Respuesta enviada.");
+    Ok(())
+}
+
+async fn forward(email: &str, id: &str, to: &str) -> Result<()> {
+    let original = fetch(email, id).await?;
+    let message =
+        nido_app::compose::forward(&original, address(email), address(to), &stdin_text()?);
+    backend(email)?.send(&message).await?;
+    println!("Mensaje reenviado.");
     Ok(())
 }
 

@@ -1,0 +1,160 @@
+//! Responder y reenviar: arma el mensaje saliente a partir de uno recibido.
+
+use nido_domain::error::{Error, Result};
+use nido_domain::model::{Address, Message, MessageBody, OutgoingMessage};
+
+const MAX_REFERENCES: usize = 20;
+
+fn with_prefix(prefix: &str, subject: Option<&str>) -> String {
+    let subject = subject.unwrap_or_default().trim();
+    // Por bytes: un corte de `str` dentro de un carácter multibyte haría panic.
+    let has = subject
+        .as_bytes()
+        .get(..prefix.len())
+        .is_some_and(|b| b.eq_ignore_ascii_case(prefix.as_bytes()));
+    if has {
+        subject.into()
+    } else {
+        format!("{prefix} {subject}")
+    }
+}
+
+fn quoted(original: &Message) -> String {
+    let text = original.body.text.as_deref().unwrap_or_default();
+    text.lines().map(|l| format!("> {l}\n")).collect()
+}
+
+fn outgoing(from: Address, to: Vec<Address>, subject: String, text: String) -> OutgoingMessage {
+    OutgoingMessage {
+        from,
+        to,
+        cc: vec![],
+        bcc: vec![],
+        subject,
+        body: MessageBody {
+            text: Some(text),
+            html: None,
+        },
+        in_reply_to: None,
+        references: vec![],
+        attachments: vec![],
+    }
+}
+
+/// Respuesta al remitente, dentro del hilo y citando el texto original.
+pub fn reply(original: &Message, from: Address, text: &str) -> Result<OutgoingMessage> {
+    let h = &original.header;
+    let to = h
+        .from
+        .clone()
+        .ok_or_else(|| Error::Protocol("el mensaje no tiene remitente".into()))?;
+    let mut m = outgoing(
+        from,
+        vec![to.clone()],
+        with_prefix("Re:", h.subject.as_deref()),
+        format!("{text}\n\n{} escribió:\n{}", to.email, quoted(original)),
+    );
+    m.in_reply_to = h.message_id.clone();
+    // Las References vienen de un correo ajeno: se conservan solo las últimas (RFC 5322 §3.6.4).
+    let refs: Vec<_> = h
+        .references
+        .iter()
+        .cloned()
+        .chain(h.message_id.clone())
+        .collect();
+    m.references = refs[refs.len().saturating_sub(MAX_REFERENCES)..].to_vec();
+    Ok(m)
+}
+
+/// Reenvío con el texto original citado. Sin adjuntos: `Message` solo trae sus metadatos.
+pub fn forward(original: &Message, from: Address, to: Address, text: &str) -> OutgoingMessage {
+    let h = &original.header;
+    let sender = h.from.as_ref().map_or("", |a| a.email.as_str());
+    outgoing(
+        from,
+        vec![to],
+        with_prefix("Fwd:", h.subject.as_deref()),
+        format!(
+            "{text}\n\n---------- Mensaje reenviado ----------\nDe: {sender}\n\n{}",
+            quoted(original)
+        ),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nido_domain::model::{AccountId, Flags, MessageHeader, MessageKey};
+
+    fn addr(email: &str) -> Address {
+        Address {
+            name: None,
+            email: email.into(),
+        }
+    }
+
+    fn original(subject: &str) -> Message {
+        Message {
+            header: MessageHeader {
+                key: MessageKey {
+                    account: AccountId("a".into()),
+                    id: "1".into(),
+                },
+                mailboxes: vec![],
+                message_id: Some("<m2@x>".into()),
+                references: vec!["<m1@x>".into()],
+                subject: Some(subject.into()),
+                from: Some(addr("ana@example.com")),
+                to: vec![],
+                cc: vec![],
+                date: None,
+                flags: Flags::default(),
+            },
+            body: MessageBody {
+                text: Some("hola\nadiós".into()),
+                html: None,
+            },
+            attachments: vec![],
+        }
+    }
+
+    #[test]
+    fn responde_en_el_hilo_sin_repetir_el_prefijo() {
+        let r = reply(&original("RE: Plan"), addr("yo@example.com"), "vale").unwrap();
+        assert_eq!(r.subject, "RE: Plan");
+        assert_eq!(r.to, [addr("ana@example.com")]);
+        assert_eq!(r.in_reply_to.as_deref(), Some("<m2@x>"));
+        assert_eq!(r.references, ["<m1@x>", "<m2@x>"]);
+        assert!(r.body.text.unwrap().ends_with("> hola\n> adiós\n"));
+    }
+
+    #[test]
+    fn un_asunto_con_acentos_no_hace_panic() {
+        for s in ["éé", "aéé", "é"] {
+            let f = forward(&original(s), addr("a@x.com"), addr("b@x.com"), "");
+            assert!(f.subject.starts_with("Fwd:"));
+        }
+    }
+
+    #[test]
+    fn acota_las_references() {
+        let mut o = original("x");
+        o.header.references = (0..100).map(|i| format!("<{i}@x>")).collect();
+        let r = reply(&o, addr("yo@example.com"), "").unwrap();
+        assert_eq!(r.references.len(), MAX_REFERENCES);
+        assert_eq!(r.references.last().unwrap(), "<m2@x>");
+    }
+
+    #[test]
+    fn reenvia_a_otro_destinatario() {
+        let f = forward(
+            &original("Plan"),
+            addr("yo@example.com"),
+            addr("luis@example.com"),
+            "mira",
+        );
+        assert_eq!(f.subject, "Fwd: Plan");
+        assert_eq!(f.to, [addr("luis@example.com")]);
+        assert!(f.in_reply_to.is_none());
+    }
+}

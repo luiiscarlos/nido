@@ -189,10 +189,31 @@ pub struct Message {
 pub struct OutgoingMessage {
     pub from: Address,
     pub to: Vec<Address>,
+    pub cc: Vec<Address>,
+    pub bcc: Vec<Address>,
     pub subject: String,
     pub body: MessageBody,
     /// `Message-ID` del mensaje al que se responde.
     pub in_reply_to: Option<String>,
+    /// `Message-ID` de todo el hilo, del más antiguo al más reciente.
+    pub references: Vec<String>,
+    pub attachments: Vec<OutgoingAttachment>,
+}
+
+/// Adjunto que se envía, con su contenido. `Debug` solo muestra el tamaño.
+#[derive(Clone, PartialEq, Eq)]
+pub struct OutgoingAttachment {
+    pub filename: String,
+    pub content_type: String,
+    pub data: Vec<u8>,
+}
+
+impl fmt::Debug for OutgoingAttachment {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("OutgoingAttachment")
+            .field("size", &self.data.len())
+            .finish_non_exhaustive()
+    }
 }
 
 impl fmt::Debug for OutgoingMessage {
@@ -248,9 +269,17 @@ mod tests {
         let outgoing = OutgoingMessage {
             from: ana.clone(),
             to: vec![ana.clone()],
+            cc: vec![ana.clone()],
+            bcc: vec![ana.clone()],
             subject: "privado".into(),
             body: MessageBody::default(),
             in_reply_to: Some("privado".into()),
+            references: vec!["privado".into()],
+            attachments: vec![OutgoingAttachment {
+                filename: "privado.txt".into(),
+                content_type: "text/plain".into(),
+                data: b"privado".to_vec(),
+            }],
         };
         let out = format!("{ana:?} {account:?} {header:?} {outgoing:?}");
         assert!(!out.contains("privado"), "{out}");

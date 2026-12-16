@@ -1,0 +1,188 @@
+//! Construcción de mensajes salientes (RFC 5322 y MIME), común a todos los proveedores.
+
+use lettre::message::header::ContentType;
+use lettre::message::{Attachment, Mailbox, MultiPart, SinglePart};
+use lettre::{Address as LettreAddress, Message};
+use nido_domain::error::{Error, Result};
+use nido_domain::model::{Address, OutgoingMessage};
+
+/// Tope de los adjuntos (Gmail acepta 25 MiB por mensaje); así no se codifica algo que se rechazará.
+const MAX_ATTACHMENTS: usize = 25 << 20;
+
+fn invalid(what: &str) -> Error {
+    // Sin el valor: podría ser contenido del correo.
+    Error::Protocol(format!("{what} no válido"))
+}
+
+/// Rechaza CR/LF: lo escribe el remitente y, en una cabecera, inyectaría otras.
+fn clean<'a>(value: &'a str, what: &str) -> Result<&'a str> {
+    if value.contains(['\r', '\n']) {
+        return Err(invalid(what));
+    }
+    Ok(value)
+}
+
+fn mailbox(a: &Address) -> Result<Mailbox> {
+    let email: LettreAddress = clean(&a.email, "dirección")?
+        .parse()
+        .map_err(|_| invalid("dirección"))?;
+    let name = a.name.as_deref().map(|n| clean(n, "nombre")).transpose()?;
+    Ok(Mailbox::new(name.map(Into::into), email))
+}
+
+/// Un `Message-ID` va entre `<>` y sin espacios; lettre no lo comprueba.
+fn message_id(id: &str) -> Result<String> {
+    let id = clean(id, "identificador de mensaje")?.trim();
+    if id.is_empty() || id.contains(char::is_whitespace) {
+        return Err(invalid("identificador de mensaje"));
+    }
+    Ok(if id.starts_with('<') {
+        id.into()
+    } else {
+        format!("<{id}>")
+    })
+}
+
+/// Serializa el mensaje listo para entregar al proveedor. `Bcc` queda en las cabeceras: el
+/// proveedor lo usa para repartir y lo quita (Gmail API lo hace). Un proveedor que no lo quite
+/// (SMTP) debe sacarlo antes de enviar, o todos los destinatarios verían los `Bcc`.
+pub fn build_message(m: &OutgoingMessage) -> Result<Vec<u8>> {
+    let mut b = Message::builder()
+        .keep_bcc()
+        .from(mailbox(&m.from)?)
+        .subject(clean(&m.subject, "asunto")?);
+    for a in &m.to {
+        b = b.to(mailbox(a)?);
+    }
+    for a in &m.cc {
+        b = b.cc(mailbox(a)?);
+    }
+    for a in &m.bcc {
+        b = b.bcc(mailbox(a)?);
+    }
+    if let Some(id) = &m.in_reply_to {
+        b = b.in_reply_to(message_id(id)?);
+    }
+    if !m.references.is_empty() {
+        let ids = m
+            .references
+            .iter()
+            .map(|r| message_id(r))
+            .collect::<Result<Vec<_>>>()?;
+        b = b.references(ids.join(" "));
+    }
+    if m.to.is_empty() && m.cc.is_empty() && m.bcc.is_empty() {
+        return Err(Error::Protocol("el mensaje no tiene destinatarios".into()));
+    }
+
+    let text = m.body.text.clone().unwrap_or_default();
+    let body = match &m.body.html {
+        Some(html) => MultiPart::alternative_plain_html(text, html.clone()),
+        None => MultiPart::mixed().singlepart(SinglePart::plain(text)),
+    };
+    let size: usize = m.attachments.iter().map(|a| a.data.len()).sum();
+    if size > MAX_ATTACHMENTS {
+        return Err(Error::Protocol("adjuntos demasiado grandes".into()));
+    }
+    let message = if m.attachments.is_empty() {
+        b.multipart(body)
+    } else {
+        let mut parts = MultiPart::mixed().multipart(body);
+        for a in &m.attachments {
+            let kind = ContentType::parse(clean(&a.content_type, "tipo de adjunto")?)
+                .map_err(|_| invalid("tipo de adjunto"))?;
+            parts = parts.singlepart(
+                Attachment::new(clean(&a.filename, "nombre de adjunto")?.into())
+                    .body(a.data.clone(), kind),
+            );
+        }
+        b.multipart(parts)
+    };
+    Ok(message
+        .map_err(|_| Error::Protocol("no se pudo construir el mensaje".into()))?
+        .formatted())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nido_domain::model::{MessageBody, OutgoingAttachment};
+
+    fn addr(email: &str) -> Address {
+        Address {
+            name: None,
+            email: email.into(),
+        }
+    }
+
+    fn basic() -> OutgoingMessage {
+        OutgoingMessage {
+            from: addr("yo@example.com"),
+            to: vec![addr("ana@example.com")],
+            cc: vec![],
+            bcc: vec![addr("oculto@example.com")],
+            subject: "Hola".into(),
+            body: MessageBody {
+                text: Some("texto".into()),
+                html: None,
+            },
+            in_reply_to: Some("abc@example.com".into()),
+            references: vec!["<a@x>".into(), "b@x".into()],
+            attachments: vec![OutgoingAttachment {
+                filename: "nota.txt".into(),
+                content_type: "text/plain".into(),
+                data: b"contenido".to_vec(),
+            }],
+        }
+    }
+
+    #[test]
+    fn el_mensaje_construido_se_lee_de_vuelta() {
+        let raw = build_message(&basic()).unwrap();
+        let parsed = crate::mime::parse_message(&raw).unwrap();
+        assert_eq!(parsed.headers.subject.as_deref(), Some("Hola"));
+        assert_eq!(parsed.headers.references, ["a@x", "b@x"]);
+        assert_eq!(parsed.body.text.as_deref(), Some("texto"));
+        assert_eq!(parsed.attachments[0].filename.as_deref(), Some("nota.txt"));
+        let text = String::from_utf8(raw).unwrap();
+        assert!(text.contains("In-Reply-To: <abc@example.com>"));
+        assert!(text.contains("oculto@example.com"));
+    }
+
+    #[test]
+    fn rechaza_saltos_de_linea_en_todo_lo_que_escribe_el_remitente() {
+        let evil = "x\r\nBcc: robo@example.com";
+        let cases: [fn(&mut OutgoingMessage, &str); 7] = [
+            |m, e| m.subject = e.into(),
+            |m, e| m.from.name = Some(e.into()),
+            |m, e| m.to[0].email = format!("{e}@example.com"),
+            |m, e| m.in_reply_to = Some(e.into()),
+            |m, e| m.references = vec![e.into()],
+            |m, e| m.attachments[0].filename = e.into(),
+            |m, e| m.attachments[0].content_type = e.into(),
+        ];
+        for case in cases {
+            let mut m = basic();
+            case(&mut m, evil);
+            assert!(build_message(&m).is_err());
+        }
+    }
+
+    #[test]
+    fn el_nombre_de_adjunto_con_comillas_y_punto_y_coma_no_rompe_la_cabecera() {
+        let mut m = basic();
+        m.attachments[0].filename = "a\"; name=\"b;ñ.txt".into();
+        let raw = build_message(&m).unwrap();
+        let parsed = crate::mime::parse_message(&raw).unwrap();
+        assert_eq!(parsed.attachments.len(), 1);
+        let name = parsed.attachments[0].filename.as_deref().unwrap();
+        assert!(name.contains("ñ.txt"), "{name}");
+    }
+
+    #[test]
+    fn exige_destinatarios() {
+        let mut m = basic();
+        (m.to, m.bcc) = (vec![], vec![]);
+        assert!(build_message(&m).is_err());
+    }
+}
