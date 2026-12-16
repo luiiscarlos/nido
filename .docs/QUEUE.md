@@ -1,6 +1,8 @@
 # Cola de tareas
 
-_(Vacía: la siguiente tarea la decide Luis. Candidatas: UI, ver `plan/02`.)_
+- [ ] Fase 10 · `feat/ux-nucleo`: acciones que actualizan la copia local, `threadId` (conversaciones), `headers` paginado y contadores de no leídos por buzón
+- [ ] Fase 11 · `feat/cuerpos`: guardar cuerpos cifrados (descarga bajo demanda y precarga acotada), búsqueda local también en cuerpos y guardar adjuntos a disco
+- [ ] Esqueleto de Tauri y CI de Windows (bloque C del plan 02); antes, decidir el framework de la UI (React o Svelte 5)
 
 - [~] Fase 8 · `feat/acciones`
 
