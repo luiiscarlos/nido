@@ -52,7 +52,12 @@ jobs:
           save-if: false
       - run: npm ci
         working-directory: ui
+      # Only this step sees the Google client; it ends up embedded in the installer (extractable,
+      # Google accepts that for desktop clients).
       - name: Build the installer
+        env:
+          NIDO_GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          NIDO_GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: node ui/node_modules/@tauri-apps/cli/tauri.js build
       - name: Checksums
         shell: bash
