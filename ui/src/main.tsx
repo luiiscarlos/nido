@@ -2,6 +2,8 @@ import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { type SearchResults, type Thread, type View, api } from "./api";
 import { Sidebar } from "./Sidebar";
+import { Settings, type Tab } from "./Settings";
+import { useAppearance } from "./preferences";
 import { Tooltip } from "radix-ui";
 import { SquarePen } from "lucide-react";
 import { Reader, Toolbar } from "./Reader";
@@ -26,6 +28,23 @@ function App() {
   // Bumped after a sync, a sign-in or an action so the sidebar and the list reload.
   const [stamp, setStamp] = useState(0);
   const [draft, setDraft] = useState<Start | null>(null);
+  // The settings section on screen, or `null` while the mail is.
+  const [settings, setSettings] = useState<Tab | null>(null);
+  const appearance = useAppearance();
+  const [hidden, setHidden] = useState<string[]>([]);
+  useEffect(() => {
+    api.hiddenViews().then((ids) => setHidden(ids ?? [])).catch((e) => setError(String(e)));
+  }, []);
+  const hide = (ids: string[]) => {
+    setError(null);
+    api
+      .setHiddenViews(ids)
+      .then(() => {
+        setHidden(ids);
+        setView((v) => (ids.includes(v) ? "inbox" : v));
+      })
+      .catch((e) => setError(String(e)));
+  };
   // A form in progress is never replaced by another one.
   const compose = (start: Start) => setDraft((current) => current ?? start);
   const [query, setQuery] = useState("");
@@ -71,6 +90,14 @@ function App() {
         setStamp((n) => n + 1);
       });
   };
+
+  const addAccount = () =>
+    run("login", async () => {
+      await api.addAccount();
+      setBusy("download");
+      setStamp((n) => n + 1);
+      await api.sync();
+    });
 
   // Answers that arrive after the view changed are dropped (`current`), so lists never mix views.
   const current = useRef(view);
@@ -134,22 +161,16 @@ function App() {
 
   return (
     <Tooltip.Provider delayDuration={300}>
-    <div className="grid h-full grid-cols-[216px_364px_minmax(0,1fr)]">
-      <Sidebar
-        views={views}
-        current={view}
-        onSelect={setView}
+    {settings && (
+      <Settings
+        tab={settings}
+        onTab={setSettings}
+        onBack={() => setSettings(null)}
+        error={error}
         accounts={accounts ?? []}
         busy={busy}
         onSync={() => run("sync", api.sync)}
-        onAddAccount={() =>
-          run("login", async () => {
-            await api.addAccount();
-            setBusy("download");
-            setStamp((n) => n + 1);
-            await api.sync();
-          })
-        }
+        onAddAccount={addAccount}
         onCancelLogin={() => void api.cancelLogin()}
         onRemoveAccount={(email) =>
           run("sync", async () => {
@@ -157,6 +178,26 @@ function App() {
             setOpen(null);
           })
         }
+        theme={appearance.theme}
+        onTheme={appearance.setTheme}
+        snippet={appearance.snippet}
+        onSnippet={appearance.setSnippet}
+        views={views}
+        hidden={hidden}
+        onHidden={hide}
+      />
+    )}
+    {/* Stays mounted behind the settings: a message being written is not lost. */}
+    <div className={settings ? "hidden" : "grid h-full grid-cols-[216px_364px_minmax(0,1fr)]"}>
+      <Sidebar
+        views={views.filter((v) => !hidden.includes(v.id))}
+        current={view}
+        onSelect={setView}
+        hasAccounts={!!accounts?.length}
+        busy={busy}
+        onSync={() => run("sync", api.sync)}
+        onSettings={() => setSettings("accounts")}
+        onOrganize={() => setSettings("views")}
       />
       <ThreadList
         title={title}
@@ -171,6 +212,7 @@ function App() {
         onQuery={setQuery}
         onSubmit={() => searching && find(query, true)}
         notice={searching ? (found?.notice ?? null) : null}
+        snippet={appearance.snippet}
       />
       <main className="flex min-h-0 min-w-0 flex-col">
         <div className="relative flex h-[52px] shrink-0 items-center border-b border-border px-4">
@@ -185,7 +227,12 @@ function App() {
           <Toolbar key={open ? `${open.account}/${open.id}` : ""} open={draft ? null : open} onChanged={changed} />
         </div>
         {error && <p role="alert" className="px-6 py-3 text-[13px]">{error}</p>}
-        {accounts?.length === 0 && <Empty>Añade una cuenta de Gmail para empezar</Empty>}
+        {accounts?.length === 0 && (
+          <div className="flex flex-1 flex-col items-center justify-center gap-5 px-6">
+            <p className="text-center font-display text-[22px] font-light text-muted-foreground">Añade una cuenta de Gmail para empezar</p>
+            <button className={btn.primary} onClick={() => setSettings("accounts")}>Ir a Cuentas</button>
+          </div>
+        )}
         {draft && (
           <Composer start={draft} accounts={accounts ?? []} onClose={() => setDraft(null)} />
         )}
@@ -196,13 +243,6 @@ function App() {
   );
 }
 
-function Empty({ children }: { children: string }) {
-  return (
-    <p className="grid flex-1 place-items-center px-6 text-center font-display text-[22px] font-light text-muted-foreground">
-      {children}
-    </p>
-  );
-}
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

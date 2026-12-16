@@ -52,6 +52,17 @@ pub fn view_ids() -> impl Iterator<Item = (&'static str, &'static str, &'static 
     VIEWS.iter().map(|(id, name, scope)| (*id, *name, scope))
 }
 
+/// The ids among `ids` that the person may hide: known views other than the inbox, each once and
+/// in sidebar order. What comes from the window or from the database goes through here.
+pub fn hideable<'a>(ids: impl IntoIterator<Item = &'a str>) -> Vec<&'static str> {
+    let ids: Vec<&str> = ids.into_iter().collect();
+    VIEWS
+        .iter()
+        .map(|(id, ..)| *id)
+        .filter(|id| *id != "inbox" && ids.contains(id))
+        .collect()
+}
+
 /// The scope of a view id from the window; `None` if it is not one of ours.
 pub fn scope_of(id: &str) -> Option<&'static Scope> {
     VIEWS
@@ -227,6 +238,10 @@ mod tests {
 
     #[test]
     fn only_our_view_ids_are_accepted() {
+        assert_eq!(
+            hideable(["trash", "inbox", "../x", "sent", "trash"]),
+            ["sent", "trash"]
+        );
         assert!(scope_of("inbox").is_some());
         assert!(scope_of("trash").is_some());
         assert!(scope_of("../x").is_none());
