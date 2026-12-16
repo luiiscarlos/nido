@@ -1,6 +1,7 @@
 use std::process::ExitCode;
 
 use nido_app::search::Server as SearchServer;
+use nido_app::text::printable;
 use nido_auth::oauth::{OAuth, OAuthAuthenticator, OAuthConfig};
 use nido_auth::secrets::{KeyringTokenStore, database_key};
 use nido_domain::error::{Error, Result};
@@ -594,11 +595,6 @@ async fn forward(
     Ok(())
 }
 
-/// Quita los caracteres de control y los de dirección o ancho cero: un asunto malicioso podría dar órdenes a la terminal o invertir lo que se ve.
-fn printable(text: &str) -> String {
-    text.chars().filter(|&c| !c.is_control() && !matches!(c, '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}' | '\u{feff}')).collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -620,10 +616,5 @@ mod tests {
         assert!(take_switch(&mut args, "--local"));
         assert_eq!(args, ["search", "yo", "hola"]);
         assert!(!take_switch(&mut args, "--local"));
-    }
-
-    #[test]
-    fn printable_quita_las_secuencias_de_terminal() {
-        assert_eq!(printable("a\u{1b}]0;x\u{7}\u{9b}b ñ"), "a]0;xb ñ");
     }
 }

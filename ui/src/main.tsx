@@ -1,32 +1,86 @@
-import { invoke } from "@tauri-apps/api/core";
-import { StrictMode, useEffect, useState } from "react";
+import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-
-interface CoreStatus {
-  version: string;
-  accounts: number;
-}
+import { type Thread, type View, api } from "./api";
+import { Sidebar } from "./Sidebar";
+import { Reader } from "./Reader";
+import { type Open, ThreadList } from "./ThreadList";
+import "./styles.css";
 
 function App() {
-  const [status, setStatus] = useState<CoreStatus | null>(null);
+  const [views, setViews] = useState<View[]>([]);
+  const [view, setView] = useState("inbox");
+  const [pinned, setPinned] = useState<Thread[]>([]);
+  const [threads, setThreads] = useState<Thread[]>([]);
+  const [more, setMore] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<Open | null>(null);
 
   useEffect(() => {
-    invoke<CoreStatus>("core_status")
-      .then(setStatus)
-      .catch((e) => setError(String(e)));
+    api.views().then(setViews).catch((e) => setError(String(e)));
   }, []);
 
+  // Answers that arrive after the view changed are dropped (`current`), so lists never mix views.
+  const current = useRef(view);
+  const load = useCallback(
+    (offset: number) => {
+      const requested = view;
+      setLoading(true);
+      api
+        .threads(requested, offset)
+        .then((page) => {
+          if (current.current !== requested) return;
+          setError(null);
+          setPinned((p) => (offset === 0 ? page.pinned : p));
+          // Mail that arrives between pages shifts them: keep each conversation once.
+          setThreads((t) => {
+            const base = offset === 0 ? [] : t;
+            const seen = new Set(base.map((x) => `${x.account}/${x.id}`));
+            return [...base, ...page.threads.filter((x) => !seen.has(`${x.account}/${x.id}`))];
+          });
+          setMore(page.more);
+        })
+        .catch((e) => {
+          if (current.current !== requested) return;
+          setError(String(e));
+          setMore(false);
+        })
+        .finally(() => {
+          if (current.current === requested) setLoading(false);
+        });
+    },
+    [view],
+  );
+
+  useEffect(() => {
+    current.current = view;
+    setPinned([]);
+    setThreads([]);
+    setMore(false);
+    setOpen(null);
+    load(0);
+  }, [view, load]);
+
+  const title = views.find((v) => v.id === view)?.name ?? "";
+
   return (
-    <main>
-      <h1>nido</h1>
-      {status && (
-        <p>
-          Núcleo {status.version} · {status.accounts} cuentas
-        </p>
-      )}
-      {error && <p role="alert">{error}</p>}
-    </main>
+    <div className="app">
+      <Sidebar views={views} current={view} onSelect={setView} />
+      <ThreadList
+        title={title}
+        open={open}
+        onOpen={setOpen}
+        pinned={pinned}
+        threads={threads}
+        more={more}
+        loading={loading}
+        onMore={() => load(threads.length)}
+      />
+      <main className="reader">
+        {error && <p role="alert">{error}</p>}
+        <Reader open={open} />
+      </main>
+    </div>
   );
 }
 
