@@ -2394,6 +2394,7 @@ dependencies = [
 name = "nido-desktop"
 version = "0.1.0"
 dependencies = [
+ "nido-app",
  "nido-auth",
  "nido-domain",
  "nido-store",

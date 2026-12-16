@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Main window: only our own commands, no plugins or file access",
   "windows": ["main"],
-  "permissions": ["allow-core-status"]
+  "permissions": ["allow-core-status", "allow-views", "allow-threads"]
 }

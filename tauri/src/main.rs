@@ -1,13 +1,47 @@
 // No console window on Windows in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod views;
+
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+
 use nido_domain::ports::MessageStore;
 use nido_store::Store;
 use serde::Serialize;
 use tauri::Manager;
+use views::{PAGE, ThreadsPage, ViewDto, scope_of, thread_dto, view_ids};
 
 /// Local database; `NIDO_DB` overrides it (same variable as the CLI).
 const DB_ENV: &str = "NIDO_DB";
+
+/// The database, opened the first time a command needs it (it asks the keyring for the key).
+#[derive(Default)]
+struct Core(Mutex<Option<Arc<Store>>>);
+
+impl Core {
+    fn store(&self, app: &tauri::AppHandle) -> Result<Arc<Store>, String> {
+        let mut slot = self
+            .0
+            .lock()
+            .map_err(|_| "estado interno no disponible".to_string())?;
+        if let Some(store) = &*slot {
+            return Ok(store.clone());
+        }
+        let path: PathBuf = match std::env::var_os(DB_ENV) {
+            Some(path) => path.into(),
+            None => {
+                let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+                std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+                dir.join("nido.db")
+            }
+        };
+        let key = nido_auth::secrets::database_key().map_err(|e| e.to_string())?;
+        let store = Arc::new(Store::open(&path, &key).map_err(|e| e.to_string())?);
+        *slot = Some(store.clone());
+        Ok(store)
+    }
+}
 
 #[derive(Serialize)]
 struct CoreStatus {
@@ -15,25 +49,51 @@ struct CoreStatus {
     accounts: usize,
 }
 
-/// Thin entry point: it only assembles the core. The error text has no personal data (see `Error`).
-// `async`: it opens the database and asks the keyring, so it must not block the main thread.
+// Commands are `async` so opening the database and asking the keyring never block the window.
+// The error text has no personal data (see `Error`).
 #[tauri::command(async)]
-fn core_status(app: tauri::AppHandle) -> Result<CoreStatus, String> {
-    let path = match std::env::var_os(DB_ENV) {
-        Some(path) => path.into(),
-        None => {
-            let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
-            std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-            dir.join("nido.db")
-        }
-    };
-    let key = nido_auth::secrets::database_key().map_err(|e| e.to_string())?;
-    let accounts = Store::open(&path, &key)
-        .and_then(|store| store.accounts())
-        .map_err(|e| e.to_string())?;
+fn core_status(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<CoreStatus, String> {
+    let accounts = core.store(&app)?.accounts().map_err(|e| e.to_string())?;
     Ok(CoreStatus {
         version: env!("CARGO_PKG_VERSION"),
         accounts: accounts.len(),
+    })
+}
+
+/// The sidebar views with their unread counts.
+#[tauri::command(async)]
+fn views(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<Vec<ViewDto>, String> {
+    let store = core.store(&app)?;
+    view_ids()
+        .map(|(id, name, scope)| {
+            let unread = store.unread_count(scope).map_err(|e| e.to_string())?;
+            Ok(ViewDto { id, name, unread })
+        })
+        .collect()
+}
+
+/// A page of conversations of a view; the pinned ones come only with the first page.
+#[tauri::command(async)]
+fn threads(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    view: String,
+    offset: usize,
+) -> Result<ThreadsPage, String> {
+    let scope = scope_of(&view).ok_or("vista desconocida")?;
+    let store = core.store(&app)?;
+    let pinned = if offset == 0 {
+        store.pinned_threads(scope).map_err(|e| e.to_string())?
+    } else {
+        vec![]
+    };
+    let threads = store
+        .threads(scope, PAGE, offset)
+        .map_err(|e| e.to_string())?;
+    Ok(ThreadsPage {
+        pinned: pinned.iter().map(thread_dto).collect(),
+        more: threads.len() == PAGE,
+        threads: threads.iter().map(thread_dto).collect(),
     })
 }
 
@@ -45,7 +105,8 @@ fn main() {
                 let _ = window.set_focus();
             }
         }))
-        .invoke_handler(tauri::generate_handler![core_status])
+        .manage(Core::default())
+        .invoke_handler(tauri::generate_handler![core_status, views, threads])
         .run(tauri::generate_context!())
         .expect("error while running nido");
 }

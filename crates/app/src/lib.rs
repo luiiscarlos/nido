@@ -7,6 +7,7 @@ pub mod prefetch;
 pub mod read;
 pub mod search;
 pub mod sync;
+pub mod text;
 
 #[cfg(test)]
 mod testing;
