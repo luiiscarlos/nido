@@ -1,0 +1,64 @@
+name: Release
+
+# A tag `v*` on a commit of `main` builds the Windows installer and leaves a DRAFT release for review.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The tag must be on main
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
+            || { echo "Tag $GITHUB_REF_NAME is not on main"; exit 1; }
+      - name: The tag must match the app version
+        run: |
+          version=$(python3 -c "import json; print(json.load(open('tauri/tauri.conf.json'))['version'])")
+          [ "$GITHUB_REF_NAME" = "v$version" ] \
+            || { echo "Tag $GITHUB_REF_NAME does not match version $version in tauri.conf.json"; exit 1; }
+
+  ci:
+    needs: verify
+    uses: ./.github/workflows/ci.yml
+
+  installer:
+    needs: ci
+    runs-on: windows-latest
+    permissions:
+      contents: write # create the draft release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - uses: Swatinem/rust-cache@v2
+      - run: npm ci
+        working-directory: ui
+      - name: Build the installer
+        run: node ui/node_modules/@tauri-apps/cli/tauri.js build
+      - name: Checksums
+        shell: bash
+        run: |
+          cd target/release/bundle/nsis
+          sha256sum *.exe > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" \
+            --notes "Unsigned installer: Windows SmartScreen will warn. Check the SHA-256 in SHA256SUMS.txt." \
+            target/release/bundle/nsis/*.exe target/release/bundle/nsis/SHA256SUMS.txt

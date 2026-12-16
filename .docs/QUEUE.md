@@ -1,6 +1,6 @@
 # Cola de tareas
 
-- [ ] `release.yml`: instaladores de Windows con `tauri-action` al subir un tag `v*` de `main` (plan 02, bloque C); necesita `client_id`/`client_secret` como secretos de GitHub
+- [~] `release.yml`: instaladores de Windows con `tauri-action` al subir un tag `v*` de `main` (plan 02, bloque C); necesita `client_id`/`client_secret` como secretos de GitHub
 - [ ] UI: primeras pantallas (bloque D del plan 02) según la maqueta de `nido-muestra.html`
 
 
