@@ -22,6 +22,7 @@ token*.json
 
 # Personal y temporal
 HANDOFF.md
+NOTAS.md
 .local/
 .claude/settings.local.json
 

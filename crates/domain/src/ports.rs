@@ -151,6 +151,7 @@ mod tests {
             Ok(Message {
                 header,
                 body: MessageBody::default(),
+                attachments: vec![],
             })
         }
         async fn set_flags(&self, _: &MessageKey, _: Flags) -> Result<()> {

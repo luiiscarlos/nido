@@ -3,7 +3,7 @@ use std::process::ExitCode;
 use nido_auth::oauth::{OAuth, OAuthAuthenticator, OAuthConfig};
 use nido_auth::secrets::{KeyringTokenStore, database_key};
 use nido_domain::error::{Error, Result};
-use nido_domain::model::{Account, SyncCursor};
+use nido_domain::model::{Account, MessageKey, SyncCursor};
 use nido_domain::ports::{Authenticator, MailBackend, TokenStore};
 use nido_gmail::GmailBackend;
 use nido_store::Store;
@@ -20,7 +20,8 @@ Uso:
   nido login                      iniciar sesión en Gmail
   nido mailboxes <correo>         listar los buzones
   nido headers <correo> [cursor]  una página de mensajes, desde el principio o desde un cursor
-  nido sync <correo>              sincronizar la cuenta con la base local";
+  nido sync <correo>              sincronizar la cuenta con la base local
+  nido read <correo> <id>         leer un mensaje (cuerpo en texto y adjuntos)";
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
@@ -31,6 +32,7 @@ async fn main() -> ExitCode {
         ["headers", email] => headers(email, None).await,
         ["headers", email, cursor] => headers(email, Some(cursor)).await,
         ["sync", email] => sync(email).await,
+        ["read", email, id] => read(email, id).await,
         _ => {
             println!("nido {}\n\n{USAGE}", env!("CARGO_PKG_VERSION"));
             return ExitCode::SUCCESS;
@@ -141,9 +143,41 @@ async fn sync(email: &str) -> Result<()> {
     Ok(())
 }
 
-/// Quita los caracteres de control: un asunto malicioso podría dar órdenes a la terminal.
+async fn read(email: &str, id: &str) -> Result<()> {
+    let key = MessageKey {
+        account: nido_gmail::account_id(email),
+        id: id.into(),
+    };
+    let m = backend(email)?.fetch_message(&key).await?;
+    let h = &m.header;
+    println!(
+        "De: {}",
+        printable(h.from.as_ref().map_or("", |a| &a.email))
+    );
+    println!(
+        "Asunto: {}",
+        printable(h.subject.as_deref().unwrap_or("(sin asunto)"))
+    );
+    // Solo el texto: el HTML no se muestra sin sanear. Se conservan los saltos de línea.
+    let text = m.body.text.as_deref().unwrap_or("(sin texto)");
+    println!(
+        "\n{}",
+        text.lines().map(printable).collect::<Vec<_>>().join("\n")
+    );
+    for a in &m.attachments {
+        println!(
+            "Adjunto: {} ({}, ~{} bytes)",
+            printable(a.filename.as_deref().unwrap_or("(sin nombre)")),
+            printable(&a.content_type),
+            a.size
+        );
+    }
+    Ok(())
+}
+
+/// Quita los caracteres de control y los de dirección o ancho cero: un asunto malicioso podría dar órdenes a la terminal o invertir lo que se ve.
 fn printable(text: &str) -> String {
-    text.chars().filter(|c| !c.is_control()).collect()
+    text.chars().filter(|&c| !c.is_control() && !matches!(c, '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}' | '\u{feff}')).collect()
 }
 
 #[cfg(test)]

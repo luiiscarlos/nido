@@ -3,12 +3,15 @@
 use std::collections::BTreeSet;
 use std::time::Duration;
 
+use base64::Engine;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use nido_domain::error::{Error, Result};
 use nido_domain::model::{
     AccountId, Flags, Mailbox, MailboxRole, Message, MessageHeader, MessageKey, Secret, SyncCursor,
     SyncPage,
 };
 use nido_domain::ports::{Authenticator, MailBackend};
+use nido_mail::mime::{Headers, parse_message};
 use reqwest::{Url, redirect};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -20,6 +23,8 @@ const HEADERS: [&str; 6] = ["From", "To", "Cc", "Subject", "Message-ID", "Refere
 /// Etiquetas que nido trata como marcas del mensaje ([`Flags`]), no como buzones.
 const FLAG_LABELS: [&str; 2] = ["UNREAD", "STARRED"];
 /// Esperas de 1, 2, 4… segundos: suman 63, lo que tarda en renovarse la cuota por minuto.
+/// Tope del mensaje en base64; Gmail admite unos 35 MB.
+const MAX_RAW: usize = 64 << 20;
 const MAX_RETRIES: u32 = 6;
 
 pub(crate) enum ApiError {
@@ -200,6 +205,8 @@ struct MessageMeta {
     label_ids: Vec<String>,
     internal_date: Option<String>,
     payload: Option<Payload>,
+    /// Solo con `format=raw`: el mensaje completo en base64url.
+    raw: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -379,7 +386,17 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
     fn header(&self, meta: MessageMeta) -> MessageHeader {
         let fields = meta.payload.map(|p| p.headers).unwrap_or_default();
         let h = nido_mail::mime::parse_headers(fields.iter().map(|h| (&*h.name, &*h.value)));
-        let has = |label: &str| meta.label_ids.iter().any(|l| l == label);
+        self.header_with(meta.id, meta.label_ids, meta.internal_date, h)
+    }
+
+    fn header_with(
+        &self,
+        id: String,
+        label_ids: Vec<String>,
+        internal_date: Option<String>,
+        h: Headers,
+    ) -> MessageHeader {
+        let has = |label: &str| label_ids.iter().any(|l| l == label);
         let flags = Flags {
             seen: !has("UNREAD"),
             flagged: has("STARRED"),
@@ -388,15 +405,13 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
             answered: false,
         };
         MessageHeader {
-            key: self.key(meta.id),
+            key: self.key(id),
             // Fecha de recepción de Gmail, en milisegundos; la cabecera Date la pone el remitente.
-            date: meta
-                .internal_date
+            date: internal_date
                 .and_then(|ms| ms.parse::<i64>().ok())
                 .map(|ms| ms.div_euclid(1000)),
             flags,
-            mailboxes: meta
-                .label_ids
+            mailboxes: label_ids
                 .into_iter()
                 .filter(|l| !FLAG_LABELS.contains(&l.as_str()))
                 .collect(),
@@ -443,8 +458,28 @@ impl<A: Authenticator + Send + Sync> MailBackend for GmailBackend<A> {
         }
     }
 
-    async fn fetch_message(&self, _: &MessageKey) -> Result<Message> {
-        Err(Error::Unsupported("leer el mensaje completo (fase 6)"))
+    async fn fetch_message(&self, key: &MessageKey) -> Result<Message> {
+        // Los ids de Gmail son hexadecimales; así no se cuela nada en la ruta.
+        if key.account != self.account || !key.id.chars().all(|c| c.is_ascii_alphanumeric()) {
+            return Err(Error::NotFound);
+        }
+        let meta: MessageMeta = self
+            .get(&["messages", &key.id], &[("format", "raw")])
+            .await?;
+        let unreadable = || Error::Protocol("mensaje de Gmail ilegible".into());
+        let encoded = meta.raw.as_deref().ok_or_else(unreadable)?;
+        if encoded.len() > MAX_RAW {
+            return Err(Error::Protocol("mensaje de Gmail demasiado grande".into()));
+        }
+        let raw = URL_SAFE_NO_PAD
+            .decode(encoded.trim_end_matches('='))
+            .map_err(|_| unreadable())?;
+        let parsed = parse_message(&raw).ok_or_else(unreadable)?;
+        Ok(Message {
+            header: self.header_with(meta.id, meta.label_ids, meta.internal_date, parsed.headers),
+            body: parsed.body,
+            attachments: parsed.attachments,
+        })
     }
 
     async fn set_flags(&self, _: &MessageKey, _: Flags) -> Result<()> {
@@ -594,6 +629,50 @@ mod tests {
         assert!(page.has_more);
         assert_eq!(page.cursor.0, "changes:10:h2");
         assert!(!seen.lock().unwrap().iter().any(|t| t.contains("fugaz")));
+    }
+
+    #[tokio::test]
+    async fn lee_el_mensaje_completo() {
+        let mime = "From: Ana <ana@example.com>\r\nSubject: Hola\r\n\r\ncuerpo";
+        let raw = URL_SAFE_NO_PAD.encode(mime);
+        let (backend, seen) = gmail(move |_| {
+            let body = format!(
+                r#"{{"id":"m1","labelIds":["INBOX","UNREAD"],"internalDate":"1700000000999","raw":"{raw}="}}"#
+            );
+            (200, body)
+        })
+        .await;
+        let key = MessageKey {
+            account: AccountId("gmail:a@example.com".into()),
+            id: "m1".into(),
+        };
+        let m = backend.fetch_message(&key).await.unwrap();
+        assert_eq!(m.body.text.as_deref(), Some("cuerpo"));
+        assert_eq!(m.header.subject.as_deref(), Some("Hola"));
+        assert_eq!(
+            (m.header.date, m.header.flags.seen),
+            (Some(1_700_000_000), false)
+        );
+        assert_eq!(m.header.mailboxes, ["INBOX"]);
+        assert_eq!(seen.lock().unwrap()[0], "/messages/m1?format=raw");
+
+        let other = MessageKey {
+            account: AccountId("gmail:otra@example.com".into()),
+            id: "m1".into(),
+        };
+        assert!(matches!(
+            backend.fetch_message(&other).await,
+            Err(Error::NotFound)
+        ));
+        let bad = MessageKey {
+            account: key.account.clone(),
+            id: "..".into(),
+        };
+        assert!(matches!(
+            backend.fetch_message(&bad).await,
+            Err(Error::NotFound)
+        ));
+        assert_eq!(seen.lock().unwrap().len(), 1);
     }
 
     #[tokio::test]
