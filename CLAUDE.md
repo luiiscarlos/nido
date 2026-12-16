@@ -57,6 +57,7 @@ Workspace de Cargo, un crate por capa. Detalle y reglas completas en `.docs/plan
 - Los tests de CI no usan red ni credenciales. Los que tocan Gmail real llevan `#[ignore]` y se ejecutan a mano.
 - No publiques en `.docs/plan/` nada personal.
 - **Licencia:** todos los derechos reservados sobre el código propio (`LICENSE`). Las dependencias conservan su licencia. Solo se aceptan dependencias compatibles con un producto propietario (MIT, Apache-2.0, BSD, MPL…); **nada GPL/AGPL**. La lista exacta de licencias permitidas, y sus excepciones por crate, está en `deny.toml` (la CI la hace cumplir con `cargo-deny`); si una dependencia nueva falla por licencia, se revisa y, si es permisiva, se añade allí. Sin PRs externos sin un acuerdo de cesión de derechos.
+- **Nada de código GPL, tampoco el propio de Luis que lo sea.** `nido-electron` (fork de Mailspring) es GPL-3.0: no se copia ni se adapta código suyo ni de Mailspring a este repo. De allí solo se reutilizan el diseño (especificaciones, tokens, maqueta) y los recursos propios o con licencia permisiva (fuentes OFL, iconos Lucide). Los componentes se reescriben contra la API de nido. Cuando exista `package.json`, la CI comprobará también las licencias de npm (como `cargo-deny` hace con Rust).
 - Los instaladores de release llevarán incrustados el `client_id`/`client_secret` de la app de escritorio (extraíbles; Google lo asume). Por eso la cuenta de Google Cloud solo debe servir a este cliente.
 
 ## Archivos y carpetas
