@@ -13,7 +13,7 @@ Estabilizar los puertos de `domain` y los casos de uso de `app`, documentar, cob
 ## C. Tauri y release
 - Crear `tauri/` como capa fina de entrada, igual que `cli`: ensambla los crates sin lógica propia (comandos Tauri, sin lógica).
 - Comprobar WebView2.
-- Workflow `release.yml`: se dispara al subir un tag `v*`; verifica que el tag cuelga de `main`, ejecuta todos los tests y construye los instaladores de Windows con `tauri-action`. El instalador llevará el `client_id`/`secret` incrustado (extraíble; asumido por Google en apps de escritorio). Sin firma de código: aparecerá SmartScreen.
+- Workflow `release.yml`: se dispara al subir un tag `v*`; verifica que el tag cuelga de `main`, ejecuta todos los tests y construye el instalador de Windows con el CLI de Tauri (sin `tauri-action`, para no depender de una acción de terceros) en un job sin permiso de escritura, y otro job lo publica como release en borrador. Por ahora no incrusta el `client_id`/`secret`: se hará con el login de la UI. El instalador llevará (cuando haya login) el `client_id`/`secret` incrustado (extraíble; asumido por Google en apps de escritorio). Sin firma de código: aparecerá SmartScreen.
 - Hasta que exista `tauri/`, no hay release.
 
 ## D. UI
