@@ -172,9 +172,9 @@ export function Toolbar({ open, onChanged }: { open: Open | null; onChanged: (ne
   const icon = { size: 16, strokeWidth: 1.7, "aria-hidden": true } as const;
   const close = () => null;
   const keep = (o: Open) => o;
-  const divider = <span className="mx-1.5 h-8 w-px bg-border" aria-hidden />;
+  const divider = <span className="mx-0.5 h-6 w-px bg-border" aria-hidden />;
   return (
-    <div className="flex flex-1 items-center justify-center gap-0.5" role="toolbar" aria-label="Acciones de la conversación">
+    <div data-tauri-drag-region className="flex h-full min-w-0 flex-1 items-center justify-center gap-0.5" role="toolbar" aria-label="Acciones de la conversación">
       <IconButton label="Archivar" disabled={off} onClick={() => run({ kind: "archive" }, close)}><Archive {...icon} /></IconButton>
       <IconButton label="Mover a la papelera" disabled={off} onClick={() => run({ kind: "trash" }, close)}><Trash2 {...icon} /></IconButton>
       {divider}

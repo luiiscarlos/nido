@@ -5,9 +5,10 @@ import { Sidebar } from "./Sidebar";
 import { Settings, type Tab } from "./Settings";
 import { useAppearance } from "./preferences";
 import { Tooltip } from "radix-ui";
-import { SquarePen } from "lucide-react";
+import { PanelLeftOpen, SquarePen } from "lucide-react";
+import { Resizer, WindowControls, useColumns } from "./components/frame";
 import { Reader, Toolbar } from "./Reader";
-import { btn } from "./components/ui";
+import { IconButton, btn } from "./components/ui";
 import { Composer, type Start } from "./Composer";
 import { type Open, ThreadList } from "./ThreadList";
 import "@fontsource-variable/inter";
@@ -31,6 +32,7 @@ function App() {
   // The settings section on screen, or `null` while the mail is.
   const [settings, setSettings] = useState<Tab | null>(null);
   const appearance = useAppearance();
+  const columns = useColumns();
   const [hidden, setHidden] = useState<string[]>([]);
   useEffect(() => {
     api.hiddenViews().then((ids) => setHidden(ids ?? [])).catch((e) => setError(String(e)));
@@ -159,7 +161,8 @@ function App() {
   };
 
   return (
-    <Tooltip.Provider delayDuration={300}>
+    <Tooltip.Provider delayDuration={450}>
+    <WindowControls />
     {settings && (
       <Settings
         tab={settings}
@@ -187,8 +190,14 @@ function App() {
       />
     )}
     {/* Stays mounted behind the settings: a message being written is not lost. */}
-    <div className={settings ? "hidden" : "grid h-full grid-cols-[216px_364px_minmax(0,1fr)]"}>
-      <Sidebar
+    <div
+      className={settings ? "hidden" : "relative grid h-full"}
+      style={{ gridTemplateColumns: `${columns.sidebar.width}px ${columns.list.width}px minmax(0,1fr)` }}
+    >
+      {!columns.collapsed && <Resizer label="Ancho de la barra lateral" left={columns.sidebar.width} column={columns.sidebar} />}
+      <Resizer label="Ancho de la lista" left={columns.sidebar.width + columns.list.width} column={columns.list} />
+      {columns.collapsed ? <div /> : <Sidebar
+        onCollapse={columns.toggle}
         views={views.filter((v) => !hidden.includes(v.id))}
         current={view}
         onSelect={setView}
@@ -198,7 +207,7 @@ function App() {
         onCancelLogin={() => void api.cancelLogin()}
         onSettings={() => setSettings("accounts")}
         onOrganize={() => setSettings("views")}
-      />
+      />}
       <ThreadList
         title={title}
         open={open}
@@ -215,14 +224,18 @@ function App() {
         snippet={appearance.snippet}
       />
       <main className="flex min-h-0 min-w-0 flex-col">
-        <div className="relative flex h-[52px] shrink-0 items-center border-b border-border px-4">
+        <div data-tauri-drag-region className="@container relative flex h-[52px] shrink-0 items-center gap-1 border-b border-border pl-3 pr-[124px]">
+          {columns.collapsed && (
+            <IconButton label="Mostrar la barra lateral (Ctrl B)" onClick={columns.toggle}><PanelLeftOpen size={16} aria-hidden /></IconButton>
+          )}
           <button
-            className={btn.secondary}
+            aria-label="Redactar"
+            className={`${btn.secondary} @max-[660px]:px-[9px]`}
             disabled={!accounts?.length || draft !== null}
             onClick={() => compose({ account: accounts?.[0] ?? "", mode: { kind: "new" }, to: "", subject: "" })}
           >
             <SquarePen size={16} aria-hidden />
-            Redactar
+            <span className="@max-[660px]:hidden">Redactar</span>
           </button>
           <Toolbar key={open ? `${open.account}/${open.id}` : ""} open={draft ? null : open} onChanged={changed} />
         </div>

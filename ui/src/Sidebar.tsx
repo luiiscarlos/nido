@@ -1,4 +1,4 @@
-import { Archive, X, FileText, Flag, Inbox, type LucideIcon, Mail, RefreshCw, Send, Settings, SlidersHorizontal, Star, Trash2, TriangleAlert } from "lucide-react";
+import { Archive, X, FileText, Flag, Inbox, type LucideIcon, Mail, PanelLeftClose, RefreshCw, Send, Settings, SlidersHorizontal, Star, Trash2, TriangleAlert } from "lucide-react";
 import type { View } from "./api";
 import { IconButton } from "./components/ui";
 
@@ -12,6 +12,7 @@ interface Props {
   onSync: () => void;
   onCancelLogin: () => void;
   onSettings: () => void;
+  onCollapse: () => void;
   onOrganize: () => void;
 }
 
@@ -21,11 +22,13 @@ const icons: Record<string, LucideIcon> = {
 
 const status = { sync: "Sincronizando…", login: "Esperando al navegador…", download: "Descargando correo…" };
 
-export function Sidebar({ views, current, onSelect, hasAccounts, busy, onSync, onCancelLogin, onSettings, onOrganize }: Props) {
+export function Sidebar({ views, current, onSelect, hasAccounts, busy, onSync, onCancelLogin, onSettings, onOrganize, onCollapse }: Props) {
   const icon = { size: 16, strokeWidth: 1.7, "aria-hidden": true } as const;
   return (
     <nav className="flex min-h-0 flex-col border-r border-border px-2 pt-2.5" aria-label="Bandejas">
-      <div className="flex h-[42px] shrink-0 justify-end gap-0.5">
+      <div data-tauri-drag-region className="flex h-[42px] shrink-0 justify-end gap-0.5">
+        <IconButton label="Ocultar la barra lateral (Ctrl B)" onClick={onCollapse}><PanelLeftClose {...icon} /></IconButton>
+        <span data-tauri-drag-region className="flex-1" />
         <IconButton label="Organizar bandejas" onClick={onOrganize}><SlidersHorizontal {...icon} /></IconButton>
         <IconButton label="Ajustes" onClick={onSettings}><Settings {...icon} /></IconButton>
       </div>

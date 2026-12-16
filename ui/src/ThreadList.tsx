@@ -124,8 +124,8 @@ export function ThreadList(props: Props) {
   }, []);
   return (
     <section className="flex min-h-0 flex-col border-r border-border" aria-label={title}>
-      <header className="border-b border-border px-[18px] pb-3 pt-[18px]">
-        <h1 className="truncate font-display text-2xl font-light leading-7">{title}</h1>
+      <header data-tauri-drag-region className="border-b border-border px-[18px] pb-3 pt-[18px]">
+        <h1 data-tauri-drag-region className="truncate font-display text-2xl font-light leading-7">{title}</h1>
         <form
           role="search"
           className="mt-3 flex h-[34px] items-center gap-3 rounded-full bg-muted px-3 text-subtle-foreground focus-within:outline-2 focus-within:outline-ring"

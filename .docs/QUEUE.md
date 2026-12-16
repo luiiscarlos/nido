@@ -1,4 +1,10 @@
 # Cola de tareas
+- [~] Diseño de nido-electron 1/6: marco (ventana sin barra de título, columnas, tokens) · `plan/03-diseno.md`
+- [ ] Diseño de nido-electron 2/6: lista
+- [ ] Diseño de nido-electron 3/6: lector
+- [ ] Diseño de nido-electron 4/6: barra lateral por cuentas
+- [ ] Diseño de nido-electron 5/6: ajustes
+- [ ] Diseño de nido-electron 6/6: selección múltiple, orden y filtros, spam y etiquetas, menú contextual, panel de lectura
 - [ ] Primer release: ruleset de tags `v*`, fijar las acciones de la CI a SHA, avisos de licencias de terceros (incluidas las fuentes, OFL-1.1) y probar `release.yml` con un tag real
 - [ ] Reanudar la descarga al abrir la app: hoy, si se cierra a media descarga, hay que pulsar «Sincronizar»
 - [ ] Parar una descarga en curso: mientras dura no se puede añadir otra cuenta ni pararla
