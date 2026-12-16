@@ -13,8 +13,8 @@ use nido_store::Store;
 const CREDENTIALS_ENV: &str = "NIDO_GOOGLE_OAUTH";
 /// The client embedded at build time in installers (from the `GOOGLE_CLIENT_ID` and
 /// `GOOGLE_CLIENT_SECRET` secrets; extractable, Google accepts that for desktop clients).
-const EMBEDDED_ID: Option<&str> = option_env!("NIDO_GOOGLE_CLIENT_ID");
-const EMBEDDED_SECRET: Option<&str> = option_env!("NIDO_GOOGLE_CLIENT_SECRET");
+const EMBEDDED_ID: Option<&str> = option_env!("GOOGLE_CLIENT_ID");
+const EMBEDDED_SECRET: Option<&str> = option_env!("GOOGLE_CLIENT_SECRET");
 
 fn oauth() -> Result<OAuth, String> {
     // Installers only use the embedded client: the variable is for development.
