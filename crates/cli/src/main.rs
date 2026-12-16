@@ -56,6 +56,9 @@ async fn main() -> ExitCode {
         ["send", email, to, subject] => send(email, to, subject, cc, bcc).await,
         ["reply", email, id] => reply(email, id).await,
         ["mark", email, id, mark] => mark_message(email, id, mark).await,
+        ["move", _, _, from, to] if from == to => Err(Error::Protocol(
+            "el buzón de origen y el de destino son el mismo".into(),
+        )),
         ["move", email, id, from, to] => {
             modify(email, id, vec![to.into()], vec![from.into()]).await
         }

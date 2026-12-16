@@ -98,7 +98,7 @@ Los puertos de la fase 1 son provisionales. Cada fase corrige lo suyo antes de e
 - **Fase 4/5, guardado:** `MessageStore` debe aplicar una página entera (cambios, borrados y cursor) en una sola transacción, para que un corte no pierda cambios.
 - **Fase 6, adjuntos:** `Message` no los representa.
 - **Fase 7, envío:** `OutgoingMessage` no tiene `cc`, `bcc`, `references` ni adjuntos.
-- **Fase 8, acciones:** `set_flags` sustituye todos los flags y pisa cambios hechos desde otro cliente; debe añadir o quitar. Faltan mover, borrar y etiquetar. Borrar significa mover a la papelera.
+- **Fase 8, acciones (hecha):** `set_flags` se sustituyó por `modify(Change)`, incremental (no pisa cambios de otro cliente), y `trash`. Mover y etiquetar son `add`/`remove` de buzones; borrar es mover a la papelera.
 
 ## Cifrado de los datos locales (decidido con Luis, 2026-12-15)
 
