@@ -14,6 +14,22 @@ fn failed() -> Error {
     Error::Storage("no se puede guardar el adjunto".into())
 }
 
+/// Extension for an attachment that came without a name, from its media type (the common ones).
+fn extension_for(content_type: &str) -> Option<&'static str> {
+    let essence = content_type.split(';').next()?.trim().to_ascii_lowercase();
+    Some(match essence.as_str() {
+        "image/png" => "png",
+        "image/jpeg" => "jpg",
+        "image/gif" => "gif",
+        "image/webp" => "webp",
+        "application/pdf" => "pdf",
+        "text/plain" => "txt",
+        "text/calendar" => "ics",
+        "message/rfc822" => "eml",
+        _ => return None,
+    })
+}
+
 /// Names Windows reserves for devices, with or without an extension.
 const RESERVED: [&str; 22] = [
     "con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8",
@@ -67,7 +83,13 @@ pub fn save_attachment(dir: &Path, attachment: &Attachment) -> Result<PathBuf> {
         .and_then(|n| n.to_str())
         .filter(|n| !n.is_empty() && *n != "." && *n != "..")
         .unwrap_or("adjunto");
-    let name = safe_name(name);
+    let mut name = safe_name(name);
+    if let (None, Some(ext)) = (
+        &attachment.filename,
+        extension_for(&attachment.content_type),
+    ) {
+        name = format!("{name}.{ext}");
+    }
     let name = name.as_str();
     let path = Path::new(name);
     let stem = path
@@ -190,6 +212,19 @@ mod tests {
                 .unwrap()
                 .contains("ZoneId=3")
         );
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_nameless_attachment_gets_an_extension_from_its_type() {
+        let dir = folder("nameless");
+        let mut a = attachment(None, b"x");
+        a.content_type = "image/PNG; name=x".into();
+        let path = save_attachment(&dir, &a).unwrap();
+        assert_eq!(path.file_name().unwrap(), "adjunto.png");
+        a.content_type = "application/x-raro".into();
+        let path = save_attachment(&dir, &a).unwrap();
+        assert_eq!(path.file_name().unwrap(), "adjunto");
         std::fs::remove_dir_all(dir).unwrap();
     }
 
