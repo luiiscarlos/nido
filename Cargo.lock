@@ -1248,6 +1248,7 @@ dependencies = [
 name = "nido-gmail"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "nido-domain",
  "nido-mail",
  "reqwest",

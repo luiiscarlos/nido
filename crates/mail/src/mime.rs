@@ -1,7 +1,7 @@
 //! Lectura del formato de correo (RFC 5322 y MIME), común a todos los proveedores.
 
 use mail_parser::MessageParser;
-use nido_domain::model::Address;
+use nido_domain::model::{Address, Attachment, MessageBody};
 
 /// Cabeceras de un mensaje ya interpretadas. Son contenido no fiable: las escribe el remitente.
 #[derive(Default)]
@@ -23,9 +23,46 @@ pub fn parse_headers<'a>(fields: impl IntoIterator<Item = (&'a str, &'a str)>) -
         raw.push_str(&format!("{name}: {value}\r\n"));
     }
     raw.push_str("\r\n");
-    let Some(message) = MessageParser::default().parse_headers(&raw) else {
-        return Headers::default();
-    };
+    match MessageParser::default().parse_headers(&raw) {
+        Some(message) => headers_of(&message),
+        None => Headers::default(),
+    }
+}
+
+/// Mensaje completo interpretado. Todo es contenido no fiable.
+pub struct Parsed {
+    pub headers: Headers,
+    pub body: MessageBody,
+    pub attachments: Vec<Attachment>,
+}
+
+/// Interpreta un mensaje completo (RFC 5322 con MIME). `None` si no se puede leer.
+pub fn parse_message(raw: &[u8]) -> Option<Parsed> {
+    let message = MessageParser::default().parse(raw)?;
+    Some(Parsed {
+        headers: headers_of(&message),
+        body: MessageBody {
+            text: message.body_text(0).map(Into::into),
+            html: message.body_html(0).map(Into::into),
+        },
+        attachments: message
+            .attachments()
+            .map(|part| Attachment {
+                // Sin caracteres de control: el nombre se mostrará en una terminal o se usará en disco.
+                filename: part
+                    .attachment_name()
+                    .map(|n| n.chars().filter(|&c| !c.is_control() && !matches!(c, '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}' | '\u{feff}')).collect()),
+                content_type: part.content_type().map_or_else(
+                    || "application/octet-stream".into(),
+                    |t| format!("{}/{}", t.ctype(), t.subtype().unwrap_or("octet-stream")),
+                ),
+                size: part.raw_body().len(),
+            })
+            .collect(),
+    })
+}
+
+fn headers_of(message: &mail_parser::Message<'_>) -> Headers {
     Headers {
         subject: message.subject().map(Into::into),
         from: addresses(message.from()).into_iter().next(),
@@ -82,6 +119,27 @@ mod tests {
     fn un_valor_no_puede_inyectar_otra_cabecera() {
         let h = parse_headers([("Subject", "hola\r\nFrom: falso@example.com")]);
         assert!(h.from.is_none());
+    }
+
+    #[test]
+    fn lee_cuerpo_y_adjuntos() {
+        let raw = "From: a@example.com\r\nSubject: Hola\r\nMIME-Version: 1.0\r\n\
+            Content-Type: multipart/mixed; boundary=B\r\n\r\n\
+            --B\r\nContent-Type: multipart/alternative; boundary=A\r\n\r\n\
+            --A\r\nContent-Type: text/plain; charset=utf-8\r\n\r\ntexto\r\n\
+            --A\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<b>html</b>\r\n--A--\r\n\
+            --B\r\nContent-Type: application/pdf\r\n\
+            Content-Disposition: attachment; filename=\"a\x07b\u{202e}.pdf\"\r\n\
+            Content-Transfer-Encoding: base64\r\n\r\nAAAA\r\n--B--\r\n";
+        let m = parse_message(raw.as_bytes()).unwrap();
+        assert_eq!(m.headers.subject.as_deref(), Some("Hola"));
+        assert_eq!(m.body.text.as_deref().map(str::trim), Some("texto"));
+        assert_eq!(m.body.html.as_deref().map(str::trim), Some("<b>html</b>"));
+        let [a] = &m.attachments[..] else {
+            panic!("{:?}", m.attachments)
+        };
+        assert_eq!(a.filename.as_deref(), Some("ab.pdf"));
+        assert_eq!(a.content_type, "application/pdf");
     }
 
     #[test]
