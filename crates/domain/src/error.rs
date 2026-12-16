@@ -6,6 +6,8 @@
 pub enum Error {
     #[error("credenciales inválidas o caducadas")]
     InvalidCredentials,
+    #[error("no hay sesión guardada para esta cuenta; ejecuta `nido login`")]
+    NoSession,
     #[error("inicio de sesión cancelado, sin permisos o sin respuesta a tiempo")]
     LoginNotCompleted,
     #[error("sin conexión o servidor inaccesible: {0}")]

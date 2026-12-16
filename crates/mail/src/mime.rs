@@ -53,7 +53,7 @@ pub fn parse_message(raw: &[u8]) -> Option<Parsed> {
                     || "application/octet-stream".into(),
                     |t| format!("{}/{}", t.ctype(), t.subtype().unwrap_or("octet-stream")),
                 ),
-                size: part.raw_body().len(),
+                data: part.decoded().into_owned(),
             })
             .collect(),
     })
@@ -171,6 +171,7 @@ mod tests {
         };
         assert_eq!(a.filename.as_deref(), Some("ab.pdf"));
         assert_eq!(a.content_type, "application/pdf");
+        assert!(!a.data.is_empty());
     }
 
     #[test]

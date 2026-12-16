@@ -24,11 +24,21 @@ Uso:
   nido read <correo> <id>         leer un mensaje (cuerpo en texto y adjuntos)
   nido send <correo> <para> <asunto>     enviar un mensaje; el texto se lee de la entrada estándar
   nido reply <correo> <id>               responder a un mensaje; texto por la entrada estándar
-  nido forward <correo> <id> <para>      reenviar un mensaje; texto por la entrada estándar";
+  nido forward <correo> <id> <para>      reenviar un mensaje (con sus adjuntos); texto por la entrada estándar
+
+  `send` y `forward` aceptan --cc y --bcc con direcciones separadas por comas;
+  `send` también acepta varias en <para>.";
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    // Solo `send` y `forward` aceptan copias; en otro comando el flag sobra y falla el uso.
+    let copies = matches!(args.first().map(String::as_str), Some("send" | "forward"));
+    let (cc, bcc) = if copies {
+        (take_flag(&mut args, "--cc"), take_flag(&mut args, "--bcc"))
+    } else {
+        (vec![], vec![])
+    };
     let result = match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         ["login"] => login().await,
         ["mailboxes", email] => mailboxes(email).await,
@@ -36,12 +46,17 @@ async fn main() -> ExitCode {
         ["headers", email, cursor] => headers(email, Some(cursor)).await,
         ["sync", email] => sync(email).await,
         ["read", email, id] => read(email, id).await,
-        ["send", email, to, subject] => send(email, to, subject).await,
+        ["send", email, to, subject] => send(email, to, subject, cc, bcc).await,
         ["reply", email, id] => reply(email, id).await,
-        ["forward", email, id, to] => forward(email, id, to).await,
+        ["forward", email, id, to] => forward(email, id, to, cc, bcc).await,
         _ => {
             println!("nido {}\n\n{USAGE}", env!("CARGO_PKG_VERSION"));
-            return ExitCode::SUCCESS;
+            // Sin argumentos es la ayuda; con argumentos que no encajan, un error.
+            return if args.is_empty() {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            };
         }
     };
     match result {
@@ -172,10 +187,10 @@ async fn read(email: &str, id: &str) -> Result<()> {
     );
     for a in &m.attachments {
         println!(
-            "Adjunto: {} ({}, ~{} bytes)",
+            "Adjunto: {} ({}, {} bytes)",
             printable(a.filename.as_deref().unwrap_or("(sin nombre)")),
             printable(&a.content_type),
-            a.size
+            a.data.len()
         );
     }
     Ok(())
@@ -185,6 +200,26 @@ fn address(email: &str) -> Address {
     Address {
         name: None,
         email: email.into(),
+    }
+}
+
+fn addresses(list: &str) -> Vec<Address> {
+    list.split(',')
+        .map(str::trim)
+        .filter(|a| !a.is_empty())
+        .map(address)
+        .collect()
+}
+
+/// Quita `--flag <valor>` de los argumentos y devuelve sus direcciones.
+fn take_flag(args: &mut Vec<String>, flag: &str) -> Vec<Address> {
+    match args.iter().position(|a| a == flag) {
+        Some(i) if i + 1 < args.len() => {
+            let value = args.remove(i + 1);
+            args.remove(i);
+            addresses(&value)
+        }
+        _ => vec![],
     }
 }
 
@@ -207,12 +242,22 @@ async fn fetch(email: &str, id: &str) -> Result<nido_domain::model::Message> {
     backend(email)?.fetch_message(&key).await
 }
 
-async fn send(email: &str, to: &str, subject: &str) -> Result<()> {
+async fn send(
+    email: &str,
+    to: &str,
+    subject: &str,
+    cc: Vec<Address>,
+    bcc: Vec<Address>,
+) -> Result<()> {
+    let to = addresses(to);
+    if to.is_empty() {
+        return Err(Error::Protocol("falta el destinatario".into()));
+    }
     let message = OutgoingMessage {
         from: address(email),
-        to: vec![address(to)],
-        cc: vec![],
-        bcc: vec![],
+        to,
+        cc,
+        bcc,
         subject: subject.into(),
         body: MessageBody {
             text: Some(stdin_text()?),
@@ -235,10 +280,17 @@ async fn reply(email: &str, id: &str) -> Result<()> {
     Ok(())
 }
 
-async fn forward(email: &str, id: &str, to: &str) -> Result<()> {
+async fn forward(
+    email: &str,
+    id: &str,
+    to: &str,
+    cc: Vec<Address>,
+    bcc: Vec<Address>,
+) -> Result<()> {
     let original = fetch(email, id).await?;
-    let message =
+    let mut message =
         nido_app::compose::forward(&original, address(email), address(to), &stdin_text()?);
+    (message.cc, message.bcc) = (cc, bcc);
     backend(email)?.send(&message).await?;
     println!("Mensaje reenviado.");
     Ok(())
@@ -252,6 +304,17 @@ fn printable(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn take_flag_saca_el_valor_y_deja_el_resto() {
+        let mut args: Vec<String> = ["send", "--cc", "a@x.com, b@x.com", "yo"]
+            .map(Into::into)
+            .into();
+        let cc = take_flag(&mut args, "--cc");
+        assert_eq!(args, ["send", "yo"]);
+        assert_eq!(cc.len(), 2);
+        assert!(take_flag(&mut args, "--bcc").is_empty());
+    }
 
     #[test]
     fn printable_quita_las_secuencias_de_terminal() {
