@@ -38,7 +38,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .thread[data-unread="true"] .from, .thread[data-unread="true"] .subject { font-weight: 700; }
 .n { color: var(--muted); font-size: 12px; }
 time { color: var(--muted); font-size: 12px; }
-.subject, .snippet { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.subject, .snippet { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .snippet { color: var(--muted); }
 .more { margin: 12px auto; padding: 8px 16px; border: 1px solid var(--line); border-radius: 10px; }
 .more:disabled { opacity: 0.5; cursor: default; }

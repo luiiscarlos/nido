@@ -21,13 +21,13 @@ function Row({ t, selected, onOpen }: { t: Thread; selected: boolean; onOpen: ()
   return (
     <li className="thread" data-unread={t.unread > 0} data-selected={selected}>
       <button className="row" onClick={onOpen}>
-      <div className="line">
+      <span className="line">
         <span className="from">{t.from}</span>
         {t.messages > 1 && <span className="n">{t.messages}</span>}
         <time>{shortDate(t.date)}</time>
-      </div>
-      <div className="subject">{t.starred ? "★ " : ""}{t.subject}</div>
-      <div className="snippet">{t.snippet}</div>
+      </span>
+      <span className="subject">{t.starred ? "★ " : ""}{t.subject}</span>
+      <span className="snippet">{t.snippet}</span>
       </button>
     </li>
   );

@@ -1,16 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type Message, api } from "./api";
 import { longDate, size } from "./format";
 
 // No scripts, no network, no navigation: only what `sanitize_html` left. `allow-same-origin` (without
 // scripts) lets us read the height to fit the frame; it cannot run anything.
+// NEVER add `allow-scripts` next to `allow-same-origin`: the frame would then have the app's origin.
 const FRAME_HEAD =
-  `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">` +
+  `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">` +
   `<style>body{margin:0;font:14px/1.5 system-ui,sans-serif;color:#ececec;overflow-wrap:anywhere}html{background:#131314}` +
   `table{max-width:100%}</style>`;
 
 function HtmlBody({ html }: { html: string }) {
   const [height, setHeight] = useState(120);
+  const observer = useRef<ResizeObserver | null>(null);
+  useEffect(() => () => observer.current?.disconnect(), []);
   return (
     <iframe
       title="Contenido del mensaje"
@@ -23,7 +26,9 @@ function HtmlBody({ html }: { html: string }) {
         const doc = e.currentTarget.contentDocument;
         if (!doc) return;
         // Follows the content (fonts and tables settle after the load).
-        new ResizeObserver(() => setHeight(doc.body.scrollHeight)).observe(doc.body);
+        observer.current?.disconnect();
+        observer.current = new ResizeObserver(() => setHeight(doc.body.scrollHeight));
+        observer.current.observe(doc.body);
         setHeight(doc.body.scrollHeight);
       }}
     />
