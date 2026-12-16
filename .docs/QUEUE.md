@@ -1,5 +1,4 @@
 # Cola de tareas
-- [~] Diseño de nido-electron 1/6: marco (ventana sin barra de título, columnas, tokens) · `plan/03-diseno.md`
 - [ ] Diseño de nido-electron 2/6: lista
 - [ ] Diseño de nido-electron 3/6: lector
 - [ ] Diseño de nido-electron 4/6: barra lateral por cuentas
@@ -13,6 +12,7 @@
 
 ## Hechas
 
+- [x] Diseño de nido-electron 1/6: marco (ventana sin barra de título, columnas, tokens) · `feat/ui-marco`
 - [x] Lista de mensajes virtualizada (plan 02, bloque D) · `feat/ui-lista-virtual`
 - [x] Diseño 3/3 · `feat/ui-ajustes`: página de Ajustes (cuentas, tema, extracto, bandejas visibles y privacidad)
 - [x] Diseño 2/3 · `feat/ui-correo`: pantalla de correo con Tailwind y el diseño nuevo; shadcn (Radix) para menú, diálogo y tooltips
