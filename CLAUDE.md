@@ -30,6 +30,7 @@ Cliente de correo de escritorio en Rust + Tauri. Repo privado: `github.com/luiis
 - **`develop`** integra las features. También solo por pull request.
 - **`feat/<nombre>`**: una rama por funcionalidad, creada desde `develop` y devuelta a `develop`.
 - **`fix/<nombre>`**: correcciones, desde `develop` y de vuelta a `develop`.
+- **`chore/<nombre>`**: configuración, documentación o limpieza que no es función ni corrección, desde `develop` y de vuelta a `develop`.
 - **`hotfix/<nombre>`**: corrección urgente sobre `main`, desde `main`; se integra en `main` y también en `develop`.
 - Nombres en minúscula y con guiones. Nunca `push --force` a `main` ni `develop`.
 - **Releases:** un tag `v*` sobre un commit de `main` dispara la construcción de instaladores (cuando exista `src-tauri/`). Solo Windows por ahora; el diseño debe permitir añadir Linux.
@@ -55,7 +56,7 @@ Workspace de Cargo, un crate por capa. Detalle y reglas completas en `.docs/plan
 - Los tokens se guardan en el almacén del sistema (`keyring`), no en SQLite ni en archivos.
 - Los tests de CI no usan red ni credenciales. Los que tocan Gmail real llevan `#[ignore]` y se ejecutan a mano.
 - No publiques en `.docs/plan/` nada personal.
-- **Licencia:** todos los derechos reservados sobre el código propio (`LICENSE`). Las dependencias conservan su licencia. Solo se aceptan dependencias compatibles con un producto propietario (MIT, Apache-2.0, BSD, MPL…); **nada GPL/AGPL**. Sin PRs externos sin un acuerdo de cesión de derechos.
+- **Licencia:** todos los derechos reservados sobre el código propio (`LICENSE`). Las dependencias conservan su licencia. Solo se aceptan dependencias compatibles con un producto propietario (MIT, Apache-2.0, BSD, MPL…); **nada GPL/AGPL**. La lista exacta de licencias permitidas, y sus excepciones por crate, está en `deny.toml` (la CI la hace cumplir con `cargo-deny`); si una dependencia nueva falla por licencia, se revisa y, si es permisiva, se añade allí. Sin PRs externos sin un acuerdo de cesión de derechos.
 - Los instaladores de release llevarán incrustados el `client_id`/`client_secret` de la app de escritorio (extraíbles; Google lo asume). Por eso la cuenta de Google Cloud solo debe servir a este cliente.
 
 ## Archivos y carpetas
