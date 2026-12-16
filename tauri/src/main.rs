@@ -1,11 +1,13 @@
 // No console window on Windows in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod session;
 mod views;
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+use nido_app::text::printable;
 use nido_domain::model::AccountId;
 use nido_domain::ports::MessageStore;
 use nido_store::Store;
@@ -127,6 +129,30 @@ fn thread(
         .collect()
 }
 
+/// The addresses of the connected accounts.
+#[tauri::command(async)]
+fn accounts(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<Vec<String>, String> {
+    let accounts = core.store(&app)?.accounts().map_err(|e| e.to_string())?;
+    Ok(accounts.iter().map(|a| printable(&a.email)).collect())
+}
+
+/// Signs in with Gmail (opens the system browser) and downloads the new account's headers.
+#[tauri::command]
+async fn add_account(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+) -> Result<String, String> {
+    let store = core.store(&app)?;
+    session::add_account(&store).await
+}
+
+/// Syncs all the accounts.
+#[tauri::command]
+async fn sync(app: tauri::AppHandle, core: tauri::State<'_, Core>) -> Result<(), String> {
+    let store = core.store(&app)?;
+    session::sync_all(&store).await
+}
+
 fn main() {
     tauri::Builder::default()
         // A second process would race to create the database key: focus the first window instead.
@@ -140,7 +166,10 @@ fn main() {
             core_status,
             views,
             threads,
-            thread
+            thread,
+            accounts,
+            add_account,
+            sync
         ])
         .run(tauri::generate_context!())
         .expect("error while running nido");

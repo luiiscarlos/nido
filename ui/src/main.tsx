@@ -15,10 +15,27 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
+  const [accounts, setAccounts] = useState<string[] | null>(null);
+  const [busy, setBusy] = useState<"sync" | "login" | null>(null);
+  // Bumped after a sync or sign-in so the sidebar and the list reload.
+  const [stamp, setStamp] = useState(0);
 
   useEffect(() => {
     api.views().then(setViews).catch((e) => setError(String(e)));
-  }, []);
+    api.accounts().then(setAccounts).catch((e) => setError(String(e)));
+  }, [stamp]);
+
+  const run = (kind: "sync" | "login", action: () => Promise<unknown>) => {
+    setBusy(kind);
+    setError(null);
+    action()
+      .catch((e) => setError(String(e)))
+      // Reload even after a failure: part of it may have been saved.
+      .finally(() => {
+        setBusy(null);
+        setStamp((n) => n + 1);
+      });
+  };
 
   // Answers that arrive after the view changed are dropped (`current`), so lists never mix views.
   const current = useRef(view);
@@ -59,13 +76,21 @@ function App() {
     setMore(false);
     setOpen(null);
     load(0);
-  }, [view, load]);
+  }, [view, load, stamp]);
 
   const title = views.find((v) => v.id === view)?.name ?? "";
 
   return (
     <div className="app">
-      <Sidebar views={views} current={view} onSelect={setView} />
+      <Sidebar
+        views={views}
+        current={view}
+        onSelect={setView}
+        accounts={accounts ?? []}
+        busy={busy}
+        onSync={() => run("sync", api.sync)}
+        onAddAccount={() => run("login", api.addAccount)}
+      />
       <ThreadList
         title={title}
         open={open}
@@ -78,6 +103,9 @@ function App() {
       />
       <main className="reader">
         {error && <p role="alert">{error}</p>}
+        {accounts?.length === 0 && (
+          <p className="hint">Añade una cuenta de Gmail para empezar.</p>
+        )}
         <Reader open={open} />
       </main>
     </div>
