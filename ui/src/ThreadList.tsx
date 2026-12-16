@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Pin, Search, Star } from "lucide-react";
 import { btn } from "./components/ui";
 import type { Thread } from "./api";
@@ -55,7 +55,10 @@ function Row({ t, selected, snippet, onOpen }: { t: Thread; selected: boolean; s
   );
 }
 
-const section = "flex items-center gap-1.5 px-[18px] pb-0.5 pt-2 text-[11.5px] text-muted-foreground";
+const SECTION_HEIGHT = 28;
+const section = "flex h-7 items-center gap-1.5 px-[18px] pt-1.5 text-[11.5px] text-muted-foreground";
+// Rows kept mounted above and below what is visible, so scrolling and tabbing never hit a gap.
+const OVERSCAN = 8;
 
 export function ThreadList(props: Props) {
   const { title, open, onOpen, pinned, threads, more, loading, onMore } = props;
@@ -70,6 +73,37 @@ export function ThreadList(props: Props) {
       }
     />
   );
+  // Only the rows near the viewport are in the DOM. Every height is known, so no measuring.
+  const scroller = useRef<HTMLDivElement>(null);
+  const [scrollTop, setScrollTop] = useState(0);
+  const [viewport, setViewport] = useState(0);
+  useLayoutEffect(() => {
+    const el = scroller.current!;
+    const observer = new ResizeObserver(() => setViewport(el.clientHeight));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const items: (Thread | "pinned" | "rest")[] = [
+    ...(pinned.length > 0 ? (["pinned", ...pinned] as const) : []),
+    ...(pinned.length > 0 && threads.length > 0 ? (["rest"] as const) : []),
+    ...threads,
+  ];
+  const rowHeight = props.snippet ? 104 : 69;
+  let first = -1;
+  let last = -1;
+  let above = 0;
+  let below = 0;
+  let y = 0;
+  for (const [i, item] of items.entries()) {
+    const h = typeof item === "string" ? SECTION_HEIGHT : rowHeight;
+    if (y + h < scrollTop - OVERSCAN * rowHeight) above += h;
+    else if (y > scrollTop + viewport + OVERSCAN * rowHeight) below += h;
+    else {
+      if (first < 0) first = i;
+      last = i;
+    }
+    y += h;
+  }
   const empty = !loading && pinned.length === 0 && threads.length === 0;
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -105,12 +139,17 @@ export function ThreadList(props: Props) {
         </form>
         {props.notice && <p role="status" className="mt-2 text-xs text-muted-foreground">{props.notice}</p>}
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <ul>
-          {pinned.length > 0 && <li className={section}><Pin size={12} aria-hidden />Fijadas</li>}
-          {pinned.map(row)}
-          {pinned.length > 0 && threads.length > 0 && <li className={section}>Resto</li>}
-          {threads.map(row)}
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]" onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}>
+        <ul style={{ paddingTop: above, paddingBottom: below }}>
+          {(first < 0 ? [] : items.slice(first, last + 1)).map((item) =>
+            item === "pinned" ? (
+              <li key="pinned" className={section}><Pin size={12} aria-hidden />Fijadas</li>
+            ) : item === "rest" ? (
+              <li key="rest" className={section}>Resto</li>
+            ) : (
+              row(item)
+            ),
+          )}
         </ul>
         {empty && <p className="m-6 text-center text-muted-foreground">No hay conversaciones.</p>}
         {more && (
