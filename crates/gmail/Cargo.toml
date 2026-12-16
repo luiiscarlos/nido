@@ -1,6 +1,6 @@
 [package]
 name = "nido-gmail"
-description = "Todo lo propio de Gmail (endpoints, scopes y cliente de Gmail API)"
+description = "Everything specific to Gmail (endpoints, scopes and Gmail API client)"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true

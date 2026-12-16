@@ -5,7 +5,7 @@ members = ["crates/*"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-publish = false # todos los derechos reservados, ver LICENSE
+publish = false # all rights reserved, see LICENSE
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }

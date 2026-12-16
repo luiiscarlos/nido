@@ -20,7 +20,7 @@ Cliente de correo de escritorio en Rust + Tauri. Repo privado: `github.com/luiis
 - **Seguridad y protección de datos, siempre.** Antes de escribir y al revisar cualquier cambio, piensa como un atacante: qué datos del usuario toca (correos, tokens, contraseñas, adjuntos), dónde se guardan, qué se registra en logs, qué entra sin validar (respuestas del servidor, HTML y adjuntos de correos, redirecciones OAuth) y qué sale a la red. Mínimo privilegio, nada de secretos ni datos personales en logs, errores ni commits, y validación en cada frontera. Si dudas, elige la opción más segura y avisa.
 - **Revisión con ojos frescos.** Al terminar un cambio de código, lanza un subagente `haiku` con contexto mínimo que busque problemas **y brechas de seguridad** (secretos o datos personales expuestos, entradas sin validar, tokens o credenciales mal guardados o registrados, dependencias dudosas, permisos excesivos). Máximo un subagente a la vez. Antes de abrir el PR de cualquier rama que toque `auth`, `mail`, `store` o secretos, ejecuta además `/security-review` sobre la rama frente a `develop`, corrige lo que encuentre y anota el resultado en el PR.
 - **Asesor honesto, no complaciente.** Sin halagos ni suavizar: cuestiona suposiciones, señala puntos ciegos y tiempo malgastado. Directo y respetuoso.
-- **`NOTAS.md` (raíz, no versionado) guarda lo que una sesión futura debe saber y no se puede hacer ya.** Puede incluir riesgos de seguridad: por eso nunca se versiona. Léelo al empezar cada sesión. Antes de anotar algo, pregúntate si puede hacerse ahora: si puede, hazlo y no lo anotes; si dudas, pregunta a Luis. Cada nota: una o dos líneas y la condición en que se cumple. Al cumplirse, bórrala. Nada de historial, decisiones ni lo que ya esté en `QUEUE.md`, `HANDOFF.md` o el código. Menos es más; si Luis pide revisarlo, deja solo lo imprescindible.
+- **`NOTES.md` (raíz, no versionado) guarda lo que una sesión futura debe saber y no se puede hacer ya.** Puede incluir riesgos de seguridad: por eso nunca se versiona. Léelo al empezar cada sesión. Antes de anotar algo, pregúntate si puede hacerse ahora: si puede, hazlo y no lo anotes; si dudas, pregunta a Luis. Cada nota: una o dos líneas y la condición en que se cumple. Al cumplirse, bórrala. Nada de historial, decisiones ni lo que ya esté en `QUEUE.md`, `HANDOFF.md` o el código. Menos es más; si Luis pide revisarlo, deja solo lo imprescindible.
 - **Código en inglés.** Identificadores, comentarios, nombres de tests, descripciones de `Cargo.toml` y mensajes de log van en inglés. Siguen en español la documentación (`.docs/`, `CLAUDE.md`), los commits y los textos que ve el usuario final (por ahora, los mensajes de `Error`) hasta que haya i18n. El código anterior no se traduce salvo que Luis lo pida.
 - **Las reglas viven aquí.** Toda regla, convención o decisión de estructura nueva se propone a Luis y, con su visto bueno, se añade a este archivo. No inventes reglas por tu cuenta.
 
@@ -61,7 +61,7 @@ Workspace de Cargo, un crate por capa. Detalle y reglas completas en `.docs/plan
 ## Archivos y carpetas
 
 - `.docs/` se versiona: `QUEUE.md` y `plan/` (todos los planes van en `plan/`).
-- `HANDOFF.md`, `NOTAS.md` y `.local/` no se versionan. `.local/` es para diseños y recursos temporales.
+- `HANDOFF.md`, `NOTES.md` y `.local/` no se versionan. `.local/` es para diseños y recursos temporales.
 - `.claude/skills/<skill>/` contiene las skills. Las skills de UI se revisan cuando empiece la UI.
 
 ## Convención de mensajes de commit

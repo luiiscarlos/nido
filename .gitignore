@@ -1,11 +1,11 @@
 # Rust
 target/
 
-# Node (para cuando exista la UI)
+# Node (for when the UI exists)
 node_modules/
 dist/
 
-# Secretos y datos locales: nunca al repo (aunque el repo sea privado)
+# Secrets and local data: never in the repo (even if the repo is private)
 .env
 .env.*
 *.pem
@@ -20,13 +20,13 @@ token*.json
 *.sqlite
 *.sqlite-*
 
-# Personal y temporal
+# Personal and temporary
 HANDOFF.md
-NOTAS.md
+NOTES.md
 .local/
 .claude/settings.local.json
 
-# Sistema y herramientas
+# System and tools
 .DS_Store
 Thumbs.db
 .idea/

@@ -1,6 +1,6 @@
 [package]
 name = "nido-store"
-description = "Adaptador de almacenamiento: SQLite (rusqlite) y migraciones"
+description = "Storage adapter: SQLite (rusqlite) and migrations"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true

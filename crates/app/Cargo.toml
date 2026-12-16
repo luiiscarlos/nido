@@ -1,6 +1,6 @@
 [package]
 name = "nido-app"
-description = "Casos de uso: conectar cuenta, sincronizar, leer, enviar"
+description = "Use cases: connect an account, sync, read, send"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
