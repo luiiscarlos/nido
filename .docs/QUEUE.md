@@ -1,5 +1,4 @@
 # Cola de tareas
-- [ ] Lista de mensajes virtualizada (plan 02, bloque D)
 - [ ] Primer release: ruleset de tags `v*`, fijar las acciones de la CI a SHA, avisos de licencias de terceros (incluidas las fuentes, OFL-1.1) y probar `release.yml` con un tag real
 - [ ] Reanudar la descarga al abrir la app: hoy, si se cierra a media descarga, hay que pulsar «Sincronizar»
 - [ ] Parar una descarga en curso: mientras dura no se puede añadir otra cuenta ni pararla
@@ -8,6 +7,7 @@
 
 ## Hechas
 
+- [x] Lista de mensajes virtualizada (plan 02, bloque D) · `feat/ui-lista-virtual`
 - [x] Diseño 3/3 · `feat/ui-ajustes`: página de Ajustes (cuentas, tema, extracto, bandejas visibles y privacidad)
 - [x] Diseño 2/3 · `feat/ui-correo`: pantalla de correo con Tailwind y el diseño nuevo; shadcn (Radix) para menú, diálogo y tooltips
 - [x] Diseño 1/3 · `feat/ui-tailwind`: Tailwind v4 (sin preflight hasta rehacer las pantallas), tokens de los dos temas y fuentes dentro de la app
