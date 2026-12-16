@@ -1,0 +1,91 @@
+name: Release
+
+# A tag `v*` on a commit of `main` builds the Windows installer and leaves a DRAFT release for review.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The tag must be on main
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
+            || { echo "Tag $GITHUB_REF_NAME is not on main"; exit 1; }
+      - name: The tag must match the app version
+        id: version
+        run: |
+          version=$(python3 -c "import json; print(json.load(open('tauri/tauri.conf.json'))['version'])")
+          [ "$GITHUB_REF_NAME" = "v$version" ] \
+            || { echo "Tag $GITHUB_REF_NAME does not match version $version in tauri.conf.json"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  ci:
+    needs: verify
+    uses: ./.github/workflows/ci.yml
+
+  # Builds with a read-only token: dependency scripts (`npm ci`, `build.rs`) never see write access.
+  build:
+    needs: [verify, ci]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # Read-only cache: a cache written by another branch can be used, but this build writes none.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: false
+      - run: npm ci
+        working-directory: ui
+      - name: Build the installer
+        run: node ui/node_modules/@tauri-apps/cli/tauri.js build
+      - name: Checksums
+        shell: bash
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          mkdir out
+          cp "target/release/bundle/nsis/nido_${VERSION}_x64-setup.exe" out/
+          cd out
+          sha256sum *.exe > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: out/
+          if-no-files-found: error
+
+  # Only this job can write, and it runs no project code: it publishes what `build` produced.
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: installer
+          path: out
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "$GITHUB_REF_NAME" \
+            --notes "Unsigned installer: Windows SmartScreen will warn. SHA256SUMS.txt only detects a corrupt download, it does not prove who built it." \
+            out/*
