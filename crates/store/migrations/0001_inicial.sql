@@ -16,10 +16,10 @@ CREATE TABLE messages (
     account    TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
     id         TEXT NOT NULL,
     message_id TEXT,
-    refs       TEXT NOT NULL, -- JSON: lista de Message-ID
+    refs       TEXT NOT NULL, -- JSON: list of Message-IDs
     subject    TEXT,
-    sender     TEXT,          -- JSON: [nombre, correo]
-    to_list    TEXT NOT NULL, -- JSON: lista de [nombre, correo]
+    sender     TEXT,          -- JSON: [name, email]
+    to_list    TEXT NOT NULL, -- JSON: list of [name, email]
     cc_list    TEXT NOT NULL,
     date       INTEGER,
     seen       INTEGER NOT NULL,
@@ -29,8 +29,8 @@ CREATE TABLE messages (
     PRIMARY KEY (account, id)
 );
 
--- Un mensaje puede estar en varios buzones (etiquetas de Gmail). `mailbox` no es clave
--- foránea: el mensaje puede llegar antes que la lista de buzones.
+-- A message can be in several mailboxes (Gmail labels). `mailbox` is not a foreign key:
+-- the message can arrive before the mailbox list.
 CREATE TABLE message_mailboxes (
     account TEXT NOT NULL,
     message TEXT NOT NULL,

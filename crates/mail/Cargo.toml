@@ -1,6 +1,6 @@
 [package]
 name = "nido-mail"
-description = "Formato de correo común a los proveedores (MIME) y, si llega un proveedor genérico, IMAP y SMTP"
+description = "Mail format shared by providers (MIME) and, if a generic provider arrives, IMAP and SMTP"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true

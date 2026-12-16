@@ -2,11 +2,10 @@
 
 - [ ] Fase 8 · `feat/acciones`
 - [ ] Fase 9 · `feat/buscar`
-- [ ] Renombrar `NOTAS.md` a `NOTES.md` y actualizar `CLAUDE.md` (a hacer al terminar la fase 7)
-- [ ] Pasar a inglés los archivos de configuración (`ci.yml`, `deny.toml`, `Cargo.toml`…) y renombrar `.local/guia-luis.md` a `GUIDE.md`, actualizándola (a hacer al terminar la fase 7)
 
 ## Hechas
 
+- [x] `NOTAS.md` → `NOTES.md`, configuración en inglés y `guia-luis.md` → `.local/GUIDE.md` actualizada (rama `feat/config-ingles`)
 - [x] Fase 7 · `feat/enviar`
 - [x] Fase 6 · `feat/leer-mensaje` (PR #6)
 - [x] Fase 5 · `feat/sync` (PR #5)

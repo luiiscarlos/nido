@@ -30,7 +30,7 @@ jobs:
       - run: cargo lint
       - run: cargo test --workspace
 
-  dependencias:
+  dependencies:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

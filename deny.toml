@@ -1,18 +1,18 @@
-# Dependencias: vulnerabilidades, licencias y origen. Local: `cargo deny check`.
+# Dependencies: vulnerabilities, licenses and sources. Locally: `cargo deny check`.
 
 [graph]
 all-features = false
 
 [licenses]
-# Solo licencias compatibles con un producto propietario. Nada GPL/AGPL.
+# Only licenses compatible with a proprietary product. No GPL/AGPL.
 allow = ["0BSD", "Apache-2.0", "BSD-3-Clause", "ISC", "MIT", "Unicode-3.0", "Zlib"]
-# Certificados raíz de Mozilla: licencia permisiva de datos.
+# Mozilla root certificates: permissive data license.
 exceptions = [
     { allow = ["CDLA-Permissive-2.0"], crate = "webpki-root-certs" },
-    # SQLCipher: SQLite (blessing, dominio público) y libtomcrypt (WTFPL, sin restricciones).
+    # SQLCipher: SQLite (blessing, public domain) and libtomcrypt (WTFPL, no restrictions).
     { allow = ["blessing", "WTFPL"], crate = "sqlcipher-src" },
 ]
-# Los crates propios (publish = false) no llevan licencia abierta.
+# Our own crates (publish = false) have no open license.
 private = { ignore = true }
 
 [bans]
