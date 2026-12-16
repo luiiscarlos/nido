@@ -25,7 +25,28 @@ export interface ThreadsPage {
   more: boolean;
 }
 
+export interface Attachment {
+  name: string;
+  kind: string;
+  size: number;
+}
+
+export interface Message {
+  id: string;
+  from: string;
+  to: string[];
+  date: number | null;
+  subject: string;
+  snippet: string;
+  unread: boolean;
+  text: string | null;
+  /** Sanitised in Rust: safe to show inside a sandboxed frame, nothing else. */
+  html: string | null;
+  attachments: Attachment[];
+}
+
 export const api = {
+  thread: (account: string, id: string) => invoke<Message[]>("thread", { account, id }),
   views: () => invoke<View[]>("views"),
   threads: (view: string, offset: number) =>
     invoke<ThreadsPage>("threads", { view, offset }),

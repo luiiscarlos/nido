@@ -11,3 +11,17 @@ export function shortDate(seconds: number | null, now = new Date()): string {
   if (date.toDateString() === now.toDateString()) return time.format(date);
   return (date.getFullYear() === now.getFullYear() ? day : year).format(date);
 }
+
+const full = new Intl.DateTimeFormat("es", { dateStyle: "medium", timeStyle: "short" });
+
+export function longDate(seconds: number | null): string {
+  if (seconds === null) return "";
+  const date = new Date(seconds * 1000);
+  return Number.isNaN(date.getTime()) ? "" : full.format(date);
+}
+
+export function size(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}

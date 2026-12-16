@@ -6,7 +6,7 @@
 
 ## Hechas
 - [X] `release.yml`: instaladores de Windows con `tauri-action` al subir un tag `v*` de `main` (plan 02, bloque C); necesita `client_id`/`client_secret` como secretos de GitHub
-- [X] UI 2: lector (texto; HTML saneado con `ammonia` en iframe aislado) y abrir conversación
+- [x] UI 2 · `feat/ui-lector`: lector (texto; HTML saneado con `ammonia` en iframe aislado) y abrir conversación (cuerpos ya guardados; el HTML sin enlaces ni imágenes; bajar del servidor llega con el login de la UI 3)
 - [x] UI 1 · `feat/ui-lectura`: puente núcleo→UI (comandos de Tauri `views` y `threads`, texto limpio de caracteres de control y bidi) y estructura de tres paneles con los tokens oscuros de la maqueta (barra lateral, lista de conversaciones con fijadas, panel de lectura vacío)
 - [x] Esqueleto de Tauri: `tauri/` (ventana que llama a un comando del núcleo, permisos y CSP mínimos, instancia única) y `ui/` (React, TypeScript, Vite); CI con Node, `npm audit` y licencias de npm, y librerías de WebKit en Ubuntu (rama `feat/tauri-esqueleto`)
 - [x] Fase 11 · `feat/cuerpos`: guardar cuerpos cifrados (descarga bajo demanda y precarga acotada), búsqueda local también en cuerpos y guardar adjuntos a disco (PR #16)

@@ -6,11 +6,12 @@ mod views;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+use nido_domain::model::AccountId;
 use nido_domain::ports::MessageStore;
 use nido_store::Store;
 use serde::Serialize;
 use tauri::Manager;
-use views::{PAGE, ThreadsPage, ViewDto, scope_of, thread_dto, view_ids};
+use views::{MessageDto, PAGE, ThreadsPage, ViewDto, message_dto, scope_of, thread_dto, view_ids};
 
 /// Local database; `NIDO_DB` overrides it (same variable as the CLI).
 const DB_ENV: &str = "NIDO_DB";
@@ -96,6 +97,36 @@ fn threads(
     })
 }
 
+/// Ids come from the window: not empty, bounded and without control characters.
+fn plain_id(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 320 && !id.chars().any(char::is_control)
+}
+
+/// The messages of a conversation, oldest first, with the bodies kept locally. Nothing is fetched:
+/// a message whose body is not kept shows its header and extract (downloading needs a session).
+#[tauri::command(async)]
+fn thread(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    id: String,
+) -> Result<Vec<MessageDto>, String> {
+    if !plain_id(&account) || !plain_id(&id) {
+        return Err("conversación no válida".into());
+    }
+    let store = core.store(&app)?;
+    let headers = store
+        .thread(&AccountId(account), &id)
+        .map_err(|e| e.to_string())?;
+    headers
+        .iter()
+        .map(|h| {
+            let body = store.body(&h.key).map_err(|e| e.to_string())?;
+            Ok(message_dto(h, body.as_ref()))
+        })
+        .collect()
+}
+
 fn main() {
     tauri::Builder::default()
         // A second process would race to create the database key: focus the first window instead.
@@ -105,7 +136,23 @@ fn main() {
             }
         }))
         .manage(Core::default())
-        .invoke_handler(tauri::generate_handler![core_status, views, threads])
+        .invoke_handler(tauri::generate_handler![
+            core_status,
+            views,
+            threads,
+            thread
+        ])
         .run(tauri::generate_context!())
         .expect("error while running nido");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::plain_id;
+
+    #[test]
+    fn only_plain_bounded_ids_reach_the_store() {
+        assert!(plain_id("a@b.com") && plain_id("18c3f0a9b2d4e5f6"));
+        assert!(!plain_id("") && !plain_id("a\nb") && !plain_id(&"x".repeat(321)));
+    }
 }
