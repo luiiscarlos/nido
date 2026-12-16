@@ -18,14 +18,14 @@ crates/
   gmail/    todo lo de Gmail: endpoints, scopes y cliente de Gmail API (reqwest).
   outlook/  (plan 02) todo lo de Outlook: Microsoft Graph.
   cli/      entrada 1 y ensamblado de piezas (composition root).
-src-tauri/  entrada 2 (más adelante), mismo papel que cli.
+tauri/      entrada 2 (más adelante), mismo papel que cli.
 ```
 
 Reglas de dependencia (las impone el compilador):
 - `domain` no depende de ningún otro crate del proyecto.
 - `app` depende solo de `domain`. Los casos de uso son genéricos sobre los puertos (sin `dyn`, sin `async-trait`).
 - Los adaptadores (`mail`, `store`, `auth`, `gmail`) dependen de `domain`, nunca entre sí salvo `gmail` → `mail` para el formato MIME.
-- Solo `cli` y `src-tauri` conocen todos los crates y los ensamblan. **Solo ellos nombran a `gmail`.**
+- Solo `cli` y `tauri` conocen todos los crates y los ensamblan. **Solo ellos nombran a `gmail`.**
 
 Dónde va lo nuevo: un proveedor = crate nuevo junto a `gmail/`; una operación = método de un puerto en `domain` + implementación en el adaptador; un caso de uso = módulo en `app`; una tabla = migración en `store/migrations/`.
 

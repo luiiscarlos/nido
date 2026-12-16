@@ -35,7 +35,7 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: ui/package-lock.json
-      # `tauri-build` needs the built frontend (`ui/dist`) to compile `src-tauri`.
+      # `tauri-build` needs the built frontend (`ui/dist`) to compile `tauri`.
       - run: npm ci
         working-directory: ui
       - run: npm run build

@@ -33,7 +33,7 @@ Cliente de correo de escritorio en Rust + Tauri. Repo privado: `github.com/luiis
 - **`chore/<nombre>`**: configuración, documentación o limpieza que no es función ni corrección, desde `develop` y de vuelta a `develop`.
 - **`hotfix/<nombre>`**: corrección urgente sobre `main`, desde `main`; se integra en `main` y también en `develop`.
 - Nombres en minúscula y con guiones. Nunca `push --force` a `main` ni `develop`.
-- **Releases:** un tag `v*` sobre un commit de `main` dispara la construcción de instaladores (cuando exista `src-tauri/`). Solo Windows por ahora; el diseño debe permitir añadir Linux.
+- **Releases:** un tag `v*` sobre un commit de `main` dispara la construcción de instaladores (cuando exista `tauri/`). Solo Windows por ahora; el diseño debe permitir añadir Linux.
 - La CI (`.github/workflows/ci.yml`) debe pasar antes de integrar un PR.
 - Subir ramas, abrir PR, mergear, crear tags o tocar ajustes de GitHub requiere confirmación explícita de Luis.
 
@@ -44,9 +44,9 @@ Workspace de Cargo, un crate por capa. Detalle y reglas completas en `.docs/plan
 - `crates/domain`: modelo, errores y puertos (traits). Sin I/O ni dependencias del proyecto.
 - `crates/app`: casos de uso. Depende solo de `domain` y es genérico sobre los puertos.
 - `crates/mail`, `store`, `auth`, `gmail`: adaptadores. Dependen de `domain`, no entre sí (salvo `gmail` → `mail` si hace falta).
-- `crates/cli` (y `src-tauri/` más adelante): entradas y ensamblado. Sin lógica de negocio.
+- `crates/cli` (y `tauri/` más adelante): entradas y ensamblado. Sin lógica de negocio.
 - **Nunca** importes un adaptador desde `domain` o `app`.
-- **Genérico antes que específico.** Lo propio de un proveedor vive solo en su crate (`gmail/`), y solo `cli` y `src-tauri` lo nombran. Si algo no puede ser genérico, va en un crate especializado y separado.
+- **Genérico antes que específico.** Lo propio de un proveedor vive solo en su crate (`gmail/`), y solo `cli` y `tauri` lo nombran. Si algo no puede ser genérico, va en un crate especializado y separado.
 - `async-imap` se usa solo en `mail/src/imap.rs`, para poder sustituirlo.
 - Dónde va lo nuevo: proveedor = crate nuevo; operación = método del puerto en `domain` + implementación en el adaptador; tabla = migración en `store/migrations/`.
 

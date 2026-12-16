@@ -1,9 +1,12 @@
 # Cola de tareas
 
-- [~] Esqueleto de Tauri y CI de Windows (bloque C del plan 02); framework decidido: React
+- [ ] `release.yml`: instaladores de Windows con `tauri-action` al subir un tag `v*` de `main` (plan 02, bloque C); necesita `client_id`/`client_secret` como secretos de GitHub
+- [ ] UI: primeras pantallas (bloque D del plan 02) según la maqueta de `nido-muestra.html`
+
 
 ## Hechas
 
+- [x] Esqueleto de Tauri: `tauri/` (ventana que llama a un comando del núcleo, permisos y CSP mínimos, instancia única) y `ui/` (React, TypeScript, Vite); CI con Node, `npm audit` y licencias de npm, y librerías de WebKit en Ubuntu (rama `feat/tauri-esqueleto`)
 - [x] Fase 11 · `feat/cuerpos`: guardar cuerpos cifrados (descarga bajo demanda y precarga acotada), búsqueda local también en cuerpos y guardar adjuntos a disco (PR #16)
 - [x] Fase 10a · `feat/ux-nucleo` (el resaltado de coincidencias lo hace la UI, sin rangos del núcleo): acciones que actualizan la copia local, `threadId` (conversaciones), `headers` paginado, contadores de no leídos por buzón, extracto (`snippet`), participantes y nº de mensajes del hilo
 - [x] Fase 10b · `feat/multicuenta`: **multicuenta unificada** (cabeceras, contadores y sincronización de todas las cuentas; bandejas unificadas por rol: «All Inboxes», no leídos, destacados…; orden y visibilidad de las bandejas como preferencias locales) e **hilos fijados** (estado local por cuenta)
