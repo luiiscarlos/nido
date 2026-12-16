@@ -1,6 +1,6 @@
 # Cola de tareas
 
-- [ ] Fase 11 · `feat/cuerpos`: guardar cuerpos cifrados (descarga bajo demanda y precarga acotada), búsqueda local también en cuerpos y guardar adjuntos a disco
+- [~] Fase 11 · `feat/cuerpos`: guardar cuerpos cifrados (descarga bajo demanda y precarga acotada), búsqueda local también en cuerpos y guardar adjuntos a disco
 - [ ] Esqueleto de Tauri y CI de Windows (bloque C del plan 02); framework decidido: React
 
 - [~] Fase 8 · `feat/acciones`

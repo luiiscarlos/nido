@@ -8,8 +8,9 @@ use std::sync::Mutex;
 
 use nido_domain::error::{Error, Result};
 use nido_domain::model::{
-    Account, AccountId, Address, Change, Flags, Mailbox, MailboxRole, MessageHeader, MessageKey,
-    Scope, Secret, SmartMailbox, SyncCursor, SyncPage, ThreadSummary,
+    Account, AccountId, Address, AttachmentInfo, Change, Flags, Mailbox, MailboxRole, MessageBody,
+    MessageHeader, MessageKey, Scope, Secret, SmartMailbox, StoredMessage, SyncCursor, SyncPage,
+    ThreadSummary, Timestamp,
 };
 use nido_domain::ports::{MessageStore, Preferences};
 use rusqlite::types::Value;
@@ -21,8 +22,15 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0002_search.sql"),
     include_str!("../migrations/0003_threads.sql"),
     include_str!("../migrations/0004_pinned_preferences.sql"),
+    include_str!("../migrations/0005_bodies.sql"),
 ];
 
+/// Largest body (text plus HTML, in bytes) that is kept; bigger ones are fetched every time.
+const MAX_BODY: usize = 2 << 20;
+/// Most attachments listed per message.
+const MAX_ATTACHMENTS: usize = 200;
+/// Most characters of a body that go into the search index.
+const MAX_INDEXED: usize = 100_000;
 /// Most conversations that can be pinned per account, so the pinned list always fits one page.
 const MAX_PINNED: i64 = 100;
 /// Most rows one local query returns.
@@ -181,6 +189,9 @@ fn header_from_row(
         date: row.get("date")?,
         thread_id: row.get("thread_id")?,
         snippet: row.get("snippet")?,
+        size: row
+            .get::<_, Option<i64>>("size")?
+            .and_then(|n| u64::try_from(n).ok()),
         flags: Flags {
             seen: row.get("seen")?,
             answered: row.get("answered")?,
@@ -275,12 +286,12 @@ impl MessageStore for Store {
             };
             tx.execute(
                 "INSERT INTO messages (account, id, message_id, refs, subject, sender, to_list,
-                    cc_list, date, seen, answered, flagged, draft, thread_id, snippet)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
+                    cc_list, date, seen, answered, flagged, draft, thread_id, snippet, size)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
                  ON CONFLICT(account, id) DO UPDATE SET
                     message_id = ?3, refs = ?4, subject = ?5, sender = ?6, to_list = ?7,
                     cc_list = ?8, date = ?9, seen = ?10, answered = ?11, flagged = ?12, draft = ?13,
-                    thread_id = ?14, snippet = ?15",
+                    thread_id = ?14, snippet = ?15, size = ?16",
                 params![
                     account.0,
                     h.key.id,
@@ -297,6 +308,7 @@ impl MessageStore for Store {
                     h.flags.draft,
                     h.thread_id,
                     h.snippet,
+                    h.size.and_then(|n| i64::try_from(n).ok()),
                 ],
             )
             .map_err(db_error)?;
@@ -306,8 +318,9 @@ impl MessageStore for Store {
             )
             .map_err(db_error)?;
             tx.execute(
-                "INSERT INTO message_search (account, id, subject, sender, recipients)
-                 VALUES (?1, ?2, ?3, ?4, ?5)",
+                "INSERT INTO message_search (account, id, subject, sender, recipients, body)
+                 VALUES (?1, ?2, ?3, ?4, ?5,
+                         COALESCE((SELECT indexed FROM bodies WHERE account = ?1 AND id = ?2), ''))",
                 params![
                     account.0,
                     h.key.id,
@@ -450,6 +463,148 @@ impl MessageStore for Store {
         })
         .map(|n| n as usize)
         .map_err(db_error)
+    }
+
+    fn header(&self, key: &MessageKey) -> Result<Option<MessageHeader>> {
+        Ok(load(
+            &*self.conn()?,
+            &key.account,
+            "SELECT m.* FROM messages m WHERE m.account = ?1 AND m.id = ?2",
+            params![key.account.0, key.id],
+        )?
+        .pop())
+    }
+
+    fn body(&self, key: &MessageKey) -> Result<Option<StoredMessage>> {
+        let Some(header) = self.header(key)? else {
+            return Ok(None);
+        };
+        let conn = self.conn()?;
+        let body = conn
+            .query_row(
+                "SELECT text, html FROM bodies WHERE account = ?1 AND id = ?2",
+                params![key.account.0, key.id],
+                |r| {
+                    Ok(MessageBody {
+                        text: r.get(0)?,
+                        html: r.get(1)?,
+                    })
+                },
+            )
+            .optional()
+            .map_err(db_error)?;
+        let Some(body) = body else {
+            return Ok(None);
+        };
+        let attachments = conn
+            .prepare(
+                "SELECT filename, content_type, size FROM attachments
+                 WHERE account = ?1 AND message = ?2 ORDER BY position",
+            )
+            .and_then(|mut stmt| {
+                stmt.query_map(params![key.account.0, key.id], |r| {
+                    Ok(AttachmentInfo {
+                        filename: r.get(0)?,
+                        content_type: r.get(1)?,
+                        size: usize::try_from(r.get::<_, i64>(2)?).unwrap_or(0),
+                    })
+                })
+                .and_then(Iterator::collect)
+            })
+            .map_err(db_error)?;
+        Ok(Some(StoredMessage {
+            header,
+            body,
+            attachments,
+        }))
+    }
+
+    fn save_body(
+        &self,
+        key: &MessageKey,
+        body: &MessageBody,
+        attachments: &[AttachmentInfo],
+    ) -> Result<()> {
+        let size =
+            body.text.as_ref().map_or(0, String::len) + body.html.as_ref().map_or(0, String::len);
+        if size > MAX_BODY || attachments.len() > MAX_ATTACHMENTS {
+            return Ok(());
+        }
+        let mut conn = self.conn()?;
+        let tx = conn.transaction().map_err(db_error)?;
+        if !exists(&tx, key)? {
+            return Ok(());
+        }
+        let indexed = search_text(body);
+        tx.execute(
+            "INSERT INTO bodies (account, id, text, html, indexed) VALUES (?1, ?2, ?3, ?4, ?5)
+             ON CONFLICT(account, id) DO UPDATE SET text = ?3, html = ?4, indexed = ?5",
+            params![key.account.0, key.id, body.text, body.html, indexed],
+        )
+        .map_err(db_error)?;
+        tx.execute(
+            "UPDATE message_search SET body = ?3 WHERE account = ?1 AND id = ?2",
+            params![key.account.0, key.id, indexed],
+        )
+        .map_err(db_error)?;
+        tx.execute(
+            "DELETE FROM attachments WHERE account = ?1 AND message = ?2",
+            params![key.account.0, key.id],
+        )
+        .map_err(db_error)?;
+        for (position, a) in attachments.iter().enumerate() {
+            tx.execute(
+                "INSERT INTO attachments (account, message, position, filename, content_type, size)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params![
+                    key.account.0,
+                    key.id,
+                    position as i64,
+                    a.filename,
+                    a.content_type,
+                    i64::try_from(a.size).unwrap_or(i64::MAX)
+                ],
+            )
+            .map_err(db_error)?;
+        }
+        tx.commit().map_err(db_error)
+    }
+
+    fn uncached(
+        &self,
+        account: &AccountId,
+        since: Timestamp,
+        max_size: u64,
+        limit: usize,
+    ) -> Result<Vec<MessageKey>> {
+        let conn = self.conn()?;
+        let sql = format!(
+            "SELECT m.id FROM messages m
+             WHERE m.account = ?1 AND m.date >= ?2 AND m.size IS NOT NULL AND m.size <= ?3
+               AND NOT EXISTS (SELECT 1 FROM bodies b WHERE b.account = m.account AND b.id = m.id)
+               {}
+             ORDER BY m.date DESC, m.id LIMIT ?4",
+            hidden_clause(true, "m")
+        );
+        conn.prepare(&sql)
+            .and_then(|mut stmt| {
+                stmt.query_map(
+                    params![
+                        account.0,
+                        since,
+                        i64::try_from(max_size).unwrap_or(i64::MAX),
+                        page_size(limit)
+                    ],
+                    |r| {
+                        Ok(MessageKey {
+                            account: account.clone(),
+                            id: r.get(0)?,
+                        })
+                    },
+                )
+                .and_then(Iterator::collect)
+            })
+            .map_err(db_error)
     }
 
     fn thread(&self, account: &AccountId, id: &str) -> Result<Vec<MessageHeader>> {
@@ -689,6 +844,53 @@ fn thread_page(
     Ok(threads)
 }
 
+/// Plain text of a body for the search index: the text part, or the HTML without its tags.
+fn search_text(body: &MessageBody) -> String {
+    let text = match (&body.text, &body.html) {
+        (Some(t), _) if !t.trim().is_empty() => t.clone(),
+        (_, Some(h)) => html_to_text(h),
+        _ => String::new(),
+    };
+    text.chars().take(MAX_INDEXED).collect()
+}
+
+/// Drops tags (and what is inside `script` and `style`) and decodes the common entities. Only for
+/// searching: what is shown comes from the sanitised HTML, never from this.
+fn html_to_text(html: &str) -> String {
+    let mut out = String::with_capacity(html.len() / 2);
+    let mut rest = html;
+    while let Some(i) = rest.find('<') {
+        out.push_str(&rest[..i]);
+        rest = &rest[i + 1..];
+        let name: String = rest
+            .chars()
+            .take_while(char::is_ascii_alphanumeric)
+            .collect::<String>()
+            .to_ascii_lowercase();
+        let end = if matches!(name.as_str(), "script" | "style") {
+            let close = format!("</{name}");
+            rest.to_ascii_lowercase()
+                .find(&close)
+                .map(|j| j + close.len())
+        } else {
+            None
+        };
+        let after = &rest[end.unwrap_or(0)..];
+        match after.find('>') {
+            Some(j) => rest = &after[j + 1..],
+            None => rest = "",
+        }
+        out.push(' ');
+    }
+    out.push_str(rest);
+    out.replace("&nbsp;", " ")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&amp;", "&")
+}
+
 fn page_size(n: usize) -> i64 {
     i64::try_from(n.min(MAX_PAGE)).unwrap_or(i64::MAX)
 }
@@ -816,6 +1018,7 @@ mod tests {
         MessageHeader {
             thread_id: None,
             snippet: Some("Extracto".into()),
+            size: Some(1_000),
             key: MessageKey {
                 account: account().id,
                 id: id.into(),
@@ -1674,6 +1877,194 @@ mod tests {
             assert!(s.set_preference(bad, "x").is_err(), "{bad:?}");
         }
         assert!(s.set_preference("big", &"x".repeat(65 << 10)).is_err());
+    }
+
+    fn body_of(text: &str) -> MessageBody {
+        MessageBody {
+            text: Some(text.into()),
+            html: None,
+        }
+    }
+
+    fn info(name: &str, size: usize) -> AttachmentInfo {
+        AttachmentInfo {
+            filename: Some(name.into()),
+            content_type: "application/pdf".into(),
+            size,
+        }
+    }
+
+    #[test]
+    fn a_saved_body_comes_back_with_its_attachments_and_can_be_replaced() {
+        let s = store();
+        let a = account().id;
+        s.apply_page(&a, &page(vec![header("m1", 1, &["INBOX"])], vec![], "1"))
+            .unwrap();
+        let key = header("m1", 1, &[]).key;
+        assert_eq!(s.body(&key).unwrap(), None);
+        let html = MessageBody {
+            text: Some("hola".into()),
+            html: Some("<p>hola</p>".into()),
+        };
+        s.save_body(&key, &html, &[info("a.pdf", 10), info("b.pdf", 20)])
+            .unwrap();
+        let got = s.body(&key).unwrap().unwrap();
+        assert_eq!(got.body, html);
+        assert_eq!(got.attachments, [info("a.pdf", 10), info("b.pdf", 20)]);
+        assert_eq!(got.header.key, key);
+        s.save_body(&key, &body_of("otro"), &[]).unwrap();
+        let got = s.body(&key).unwrap().unwrap();
+        assert_eq!(got.body, body_of("otro"));
+        assert!(got.attachments.is_empty());
+        // A message that is not in the local copy is ignored, and a huge body is not kept.
+        let unknown = MessageKey {
+            account: a.clone(),
+            id: "zzz".into(),
+        };
+        s.save_body(&unknown, &body_of("x"), &[]).unwrap();
+        assert_eq!(s.body(&unknown).unwrap(), None);
+        s.save_body(&key, &body_of(&"x".repeat(MAX_BODY + 1)), &[])
+            .unwrap();
+        assert_eq!(s.body(&key).unwrap().unwrap().body, body_of("otro"));
+    }
+
+    #[test]
+    fn search_finds_words_in_bodies_and_keeps_them_through_changes_and_removals() {
+        let s = store();
+        let a = account().id;
+        s.apply_page(
+            &a,
+            &page(
+                vec![
+                    with_subject("m1", 1, &["INBOX"], "Asunto"),
+                    with_subject("m2", 2, &["INBOX"], "Otro"),
+                ],
+                vec![],
+                "1",
+            ),
+        )
+        .unwrap();
+        let key = header("m1", 1, &[]).key;
+        s.save_body(&key, &body_of("El presupuesto del trimestre"), &[])
+            .unwrap();
+        s.save_body(
+            &header("m2", 1, &[]).key,
+            &MessageBody {
+                text: None,
+                html: Some(
+                    "<style>x{}</style><p>Presupuesto&nbsp;anual</p><script>var secreto</script>"
+                        .into(),
+                ),
+            },
+            &[],
+        )
+        .unwrap();
+        assert_eq!(ids(s.search(&a, "presupuesto", 10).unwrap()), ["m2", "m1"]);
+        // Words may come from the subject and the body at once.
+        assert_eq!(ids(s.search(&a, "asunto trimestre", 10).unwrap()), ["m1"]);
+        assert!(s.search(&a, "secreto", 10).unwrap().is_empty());
+        // A change to the message (a flag) must not lose its body in the index.
+        let seen = MessageHeader {
+            flags: Flags {
+                seen: true,
+                ..Flags::default()
+            },
+            ..with_subject("m1", 1, &["INBOX"], "Asunto")
+        };
+        s.apply_page(&a, &page(vec![seen], vec![], "2")).unwrap();
+        assert_eq!(ids(s.search(&a, "trimestre", 10).unwrap()), ["m1"]);
+        assert!(s.body(&key).unwrap().is_some());
+        s.apply_page(&a, &page(vec![], vec![key], "3")).unwrap();
+        assert!(s.search(&a, "trimestre", 10).unwrap().is_empty());
+        let rows: i64 = s
+            .conn()
+            .unwrap()
+            .query_row("SELECT count(*) FROM bodies", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(rows, 1);
+    }
+
+    #[test]
+    fn uncached_lists_recent_small_messages_without_a_body_newest_first() {
+        let s = store();
+        mailboxes(&s);
+        let a = account().id;
+        let sized = |id: &str, date, boxes: &[&str], size| MessageHeader {
+            size,
+            ..header(id, date, boxes)
+        };
+        s.apply_page(
+            &a,
+            &page(
+                vec![
+                    sized("old", 10, &["INBOX"], Some(100)),
+                    sized("a", 100, &["INBOX"], Some(100)),
+                    sized("b", 200, &["INBOX"], Some(100)),
+                    sized("big", 300, &["INBOX"], Some(5_000_000)),
+                    sized("unknown", 310, &["INBOX"], None),
+                    sized("trashed", 320, &["TRASH"], Some(100)),
+                ],
+                vec![],
+                "1",
+            ),
+        )
+        .unwrap();
+        let list = |limit| {
+            s.uncached(&a, 50, 1_000_000, limit)
+                .unwrap()
+                .into_iter()
+                .map(|k| k.id)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(list(10), ["b", "a"]);
+        assert_eq!(list(1), ["b"]);
+        s.save_body(&header("b", 1, &[]).key, &body_of("x"), &[])
+            .unwrap();
+        assert_eq!(list(10), ["a"]);
+    }
+
+    #[test]
+    fn html_becomes_plain_text_for_the_index() {
+        assert_eq!(
+            html_to_text("<p>Hola &amp; <b>adiós</b></p>")
+                .split_whitespace()
+                .collect::<Vec<_>>(),
+            ["Hola", "&", "adiós"]
+        );
+        assert_eq!(
+            html_to_text("a<script>if (a<b) {}</script>b<STYLE>p{}</STYLE>c")
+                .split_whitespace()
+                .collect::<Vec<_>>(),
+            ["a", "b", "c"]
+        );
+        assert_eq!(html_to_text("sin cerrar <b").trim(), "sin cerrar");
+        assert_eq!(html_to_text("1 < 2").trim(), "1");
+    }
+
+    #[test]
+    fn the_bodies_migration_keeps_the_index_working_and_forgets_cursors() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        for m in &MIGRATIONS[..4] {
+            conn.execute_batch(m).unwrap();
+        }
+        conn.pragma_update(None, "user_version", 4).unwrap();
+        conn.execute_batch(
+            "INSERT INTO accounts VALUES ('a', 'a@x.com', 'gmail');
+             INSERT INTO messages (account, id, refs, subject, sender, to_list, cc_list, date, seen, answered, flagged, draft)
+                 VALUES ('a', 'm1', '[]', 'Presupuesto', '[\"Ana\",\"ana@x.com\"]', '[]', '[]', 1, 1, 0, 0, 0);
+             INSERT INTO message_search (account, id, subject, sender, recipients) VALUES ('a', 'm1', 'Presupuesto', 'Ana', '');
+             INSERT INTO sync_state VALUES ('a', 'changes:5:');",
+        )
+        .unwrap();
+        migrate(&mut conn).unwrap();
+        let n = |sql: &str| -> i64 { conn.query_row(sql, [], |r| r.get(0)).unwrap() };
+        assert_eq!(
+            n("SELECT count(*) FROM message_search WHERE message_search MATCH 'presupuesto'"),
+            1
+        );
+        assert_eq!(n("SELECT count(*) FROM sync_state"), 0);
+        conn.execute("DELETE FROM messages", []).unwrap();
+        assert_eq!(n("SELECT count(*) FROM message_search"), 0);
     }
 
     #[test]

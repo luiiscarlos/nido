@@ -15,7 +15,19 @@ pub struct SearchResults {
     pub server_error: Option<Error>,
 }
 
-/// Searches the local copy and the server and merges both. A message found by both keeps the
+/// When the server is asked, besides the local copy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Server {
+    /// Never: offline search, instant and with no cost on the server's quota.
+    Never,
+    /// Always, to also find what is not kept locally (old messages, attachments' text).
+    Always,
+    /// Only if the local copy finds fewer than this many.
+    IfFewerThan(usize),
+}
+
+/// Searches the local copy (subject, people and the bodies kept) and, as `server` says, the server,
+/// and merges both. A message found by both keeps the
 /// server's version, which is newer. Only a local failure fails the search.
 ///
 /// A UI that wants results as soon as possible calls `MessageStore::search` first and this
@@ -26,6 +38,7 @@ pub async fn search<B, S>(
     account: &AccountId,
     query: &str,
     limit: usize,
+    server: Server,
 ) -> Result<SearchResults>
 where
     B: MailBackend + Sync,
@@ -38,9 +51,18 @@ where
         });
     }
     let local = store.search(account, query, limit)?;
-    let (remote, server_error) = match backend.search(query, limit).await {
-        Ok(found) => (found, None),
-        Err(e) => (vec![], Some(e)),
+    let ask = match server {
+        Server::Never => false,
+        Server::Always => true,
+        Server::IfFewerThan(n) => local.len() < n,
+    };
+    let (remote, server_error) = if ask {
+        match backend.search(query, limit).await {
+            Ok(found) => (found, None),
+            Err(e) => (vec![], Some(e)),
+        }
+    } else {
+        (vec![], None)
     };
     let mut merged: HashMap<String, MessageHeader> = HashMap::new();
     for h in local.into_iter().chain(remote) {
@@ -60,14 +82,15 @@ where
 mod tests {
     use super::*;
     use nido_domain::model::{
-        Account, Change, Flags, Mailbox, Message, MessageKey, Scope, SyncCursor, SyncPage,
-        ThreadSummary,
+        Account, AttachmentInfo, Change, Flags, Mailbox, Message, MessageBody, MessageKey, Scope,
+        StoredMessage, SyncCursor, SyncPage, ThreadSummary, Timestamp,
     };
 
     fn header(id: &str, date: Option<i64>, seen: bool) -> MessageHeader {
         MessageHeader {
             thread_id: None,
             snippet: None,
+            size: None,
             key: MessageKey {
                 account: AccountId("a".into()),
                 id: id.into(),
@@ -87,10 +110,10 @@ mod tests {
         }
     }
 
-    struct Server(Result<Vec<MessageHeader>>);
+    struct Remote(Result<Vec<MessageHeader>>);
     struct Local(Vec<MessageHeader>);
 
-    impl MailBackend for Server {
+    impl MailBackend for Remote {
         async fn search(&self, _: &str, _: usize) -> Result<Vec<MessageHeader>> {
             match &self.0 {
                 Ok(v) => Ok(v.clone()),
@@ -134,6 +157,24 @@ mod tests {
             unimplemented!()
         }
         fn unread_count(&self, _: &Scope) -> Result<usize> {
+            unimplemented!()
+        }
+        fn header(&self, _: &MessageKey) -> Result<Option<MessageHeader>> {
+            unimplemented!()
+        }
+        fn body(&self, _: &MessageKey) -> Result<Option<StoredMessage>> {
+            unimplemented!()
+        }
+        fn save_body(&self, _: &MessageKey, _: &MessageBody, _: &[AttachmentInfo]) -> Result<()> {
+            unimplemented!()
+        }
+        fn uncached(
+            &self,
+            _: &AccountId,
+            _: Timestamp,
+            _: u64,
+            _: usize,
+        ) -> Result<Vec<MessageKey>> {
             unimplemented!()
         }
         fn thread(&self, _: &AccountId, _: &str) -> Result<Vec<MessageHeader>> {
@@ -183,36 +224,74 @@ mod tests {
             header("old", Some(1), true),
             header("nodate", None, true),
         ]);
-        let server = Server(Ok(vec![
+        let server = Remote(Ok(vec![
             header("x", Some(5), true),
             header("new", Some(9), true),
         ]));
-        let r = search(&server, &local, &A(), "hola", 10).await.unwrap();
+        let r = search(&server, &local, &A(), "hola", 10, Server::Always)
+            .await
+            .unwrap();
         let ids: Vec<_> = r.headers.iter().map(|h| h.key.id.as_str()).collect();
         assert_eq!(ids, ["new", "x", "old", "nodate"]);
         assert!(r.headers[1].flags.seen, "the server copy wins");
         assert!(r.server_error.is_none());
-        let r = search(&server, &local, &A(), "hola", 2).await.unwrap();
+        let r = search(&server, &local, &A(), "hola", 2, Server::Always)
+            .await
+            .unwrap();
         assert_eq!(r.headers.len(), 2);
     }
 
     #[tokio::test]
     async fn if_the_server_fails_the_local_matches_stay_with_a_notice() {
         let local = Local(vec![header("x", Some(5), false)]);
-        let server = Server(Err(Error::NoSession));
-        let r = search(&server, &local, &A(), "hola", 10).await.unwrap();
+        let server = Remote(Err(Error::NoSession));
+        let r = search(&server, &local, &A(), "hola", 10, Server::Always)
+            .await
+            .unwrap();
         assert_eq!(r.headers.len(), 1);
         assert!(matches!(r.server_error, Some(Error::Network(_))));
     }
 
     #[tokio::test]
+    async fn the_server_is_asked_only_when_the_policy_says_so() {
+        let local = Local(vec![
+            header("x", Some(5), false),
+            header("y", Some(4), false),
+        ]);
+        let down = Remote(Err(Error::NoSession));
+        // `server_error` shows whether the server was asked at all.
+        let asked = |r: SearchResults| r.server_error.is_some();
+        assert!(!asked(
+            search(&down, &local, &A(), "hola", 10, Server::Never)
+                .await
+                .unwrap()
+        ));
+        assert!(asked(
+            search(&down, &local, &A(), "hola", 10, Server::Always)
+                .await
+                .unwrap()
+        ));
+        assert!(!asked(
+            search(&down, &local, &A(), "hola", 10, Server::IfFewerThan(2))
+                .await
+                .unwrap()
+        ));
+        assert!(asked(
+            search(&down, &local, &A(), "hola", 10, Server::IfFewerThan(3))
+                .await
+                .unwrap()
+        ));
+    }
+
+    #[tokio::test]
     async fn a_blank_query_asks_nobody() {
         let r = search(
-            &Server(Err(Error::NoSession)),
+            &Remote(Err(Error::NoSession)),
             &Local(vec![]),
             &A(),
             "  ",
             10,
+            Server::Always,
         )
         .await
         .unwrap();
