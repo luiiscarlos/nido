@@ -1,6 +1,6 @@
 # Cola de tareas
 
-- [ ] Esqueleto de Tauri y CI de Windows (bloque C del plan 02); framework decidido: React
+- [~] Esqueleto de Tauri y CI de Windows (bloque C del plan 02); framework decidido: React
 
 ## Hechas
 
