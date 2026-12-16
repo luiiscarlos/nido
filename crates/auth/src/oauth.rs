@@ -173,7 +173,7 @@ impl<S: TokenStore + Send + Sync> Authenticator for OAuthAuthenticator<S> {
         {
             return Ok(token.clone());
         }
-        let refresh = self.store.load(account)?.ok_or(Error::InvalidCredentials)?;
+        let refresh = self.store.load(account)?.ok_or(Error::NoSession)?;
         let response = self.oauth.refresh(&refresh).await?;
         let token = Secret::new(response.access_token().secret());
         let expires = Instant::now() + response.expires_in().unwrap_or_default();
@@ -463,7 +463,7 @@ mod tests {
         let id = AccountId("a".into());
         let auth = OAuthAuthenticator::new(oauth, MemoryStore::default());
         let missing = auth.access_token(&id).await;
-        assert!(matches!(missing, Err(Error::InvalidCredentials)));
+        assert!(matches!(missing, Err(Error::NoSession)));
         auth.store.save(&id, &Secret::new("viejo")).unwrap();
         let revoked = auth.access_token(&id).await;
         assert!(matches!(revoked, Err(Error::InvalidCredentials)));

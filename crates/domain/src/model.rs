@@ -158,22 +158,21 @@ impl fmt::Debug for MessageBody {
     }
 }
 
-/// Adjunto de un mensaje: solo sus datos, sin el contenido. Nombre y tipo los escribe el
-/// remitente (no fiables); el adaptador ya entrega el nombre saneado para usarlo como archivo.
-/// `Debug` omite el nombre.
+/// Adjunto de un mensaje, con su contenido ya decodificado. Nombre, tipo y contenido los escribe
+/// el remitente (no fiables); el adaptador ya entrega el nombre saneado para usarlo como archivo.
+/// `Debug` omite el nombre y el contenido.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Attachment {
     pub filename: Option<String>,
     pub content_type: String,
-    /// Bytes tal y como van en el mensaje (codificados): aproximado.
-    pub size: usize,
+    pub data: Vec<u8>,
 }
 
 impl fmt::Debug for Attachment {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Attachment")
             .field("content_type", &self.content_type)
-            .field("size", &self.size)
+            .field("size", &self.data.len())
             .finish_non_exhaustive()
     }
 }

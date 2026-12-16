@@ -89,8 +89,13 @@ pub fn build_message(m: &OutgoingMessage) -> Result<Vec<u8>> {
     } else {
         let mut parts = MultiPart::mixed().multipart(body);
         for a in &m.attachments {
-            let kind = ContentType::parse(clean(&a.content_type, "tipo de adjunto")?)
-                .map_err(|_| invalid("tipo de adjunto"))?;
+            let kind = clean(&a.content_type, "tipo de adjunto")?;
+            // Un adjunto no puede ser un contenedor MIME: vendría de un mensaje ajeno.
+            let lower = kind.to_ascii_lowercase();
+            if lower.starts_with("multipart/") || lower.starts_with("message/") {
+                return Err(invalid("tipo de adjunto"));
+            }
+            let kind = ContentType::parse(kind).map_err(|_| invalid("tipo de adjunto"))?;
             parts = parts.singlepart(
                 Attachment::new(clean(&a.filename, "nombre de adjunto")?.into())
                     .body(a.data.clone(), kind),
@@ -144,6 +149,7 @@ mod tests {
         assert_eq!(parsed.headers.references, ["a@x", "b@x"]);
         assert_eq!(parsed.body.text.as_deref(), Some("texto"));
         assert_eq!(parsed.attachments[0].filename.as_deref(), Some("nota.txt"));
+        assert_eq!(parsed.attachments[0].data, b"contenido");
         let text = String::from_utf8(raw).unwrap();
         assert!(text.contains("In-Reply-To: <abc@example.com>"));
         assert!(text.contains("oculto@example.com"));
@@ -177,6 +183,15 @@ mod tests {
         assert_eq!(parsed.attachments.len(), 1);
         let name = parsed.attachments[0].filename.as_deref().unwrap();
         assert!(name.contains("ñ.txt"), "{name}");
+    }
+
+    #[test]
+    fn rechaza_adjuntos_que_son_contenedores_mime() {
+        for kind in ["multipart/mixed", "Message/rfc822"] {
+            let mut m = basic();
+            m.attachments[0].content_type = kind.into();
+            assert!(build_message(&m).is_err());
+        }
     }
 
     #[test]

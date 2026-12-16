@@ -1,7 +1,7 @@
 //! Responder y reenviar: arma el mensaje saliente a partir de uno recibido.
 
 use nido_domain::error::{Error, Result};
-use nido_domain::model::{Address, Message, MessageBody, OutgoingMessage};
+use nido_domain::model::{Address, Message, MessageBody, OutgoingAttachment, OutgoingMessage};
 
 const MAX_REFERENCES: usize = 20;
 
@@ -66,11 +66,11 @@ pub fn reply(original: &Message, from: Address, text: &str) -> Result<OutgoingMe
     Ok(m)
 }
 
-/// Reenvío con el texto original citado. Sin adjuntos: `Message` solo trae sus metadatos.
+/// Reenvío con el texto original citado y los adjuntos originales.
 pub fn forward(original: &Message, from: Address, to: Address, text: &str) -> OutgoingMessage {
     let h = &original.header;
     let sender = h.from.as_ref().map_or("", |a| a.email.as_str());
-    outgoing(
+    let mut m = outgoing(
         from,
         vec![to],
         with_prefix("Fwd:", h.subject.as_deref()),
@@ -78,13 +78,23 @@ pub fn forward(original: &Message, from: Address, to: Address, text: &str) -> Ou
             "{text}\n\n---------- Mensaje reenviado ----------\nDe: {sender}\n\n{}",
             quoted(original)
         ),
-    )
+    );
+    m.attachments = original
+        .attachments
+        .iter()
+        .map(|a| OutgoingAttachment {
+            filename: a.filename.clone().unwrap_or_else(|| "attachment".into()),
+            content_type: a.content_type.clone(),
+            data: a.data.clone(),
+        })
+        .collect();
+    m
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nido_domain::model::{AccountId, Flags, MessageHeader, MessageKey};
+    use nido_domain::model::{AccountId, Attachment, Flags, MessageHeader, MessageKey};
 
     fn addr(email: &str) -> Address {
         Address {
@@ -156,5 +166,25 @@ mod tests {
         assert_eq!(f.subject, "Fwd: Plan");
         assert_eq!(f.to, [addr("luis@example.com")]);
         assert!(f.in_reply_to.is_none());
+    }
+
+    #[test]
+    fn reenvia_los_adjuntos() {
+        let mut o = original("Plan");
+        o.attachments = vec![
+            Attachment {
+                filename: Some("a.txt".into()),
+                content_type: "text/plain".into(),
+                data: b"hola".to_vec(),
+            },
+            Attachment {
+                filename: None,
+                content_type: "application/pdf".into(),
+                data: vec![1],
+            },
+        ];
+        let f = forward(&o, addr("yo@example.com"), addr("b@x.com"), "");
+        assert_eq!(f.attachments[0].data, b"hola");
+        assert_eq!(f.attachments[1].filename, "attachment");
     }
 }

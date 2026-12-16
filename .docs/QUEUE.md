@@ -5,6 +5,7 @@
 
 ## Hechas
 
+- [x] Remate de la fase 7 · `feat/enviar-completo`: reenviar con adjuntos, `--cc`/`--bcc` en el CLI y error propio sin sesión
 - [x] `NOTAS.md` → `NOTES.md`, configuración en inglés y `guia-luis.md` → `.local/GUIDE.md` actualizada (rama `feat/config-ingles`)
 - [x] Fase 7 · `feat/enviar`
 - [x] Fase 6 · `feat/leer-mensaje` (PR #6)
