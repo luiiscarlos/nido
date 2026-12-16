@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { type Draft, type Message, api } from "./api";
+import { Paperclip, X } from "lucide-react";
+import { btn } from "./components/ui";
 import { size } from "./format";
 
 // Gmail takes 25 MB and attachments grow by a third when encoded. Rust checks it again.
@@ -32,6 +34,10 @@ const base64 = (file: File) =>
     reader.onerror = () => reject(new Error(`No se pudo leer ${file.name}`));
     reader.readAsDataURL(file);
   });
+
+const field = "flex min-h-[42px] items-center gap-3 border-b border-border text-[13px] focus-within:border-ring";
+const name = "w-[52px] shrink-0 text-subtle-foreground";
+const input = "min-w-0 flex-1 bg-transparent outline-none! placeholder:text-subtle-foreground";
 
 interface Props {
   start: Start;
@@ -77,53 +83,56 @@ export function Composer({ start, accounts, onClose }: Props) {
   const title = { new: "Mensaje nuevo", reply: "Responder", forward: "Reenviar" }[start.mode.kind];
 
   return (
-    <form className="composer" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-      <h2>{title}</h2>
-      <fieldset disabled={sending}>
+    <form className="flex min-h-0 flex-1 flex-col overflow-y-auto px-[46px] pb-6 pt-8" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+      <h2 className="mb-[18px] font-display text-[30px] font-[560] leading-[1.12]">{title}</h2>
+      <fieldset disabled={sending} className="flex min-h-0 min-w-0 flex-1 flex-col">
         {start.mode.kind === "new" && accounts.length > 1 && (
-          <label>
-            De
-            <select value={account} onChange={(e) => setAccount(e.target.value)}>
+          <label className={field}>
+            <span className={name}>De</span>
+            <select className={`${input} [&>option]:bg-popover`} value={account} onChange={(e) => setAccount(e.target.value)}>
               {accounts.map((a) => <option key={a}>{a}</option>)}
             </select>
           </label>
         )}
-        <label>Para<input value={to} onChange={(e) => setTo(e.target.value)} required autoFocus={!to} /></label>
-        <label>Cc<input value={cc} onChange={(e) => setCc(e.target.value)} /></label>
-        <label>Cco<input value={bcc} onChange={(e) => setBcc(e.target.value)} /></label>
-        <label>Asunto<input value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
-        <textarea aria-label="Mensaje" value={text} onChange={(e) => setText(e.target.value)} autoFocus={!!to} />
-        {start.mode.kind === "reply" && <p className="notice">Si el mensaje original tiene texto plano, se cita al enviar.</p>}
-        {start.mode.kind === "forward" && <p className="notice">El mensaje original y sus adjuntos se incluyen al enviar.</p>}
+        <label className={field}><span className={name}>Para</span><input className={input} value={to} onChange={(e) => setTo(e.target.value)} required autoFocus={!to} /></label>
+        <label className={field}><span className={name}>Cc</span><input className={input} value={cc} onChange={(e) => setCc(e.target.value)} /></label>
+        <label className={field}><span className={name}>Cco</span><input className={input} value={bcc} onChange={(e) => setBcc(e.target.value)} /></label>
+        <label className={field}><span className={name}>Asunto</span><input className={input} value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
+        <textarea className="min-h-40 flex-1 resize-none py-[18px] leading-[1.7] placeholder:text-subtle-foreground" aria-label="Mensaje" placeholder="Escribe el mensaje" value={text} onChange={(e) => setText(e.target.value)} autoFocus={!!to} />
+        {start.mode.kind === "reply" && <p className="pb-3 text-xs text-muted-foreground">Si el mensaje original tiene texto plano, se cita al enviar.</p>}
+        {start.mode.kind === "forward" && <p className="pb-3 text-xs text-muted-foreground">El mensaje original y sus adjuntos se incluyen al enviar.</p>}
         {files.length > 0 && (
-          <ul className="attachments">
+          <ul className="flex flex-wrap gap-2 pb-3">
             {files.map((f, i) => (
-              <li key={i}>
-                {f.name} <span>{size(f.size)}</span>{" "}
-                <button type="button" aria-label={`Quitar ${f.name}`} onClick={() => setFiles(files.filter((_, j) => j !== i))}>×</button>
+              <li key={i} className="flex max-w-full items-center gap-2 rounded-xl border border-input py-1 pl-3 pr-1 text-[13px]">
+                <span className="min-w-0 truncate">{f.name}</span>
+                <span className="shrink-0 text-xs text-subtle-foreground">{size(f.size)}</span>
+                <button type="button" className={`${btn.icon} size-7`} aria-label={`Quitar ${f.name}`} onClick={() => setFiles(files.filter((_, j) => j !== i))}><X size={14} aria-hidden /></button>
               </li>
             ))}
           </ul>
         )}
-        <div className="actions">
-          <button className="tool" type="submit">{sending ? "Enviando…" : "Enviar"}</button>
-          <label className="tool file">
+        {error && <p role="alert" className="pb-3 text-[13px]">{error}</p>}
+        <div className="flex items-center gap-2 border-t border-border pt-3">
+          <button className={btn.primary} type="submit">{sending ? "Enviando…" : "Enviar"}</button>
+          <label className={`${btn.ghost} cursor-pointer text-muted-foreground focus-within:outline-2 focus-within:outline-ring`}>
+            <Paperclip size={16} strokeWidth={1.7} aria-hidden />
             Adjuntar
             <input
               type="file"
               multiple
+              className="sr-only"
               onChange={(e) => {
                 setFiles([...files, ...Array.from(e.target.files ?? [])]);
                 e.target.value = "";
               }}
             />
           </label>
-          <button className="tool" type="button" onClick={dirty && !discarding ? () => setDiscarding(true) : onClose}>
+          <button className={`${btn.ghost} ml-auto text-muted-foreground`} type="button" onClick={dirty && !discarding ? () => setDiscarding(true) : onClose}>
             {discarding ? "Se perderá lo escrito. Descartar" : "Descartar"}
           </button>
         </div>
       </fieldset>
-      {error && <p role="alert">{error}</p>}
     </form>
   );
 }

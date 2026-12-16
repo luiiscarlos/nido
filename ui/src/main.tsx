@@ -2,13 +2,15 @@ import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { type SearchResults, type Thread, type View, api } from "./api";
 import { Sidebar } from "./Sidebar";
-import { Reader } from "./Reader";
+import { Tooltip } from "radix-ui";
+import { SquarePen } from "lucide-react";
+import { Reader, Toolbar } from "./Reader";
+import { btn } from "./components/ui";
 import { Composer, type Start } from "./Composer";
 import { type Open, ThreadList } from "./ThreadList";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/bricolage-grotesque";
 import "./theme.css";
-import "./styles.css";
 
 function App() {
   const [views, setViews] = useState<View[]>([]);
@@ -125,9 +127,14 @@ function App() {
   }, [busy, firstPageOnly, load]);
 
   const title = views.find((v) => v.id === view)?.name ?? "";
+  const changed = (next: Open | null) => {
+    setOpen(next);
+    setStamp((n) => n + 1);
+  };
 
   return (
-    <div className="app">
+    <Tooltip.Provider delayDuration={300}>
+    <div className="grid h-full grid-cols-[216px_364px_minmax(0,1fr)]">
       <Sidebar
         views={views}
         current={view}
@@ -144,9 +151,6 @@ function App() {
           })
         }
         onCancelLogin={() => void api.cancelLogin()}
-        onCompose={() =>
-          compose({ account: accounts?.[0] ?? "", mode: { kind: "new" }, to: "", subject: "" })
-        }
         onRemoveAccount={(email) =>
           run("sync", async () => {
             await api.removeAccount(email);
@@ -168,24 +172,35 @@ function App() {
         onSubmit={() => searching && find(query, true)}
         notice={searching ? (found?.notice ?? null) : null}
       />
-      <main className="reader">
-        {error && <p role="alert">{error}</p>}
-        {accounts?.length === 0 && (
-          <p className="hint">Añade una cuenta de Gmail para empezar.</p>
-        )}
+      <main className="flex min-h-0 min-w-0 flex-col">
+        <div className="relative flex h-[52px] shrink-0 items-center border-b border-border px-4">
+          <button
+            className={btn.secondary}
+            disabled={!accounts?.length || draft !== null}
+            onClick={() => compose({ account: accounts?.[0] ?? "", mode: { kind: "new" }, to: "", subject: "" })}
+          >
+            <SquarePen size={16} aria-hidden />
+            Redactar
+          </button>
+          <Toolbar key={open ? `${open.account}/${open.id}` : ""} open={draft ? null : open} onChanged={changed} />
+        </div>
+        {error && <p role="alert" className="px-6 py-3 text-[13px]">{error}</p>}
+        {accounts?.length === 0 && <Empty>Añade una cuenta de Gmail para empezar</Empty>}
         {draft && (
           <Composer start={draft} accounts={accounts ?? []} onClose={() => setDraft(null)} />
         )}
-        {!draft && <Reader
-          open={open}
-          onCompose={compose}
-          onChanged={(next) => {
-            setOpen(next);
-            setStamp((n) => n + 1);
-          }}
-        />}
+        {!draft && accounts?.length !== 0 && <Reader open={open} onCompose={compose} />}
       </main>
     </div>
+    </Tooltip.Provider>
+  );
+}
+
+function Empty({ children }: { children: string }) {
+  return (
+    <p className="grid flex-1 place-items-center px-6 text-center font-display text-[22px] font-light text-muted-foreground">
+      {children}
+    </p>
   );
 }
 
