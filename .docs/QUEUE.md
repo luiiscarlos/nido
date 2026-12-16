@@ -1,6 +1,6 @@
 # Cola de tareas
 
-- [~] Fase 6 · `feat/leer-mensaje`
+- [~] Fase 6 · `feat/leer-mensaje`: PR #6 abierto; al integrarlo, pasar a «Hechas» y empezar la fase 7
 - [ ] Fase 7 · `feat/enviar`
 - [ ] Fase 8 · `feat/acciones`
 - [ ] Fase 9 · `feat/buscar`
