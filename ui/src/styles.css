@@ -24,7 +24,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .view:hover { background: var(--select); }
 .view[aria-current="page"] { background: var(--select); color: var(--accent); }
 .accounts { margin-top: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px 4px 0; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
-.accounts span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.accounts span[role="status"] { white-space: normal; }
+.accounts span:not([role="status"]) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .accounts button { padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; }
 .accounts button:disabled { opacity: 0.6; }
 .count { color: var(--muted); font-size: 12px; }

@@ -16,7 +16,7 @@ function App() {
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
   const [accounts, setAccounts] = useState<string[] | null>(null);
-  const [busy, setBusy] = useState<"sync" | "login" | null>(null);
+  const [busy, setBusy] = useState<"sync" | "login" | "download" | null>(null);
   // Bumped after a sync, a sign-in or an action so the sidebar and the list reload.
   const [stamp, setStamp] = useState(0);
   const [query, setQuery] = useState("");
@@ -105,6 +105,18 @@ function App() {
   // A reload after an action keeps the open conversation.
   useEffect(() => load(0), [load, stamp]);
 
+  // Mail is saved page by page while a sync runs: show it as it arrives. Not once the person has
+  // loaded more pages, which a reload of the first one would throw away.
+  const firstPageOnly = threads.length <= 50;
+  useEffect(() => {
+    if (busy !== "sync" && busy !== "download") return;
+    const timer = setInterval(() => {
+      api.views().then(setViews).catch(() => {});
+      if (firstPageOnly) load(0);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [busy, firstPageOnly, load]);
+
   const title = views.find((v) => v.id === view)?.name ?? "";
 
   return (
@@ -116,7 +128,14 @@ function App() {
         accounts={accounts ?? []}
         busy={busy}
         onSync={() => run("sync", api.sync)}
-        onAddAccount={() => run("login", api.addAccount)}
+        onAddAccount={() =>
+          run("login", async () => {
+            await api.addAccount();
+            setBusy("download");
+            setStamp((n) => n + 1);
+            await api.sync();
+          })
+        }
         onCancelLogin={() => void api.cancelLogin()}
       />
       <ThreadList
