@@ -1,5 +1,5 @@
 // shadcn-style wrappers over Radix, only for the parts with hard keyboard and focus behaviour.
-import { AlertDialog, ContextMenu, DropdownMenu, Tooltip } from "radix-ui";
+import { AlertDialog, ContextMenu, DropdownMenu, Switch, Tooltip } from "radix-ui";
 import { Check, type LucideProps } from "lucide-react";
 import { type ComponentProps, type ComponentType, Fragment, type ReactNode, useState } from "react";
 
@@ -30,6 +30,20 @@ export function IconButton({ label, ...props }: { label: string } & ComponentPro
       </Tooltip.Trigger>
       <Tip>{label}</Tip>
     </Tooltip.Root>
+  );
+}
+
+export function Toggle({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange?: (on: boolean) => void }) {
+  return (
+    <Switch.Root
+      aria-label={label}
+      checked={checked}
+      disabled={disabled}
+      onCheckedChange={onChange}
+      className="flex h-5 w-[34px] shrink-0 items-center rounded-full bg-accent p-[3px] transition-colors duration-200 data-[state=checked]:bg-primary disabled:opacity-45 motion-reduce:transition-none"
+    >
+      <Switch.Thumb className="block size-3.5 rounded-full bg-muted-foreground transition-transform duration-200 data-[state=checked]:translate-x-3.5 data-[state=checked]:bg-primary-foreground motion-reduce:transition-none" />
+    </Switch.Root>
   );
 }
 
@@ -123,6 +137,39 @@ export function RightClick({ groups, disabled, children }: {
   );
 }
 
+/** A dialog that a click outside does not close; Escape does. */
+export function Modal({ title, description, className, children, onClose }: {
+  title: string;
+  description: ReactNode;
+  /** Its width. */
+  className: string;
+  children: ReactNode;
+  onClose: () => void;
+}) {
+  // Radix only gives the focus back to a trigger of its own.
+  const [before] = useState(() => document.activeElement);
+  return (
+    <AlertDialog.Root open onOpenChange={(open) => !open && onClose()}>
+      <AlertDialog.Portal>
+        <AlertDialog.Overlay className="fixed inset-0 z-40 bg-background/62 backdrop-blur-[2px]" />
+        <AlertDialog.Content
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            if (before instanceof HTMLElement) before.focus();
+          }}
+          className={`fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-accent bg-popover px-5 pb-4 pt-5 shadow-xl ${className}`}
+        >
+          <AlertDialog.Title className="text-[15px] font-[650] leading-[1.35]">{title}</AlertDialog.Title>
+          <AlertDialog.Description asChild>
+            <div className="mt-2.5 text-[13px] text-muted-foreground">{description}</div>
+          </AlertDialog.Description>
+          {children}
+        </AlertDialog.Content>
+      </AlertDialog.Portal>
+    </AlertDialog.Root>
+  );
+}
+
 export function Confirm({ title, children, action, destructive, onConfirm, onClose }: {
   title: string;
   destructive?: boolean;
@@ -133,20 +180,11 @@ export function Confirm({ title, children, action, destructive, onConfirm, onClo
   onClose: () => void;
 }) {
   return (
-    <AlertDialog.Root open onOpenChange={(open) => !open && onClose()}>
-      <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-40 bg-background/62 backdrop-blur-[2px]" />
-        <AlertDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[min(420px,calc(100%-48px))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-accent bg-popover px-5 pb-4 pt-5 shadow-xl">
-          <AlertDialog.Title className="text-[15px] font-[650] leading-[1.35]">{title}</AlertDialog.Title>
-          <AlertDialog.Description asChild>
-            <div className="mt-2.5 text-[13px] text-muted-foreground">{children}</div>
-          </AlertDialog.Description>
-          <div className="mt-5 flex justify-end gap-2">
-            <AlertDialog.Cancel className={btn.ghost}>Cancelar</AlertDialog.Cancel>
-            <button type="button" className={`${btn.primary} ${destructive ? "bg-destructive!" : ""}`} onClick={onConfirm}>{action}</button>
-          </div>
-        </AlertDialog.Content>
-      </AlertDialog.Portal>
-    </AlertDialog.Root>
+    <Modal title={title} description={children} className="w-[min(420px,calc(100%-48px))]" onClose={onClose}>
+      <div className="mt-5 flex justify-end gap-2">
+        <AlertDialog.Cancel className={btn.ghost}>Cancelar</AlertDialog.Cancel>
+        <button type="button" className={`${btn.primary} ${destructive ? "bg-destructive!" : ""}`} onClick={onConfirm}>{action}</button>
+      </div>
+    </Modal>
   );
 }

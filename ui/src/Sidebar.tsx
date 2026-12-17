@@ -24,7 +24,8 @@ interface Props {
   onOrganize: () => void;
 }
 
-const icons: Record<string, LucideIcon> = {
+export const icons: Record<string, LucideIcon> = {
+  inbox: Inbox,
   unread: Mail, sent: Send, drafts: FileText, archive: Archive, trash: Trash2, spam: OctagonAlert, important: Flag, starred: Star,
 };
 // Mailboxes of one account have the same names as the unified views.
@@ -92,7 +93,7 @@ export function Sidebar({ views, accounts, current, onSelect, hasAccounts, busy,
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto">
         {views.map((v) => {
-          const Icon = icons[v.id] ?? Inbox;
+          const Icon = icons[v.id];
           return (
             <button
               key={v.id}

@@ -36,7 +36,7 @@ Hecho. Lo que no se deduce de la referencia:
 - «Etiquetar» entra en la franja con el bloque D.
 
 ### B. Elegir y reordenar bandejas
-Diálogo con arrastre y teclado. El orden se guarda en las preferencias del núcleo, como ya se guarda la visibilidad.
+Hecho: diálogo con arrastre y flechas, desde «Organizar bandejas» en la barra lateral. El orden se guarda en las preferencias del núcleo (`views.order`). Solo las bandejas de todas las cuentas; la de entrada se mueve, pero no se oculta.
 
 ### C. Recuento de mensajes
 «N mensajes» en la cabecera de la lista, junto al arreglo del contador de no leídos por buzón (los dos tocan `store`).
