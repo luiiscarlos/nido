@@ -22,6 +22,9 @@ export interface AccountBoxes {
   boxes: View[];
 }
 
+/** Whether a conversation is in the inbox, archived, or neither (only sent mail or drafts). */
+export type Filed = "inbox" | "archive" | null;
+
 export interface Thread {
   account: string;
   id: string;
@@ -37,6 +40,7 @@ export interface Thread {
   messages: number;
   unread: number;
   starred: boolean;
+  filed: Filed;
   /** The latest message has more people to answer than its sender. */
   replyAll: boolean;
 }

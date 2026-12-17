@@ -4,8 +4,8 @@
 use nido_app::compose::{reply_all, reply_to};
 use nido_app::text::{body_text, has_own_colors, printable, sanitize_html};
 use nido_domain::model::{
-    AccountId, Address, MailboxRole, MessageHeader, Scope, SmartMailbox, SortBy, StoredMessage,
-    ThreadSummary,
+    AccountId, Address, Mailbox, MailboxRole, MessageHeader, Scope, SmartMailbox, SortBy,
+    StoredMessage, ThreadSummary,
 };
 use nido_domain::ports::{MessageStore, Preferences};
 use serde::{Deserialize, Serialize};
@@ -302,6 +302,37 @@ fn save_sorts(
 
 #[derive(Serialize, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
+pub enum Filed {
+    Inbox,
+    Archive,
+}
+
+/// Whether a conversation can be archived (something is in the inbox) or brought back (something is
+/// archived, as in the archive view). Neither if there is only sent mail or drafts.
+fn filed(messages: &[MessageHeader], mailboxes: &[Mailbox]) -> Option<Filed> {
+    let is = |h: &MessageHeader, roles: &[MailboxRole]| {
+        mailboxes
+            .iter()
+            .any(|m| m.role.is_some_and(|r| roles.contains(&r)) && h.mailboxes.contains(&m.id))
+    };
+    let system = [
+        MailboxRole::Inbox,
+        MailboxRole::Sent,
+        MailboxRole::Drafts,
+        MailboxRole::Trash,
+        MailboxRole::Junk,
+    ];
+    if messages.iter().any(|h| is(h, &[MailboxRole::Inbox])) {
+        Some(Filed::Inbox)
+    } else if messages.iter().any(|h| !h.flags.draft && !is(h, &system)) {
+        Some(Filed::Archive)
+    } else {
+        None
+    }
+}
+
+#[derive(Serialize, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
 pub struct ThreadDto {
     /// Account and thread together make the identity: a thread id is only unique per account.
     pub account: String,
@@ -318,6 +349,7 @@ pub struct ThreadDto {
     pub messages: usize,
     pub unread: usize,
     pub starred: bool,
+    pub filed: Option<Filed>,
     /// The latest message has more people to answer than its sender.
     pub reply_all: bool,
 }
@@ -362,7 +394,38 @@ fn everyone(h: &MessageHeader) -> Option<Recipients> {
     })
 }
 
-pub fn thread_dto(t: &ThreadSummary) -> ThreadDto {
+/// The rows of a list. `filed` looks at the whole conversation: a row may know only one message.
+pub fn thread_dtos(
+    store: &impl MessageStore,
+    threads: &[ThreadSummary],
+) -> Result<Vec<ThreadDto>, String> {
+    let mut boxes: HashMap<&AccountId, Vec<Mailbox>> = HashMap::new();
+    threads
+        .iter()
+        .map(|t| {
+            let account = &t.latest.key.account;
+            if !boxes.contains_key(account) {
+                boxes.insert(
+                    account,
+                    store.mailboxes(account).map_err(|e| e.to_string())?,
+                );
+            }
+            let mut messages = store
+                .thread(account, &t.id, None)
+                .map_err(|e| e.to_string())?;
+            if messages.is_empty() {
+                // A result of the server that is not in the local copy.
+                messages.push(t.latest.clone());
+            }
+            Ok(ThreadDto {
+                filed: filed(&messages, &boxes[account]),
+                ..thread_dto(t)
+            })
+        })
+        .collect()
+}
+
+fn thread_dto(t: &ThreadSummary) -> ThreadDto {
     let from = t.latest.from.as_ref().map_or(String::new(), |a| {
         printable(
             a.name
@@ -390,6 +453,7 @@ pub fn thread_dto(t: &ThreadSummary) -> ThreadDto {
         messages: t.messages,
         unread: t.unread,
         starred: t.latest.flags.flagged,
+        filed: None,
         reply_all: everyone(&t.latest).is_some(),
     }
 }
@@ -526,6 +590,39 @@ mod tests {
         };
         assert_eq!(thread_dto(&summary(Some(bare), None)).from, "b@x.com");
         assert_eq!(thread_dto(&summary(None, None)).subject, "(sin asunto)");
+    }
+
+    #[test]
+    fn archiving_is_for_the_inbox_and_bringing_back_for_the_archived() {
+        let boxes = [
+            ("INBOX", Some(MailboxRole::Inbox)),
+            ("SENT", Some(MailboxRole::Sent)),
+            ("Label_1", None),
+        ]
+        .map(|(id, role)| Mailbox {
+            id: id.into(),
+            name: id.into(),
+            role,
+        });
+        let go = |messages: &[&[&str]]| {
+            let headers: Vec<_> = messages
+                .iter()
+                .map(|ids| {
+                    let mut h = summary(None, None).latest;
+                    h.mailboxes = ids.iter().map(|id| id.to_string()).collect();
+                    h
+                })
+                .collect();
+            filed(&headers, &boxes)
+        };
+        assert_eq!(go(&[&["Label_1"], &["INBOX"]]), Some(Filed::Inbox));
+        // With a label, or answered: archived all the same.
+        assert_eq!(go(&[&["Label_1"], &["SENT"]]), Some(Filed::Archive));
+        assert_eq!(go(&[&[]]), Some(Filed::Archive));
+        assert_eq!(go(&[&["SENT"]]), None);
+        let mut draft = summary(None, None).latest;
+        draft.flags.draft = true;
+        assert_eq!(filed(&[draft], &boxes), None);
     }
 
     #[test]

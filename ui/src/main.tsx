@@ -254,7 +254,6 @@ function App() {
   const selected = views.find((v) => v.id === view) ?? group?.boxes.find((b) => b.id === view);
   const title = selected?.name ?? "";
   const place = searching ? null : (selected?.place ?? null);
-  const archived = !searching && view === "archive";
   // Selection mode: the conversations ticked in the list.
   const [selecting, setSelecting] = useState(false);
   const [marks, setMarks] = useState<Map<string, Thread>>(new Map());
@@ -440,7 +439,6 @@ function App() {
         onAnswer={draft ? null : answer}
         acting={acting}
         place={place}
-        archived={archived}
         open={open}
         onOpen={(o) => {
           opener.current = document.activeElement;
@@ -489,7 +487,7 @@ function App() {
           <Toolbar
             key={open ? `${open.account}/${open.id}` : ""}
             open={draft ? null : open}
-            marked={draft ? [] : [...marks.values()].map((t) => ({ account: t.account, id: t.id, message: t.message, pinned: false, starred: t.starred, unread: t.unread > 0, place, archived }))}
+            marked={draft ? [] : [...marks.values()].map((t) => ({ account: t.account, id: t.id, message: t.message, pinned: false, starred: t.starred, unread: t.unread > 0, place, filed: t.filed }))}
             acting={acting}
             onChanged={changed}
             onBatch={(done) => {

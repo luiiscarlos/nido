@@ -17,7 +17,7 @@ use serde::Serialize;
 use tauri::Manager;
 use views::{
     AccountBoxes, MessageDto, PAGE, Place, Sort, ThreadsPage, ViewDto, account_boxes, hideable,
-    message_dto, ordered, place_of, prune_sorts, sort_of, thread_dto, view_scope,
+    message_dto, ordered, place_of, prune_sorts, sort_of, thread_dtos, view_scope,
 };
 
 /// Local database; `NIDO_DB` overrides it (same variable as the CLI).
@@ -177,9 +177,9 @@ fn threads(
             .message_count(scope, listing)
             .map_err(|e| e.to_string())?,
         sort,
-        pinned: pinned.iter().map(thread_dto).collect(),
+        pinned: thread_dtos(&*store, &pinned)?,
         more: threads.len() == PAGE,
-        threads: threads.iter().map(thread_dto).collect(),
+        threads: thread_dtos(&*store, &threads)?,
     })
 }
 

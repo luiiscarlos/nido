@@ -10,7 +10,7 @@ use nido_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::session::backend_of;
-use crate::views::{Place, ThreadDto, thread_dto};
+use crate::views::{Place, ThreadDto, thread_dtos};
 
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -304,7 +304,7 @@ pub async fn search(store: &Store, query: &str, remote: bool) -> Result<SearchDt
         }
     }
     Ok(SearchDto {
-        threads: conversations(headers).iter().map(thread_dto).collect(),
+        threads: thread_dtos(store, &conversations(headers))?,
         notice,
     })
 }
