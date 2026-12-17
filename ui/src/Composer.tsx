@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { type Draft, type Message, api } from "./api";
-import { Paperclip, X } from "lucide-react";
-import { btn } from "./components/ui";
+import { ChevronDown, Paperclip, X } from "lucide-react";
+import { Menu, btn } from "./components/ui";
 import { size } from "./format";
 
 // Gmail takes 25 MB and attachments grow by a third when encoded. Rust checks it again.
@@ -181,15 +181,19 @@ export function Composer({ start, accounts, onClose }: Props) {
 
   return (
     <form className="flex min-h-0 flex-1 flex-col overflow-y-auto px-[46px] pb-6 pt-8" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-      <h2 className="mb-[18px] font-display text-[30px] font-[560] leading-[1.12]">{title}</h2>
+      <h2 className="mb-[18px] font-display text-[30px] font-light leading-[1.12] tracking-[-0.02em]">{title}</h2>
       <fieldset disabled={sending} className="flex min-h-0 min-w-0 flex-1 flex-col">
         {start.mode.kind === "new" && accounts.length > 1 && (
-          <label className={field}>
-            <span className={name}>De</span>
-            <select className={`${input} [&>option]:bg-popover`} value={account} onChange={(e) => setAccount(e.target.value)}>
-              {accounts.map((a) => <option key={a}>{a}</option>)}
-            </select>
-          </label>
+          <div className={field}>
+            <span className={name} aria-hidden>De</span>
+            <Menu
+              label={`De: ${account}`}
+              align="start"
+              className="-ml-3 flex h-[30px] min-w-0 max-w-[280px] items-center gap-1.5 rounded-full pl-3 pr-2.5 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
+              icon={<><span className="truncate">{account}</span><ChevronDown size={12} aria-hidden className="shrink-0 opacity-70" /></>}
+              groups={[accounts.map((a) => ({ label: a, checked: a === account, select: () => setAccount(a) }))]}
+            />
+          </div>
         )}
         <label className={field}><span className={name}>Para</span><input className={input} value={to} onChange={(e) => setTo(e.target.value)} required autoFocus={!to} /></label>
         <label className={field}><span className={name}>Cc</span><input className={input} value={cc} onChange={(e) => setCc(e.target.value)} /></label>

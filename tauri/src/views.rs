@@ -131,6 +131,10 @@ pub struct AccountBoxes {
 
 const BOX_PREFIX: &str = "mb:";
 
+fn box_id(account: &AccountId, mailbox: &str) -> String {
+    format!("{BOX_PREFIX}{}/{mailbox}", account.0)
+}
+
 /// Splits `mb:<account>/<mailbox>`. Account ids have no `/`, mailbox ids may.
 fn split_box_id(id: &str) -> Option<(&str, &str)> {
     id.strip_prefix(BOX_PREFIX)?.split_once('/')
@@ -179,7 +183,7 @@ pub fn account_boxes(store: &impl MessageStore) -> Result<Vec<AccountBoxes>, Str
                     Some((
                         rank,
                         BoxDto {
-                            id: format!("{BOX_PREFIX}{}/{}", account.id.0, m.id),
+                            id: box_id(&account.id, &m.id),
                             unread: unread.get(&m.id).copied().unwrap_or(0),
                             name,
                             place: Place::of(m.role),
@@ -298,6 +302,8 @@ pub struct MessageDto {
     pub snippet: String,
     pub unread: bool,
     pub draft: bool,
+    /// View ids (`mb:…`, as in `BoxDto`) of the mailboxes it is in; the window knows their names.
+    pub mailboxes: Vec<String>,
     pub text: Option<String>,
     /// Already sanitised (`sanitize_html`): safe to show inside a sandboxed frame.
     pub html: Option<String>,
@@ -328,6 +334,11 @@ pub fn message_dto(h: &MessageHeader, body: Option<&StoredMessage>, images: bool
         snippet: printable(h.snippet.as_deref().unwrap_or("")),
         unread: !h.flags.seen,
         draft: h.flags.draft,
+        mailboxes: h
+            .mailboxes
+            .iter()
+            .map(|m| box_id(&h.key.account, m))
+            .collect(),
         text: body.and_then(|b| b.body.text.as_deref()).map(body_text),
         own_colors: html.as_deref().is_some_and(has_own_colors),
         html,
@@ -440,9 +451,11 @@ mod tests {
 
     #[test]
     fn a_message_without_a_kept_body_still_shows_its_header() {
-        let t = summary(None, Some("Hola"));
+        let mut t = summary(None, Some("Hola"));
+        t.latest.mailboxes = vec!["INBOX".into()];
         let dto = message_dto(&t.latest, None, false);
         assert_eq!(dto.subject, "Hola");
+        assert_eq!(dto.mailboxes, ["mb:a/INBOX"]);
         assert!(dto.text.is_none() && dto.html.is_none() && dto.attachments.is_empty());
     }
 

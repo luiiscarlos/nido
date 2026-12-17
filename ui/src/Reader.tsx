@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { type Action, type Mailbox, type Message, api } from "./api";
+import { type Action, type Mailbox, type Message, type View, api } from "./api";
 import { longDate, size } from "./format";
 import { type Start, forwardOf, replyTo, resume } from "./Composer";
-import { Archive, ChevronDown, ChevronRight, File, FolderInput, Forward, Mail, MailOpen, PenLine, Pin, PinOff, Reply, ShieldAlert, Star, StarOff, Trash2, X } from "lucide-react";
-import { DropdownMenu } from "radix-ui";
-import { Confirm, IconButton, Menu, btn } from "./components/ui";
+import { Archive, ChevronDown, ChevronRight, Ellipsis, File, FolderInput, Forward, Mail, MailOpen, OctagonAlert, PenLine, Pin, PinOff, Reply, Star, StarOff, Trash2, X } from "lucide-react";
+import { Confirm, IconButton, Menu, type MenuItem, btn } from "./components/ui";
 import { useDark } from "./preferences";
 import { type Open, restore } from "./ThreadList";
 
@@ -161,13 +160,15 @@ interface ToolbarProps {
   open: Open | null;
   /** Conversations ticked in the list: the actions are for them, not for the open one. */
   marked: Open[];
+  /** An action from the list or from the menu of a message is running. */
+  acting: boolean;
   onChanged: (next: Open | null) => void;
   /** After an action on the ticked ones: reload, and drop from the selection the keys (`account/id`) it reached. */
   onBatch: (done: string[]) => void;
   onClearMarks: () => void;
 }
 
-export function Toolbar({ open, marked, onChanged, onBatch, onClearMarks }: ToolbarProps) {
+export function Toolbar({ open, marked, acting, onChanged, onBatch, onClearMarks }: ToolbarProps) {
   const [targets, setTargets] = useState<Mailbox[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -203,13 +204,13 @@ export function Toolbar({ open, marked, onChanged, onBatch, onClearMarks }: Tool
       setBusy(false);
     }
   };
-  const off = busy || on.length === 0;
+  const off = busy || acting || on.length === 0;
   const place = on[0]?.place ?? null;
   const back = place ? restore[place] : on[0]?.archived ? restore.archive : null;
+  const allRead = on.every((t) => !t.unread);
   const allStarred = on.length > 0 && on.every((t) => t.starred);
   const icon = { size: 16, strokeWidth: 1.6, "aria-hidden": true } as const;
   const close = () => null;
-  const keep = (o: Open) => o;
   const divider = <span className="mx-0.5 h-6 w-px bg-border" aria-hidden />;
   return (
     <div data-tauri-drag-region className="relative flex h-full min-w-0 flex-1">
@@ -233,7 +234,7 @@ export function Toolbar({ open, marked, onChanged, onBatch, onClearMarks }: Tool
       ) : (
         <IconButton label="Archivar" disabled={off} onClick={() => run({ kind: "archive" }, close)}><Archive {...icon} /></IconButton>
       )}
-      {place !== "spam" && <IconButton label="Marcar como spam" disabled={off} onClick={() => run({ kind: "spam" }, close)}><ShieldAlert {...icon} /></IconButton>}
+      {place !== "spam" && <IconButton label="Marcar como spam" disabled={off} onClick={() => run({ kind: "spam" }, close)}><OctagonAlert {...icon} /></IconButton>}
       {place !== "trash" && <IconButton label="Mover a la papelera" disabled={off} onClick={() => run({ kind: "trash" }, close)}><Trash2 {...icon} /></IconButton>}
       {divider}
       {allStarred ? (
@@ -241,21 +242,19 @@ export function Toolbar({ open, marked, onChanged, onBatch, onClearMarks }: Tool
       ) : (
         <IconButton label="Destacar" disabled={off} onClick={() => run({ kind: "star" }, (o) => ({ ...o, starred: true }))}><Star {...icon} /></IconButton>
       )}
-      <IconButton label="Marcar como leído" disabled={off} onClick={() => run({ kind: "read" }, keep)}><MailOpen {...icon} /></IconButton>
-      <IconButton label="Marcar como no leído" disabled={off} onClick={() => run({ kind: "unread" }, close)}><Mail {...icon} /></IconButton>
+      {allRead ? (
+        <IconButton label="Marcar como no leído" disabled={off} onClick={() => run({ kind: "unread" }, close)}><Mail {...icon} /></IconButton>
+      ) : (
+        <IconButton label="Marcar como leído" disabled={off} onClick={() => run({ kind: "read" }, (o) => ({ ...o, unread: false }))}><MailOpen {...icon} /></IconButton>
+      )}
       {divider}
       <Menu
         label="Mover a"
         icon={<FolderInput {...icon} />}
         disabled={off || targets.length === 0}
-        items={targets.map((t) => ({ id: t.id, name: t.name, select: () => run({ kind: "move", mailbox: t.id }, close) }))}
+        heading
+        groups={[targets.map((t) => ({ label: t.name, select: () => run({ kind: "move", mailbox: t.id }, close) }))]}
       />
-      {!batch &&
-        (open?.pinned ? (
-          <IconButton label="Desfijar" disabled={off} onClick={() => run({ kind: "unpin" }, (o) => ({ ...o, pinned: false }))}><PinOff {...icon} /></IconButton>
-        ) : (
-          <IconButton label="Fijar" disabled={off} onClick={() => run({ kind: "pin" }, (o) => ({ ...o, pinned: true }))}><Pin {...icon} /></IconButton>
-        ))}
       {batch && <span data-tauri-drag-region className="flex-1 basis-0" aria-hidden />}
     </div>
       {message && (
@@ -284,13 +283,28 @@ function LinkDialog({ url, onClose }: { url: string; onClose: () => void }) {
 
 interface Props {
   open: Open | null;
+  /** The mailboxes of every account, for the names of the labels. */
+  boxes: View[];
+  acting: boolean;
+  /** An action on the whole open conversation. */
+  onAct: (action: Action) => void;
   onCompose: (start: Start) => void;
 }
 
 const empty = "grid flex-1 place-items-center font-display text-[22px] font-light text-muted-foreground";
 const sender = (from: string) => from.replace(/\s*<[^<>]*>$/, "") || from;
 
-function MessageView({ account, m, onCompose, onLink }: { account: string; m: Message; onCompose: (start: Start) => void; onLink: (url: string) => void }) {
+interface MessageProps {
+  account: string;
+  m: Message;
+  /** What its menu offers for the whole conversation. */
+  actions: (MenuItem | false)[][];
+  acting: boolean;
+  onCompose: (start: Start) => void;
+  onLink: (url: string) => void;
+}
+
+function MessageView({ account, m, actions, acting, onCompose, onLink }: MessageProps) {
   const [details, setDetails] = useState(false);
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -299,10 +313,12 @@ function MessageView({ account, m, onCompose, onLink }: { account: string; m: Me
     setError(null);
     resume(account, m).then(onCompose, (e) => setError(String(e))).finally(() => setOpening(false));
   };
+  const reply = { label: "Responder", Icon: Reply, select: () => onCompose(replyTo(account, m)) };
+  const forward = { label: "Reenviar", Icon: Forward, select: () => onCompose(forwardOf(account, m)) };
   return (
     <>
-      <header className="mb-4 flex items-start gap-3">
-        <div className="min-w-0 flex-1 text-[13px]">
+      <header className="mb-4 flex flex-wrap items-start gap-x-3 gap-y-1">
+        <div className="min-w-[180px] flex-1 text-[13px]">
           <button className="flex max-w-full items-center gap-1 text-left font-semibold" aria-expanded={details} onClick={() => setDetails((d) => !d)}>
             <ChevronRight size={14} aria-hidden className={`shrink-0 text-subtle-foreground transition-transform duration-200 motion-reduce:transition-none ${details ? "rotate-90" : ""}`} />
             <span className={details ? "[overflow-wrap:anywhere]" : "truncate"}>{details ? m.from : sender(m.from)}</span>
@@ -311,28 +327,34 @@ function MessageView({ account, m, onCompose, onLink }: { account: string; m: Me
             <div className={`pl-[18px] text-subtle-foreground [overflow-wrap:anywhere] ${details ? "" : "truncate"}`}>Para: {m.to.join(", ")}</div>
           )}
         </div>
+        {/* Goes under the sender when there is no room for both. */}
+        <div className="flex gap-3">
         <time className="text-[13px] leading-[30px] tabular-nums text-subtle-foreground">{longDate(m.date)}</time>
         {m.draft ? (
           <button className={`${btn.secondary} shrink-0`} disabled={opening} onClick={edit}><PenLine size={15} aria-hidden />Seguir escribiendo</button>
         ) : (
         <div className="flex h-[30px] shrink-0 overflow-hidden rounded-full bg-muted">
-          <button className="flex items-center gap-2 pl-3.5 pr-2.5 text-[13px] font-medium hover:bg-accent" onClick={() => onCompose(replyTo(account, m))}>
+          <button className="flex items-center gap-2 pl-3.5 pr-2.5 text-[13px] font-medium hover:bg-accent" onClick={reply.select}>
             <Reply size={15} aria-hidden />Responder
           </button>
-          <DropdownMenu.Root>
-            <DropdownMenu.Trigger className="grid w-7 place-items-center border-l border-input hover:bg-accent" aria-label="Más formas de responder">
-              <ChevronDown size={14} aria-hidden />
-            </DropdownMenu.Trigger>
-            <DropdownMenu.Portal>
-              <DropdownMenu.Content align="end" sideOffset={4} className="z-50 w-60 rounded-xl border border-border bg-popover p-[5px] text-foreground shadow-lg">
-                <DropdownMenu.Item onSelect={() => onCompose(forwardOf(account, m))} className="flex h-8 cursor-default items-center gap-2.5 rounded-lg px-2.5 text-[13px] outline-none data-[highlighted]:bg-accent">
-                  <Forward size={16} aria-hidden className="text-subtle-foreground" />Reenviar
-                </DropdownMenu.Item>
-              </DropdownMenu.Content>
-            </DropdownMenu.Portal>
-          </DropdownMenu.Root>
+          <Menu
+            label="Más formas de responder"
+            align="end"
+            className="grid w-7 place-items-center border-l border-input hover:bg-accent"
+            icon={<ChevronDown size={14} aria-hidden />}
+            groups={[[forward]]}
+          />
         </div>
         )}
+        <Menu
+          label="Más acciones"
+          align="end"
+          className={`${btn.icon} mt-px size-7! shrink-0`}
+          disabled={acting}
+          icon={<Ellipsis size={16} aria-hidden />}
+          groups={[m.draft ? [] : [reply, forward], ...actions]}
+        />
+        </div>
       </header>
       {error && <p role="alert" className="pb-3 text-[13px]">{error}</p>}
       <Body account={account} initial={m} onLink={onLink} />
@@ -340,7 +362,7 @@ function MessageView({ account, m, onCompose, onLink }: { account: string; m: Me
   );
 }
 
-export function Reader({ open, onCompose }: Props) {
+export function Reader({ open, boxes, acting, onAct, onCompose }: Props) {
   const [messages, setMessages] = useState<Message[] | null>(null);
   // Older read messages start folded; the latest and the unread ones start open.
   const [folded, setFolded] = useState<Set<string>>(new Set());
@@ -381,10 +403,27 @@ export function Reader({ open, onCompose }: Props) {
   if (!messages) return <p className={empty}>Cargando…</p>;
 
   const last = messages[messages.length - 1];
+  const labels = boxes.filter((b) => messages.some((m) => m.mailboxes.includes(b.id)));
+  const actions: (MenuItem | false)[][] = [
+    [
+      !open.place &&
+        (open.pinned
+          ? { label: "Desfijar", Icon: PinOff, select: () => onAct({ kind: "unpin" }) }
+          : { label: "Fijar arriba", Icon: Pin, select: () => onAct({ kind: "pin" }) }),
+    ],
+    [open.place !== "trash" && { label: "Mover a la papelera", Icon: Trash2, select: () => onAct({ kind: "trash" }) }],
+  ];
   return (
     <article key={`${open.account}/${open.id}`} className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-6 pt-1.5">
-      <header className="border-b border-border px-10 pb-[18px] pt-[26px]">
+      <header className="flex flex-wrap items-center gap-x-3.5 gap-y-2 border-b border-border px-10 pb-[18px] pt-[26px]">
         <h2 className="text-balance font-display text-[30px] font-[560] leading-[1.12] [overflow-wrap:anywhere]">{last?.subject}</h2>
+        {labels.length > 0 && (
+          <ul className="flex min-w-0 flex-wrap gap-1.5" aria-label="Etiquetas">
+            {labels.map((b) => (
+              <li key={b.id} title={b.name} className="max-w-60 truncate rounded-full bg-muted px-3 text-[11.5px] leading-6 text-muted-foreground">{b.name}</li>
+            ))}
+          </ul>
+        )}
       </header>
       {messages.map((m) =>
         folded.has(m.id) ? (
@@ -404,7 +443,7 @@ export function Reader({ open, onCompose }: Props) {
           </button>
         ) : (
           <section key={m.id} id={`msg-${m.id}`} className="border-b border-border px-10 py-3.5">
-            <MessageView account={open.account} m={m} onCompose={onCompose} onLink={setLink} />
+            <MessageView account={open.account} m={m} actions={actions} acting={acting} onCompose={onCompose} onLink={setLink} />
           </section>
         ),
       )}

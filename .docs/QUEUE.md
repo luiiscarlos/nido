@@ -3,7 +3,6 @@
 Detalle de cada bloque en `plan/03-diseno.md`.
 
 - [ ] Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga
-- [ ] Diseño A: fidelidad (franja, «⋯» del mensaje, etiquetas, pie de la barra lateral, pesos, menú «De»)
 - [ ] Responder a todos
 - [ ] Nombre del remitente en los correos que se envían
 - [ ] Diseño B: diálogo para elegir y reordenar bandejas (quedó fuera de la fase 4)
@@ -18,6 +17,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 ## Hechas
 
+- [x] Diseño A: fidelidad (franja, «⋯» del mensaje, etiquetas, pie de la barra lateral, pesos, ficha de cuenta, menú «De») · `feat/ui-fidelidad`
 - [x] La sincronización automática de las demás cuentas sigue cada 5 minutos mientras una se descarga · `fix/sincronizar-durante-descarga`
 - [x] Borradores en Gmail: se guardan al parar de escribir y al cerrar la ventana, y se siguen desde «Borradores» · `feat/borradores` (#50)
 - [x] Menú contextual de la lista (sin «Responder a todos» ni «Reenviar como adjunto», que no existen aún) · `feat/menu-contextual` (#49)

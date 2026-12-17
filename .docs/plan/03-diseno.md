@@ -20,22 +20,20 @@ Recrear en nido el diseño propio de Luis de `nido-electron`, solo correo y ajus
 |---|---|---|
 | 1. Marco | hecha (#35) | — |
 | 2. Lista | hecha (#36) | recuento «N mensajes» |
-| 3. Lector | hecha en parte (#37) | menú «⋯» del mensaje, etiquetas junto al asunto, dibujo del nido (lo da Luis) |
-| 4. Barra lateral por cuentas | hecha en parte (#38) | diálogo para elegir **y reordenar** bandejas (hoy solo se ocultan, en Ajustes), «Sincronizado hace X» al pie |
-| 5. Ajustes | hecha en parte (#42) | detalles del bloque A |
+| 3. Lector | hecha en parte (#37) | dibujo del nido (lo da Luis) |
+| 4. Barra lateral por cuentas | hecha en parte (#38) | diálogo para elegir **y reordenar** bandejas (hoy solo se ocultan, en Ajustes) |
+| 5. Ajustes | hecha (#42) | — |
 | 6. Herramientas | en parte (#42): selección múltiple y spam | bloques D a F |
 | 7. Formato de los correos HTML | hecha | cambio manual claro/oscuro (después) |
 
 ### A. Fidelidad
-Diferencias entre la app y la referencia:
-- Franja: sacar Fijar (va al «⋯» del mensaje) y dejar un solo botón leído/no leído que cambia según el estado. Grupos: archivar, spam, papelera | destacar, leído | mover, etiquetar.
-- Icono de spam: `OctagonAlert` en franja, barra lateral y menús, y el mismo tachado en diagonal para «No es spam» (decisión de Luis, 2026-12-17). Hoy son `ShieldAlert` (y tachado) y `TriangleAlert`.
-- Lector: menú «⋯» (responder, reenviar, fijar, papelera) y etiquetas del hilo en píldoras junto al asunto.
-- Pie de la barra lateral: «Sincronizado hace X».
-- Pesos: nombre de la ficha de cuenta 30/400 y título del redactor 30/300 (hoy 560 los dos).
-- Ficha de cuenta: avatar de 64 con la inicial (22/400), correo debajo del nombre y acciones solo icono en la franja. Avatar de 32 en la lista.
-- «Añadir cuenta» en primario suave, como Redactar: fondo de acento al 6 %, 14 % en hover. El único botón sólido del correo es Enviar.
-- Redactor: «De» usa el desplegable del sistema; debe usar el menú propio de 240.
+Hecho. Lo que no se deduce de la referencia:
+- Spam: `OctagonAlert` en franja, barra lateral y menús, y el mismo tachado en diagonal para «No es spam» (decisión de Luis, 2026-12-17).
+- «⋯» del mensaje: fijar y papelera actúan sobre la conversación entera, como en la franja.
+- Etiquetas del hilo: las de todos sus mensajes que tienen fila en la barra lateral, también «Enviados».
+- «Sincronizado hace X» cuenta desde la última sincronización buena desde que se abrió la app; no se guarda.
+- Nombre de la cuenta: lo de antes de la @, hasta que se le pueda poner uno.
+- «Etiquetar» entra en la franja con el bloque D.
 
 ### B. Elegir y reordenar bandejas
 Diálogo con arrastre y teclado. El orden se guarda en las preferencias del núcleo, como ya se guarda la visibilidad.
