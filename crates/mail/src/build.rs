@@ -1,11 +1,11 @@
 //! Construcción de mensajes salientes (RFC 5322 y MIME), común a todos los proveedores.
 
 use lettre::address::Envelope;
-use lettre::message::header::ContentType;
-use lettre::message::{Attachment, Mailbox, MultiPart, SinglePart};
+use lettre::message::header::{ContentTransferEncoding, ContentType};
+use lettre::message::{Attachment, Body, Mailbox, MultiPart, SinglePart};
 use lettre::{Address as LettreAddress, Message};
 use nido_domain::error::{Error, Result};
-use nido_domain::model::{Address, OutgoingMessage};
+use nido_domain::model::{Address, MESSAGE, OutgoingMessage};
 
 /// Tope de los adjuntos (Gmail acepta 25 MiB por mensaje); así no se codifica algo que se rechazará.
 const MAX_ATTACHMENTS: usize = 25 << 20;
@@ -41,6 +41,25 @@ fn message_id(id: &str) -> Result<String> {
         id.into()
     } else {
         format!("<{id}>")
+    })
+}
+
+/// How a part can travel as it is, if it can: whole lines of up to 998 bytes and no NUL (RFC 2045
+/// §2.7 and §2.8). lettre asks for shorter lines.
+fn unencoded(data: &[u8]) -> Option<ContentTransferEncoding> {
+    let fits = data
+        .split(|&b| b == b'\n')
+        .all(|line| line.strip_suffix(b"\r").unwrap_or(line).len() <= 998)
+        && !data.contains(&0)
+        && data.iter().enumerate().all(|(i, &b)| match b {
+            b'\r' => data.get(i + 1) == Some(&b'\n'),
+            b'\n' => i > 0 && data[i - 1] == b'\r',
+            _ => true,
+        });
+    fits.then_some(if data.is_ascii() {
+        ContentTransferEncoding::SevenBit
+    } else {
+        ContentTransferEncoding::EightBit
     })
 }
 
@@ -101,16 +120,25 @@ pub fn build_draft(m: &OutgoingMessage) -> Result<Vec<u8>> {
         let mut parts = MultiPart::mixed().multipart(body);
         for a in &m.attachments {
             let kind = clean(&a.content_type, "tipo de adjunto")?;
-            // Un adjunto no puede ser un contenedor MIME: vendría de un mensaje ajeno.
+            let file = Attachment::new(clean(&a.filename, "nombre de adjunto")?.into());
             let lower = kind.to_ascii_lowercase();
+            if lower == MESSAGE {
+                // Not to be encoded (RFC 2046 §5.2.1): if it cannot go as it is, it goes as a file.
+                let data = a.data.clone();
+                let (body, kind) = match unencoded(&data) {
+                    Some(encoding) => (Body::dangerous_pre_encoded(data, encoding), MESSAGE),
+                    None => (Body::new(data), "application/octet-stream"),
+                };
+                let kind = ContentType::parse(kind).map_err(|_| invalid("tipo de adjunto"))?;
+                parts = parts.singlepart(file.body(body, kind));
+                continue;
+            }
+            // Un adjunto no puede ser otro contenedor MIME: vendría de un mensaje ajeno.
             if lower.starts_with("multipart/") || lower.starts_with("message/") {
                 return Err(invalid("tipo de adjunto"));
             }
             let kind = ContentType::parse(kind).map_err(|_| invalid("tipo de adjunto"))?;
-            parts = parts.singlepart(
-                Attachment::new(clean(&a.filename, "nombre de adjunto")?.into())
-                    .body(a.data.clone(), kind),
-            );
+            parts = parts.singlepart(file.body(a.data.clone(), kind));
         }
         b.multipart(parts)
     };
@@ -212,10 +240,41 @@ mod tests {
 
     #[test]
     fn rechaza_adjuntos_que_son_contenedores_mime() {
-        for kind in ["multipart/mixed", "Message/rfc822"] {
+        for kind in ["multipart/mixed", "Message/partial"] {
             let mut m = basic();
             m.attachments[0].content_type = kind.into();
             assert!(build_message(&m).is_err());
+        }
+    }
+
+    #[test]
+    fn a_whole_message_is_attached_as_it_is() {
+        let mut m = basic();
+        let original = "From: Ana <ana@example.com>\r\nSubject: Año\r\n\r\nhola\r\n";
+        let original = &format!("{original}{}\r\n", "y".repeat(998));
+        let mut sent = |data: String| {
+            m.attachments[0].filename = "Año.eml".into();
+            m.attachments[0].content_type = "message/rfc822".into();
+            m.attachments[0].data = data.into_bytes();
+            build_message(&m).unwrap()
+        };
+        let raw = sent(original.clone());
+        let text = String::from_utf8(raw.clone()).unwrap();
+        assert!(text.contains(original) && text.contains("Content-Type: message/rfc822"));
+        let parsed = crate::mime::parse_message(&raw).unwrap();
+        assert_eq!(parsed.attachments.len(), 1);
+        let file = &parsed.attachments[0];
+        assert_eq!(file.filename.as_deref(), Some("Año.eml"));
+        assert_eq!(file.content_type, "message/rfc822");
+        assert_eq!(String::from_utf8_lossy(&file.data).trim(), original.trim());
+
+        // What cannot travel unencoded.
+        for end in ["x".repeat(999), "a\nb".into(), "a\rb".into(), "\0".into()] {
+            let whole = format!("{original}{end}");
+            let parsed = crate::mime::parse_message(&sent(whole.clone())).unwrap();
+            let file = &parsed.attachments[0];
+            assert_eq!(file.content_type, "application/octet-stream");
+            assert_eq!(file.data, whole.as_bytes());
         }
     }
 

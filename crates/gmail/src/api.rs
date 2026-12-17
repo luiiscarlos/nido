@@ -7,7 +7,7 @@ use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use nido_domain::error::{Error, Result};
 use nido_domain::model::{
-    AccountId, Address, Attachment, AttachmentInfo, Change as MailChange, Flags, Mailbox,
+    AccountId, Address, Attachment, AttachmentInfo, Change as MailChange, Flags, MESSAGE, Mailbox,
     MailboxRole, Message, MessageBody, MessageHeader, MessageKey, OutgoingAttachment,
     OutgoingMessage, Secret, StoredMessage, SyncCursor, SyncPage,
 };
@@ -517,7 +517,7 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
     }
 
     /// The whole message, attachments included.
-    async fn raw(&self, key: &MessageKey) -> Result<(MessageMeta, Parsed)> {
+    async fn raw(&self, key: &MessageKey) -> Result<(MessageMeta, Vec<u8>, Parsed)> {
         self.check(key)?;
         let meta: MessageMeta = self
             .get(&["messages", &key.id], &[("format", "raw")])
@@ -531,7 +531,7 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
             .decode(encoded.trim_end_matches('='))
             .map_err(|_| unreadable())?;
         let parsed = parse_message(&raw).ok_or_else(unreadable)?;
-        Ok((meta, parsed))
+        Ok((meta, raw, parsed))
     }
 
     async fn part_text(&self, key: &MessageKey, part: &Payload) -> Result<String> {
@@ -721,7 +721,7 @@ impl<A: Authenticator + Send + Sync> MailBackend for GmailBackend<A> {
     }
 
     async fn fetch_message(&self, key: &MessageKey) -> Result<Message> {
-        let (meta, parsed) = self.raw(key).await?;
+        let (meta, _, parsed) = self.raw(key).await?;
         Ok(Message {
             header: self.header_with(
                 meta.id,
@@ -732,6 +732,17 @@ impl<A: Authenticator + Send + Sync> MailBackend for GmailBackend<A> {
             ),
             body: parsed.body,
             attachments: parsed.attachments,
+        })
+    }
+
+    async fn fetch_original(&self, key: &MessageKey) -> Result<Attachment> {
+        let (_, raw, parsed) = self.raw(key).await?;
+        let subject = parsed.headers.subject.as_deref().unwrap_or_default();
+        let name = nido_mail::mime::safe_filename(subject).unwrap_or_else(|| "mensaje".into());
+        Ok(Attachment {
+            filename: Some(format!("{name}.eml")),
+            content_type: MESSAGE.into(),
+            data: nido_mail::mime::without_bcc(&raw),
         })
     }
 
@@ -945,7 +956,7 @@ impl<A: Authenticator + Send + Sync> MailDrafts for GmailBackend<A> {
     async fn open_draft(&self, key: &MessageKey) -> Result<(String, OutgoingMessage)> {
         self.check(key)?;
         let id = self.draft_of(key).await?;
-        let (meta, parsed) = self.raw(key).await?;
+        let (meta, _, parsed) = self.raw(key).await?;
         let h = parsed.headers;
         let message = OutgoingMessage {
             from: h.from.unwrap_or(Address {
@@ -1265,7 +1276,8 @@ mod tests {
 
     #[tokio::test]
     async fn lee_el_mensaje_completo() {
-        let mime = "From: Ana <ana@example.com>\r\nSubject: Hola\r\n\r\ncuerpo";
+        let mime =
+            "From: Ana <ana@example.com>\r\nBcc: z@example.com\r\nSubject: Hola\r\n\r\ncuerpo";
         let raw = URL_SAFE_NO_PAD.encode(mime);
         let (backend, seen) = gmail(move |_| {
             let body = format!(
@@ -1287,6 +1299,12 @@ mod tests {
         );
         assert_eq!(m.header.mailboxes, ["INBOX"]);
         assert_eq!(seen.lock().unwrap()[0], "/messages/m1?format=raw");
+        let file = backend.fetch_original(&key).await.unwrap();
+        assert_eq!(file.filename.as_deref(), Some("Hola.eml"));
+        assert_eq!(
+            file.data,
+            b"From: Ana <ana@example.com>\r\nSubject: Hola\r\n\r\ncuerpo"
+        );
 
         let other = MessageKey {
             account: AccountId("gmail:otra@example.com".into()),
@@ -1304,7 +1322,7 @@ mod tests {
             backend.fetch_message(&bad).await,
             Err(Error::NotFound)
         ));
-        assert_eq!(seen.lock().unwrap().len(), 1);
+        assert_eq!(seen.lock().unwrap().len(), 2);
     }
 
     #[tokio::test]

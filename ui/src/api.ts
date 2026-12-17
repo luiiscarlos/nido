@@ -117,7 +117,7 @@ export interface Draft {
   account: string;
   mode:
     | { kind: "new" }
-    | { kind: "reply" | "forward"; id: string }
+    | { kind: "reply" | "forward" | "forwardAttached"; id: string }
     | { kind: "draft"; inReplyTo: string | null; references: string[]; threadId: string | null };
   to: string;
   cc: string;

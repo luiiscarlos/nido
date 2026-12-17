@@ -34,6 +34,9 @@ export const forwardOf = (account: string, m: Message): Start => ({
   subject: prefixed("Fwd:", m.subject),
 });
 
+/** The original goes whole, as a file. */
+export const forwardAttachedOf = (account: string, m: Message): Start => ({ ...forwardOf(account, m), mode: { kind: "forwardAttached", id: m.id } });
+
 /** A draft kept in Gmail, to go on writing it. */
 export const resume = async (account: string, m: Message): Promise<Start> => {
   const { id, formatted, draft } = await api.openDraft(account, m.id);
@@ -180,7 +183,7 @@ export function Composer({ start, accounts, onClose }: Props) {
       kept.current = form.current;
     });
   const dirty = saved.current !== null || changed();
-  const title = { new: "Mensaje nuevo", reply: "Responder", forward: "Reenviar", draft: "Borrador" }[start.mode.kind];
+  const title = { new: "Mensaje nuevo", reply: "Responder", forward: "Reenviar", forwardAttached: "Reenviar como adjunto", draft: "Borrador" }[start.mode.kind];
 
   return (
     <form className="flex min-h-0 flex-1 flex-col overflow-y-auto px-[46px] pb-6 pt-8" onSubmit={(e) => { e.preventDefault(); void send(); }}>
@@ -206,6 +209,7 @@ export function Composer({ start, accounts, onClose }: Props) {
         {start.formatted && <p className="pb-3 text-xs text-muted-foreground">Este borrador tiene formato. Si lo cambias o lo envías desde aquí, se quedará solo el texto.</p>}
         {start.mode.kind === "reply" && <p className="pb-3 text-xs text-muted-foreground">Si el mensaje original tiene texto plano, se cita al enviar.</p>}
         {start.mode.kind === "forward" && <p className="pb-3 text-xs text-muted-foreground">El mensaje original y sus adjuntos se incluyen al enviar.</p>}
+        {start.mode.kind === "forwardAttached" && <p className="pb-3 text-xs text-muted-foreground">El mensaje original se adjunta entero al enviar, con sus datos técnicos y sin los destinatarios en copia oculta.</p>}
         {files.length > 0 && (
           <ul className="flex flex-wrap gap-2 pb-3">
             {files.map((f, i) => (

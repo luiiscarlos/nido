@@ -157,6 +157,9 @@ mod tests {
                 .pop_front()
                 .expect("más peticiones de las esperadas")
         }
+        async fn fetch_original(&self, _: &MessageKey) -> Result<nido_domain::model::Attachment> {
+            unimplemented!()
+        }
         async fn fetch_message(&self, _: &MessageKey) -> Result<Message> {
             Ok(Message {
                 header: header("x"),

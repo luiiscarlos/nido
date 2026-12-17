@@ -32,6 +32,10 @@ pub enum Mode {
     Forward {
         id: String,
     },
+    /// The original goes whole, as a file.
+    ForwardAttached {
+        id: String,
+    },
     /// A draft opened again: its text already has what it quotes, so only the thread is needed.
     Draft {
         in_reply_to: Option<String>,
@@ -86,6 +90,25 @@ fn addresses(list: &str) -> impl Iterator<Item = Result<Address, String>> {
         })
 }
 
+/// A message with only what was written; the rest is set by who calls.
+fn written(from: Address, text: String) -> OutgoingMessage {
+    OutgoingMessage {
+        from,
+        to: vec![],
+        cc: vec![],
+        bcc: vec![],
+        subject: String::new(),
+        body: MessageBody {
+            text: Some(text),
+            html: None,
+        },
+        in_reply_to: None,
+        references: vec![],
+        thread_id: None,
+        attachments: vec![],
+    }
+}
+
 /// The message the form describes, and where it goes. `finished`: it is about to be sent, so it
 /// needs a recipient and every address must be right; a draft leaves out the ones half written.
 async fn outgoing(
@@ -128,21 +151,7 @@ async fn outgoing(
         id,
     };
     let mut message = match draft.mode {
-        Mode::New => OutgoingMessage {
-            from,
-            to: vec![],
-            cc: vec![],
-            bcc: vec![],
-            subject: String::new(),
-            body: MessageBody {
-                text: Some(draft.text),
-                html: None,
-            },
-            in_reply_to: None,
-            references: vec![],
-            thread_id: None,
-            attachments: vec![],
-        },
+        Mode::New => written(from, draft.text),
         Mode::Reply { id } => {
             // A reply quotes the text: the original attachments are not needed.
             let original = nido_app::read::read_message(&backend, store, &key(id))
@@ -160,24 +169,26 @@ async fn outgoing(
             // The recipients are set below.
             nido_app::compose::forward(&original, from.clone(), from, &draft.text)
         }
+        Mode::ForwardAttached { id } => {
+            let original = backend.fetch_original(&key(id)).await.map_err(text)?;
+            OutgoingMessage {
+                attachments: vec![OutgoingAttachment {
+                    filename: original.filename.unwrap_or_else(|| "mensaje.eml".into()),
+                    content_type: original.content_type,
+                    data: original.data,
+                }],
+                ..written(from, draft.text)
+            }
+        }
         Mode::Draft {
             in_reply_to,
             references,
             thread_id,
         } => OutgoingMessage {
-            from,
-            to: vec![],
-            cc: vec![],
-            bcc: vec![],
-            subject: String::new(),
-            body: MessageBody {
-                text: Some(draft.text),
-                html: None,
-            },
             in_reply_to,
             references,
             thread_id,
-            attachments: vec![],
+            ..written(from, draft.text)
         },
     };
     // What the person sees in the form is what is sent.
@@ -358,6 +369,8 @@ mod tests {
         let json = r#"{"kind":"draft","inReplyTo":"a@x","references":["a@x"],"threadId":"t1"}"#;
         let mode: Mode = serde_json::from_str(json).unwrap();
         assert_eq!(serde_json::to_string(&mode).unwrap(), json);
+        let json = r#"{"kind":"forwardAttached","id":"m1"}"#;
+        assert!(serde_json::from_str::<Mode>(json).is_ok());
     }
 
     #[test]

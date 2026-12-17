@@ -78,6 +78,9 @@ mod tests {
         async fn sync(&self, _: Option<&SyncCursor>) -> Result<SyncPage> {
             unimplemented!()
         }
+        async fn fetch_original(&self, _: &MessageKey) -> Result<nido_domain::model::Attachment> {
+            unimplemented!()
+        }
         async fn fetch_message(&self, _: &MessageKey) -> Result<Message> {
             unimplemented!()
         }

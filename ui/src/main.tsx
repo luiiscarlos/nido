@@ -10,7 +10,7 @@ import { Resizer, WindowControls, useColumns } from "./components/frame";
 import { Organize } from "./Organize";
 import { Reader, Toolbar } from "./Reader";
 import { IconButton, btn } from "./components/ui";
-import { Composer, type Start, forwardOf, replyAllTo, replyTo, resume } from "./Composer";
+import { Composer, type Start, forwardAttachedOf, forwardOf, replyAllTo, replyTo, resume } from "./Composer";
 import { type Answer, type Open, ThreadList } from "./ThreadList";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/bricolage-grotesque";
@@ -324,7 +324,7 @@ function App() {
     try {
       // A search result may not be in the local copy.
       const m = (await api.thread(t.account, t.id, place)).at(-1) ?? (await api.messageBody(t.account, t.message));
-      compose(m.draft ? await resume(t.account, m) : { reply: replyTo, replyAll: replyAllTo, forward: forwardOf }[kind](t.account, m));
+      compose(m.draft ? await resume(t.account, m) : { reply: replyTo, replyAll: replyAllTo, forward: forwardOf, forwardAttached: forwardAttachedOf }[kind](t.account, m));
     } catch (e) {
       setActError(String(e));
     }
