@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Archive, ArchiveRestore, Check, Inbox, type LucideProps, Mail, MailOpen, Pin, Search, ShieldAlert, Star, Trash2 } from "lucide-react";
-import { IconButton, btn } from "./components/ui";
+import { Archive, ArchiveRestore, Check, Forward, Inbox, type LucideProps, Mail, MailOpen, Pin, PinOff, Reply, Search, ShieldAlert, SquareCheck, SquareMinus, Star, StarOff, Trash2 } from "lucide-react";
+import { IconButton, type MenuItem, RightClick, btn } from "./components/ui";
 import type { Action, Place, Thread } from "./api";
 import { shortDate } from "./format";
 
@@ -20,7 +20,9 @@ interface Props {
   title: string;
   unread: number;
   accounts: string[];
-  onAct: (t: Thread, action: Action) => void;
+  onAct: (ts: Thread[], action: Action) => void;
+  /** Starts an answer to the latest message; `null` while another one is being written. */
+  onAnswer: ((t: Thread, kind: "reply" | "forward") => void) | null;
   acting: boolean;
   place: Place;
   archived: boolean;
@@ -39,8 +41,8 @@ interface Props {
   /** Selection mode: a tick box on every row, and the toolbar acts on the ticked ones. */
   selecting: boolean;
   onSelecting: (on: boolean) => void;
-  /** Keys (`account/id`) of the ticked conversations. */
-  marks: Set<string>;
+  /** The ticked conversations, by key (`account/id`). */
+  marks: Map<string, Thread>;
   onMark: (t: Thread) => void;
   onMarkAll: (visible: Thread[]) => void;
 }
@@ -104,16 +106,18 @@ interface RowProps {
   marked: boolean;
   onAct: (action: Action) => void;
   onOpen: () => void;
+  menu: () => (MenuItem | false)[][];
 }
 
-function Row({ t, selected, pinned, snippet, query, origin, acting, place, archived, selecting, marked, onAct, onOpen }: RowProps) {
+function Row({ menu, t, selected, pinned, snippet, query, origin, acting, place, archived, selecting, marked, onAct, onOpen }: RowProps) {
   const unread = t.unread > 0;
   const meta = selected ? "text-muted-foreground" : "text-subtle-foreground";
   const icon = { size: 16, "aria-hidden": true } as const;
   const action = "size-7! h-[26px]!";
   const back = place ? restore[place] : archived ? restore.archive : null;
   return (
-    <li className="group relative">
+    <RightClick groups={menu} disabled={acting}>
+    <li className="group relative data-[state=open]:bg-muted">
       <button
         aria-current={!selecting && selected ? true : undefined}
         role={selecting ? "checkbox" : undefined}
@@ -164,6 +168,7 @@ function Row({ t, selected, pinned, snippet, query, origin, acting, place, archi
         )}
       </div>}
     </li>
+    </RightClick>
   );
 }
 
@@ -177,6 +182,38 @@ const OVERSCAN = 8;
 
 export function ThreadList(props: Props) {
   const { title, open, onOpen, pinned, threads, more, loading, onMore } = props;
+  // On a ticked row the menu is for all the ticked ones, with what makes sense for several.
+  const menu = (t: Thread) => () => {
+    const ticked = props.marks.has(`${t.account}/${t.id}`);
+    const on = ticked ? [...props.marks.values()] : [t];
+    const one = on.length === 1;
+    const { place, archived, onAnswer } = props;
+    const act = (label: string, Icon: MenuItem["Icon"], action: Action): MenuItem => ({ label, Icon, select: () => props.onAct(on, action) });
+    const back = (from: keyof typeof restore) => act(restore[from].label, restore[from].Icon, { kind: "restore" });
+    const find = (text: string): MenuItem | false => one && text.trim() !== "" && { label: `Buscar «${text}»`, Icon: Search, select: () => props.onQuery(text.slice(0, 500)) };
+    return [
+      [
+        ticked
+          ? { label: "Deseleccionar", Icon: SquareMinus, select: () => on.forEach(props.onMark) }
+          : { label: "Seleccionar", Icon: SquareCheck, select: () => { props.onSelecting(true); props.onMark(t); } },
+      ],
+      [find(t.address), t.subject !== "(sin asunto)" && find(t.subject)],
+      [
+        one && onAnswer !== null && { label: "Responder", Icon: Reply, select: () => onAnswer(t, "reply") },
+        one && onAnswer !== null && { label: "Reenviar", Icon: Forward, select: () => onAnswer(t, "forward") },
+      ],
+      [
+        place === "trash" ? back("trash") : archived ? back("archive") : place !== "spam" && act("Archivar", Archive, { kind: "archive" }),
+        on.every((x) => x.unread === 0) ? act("Marcar como no leído", Mail, { kind: "unread" }) : act("Marcar como leído", MailOpen, { kind: "read" }),
+        on.every((x) => x.starred) ? act("Quitar estrella", StarOff, { kind: "unstar" }) : act("Destacar", Star, { kind: "star" }),
+        one && !place && (pinned.includes(t) ? act("Desfijar", PinOff, { kind: "unpin" }) : act("Fijar arriba", Pin, { kind: "pin" })),
+      ],
+      [
+        place !== "trash" && act("Mover a la papelera", Trash2, { kind: "trash" }),
+        place === "spam" ? back("spam") : act("Marcar como spam", ShieldAlert, { kind: "spam" }),
+      ],
+    ];
+  };
   const row = (t: Thread) => (
     <Row
       key={`${t.account}/${t.id}`}
@@ -189,7 +226,8 @@ export function ThreadList(props: Props) {
       archived={props.archived}
       selecting={props.selecting}
       marked={props.marks.has(`${t.account}/${t.id}`)}
-      onAct={(action) => props.onAct(t, action)}
+      menu={menu(t)}
+      onAct={(action) => props.onAct([t], action)}
       snippet={props.snippet}
       selected={open?.account === t.account && open.id === t.id}
       onOpen={() =>

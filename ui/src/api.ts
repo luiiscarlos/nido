@@ -22,6 +22,8 @@ export interface Thread {
   /** Id of the latest message. */
   message: string;
   from: string;
+  /** Address of the other side of the conversation; may be empty. */
+  address: string;
   subject: string;
   snippet: string;
   /** Unix seconds of the latest message. */

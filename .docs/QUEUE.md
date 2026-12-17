@@ -3,7 +3,6 @@
 Detalle de cada bloque en `plan/03-diseno.md`.
 
 - [ ] Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga
-- [ ] Menú contextual de la lista (clic derecho), con las acciones que ya existen; pedido por Luis el 2026-12-17, sale de Diseño E
 - [ ] Diseño A: fidelidad (franja, «⋯» del mensaje, etiquetas, pie de la barra lateral, pesos, menú «De»)
 - [ ] Responder a todos
 - [ ] Borradores en Gmail: guardar mientras se escribe, no perder nada al cerrar la ventana y seguir un borrador ya guardado
@@ -20,6 +19,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 ## Hechas
 
+- [x] Menú contextual de la lista (sin «Responder a todos» ni «Reenviar como adjunto», que no existen aún) · `feat/menu-contextual`
 - [x] Ajustes de la lista y la franja: acciones centradas al seleccionar, estrella en la fila, desarchivar desde «Archivados», «No es spam» con el icono tachado, paneles proporcionales a la ventana, punto de no leído alineado y «Nido» en Windows · `fix/ajustes-lista`
 - [x] Precarga de cuerpos en la app, tras sincronizar cada cuenta · `feat/precarga-cuerpos`
 - [x] Cuentas sincronizadas a la vez, y añadir una cuenta sin esperar a la sincronización de otra · `feat/precarga-cuerpos`
