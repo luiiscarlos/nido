@@ -20,7 +20,7 @@ const prefixed = (prefix: string, subject: string) =>
 export const replyTo = (account: string, m: Message): Start => ({
   account,
   mode: { kind: "reply", id: m.id },
-  to: m.from.match(/<([^<>]+)>$/)?.[1] ?? m.from,
+  to: m.replyTo,
   subject: prefixed("Re:", m.subject),
 });
 

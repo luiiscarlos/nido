@@ -25,7 +25,7 @@ const relative = new Intl.RelativeTimeFormat("es", { style: "short" });
 /** How long ago `then` was (both in milliseconds). */
 export function ago(then: number, now = Date.now()): string {
   const minutes = Math.floor((now - then) / 60_000);
-  if (minutes < 1) return "hace un momento";
+  if (minutes < 1) return "ahora";
   return minutes < 60 ? relative.format(-minutes, "minute") : relative.format(-Math.floor(minutes / 60), "hour");
 }
 
