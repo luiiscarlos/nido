@@ -509,10 +509,10 @@ function App() {
       >
         {pane === "bottom" && <Resizer label="Alto de la lista" column={columns.rows} />}
         {noAccounts && (
-          <div className="flex flex-1 flex-col items-center justify-center gap-5 px-6">
+          <div className="flex min-h-0 flex-1 flex-col items-center justify-center-safe gap-5 overflow-y-auto px-6 py-3 [&>*]:shrink-0">
             <img src={logo} alt="" className="size-20" />
             <div className="text-center font-display font-light">
-              <h1 className="text-[30px] leading-[1.12] tracking-[-0.02em]">Nido</h1>
+              <p className="text-[30px] leading-[1.12] tracking-[-0.02em]">Nido</p>
               <p className="mt-1.5 text-[22px] text-muted-foreground">Añade una cuenta de Gmail para empezar</p>
             </div>
             <button className={btn.soft} onClick={() => setSettings("accounts")}>Ir a Cuentas</button>
