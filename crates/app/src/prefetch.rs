@@ -12,6 +12,35 @@ pub struct PrefetchReport {
     pub failed: usize,
 }
 
+/// What `prefetch_recent` keeps: messages of the last 30 days, up to 1 MiB each, at most 300 per run.
+const DAYS: i64 = 30;
+const MAX_SIZE: u64 = 1 << 20;
+const LIMIT: usize = 300;
+
+/// `prefetch` with the limits every front end uses.
+pub async fn prefetch_recent<B, S>(
+    backend: &B,
+    store: &S,
+    account: &AccountId,
+) -> Result<PrefetchReport>
+where
+    B: MailBackend + Sync,
+    S: MessageStore + Sync,
+{
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(0));
+    prefetch(
+        backend,
+        store,
+        account,
+        now - DAYS * 86_400,
+        MAX_SIZE,
+        LIMIT,
+    )
+    .await
+}
+
 /// Downloads and keeps up to `limit` bodies of messages newer than `since` and of at most
 /// `max_size` bytes, newest first. The cap on size avoids downloading big attachments in advance.
 /// A network or session error stops it (the rest would fail too); a message that cannot be read

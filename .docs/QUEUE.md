@@ -2,8 +2,7 @@
 
 Detalle de cada bloque en `plan/03-diseno.md`.
 
-- [ ] Probar con Gmail real (lo hace Luis): spam, lotes de varias conversaciones y que «Archivados» se llena, recuperar de la papelera y del spam, el formato de los boletines y la sincronización automática
-- [ ] Precarga de cuerpos en la app (`app::prefetch` solo lo usa el CLI)
+- [ ] Probar con Gmail real (lo hace Luis): spam, lotes de varias conversaciones y que «Archivados» se llena, recuperar de la papelera y del spam, el formato de los boletines, la sincronización automática, parar una descarga a mitad, la precarga de cuerpos y añadir una cuenta mientras otra se descarga
 - [ ] Diseño A: fidelidad (franja, «⋯» del mensaje, etiquetas, pie de la barra lateral, pesos, menú «De»)
 - [ ] Responder a todos
 - [ ] Borradores en Gmail: guardar mientras se escribe, no perder nada al cerrar la ventana y seguir un borrador ya guardado
@@ -20,8 +19,10 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 ## Hechas
 
-- [x] Parar una descarga en curso, para poder añadir otra cuenta o cerrar sesión · `feat/parar-descarga`
-- [x] Sincronizar sola al abrir y cada 5 minutos · `feat/sincronizar-sola`
+- [x] Precarga de cuerpos en la app, tras sincronizar cada cuenta · `feat/precarga-cuerpos`
+- [x] Cuentas sincronizadas a la vez, y añadir una cuenta sin esperar a la sincronización de otra · `feat/precarga-cuerpos`
+- [x] Parar una descarga en curso, para poder añadir otra cuenta o cerrar sesión · `feat/parar-descarga` (#46)
+- [x] Sincronizar sola al abrir y cada 5 minutos · `feat/sincronizar-sola` (#45)
 - [x] Recuperar de la papelera y del spam, «No es spam» y vista de spam unificada · `fix/recuperar-papelera-spam` (#43)
 - [x] Diseño 6/6, primera parte: selección múltiple y spam · `feat/ui-herramientas` (#42)
 - [x] Vista «Archivados» con Gmail · `fix/vista-archivados` (dentro de #42)

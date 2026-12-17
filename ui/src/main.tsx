@@ -29,7 +29,11 @@ function App() {
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
   const [accounts, setAccounts] = useState<string[] | null>(null);
-  const [busy, setBusy] = useState<"sync" | "login" | "download" | "remove" | null>(null);
+  const [task, setTask] = useState<"login" | "remove" | null>(null);
+  // The syncs running: an account added meanwhile downloads in one of its own ("download").
+  const [syncs, setSyncs] = useState<("sync" | "download")[]>([]);
+  const syncing = syncs.length > 0;
+  const busy = task ?? (syncs.includes("download") ? "download" : syncing ? "sync" : null);
   // How the last sync ended, if not well. Said in the sidebar: an automatic one interrupts nobody
   // with an alert.
   const [syncEnd, setSyncEnd] = useState<"failed" | "stopped" | null>(null);
@@ -88,33 +92,40 @@ function App() {
     api.accounts().then(setAccounts).catch((e) => setError(String(e)));
   }, [stamp]);
 
-  const run = (kind: "sync" | "login" | "remove", action: () => Promise<unknown>) => {
-    setBusy(kind);
+  const run = (action: () => Promise<unknown>) => {
     setError(null);
     return action()
       .catch((e) => setError(String(e)))
       // Reload even after a failure: part of it may have been saved.
-      .finally(() => {
-        setBusy(null);
-        setStamp((n) => n + 1);
-      });
+      .finally(() => setStamp((n) => n + 1));
   };
 
-  const syncNow = () =>
-    api.sync().then(
-      (finished) => setSyncEnd(finished ? null : "stopped"),
-      (e) => {
-        setSyncEnd("failed");
-        throw e;
-      },
-    );
+  const sync = (kind: "sync" | "download") => {
+    setSyncs((s) => [...s, kind]);
+    return api
+      .sync()
+      .then(
+        (finished) => setSyncEnd(finished ? null : "stopped"),
+        (e) => {
+          setSyncEnd("failed");
+          throw e;
+        },
+      )
+      .finally(() => setSyncs((s) => s.filter((_, i) => i !== s.indexOf(kind))));
+  };
 
   const addAccount = () =>
-    run("login", async () => {
-      await api.addAccount();
-      setBusy("download");
+    run(async () => {
+      setTask("login");
+      try {
+        await api.addAccount();
+      } finally {
+        setTask(null);
+      }
+      // Nothing awaited since `setTask(null)`: `busy` never looks free in between, which would
+      // start the automatic sync.
       setStamp((n) => n + 1);
-      await syncNow();
+      await sync("download");
     });
 
   // Answers that arrive after the view changed are dropped (`current`), so lists never mix views.
@@ -168,10 +179,10 @@ function App() {
     if (firstPageOnly) load(0);
   }, [firstPageOnly, load]);
   useEffect(() => {
-    if (busy !== "sync" && busy !== "download") return;
+    if (!syncing) return;
     const timer = setInterval(refresh, 5000);
     return () => clearInterval(timer);
-  }, [busy, refresh]);
+  }, [syncing, refresh]);
 
   // Syncs on opening (which resumes a download cut short) and then every few minutes, while nothing
   // else is running. Not after the person stopped one, until they sync by hand or reopen the app.
@@ -185,11 +196,9 @@ function App() {
   useEffect(() => {
     if (!hasAccounts || busy || stopped) return;
     const timer = setTimeout(() => {
-      setBusy("sync");
-      syncNow()
+      sync("sync")
         .catch(() => {})
         .finally(() => {
-          setBusy(null);
           setRounds((n) => n + 1);
           // Not `stamp`: it would repeat the search on screen, which costs quota.
           latestRefresh.current();
@@ -272,14 +281,19 @@ function App() {
         error={error}
         accounts={accounts ?? []}
         busy={busy}
-        onSync={() => run("sync", syncNow)}
+        onSync={() => run(() => sync("sync"))}
         onAddAccount={addAccount}
         onCancelLogin={() => void api.cancelLogin()}
         onStopSync={() => void api.stopSync()}
         onRemoveAccount={(email) =>
-          run("remove", async () => {
-            await api.removeAccount(email);
-            setOpen(null);
+          run(async () => {
+            setTask("remove");
+            try {
+              await api.removeAccount(email);
+              setOpen(null);
+            } finally {
+              setTask(null);
+            }
           })
         }
         theme={appearance.theme}
@@ -307,7 +321,7 @@ function App() {
         hasAccounts={hasAccounts}
         busy={busy}
         syncEnd={syncEnd}
-        onSync={() => run("sync", syncNow)}
+        onSync={() => run(() => sync("sync"))}
         onCancelLogin={() => void api.cancelLogin()}
         onStopSync={() => void api.stopSync()}
         onSettings={() => setSettings("accounts")}
