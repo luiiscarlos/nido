@@ -15,7 +15,7 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/bricolage-grotesque";
 import "./theme.css";
 
-/** Between one automatic sync and the next. */
+/** From the start of one sync to the next automatic one. */
 const SYNC_EVERY = 5 * 60_000;
 
 function App() {
@@ -100,12 +100,18 @@ function App() {
       .finally(() => setStamp((n) => n + 1));
   };
 
+  // Syncs started: each one puts off the next automatic one.
+  const [rounds, setRounds] = useState(0);
   const sync = (kind: "sync" | "download") => {
     setSyncs((s) => [...s, kind]);
+    setRounds((n) => n + 1);
+    setSyncEnd(null);
     return api
       .sync()
       .then(
-        (finished) => setSyncEnd(finished ? null : "stopped"),
+        (finished) => {
+          if (!finished) setSyncEnd("stopped");
+        },
         (e) => {
           setSyncEnd("failed");
           throw e;
@@ -122,8 +128,8 @@ function App() {
       } finally {
         setTask(null);
       }
-      // Nothing awaited since `setTask(null)`: `busy` never looks free in between, which would
-      // start the automatic sync.
+      // Nothing awaited since `setTask(null)`: with the first account, the automatic sync would
+      // start in between.
       setStamp((n) => n + 1);
       await sync("download");
     });
@@ -184,28 +190,23 @@ function App() {
     return () => clearInterval(timer);
   }, [syncing, refresh]);
 
-  // Syncs on opening (which resumes a download cut short) and then every few minutes, while nothing
-  // else is running. Not after the person stopped one, until they sync by hand or reopen the app.
-  // Counted, because `busy` may come and go within one render when a sync fails at once, and then
-  // nothing would schedule the next one.
-  const [rounds, setRounds] = useState(0);
+  // Syncs on opening (which resumes a download cut short) and then every few minutes, even while a
+  // long download runs: the accounts still syncing are skipped. Not after the person stopped one,
+  // until they sync by hand or reopen the app.
   const latestRefresh = useRef(refresh);
   latestRefresh.current = refresh;
   const hasAccounts = !!accounts?.length;
   const stopped = syncEnd === "stopped";
   useEffect(() => {
-    if (!hasAccounts || busy || stopped) return;
+    if (!hasAccounts || task || stopped) return;
     const timer = setTimeout(() => {
       sync("sync")
         .catch(() => {})
-        .finally(() => {
-          setRounds((n) => n + 1);
-          // Not `stamp`: it would repeat the search on screen, which costs quota.
-          latestRefresh.current();
-        });
+        // Not `stamp`: it would repeat the search on screen, which costs quota.
+        .finally(() => latestRefresh.current());
     }, rounds ? SYNC_EVERY : 0);
     return () => clearTimeout(timer);
-  }, [hasAccounts, busy, stopped, rounds]);
+  }, [hasAccounts, task, stopped, rounds]);
 
   // The account of the open view was removed: back to the inbox instead of an error.
   useEffect(() => {

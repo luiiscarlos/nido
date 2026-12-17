@@ -18,8 +18,9 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 ## Hechas
 
-- [x] Borradores en Gmail: se guardan al parar de escribir y al cerrar la ventana, y se siguen desde «Borradores» · `feat/borradores`
-- [x] Menú contextual de la lista (sin «Responder a todos» ni «Reenviar como adjunto», que no existen aún) · `feat/menu-contextual`
+- [x] La sincronización automática de las demás cuentas sigue cada 5 minutos mientras una se descarga · `fix/sincronizar-durante-descarga`
+- [x] Borradores en Gmail: se guardan al parar de escribir y al cerrar la ventana, y se siguen desde «Borradores» · `feat/borradores` (#50)
+- [x] Menú contextual de la lista (sin «Responder a todos» ni «Reenviar como adjunto», que no existen aún) · `feat/menu-contextual` (#49)
 - [x] Ajustes de la lista y la franja: acciones centradas al seleccionar, estrella en la fila, desarchivar desde «Archivados», «No es spam» con el icono tachado, paneles proporcionales a la ventana, punto de no leído alineado y «Nido» en Windows · `fix/ajustes-lista`
 - [x] Precarga de cuerpos en la app, tras sincronizar cada cuenta · `feat/precarga-cuerpos`
 - [x] Cuentas sincronizadas a la vez, y añadir una cuenta sin esperar a la sincronización de otra · `feat/precarga-cuerpos`
