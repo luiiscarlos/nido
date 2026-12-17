@@ -24,6 +24,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0004_pinned_preferences.sql"),
     include_str!("../migrations/0005_bodies.sql"),
     include_str!("../migrations/0006_sender_name.sql"),
+    include_str!("../migrations/0007_search_rowid.sql"),
 ];
 
 /// Largest body (text plus HTML, in bytes) that is kept; bigger ones are fetched every time.
@@ -288,42 +289,42 @@ impl MessageStore for Store {
             let json = |list: &[Address]| {
                 serde_json::Value::Array(list.iter().map(address_json).collect()).to_string()
             };
-            tx.execute(
-                "INSERT INTO messages (account, id, message_id, refs, subject, sender, to_list,
+            let row: i64 = tx
+                .query_row(
+                    "INSERT INTO messages (account, id, message_id, refs, subject, sender, to_list,
                     cc_list, date, seen, answered, flagged, draft, thread_id, snippet, size)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
                  ON CONFLICT(account, id) DO UPDATE SET
                     message_id = ?3, refs = ?4, subject = ?5, sender = ?6, to_list = ?7,
                     cc_list = ?8, date = ?9, seen = ?10, answered = ?11, flagged = ?12, draft = ?13,
-                    thread_id = ?14, snippet = ?15, size = ?16",
-                params![
-                    account.0,
-                    h.key.id,
-                    h.message_id,
-                    serde_json::json!(h.references).to_string(),
-                    h.subject,
-                    h.from.as_ref().map(|a| address_json(a).to_string()),
-                    json(&h.to),
-                    json(&h.cc),
-                    h.date,
-                    h.flags.seen,
-                    h.flags.answered,
-                    h.flags.flagged,
-                    h.flags.draft,
-                    h.thread_id,
-                    h.snippet,
-                    h.size.and_then(|n| i64::try_from(n).ok()),
-                ],
-            )
-            .map_err(db_error)?;
+                    thread_id = ?14, snippet = ?15, size = ?16
+                 RETURNING rowid",
+                    params![
+                        account.0,
+                        h.key.id,
+                        h.message_id,
+                        serde_json::json!(h.references).to_string(),
+                        h.subject,
+                        h.from.as_ref().map(|a| address_json(a).to_string()),
+                        json(&h.to),
+                        json(&h.cc),
+                        h.date,
+                        h.flags.seen,
+                        h.flags.answered,
+                        h.flags.flagged,
+                        h.flags.draft,
+                        h.thread_id,
+                        h.snippet,
+                        h.size.and_then(|n| i64::try_from(n).ok()),
+                    ],
+                    |r| r.get(0),
+                )
+                .map_err(db_error)?;
+            tx.execute("DELETE FROM message_search WHERE rowid = ?1", [row])
+                .map_err(db_error)?;
             tx.execute(
-                "DELETE FROM message_search WHERE account = ?1 AND id = ?2",
-                params![account.0, h.key.id],
-            )
-            .map_err(db_error)?;
-            tx.execute(
-                "INSERT INTO message_search (account, id, subject, sender, recipients, body)
-                 VALUES (?1, ?2, ?3, ?4, ?5,
+                "INSERT INTO message_search (rowid, subject, sender, recipients, body)
+                 VALUES (?6, ?3, ?4, ?5,
                          COALESCE((SELECT indexed FROM bodies WHERE account = ?1 AND id = ?2), ''))",
                 params![
                     account.0,
@@ -331,6 +332,7 @@ impl MessageStore for Store {
                     h.subject.as_deref().unwrap_or(""),
                     address_text(&h.from),
                     address_text(h.to.iter().chain(&h.cc)),
+                    row,
                 ],
             )
             .map_err(db_error)?;
@@ -549,7 +551,8 @@ impl MessageStore for Store {
         )
         .map_err(db_error)?;
         tx.execute(
-            "UPDATE message_search SET body = ?3 WHERE account = ?1 AND id = ?2",
+            "UPDATE message_search SET body = ?3
+             WHERE rowid = (SELECT rowid FROM messages WHERE account = ?1 AND id = ?2)",
             params![key.account.0, key.id, indexed],
         )
         .map_err(db_error)?;
@@ -714,8 +717,8 @@ impl MessageStore for Store {
         self.query(
             account,
             "SELECT m.* FROM message_search
-             JOIN messages m ON m.account = message_search.account AND m.id = message_search.id
-             WHERE message_search MATCH ?2 AND message_search.account = ?1
+             JOIN messages m ON m.rowid = message_search.rowid
+             WHERE message_search MATCH ?2 AND m.account = ?1
                AND NOT EXISTS (
                    SELECT 1 FROM message_mailboxes mm
                    JOIN mailboxes b ON b.account = mm.account AND b.id = mm.mailbox
@@ -2317,6 +2320,42 @@ mod tests {
         }
         conn.execute("DELETE FROM messages", []).unwrap();
         assert_eq!(n("SELECT count(*) FROM message_search"), 0);
+    }
+
+    #[test]
+    fn the_rowid_migration_keeps_every_body_with_its_message() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        for m in &MIGRATIONS[..6] {
+            conn.execute_batch(m).unwrap();
+        }
+        conn.pragma_update(None, "user_version", 6).unwrap();
+        // The index in another order, so its old rowids are not those of the messages.
+        conn.execute_batch(
+            "INSERT INTO accounts (id, email, provider) VALUES ('a', 'a@x.com', 'gmail');
+             INSERT INTO messages (account, id, refs, to_list, cc_list, seen, answered, flagged, draft)
+                 VALUES ('a', 'm1', '[]', '[]', '[]', 1, 0, 0, 0), ('a', 'm2', '[]', '[]', '[]', 1, 0, 0, 0);
+             INSERT INTO message_search (account, id, subject, sender, recipients, body)
+                 VALUES ('a', 'm2', 'dos', '', '', 'pera'), ('a', 'm1', 'uno', '', '', 'manzana');",
+        )
+        .unwrap();
+        migrate(&mut conn).unwrap();
+        let s = Store {
+            conn: Mutex::new(conn),
+        };
+        let a = AccountId("a".into());
+        let found = |q: &str| ids(s.search(&a, q, 10).unwrap());
+        assert_eq!(found("manzana"), ["m1"]);
+        assert_eq!(found("pera"), ["m2"]);
+        let key = MessageKey {
+            account: a.clone(),
+            id: "m1".into(),
+        };
+        s.save_body(&key, &body_of("ciruela"), &[]).unwrap();
+        assert_eq!(found("ciruela"), ["m1"]);
+        assert!(found("manzana").is_empty());
+        s.apply_page(&a, &page(vec![], vec![key], "1")).unwrap();
+        assert!(found("uno").is_empty());
+        assert_eq!(found("dos"), ["m2"]);
     }
 
     #[test]
