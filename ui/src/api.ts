@@ -55,7 +55,7 @@ export interface Message {
 }
 
 export type Action =
-  | { kind: "read" | "unread" | "star" | "unstar" | "archive" | "trash" | "pin" | "unpin" }
+  | { kind: "read" | "unread" | "star" | "unstar" | "archive" | "trash" | "spam" | "pin" | "unpin" }
   | { kind: "move"; mailbox: string };
 
 export interface Mailbox {

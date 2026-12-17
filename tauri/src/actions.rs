@@ -21,9 +21,13 @@ pub enum Action {
     Unstar,
     Archive,
     Trash,
-    Move { mailbox: String },
+    Move {
+        mailbox: String,
+    },
     Pin,
     Unpin,
+    /// Moves it to the spam mailbox of its account.
+    Spam,
 }
 
 /// Applies `action` to a conversation. Returns `false` if it was done on the server but the local
@@ -88,15 +92,23 @@ pub async fn act(
                 ..Change::default()
             }),
         ),
-        Action::Move { mailbox } => {
-            if !mailboxes.iter().any(|m| &m.id == mailbox) {
+        Action::Move { .. } | Action::Spam => {
+            let mailbox = match &action {
+                Action::Move { mailbox } => mailbox.clone(),
+                _ => mailboxes
+                    .iter()
+                    .find(|m| m.role == Some(MailboxRole::Junk))
+                    .map(|m| m.id.clone())
+                    .ok_or("esta cuenta no tiene carpeta de spam")?,
+            };
+            if !mailboxes.iter().any(|m| m.id == mailbox) {
                 return Err("buzón desconocido".into());
             }
-            let remove = inbox.into_iter().filter(|i| i != mailbox).collect();
+            let remove = inbox.into_iter().filter(|i| *i != mailbox).collect();
             (
                 all(|_| true),
                 Some(Change {
-                    add: vec![mailbox.clone()],
+                    add: vec![mailbox],
                     remove,
                     ..Change::default()
                 }),

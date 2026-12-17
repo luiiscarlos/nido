@@ -26,7 +26,7 @@ function App() {
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
   const [accounts, setAccounts] = useState<string[] | null>(null);
-  const [busy, setBusy] = useState<"sync" | "login" | "download" | null>(null);
+  const [busy, setBusy] = useState<"sync" | "login" | "download" | "remove" | null>(null);
   // Bumped after a sync, a sign-in or an action so the sidebar and the list reload.
   const [stamp, setStamp] = useState(0);
   const [draft, setDraft] = useState<Start | null>(null);
@@ -82,10 +82,10 @@ function App() {
     api.accounts().then(setAccounts).catch((e) => setError(String(e)));
   }, [stamp]);
 
-  const run = (kind: "sync" | "login", action: () => Promise<unknown>) => {
+  const run = (kind: "sync" | "login" | "remove", action: () => Promise<unknown>) => {
     setBusy(kind);
     setError(null);
-    action()
+    return action()
       .catch((e) => setError(String(e)))
       // Reload even after a failure: part of it may have been saved.
       .finally(() => {
@@ -165,6 +165,35 @@ function App() {
   const group = groups.find((g) => g.boxes.some((b) => b.id === view));
   const selected = views.find((v) => v.id === view) ?? group?.boxes.find((b) => b.id === view);
   const title = selected?.name ?? "";
+  // Selection mode: the conversations ticked in the list.
+  const [selecting, setSelecting] = useState(false);
+  const [marks, setMarks] = useState<Map<string, Thread>>(new Map());
+  const keyOf = (t: Thread) => `${t.account}/${t.id}`;
+  const mark = (t: Thread) =>
+    setMarks((m) => {
+      const next = new Map(m);
+      if (!next.delete(keyOf(t))) next.set(keyOf(t), t);
+      return next;
+    });
+  const markAll = (list: Thread[]) =>
+    setMarks((m) => (list.every((t) => m.has(keyOf(t))) ? new Map() : new Map(list.map((t) => [keyOf(t), t]))));
+  const select = (on: boolean) => {
+    setSelecting(on);
+    if (!on) setMarks(new Map());
+  };
+  useEffect(() => {
+    setSelecting(false);
+    setMarks(new Map());
+  }, [view, searching]);
+  useEffect(() => {
+    if (marks.size === 0) return;
+    const clear = (e: KeyboardEvent) => {
+      // Not when the Esc is closing a menu or a dialog.
+      if (e.key === "Escape" && !(e.target instanceof HTMLInputElement) && !document.querySelector("[role=menu],[role=alertdialog]")) setMarks(new Map());
+    };
+    window.addEventListener("keydown", clear, true);
+    return () => window.removeEventListener("keydown", clear, true);
+  }, [marks.size]);
   // An action from a row of the list, which may not be the open conversation.
   const [acting, setActing] = useState(false);
   // Apart from `error`, which the reload that follows every action clears.
@@ -205,7 +234,7 @@ function App() {
         onAddAccount={addAccount}
         onCancelLogin={() => void api.cancelLogin()}
         onRemoveAccount={(email) =>
-          run("sync", async () => {
+          run("remove", async () => {
             await api.removeAccount(email);
             setOpen(null);
           })
@@ -257,6 +286,11 @@ function App() {
         onSubmit={() => searching && find(query, true)}
         notice={searching ? (found?.notice ?? null) : null}
         snippet={appearance.snippet}
+        selecting={selecting}
+        onSelecting={select}
+        marks={new Set(marks.keys())}
+        onMark={mark}
+        onMarkAll={markAll}
       />
       <main className="flex min-h-0 min-w-0 flex-col">
         <div data-tauri-drag-region className="@container relative flex h-[52px] shrink-0 items-center gap-1 border-b border-border pl-3 pr-[124px]">
@@ -272,7 +306,19 @@ function App() {
             <SquarePen size={16} aria-hidden />
             <span className="@max-[660px]:hidden">Redactar</span>
           </button>
-          <Toolbar key={open ? `${open.account}/${open.id}` : ""} open={draft ? null : open} onChanged={changed} />
+          <Toolbar
+            key={open ? `${open.account}/${open.id}` : ""}
+            open={draft ? null : open}
+            marked={draft ? [] : [...marks.values()].map((t) => ({ account: t.account, id: t.id, message: t.message, pinned: false, starred: t.starred }))}
+            onChanged={changed}
+            onBatch={(done) => {
+              // What was not reached stays ticked, to try again.
+              setMarks((m) => new Map([...m].filter(([k]) => !done.includes(k))));
+              setOpen((o) => (o && done.includes(`${o.account}/${o.id}`) ? null : o));
+              setStamp((n) => n + 1);
+            }}
+            onClearMarks={() => setMarks(new Map())}
+          />
         </div>
         {(actError ?? error) && <p role="alert" className="px-6 py-3 text-[13px]">{actError ?? error}</p>}
         {accounts?.length === 0 && (

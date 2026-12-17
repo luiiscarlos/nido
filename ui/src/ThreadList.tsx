@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Archive, Mail, MailOpen, Pin, Search, Star, Trash2 } from "lucide-react";
+import { Archive, Check, Mail, MailOpen, Pin, Search, Star, Trash2 } from "lucide-react";
 import { IconButton, btn } from "./components/ui";
 import type { Action, Thread } from "./api";
 import { shortDate } from "./format";
@@ -30,6 +30,13 @@ interface Props {
   onSubmit: () => void;
   notice: string | null;
   snippet: boolean;
+  /** Selection mode: a tick box on every row, and the toolbar acts on the ticked ones. */
+  selecting: boolean;
+  onSelecting: (on: boolean) => void;
+  /** Keys (`account/id`) of the ticked conversations. */
+  marks: Set<string>;
+  onMark: (t: Thread) => void;
+  onMarkAll: (visible: Thread[]) => void;
 }
 
 /** `text` with the words of the search marked, ignoring case and accents. */
@@ -64,7 +71,7 @@ function Marked({ text, query }: { text: string; query: string }) {
   return out;
 }
 
-const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ς/g, "σ");
+export const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ς/g, "σ");
 
 interface RowProps {
   t: Thread;
@@ -75,11 +82,13 @@ interface RowProps {
   /** Which account it belongs to, when there is more than one. */
   origin: string | null;
   acting: boolean;
+  selecting: boolean;
+  marked: boolean;
   onAct: (action: Action) => void;
   onOpen: () => void;
 }
 
-function Row({ t, selected, pinned, snippet, query, origin, acting, onAct, onOpen }: RowProps) {
+function Row({ t, selected, pinned, snippet, query, origin, acting, selecting, marked, onAct, onOpen }: RowProps) {
   const unread = t.unread > 0;
   const meta = selected ? "text-muted-foreground" : "text-subtle-foreground";
   const icon = { size: 16, "aria-hidden": true } as const;
@@ -87,11 +96,18 @@ function Row({ t, selected, pinned, snippet, query, origin, acting, onAct, onOpe
   return (
     <li className="group relative">
       <button
-        aria-current={selected || undefined}
+        aria-current={!selecting && selected ? true : undefined}
+        role={selecting ? "checkbox" : undefined}
+        aria-checked={selecting ? marked : undefined}
         onClick={onOpen}
-        className={`relative block w-full border-b border-border pl-[43px] pr-[18px] pt-[11px] text-left group-hover:bg-muted aria-[current]:bg-accent ${snippet ? "h-[104px]" : "h-[69px]"}`}
+        className={`relative block w-full border-b border-border pl-[43px] pr-[18px] pt-[11px] text-left group-hover:bg-muted aria-[current]:bg-accent ${marked ? "bg-accent" : ""} ${snippet ? "h-[104px]" : "h-[69px]"}`}
       >
-        {unread && (
+        {selecting && (
+          <span aria-hidden className={`absolute left-[17px] top-[16px] grid size-4 place-items-center rounded-[5px] border ${marked ? "border-primary bg-primary text-primary-foreground" : "border-subtle-foreground"}`}>
+            {marked && <Check size={12} strokeWidth={2.4} />}
+          </span>
+        )}
+        {unread && !selecting && (
           <span role="img" aria-label="No leída" className="absolute left-[21px] top-[19px] size-[7px] rounded-full bg-primary" />
         )}
         {t.starred && (
@@ -107,7 +123,7 @@ function Row({ t, selected, pinned, snippet, query, origin, acting, onAct, onOpe
         <span className={`block truncate leading-[21px] ${unread ? "font-[660] text-foreground" : "text-foreground dark:text-muted-foreground"}`}><Marked text={t.subject} query={query} /></span>
         {snippet && <span className={`line-clamp-2 text-[13px] leading-[18px] ${meta}`}><Marked text={t.snippet} query={query} /></span>}
       </button>
-      <div className="pointer-events-none absolute right-3 top-1/2 flex -translate-y-1/2 gap-0.5 rounded-full border border-border bg-background p-[3px] opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
+      {!selecting && <div className="pointer-events-none absolute right-3 top-1/2 flex -translate-y-1/2 gap-0.5 rounded-full border border-border bg-background p-[3px] opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
         <IconButton label="Archivar" className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "archive" })}><Archive {...icon} /></IconButton>
         <IconButton label="Mover a la papelera" className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "trash" })}><Trash2 {...icon} /></IconButton>
         {unread ? (
@@ -115,7 +131,7 @@ function Row({ t, selected, pinned, snippet, query, origin, acting, onAct, onOpe
         ) : (
           <IconButton label="Marcar como no leído" className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "unread" })}><Mail {...icon} /></IconButton>
         )}
-      </div>
+      </div>}
     </li>
   );
 }
@@ -138,11 +154,13 @@ export function ThreadList(props: Props) {
       query={props.query}
       origin={props.accounts.length > 1 ? address(t.account).split("@")[0] : null}
       acting={props.acting}
+      selecting={props.selecting}
+      marked={props.marks.has(`${t.account}/${t.id}`)}
       onAct={(action) => props.onAct(t, action)}
       snippet={props.snippet}
       selected={open?.account === t.account && open.id === t.id}
       onOpen={() =>
-        onOpen({ account: t.account, id: t.id, message: t.message, pinned: pinned.includes(t), starred: t.starred })
+        props.selecting ? props.onMark(t) : onOpen({ account: t.account, id: t.id, message: t.message, pinned: pinned.includes(t), starred: t.starred })
       }
     />
   );
@@ -185,6 +203,9 @@ export function ThreadList(props: Props) {
     y += h;
   }
   const empty = !loading && pinned.length === 0 && threads.length === 0;
+  const visible = [...pinned, ...threads];
+  const some = visible.some((t) => props.marks.has(`${t.account}/${t.id}`));
+  const all = visible.length > 0 && visible.every((t) => props.marks.has(`${t.account}/${t.id}`));
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const focus = (e: KeyboardEvent) => {
@@ -234,6 +255,26 @@ export function ThreadList(props: Props) {
           />
           <kbd className="rounded border border-accent px-1.5 font-sans text-[11px] group-focus-within/search:hidden">Ctrl K</kbd>
         </form>
+        <div className="mt-2 flex h-7 items-center justify-between text-[13px] text-muted-foreground">
+          {props.selecting ? (
+            <>
+              <label className="flex items-center gap-2 pl-0.5">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-primary"
+                  checked={all}
+                  ref={(el) => { if (el) el.indeterminate = some && !all; }}
+                  disabled={visible.length === 0}
+                  onChange={() => props.onMarkAll(visible)}
+                />
+                {more ? "Seleccionar las cargadas" : "Seleccionar todo"}
+              </label>
+              <button className="h-7 rounded-full px-2.5 hover:bg-muted hover:text-foreground" onClick={() => props.onSelecting(false)}>Cancelar</button>
+            </>
+          ) : (
+            <button className="h-7 rounded-full px-2.5 hover:bg-muted hover:text-foreground disabled:opacity-45" disabled={visible.length === 0} onClick={() => props.onSelecting(true)}>Seleccionar</button>
+          )}
+        </div>
         {props.notice && <p role="status" className="mt-2 text-xs text-muted-foreground">{props.notice}</p>}
       </header>
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]" onScroll={(e) => {

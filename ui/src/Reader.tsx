@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { type Action, type Mailbox, type Message, api } from "./api";
 import { longDate, size } from "./format";
 import { type Start, forwardOf, replyTo } from "./Composer";
-import { Archive, ChevronDown, ChevronRight, File, FolderInput, Forward, Mail, MailOpen, Pin, PinOff, Reply, Star, StarOff, Trash2 } from "lucide-react";
+import { Archive, ChevronDown, ChevronRight, File, FolderInput, Forward, Mail, MailOpen, Pin, PinOff, Reply, ShieldAlert, Star, StarOff, Trash2, X } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { Confirm, IconButton, Menu, btn } from "./components/ui";
 import type { Open } from "./ThreadList";
@@ -145,43 +145,77 @@ function Body({ account, initial, onLink }: { account: string; initial: Message;
   );
 }
 
-export function Toolbar({ open, onChanged }: { open: Open | null; onChanged: (next: Open | null) => void }) {
+interface ToolbarProps {
+  open: Open | null;
+  /** Conversations ticked in the list: the actions are for them, not for the open one. */
+  marked: Open[];
+  onChanged: (next: Open | null) => void;
+  /** After an action on the ticked ones: reload, and drop from the selection the keys (`account/id`) it reached. */
+  onBatch: (done: string[]) => void;
+  onClearMarks: () => void;
+}
+
+export function Toolbar({ open, marked, onChanged, onBatch, onClearMarks }: ToolbarProps) {
   const [targets, setTargets] = useState<Mailbox[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const account = open?.account;
+  const batch = marked.length > 0;
+  const on = batch ? marked : open ? [open] : [];
+  // "Move to" needs one account: its mailboxes.
+  const account = on.length > 0 && on.every((t) => t.account === on[0].account) ? on[0].account : undefined;
   useEffect(() => {
+    setTargets([]);
     if (account) api.moveTargets(account).then(setTargets).catch((e) => setMessage(String(e)));
   }, [account]);
 
-  const run = (action: Action, next: (o: Open) => Open | null) => {
-    if (!open) return;
+  const run = async (action: Action, next: (o: Open) => Open | null) => {
+    if (on.length === 0) return;
     setBusy(true);
     setMessage(null);
-    api
-      .act(open.account, open.id, action)
-      .then((synced) => {
-        if (!synced) setMessage("Hecho en Gmail. Se verá aquí tras sincronizar.");
-        onChanged(synced ? next(open) : open);
-      })
-      .catch((e) => {
-        setMessage(String(e));
-        // It may have been applied to some of the messages.
-        onChanged(open);
-      })
-      .finally(() => setBusy(false));
+    const done: string[] = [];
+    try {
+      let synced = true;
+      for (const t of on) {
+        synced = (await api.act(t.account, t.id, action)) && synced;
+        done.push(`${t.account}/${t.id}`);
+      }
+      if (!synced) setMessage("Hecho en Gmail. Se verá aquí tras sincronizar.");
+      if (batch) onBatch(done);
+      else onChanged(synced ? next(open!) : open);
+    } catch (e) {
+      setMessage(batch ? `${String(e)} (hecho en ${done.length} de ${on.length}; el resto sigue marcado)` : String(e));
+      // It may have been applied to some of them.
+      if (batch) onBatch(done);
+      else onChanged(open);
+    } finally {
+      setBusy(false);
+    }
   };
-  const off = busy || !open;
-  const icon = { size: 16, strokeWidth: 1.7, "aria-hidden": true } as const;
+  const off = busy || on.length === 0;
+  const allStarred = on.length > 0 && on.every((t) => t.starred);
+  const icon = { size: 16, strokeWidth: 1.6, "aria-hidden": true } as const;
   const close = () => null;
   const keep = (o: Open) => o;
   const divider = <span className="mx-0.5 h-6 w-px bg-border" aria-hidden />;
   return (
-    <div data-tauri-drag-region className="flex h-full min-w-0 flex-1 items-center justify-center gap-0.5" role="toolbar" aria-label="Acciones de la conversación">
+    <div data-tauri-drag-region className="relative flex h-full min-w-0 flex-1">
+    {/* Scrolls sideways when the window is too narrow for every action, instead of overlapping. */}
+    <div data-tauri-drag-region className={`flex h-full min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0 ${batch ? "justify-start pl-2" : "justify-center"}`} role="toolbar" aria-label="Acciones de la conversación">
+      {batch && (
+        // In the flow, not over the buttons; the word goes first when the window is narrow.
+        <span className="mr-1.5 flex h-7 shrink-0 items-center gap-0.5 rounded-full bg-accent pl-2.5 pr-0.5 text-[13px] font-semibold tabular-nums">
+          <span role="status" aria-label={`${marked.length} ${marked.length === 1 ? "seleccionado" : "seleccionados"}`}>
+            {marked.length}
+            <span className="@max-[760px]:hidden"> {marked.length === 1 ? "seleccionado" : "seleccionados"}</span>
+          </span>
+          <IconButton label="Borrar selección (Esc)" className={`${btn.icon} size-6!`} onClick={onClearMarks}><X size={14} aria-hidden /></IconButton>
+        </span>
+      )}
       <IconButton label="Archivar" disabled={off} onClick={() => run({ kind: "archive" }, close)}><Archive {...icon} /></IconButton>
+      <IconButton label="Marcar como spam" disabled={off} onClick={() => run({ kind: "spam" }, close)}><ShieldAlert {...icon} /></IconButton>
       <IconButton label="Mover a la papelera" disabled={off} onClick={() => run({ kind: "trash" }, close)}><Trash2 {...icon} /></IconButton>
       {divider}
-      {open?.starred ? (
+      {allStarred ? (
         <IconButton label="Quitar estrella" disabled={off} onClick={() => run({ kind: "unstar" }, (o) => ({ ...o, starred: false }))}><StarOff {...icon} /></IconButton>
       ) : (
         <IconButton label="Destacar" disabled={off} onClick={() => run({ kind: "star" }, (o) => ({ ...o, starred: true }))}><Star {...icon} /></IconButton>
@@ -195,11 +229,13 @@ export function Toolbar({ open, onChanged }: { open: Open | null; onChanged: (ne
         disabled={off || targets.length === 0}
         items={targets.map((t) => ({ id: t.id, name: t.name, select: () => run({ kind: "move", mailbox: t.id }, close) }))}
       />
-      {open?.pinned ? (
-        <IconButton label="Desfijar" disabled={off} onClick={() => run({ kind: "unpin" }, (o) => ({ ...o, pinned: false }))}><PinOff {...icon} /></IconButton>
-      ) : (
-        <IconButton label="Fijar" disabled={off} onClick={() => run({ kind: "pin" }, (o) => ({ ...o, pinned: true }))}><Pin {...icon} /></IconButton>
-      )}
+      {!batch &&
+        (open?.pinned ? (
+          <IconButton label="Desfijar" disabled={off} onClick={() => run({ kind: "unpin" }, (o) => ({ ...o, pinned: false }))}><PinOff {...icon} /></IconButton>
+        ) : (
+          <IconButton label="Fijar" disabled={off} onClick={() => run({ kind: "pin" }, (o) => ({ ...o, pinned: true }))}><Pin {...icon} /></IconButton>
+        ))}
+    </div>
       {message && (
         <span role="status" className="absolute left-1/2 top-[58px] z-10 max-w-md -translate-x-1/2 rounded-xl border border-input bg-popover px-3 py-1.5 text-xs text-muted-foreground shadow-md">
           {message}

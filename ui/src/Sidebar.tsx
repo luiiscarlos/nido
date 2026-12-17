@@ -10,7 +10,7 @@ interface Props {
   onSelect: (id: string) => void;
   hasAccounts: boolean;
   /** What is running, if anything. "download" is the sync that follows a sign-in. */
-  busy: "sync" | "login" | "download" | null;
+  busy: "sync" | "login" | "download" | "remove" | null;
   onSync: () => void;
   onCancelLogin: () => void;
   onSettings: () => void;
@@ -61,7 +61,7 @@ function Group({ account, current, onSelect }: { account: AccountBoxes; current:
   );
 }
 
-const status = { sync: "Sincronizando…", login: "Esperando al navegador…", download: "Descargando correo…" };
+const status = { sync: "Sincronizando…", login: "Esperando al navegador…", download: "Descargando correo…", remove: "Cerrando sesión…" };
 
 export function Sidebar({ views, accounts, current, onSelect, hasAccounts, busy, onSync, onCancelLogin, onSettings, onOrganize, onCollapse }: Props) {
   const icon = { size: 16, strokeWidth: 1.7, "aria-hidden": true } as const;
