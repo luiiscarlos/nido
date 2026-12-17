@@ -535,6 +535,8 @@ function App() {
   );
 }
 
+// Never the menu of the browser. Last in line, so nido's own menus open as usual.
+window.addEventListener("contextmenu", (e) => e.preventDefault());
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

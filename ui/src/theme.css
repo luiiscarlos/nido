@@ -4,8 +4,13 @@
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 @layer base {
-  html, body, #root { height: 100%; }
+  html, body, #root { height: 100%; overflow: hidden; }
   body { @apply bg-background font-sans text-sm text-foreground antialiased; }
+  /* An app, not a page: nothing bounces past its end and only mail and fields can be selected. */
+  /* Not on everything: a text cut with … counts as a scroller and would swallow the wheel. */
+  html, .overflow-y-auto { overscroll-behavior: none; }
+  body { user-select: none; }
+  article, input, textarea { user-select: text; }
   * { scrollbar-width: thin; scrollbar-color: var(--accent) transparent; }
   :focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
   ::selection { background: color-mix(in srgb, var(--ring) 35%, transparent); }
