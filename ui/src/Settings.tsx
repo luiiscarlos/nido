@@ -3,7 +3,7 @@ import { ArrowLeft, Inbox, LogOut, type LucideIcon, Plus, RefreshCw, Search, Shi
 import { type View, api } from "./api";
 import { Confirm, IconButton, Toggle, btn } from "./components/ui";
 import type { Theme } from "./preferences";
-import { fold } from "./ThreadList";
+import { fold } from "./format";
 
 export type Tab = "accounts" | "appearance" | "views" | "privacy";
 

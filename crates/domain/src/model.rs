@@ -186,6 +186,29 @@ pub enum Scope {
     Smart(SmartMailbox),
 }
 
+/// What conversations are sorted by. Each one starts with what is looked for most: the newest, the
+/// biggest, or A to Z.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum SortBy {
+    #[default]
+    Date,
+    /// Of the biggest message. Those of unknown size go last.
+    Size,
+    /// Without `Re:`, `Fwd:` and the like, case nor accents.
+    Subject,
+}
+
+/// Which messages of a `Scope` a list shows, and in what order. By default, all, newest first.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Listing {
+    pub by: SortBy,
+    pub reversed: bool,
+    /// Only unread messages.
+    pub unread: bool,
+    /// Only messages known to have attachments: those whose body is kept (see `save_body`).
+    pub attachments: bool,
+}
+
 /// Una conversación, tal y como se ve en una lista de mensajes.
 #[derive(Clone, PartialEq, Eq)]
 pub struct ThreadSummary {

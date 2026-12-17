@@ -9,7 +9,7 @@
 
 use crate::error::{Error, Result};
 use crate::model::{
-    Account, AccountId, Attachment, AttachmentInfo, Change, Mailbox, MailboxRole, Message,
+    Account, AccountId, Attachment, AttachmentInfo, Change, Listing, Mailbox, MailboxRole, Message,
     MessageBody, MessageHeader, MessageKey, OutgoingMessage, Scope, Secret, StoredMessage,
     SyncCursor, SyncPage, ThreadSummary, Timestamp,
 };
@@ -148,13 +148,19 @@ pub trait MessageStore {
         offset: usize,
     ) -> Result<Vec<MessageHeader>>;
 
-    /// Conversaciones del ámbito, por el mensaje más reciente que tengan en él, sin las fijadas
-    /// (ver `pinned_threads`). Cada resumen cuenta toda la conversación, sin papelera ni spam
+    /// Conversaciones con algún mensaje del ámbito que pase los filtros de `listing`, en su orden
+    /// (por fecha: la del más reciente de esos mensajes), sin las fijadas (ver `pinned_threads`). Cada resumen cuenta toda la conversación, sin papelera ni spam
     /// (salvo al mirar la papelera o el spam). `limit` y `offset` paginan.
-    fn threads(&self, scope: &Scope, limit: usize, offset: usize) -> Result<Vec<ThreadSummary>>;
+    fn threads(
+        &self,
+        scope: &Scope,
+        listing: &Listing,
+        limit: usize,
+        offset: usize,
+    ) -> Result<Vec<ThreadSummary>>;
 
     /// Las conversaciones fijadas del ámbito, para mostrarlas aparte, arriba.
-    fn pinned_threads(&self, scope: &Scope) -> Result<Vec<ThreadSummary>>;
+    fn pinned_threads(&self, scope: &Scope, listing: &Listing) -> Result<Vec<ThreadSummary>>;
 
     /// Fija o desfija una conversación (`ThreadSummary::id`). Es un estado solo local.
     fn set_pinned(&self, account: &AccountId, thread: &str, pinned: bool) -> Result<()>;
@@ -163,8 +169,8 @@ pub trait MessageStore {
     /// message of the conversation that is somewhere else does not count.
     fn unread_count(&self, scope: &Scope) -> Result<usize>;
 
-    /// Messages (not conversations) in the scope.
-    fn message_count(&self, scope: &Scope) -> Result<usize>;
+    /// Messages (not conversations) in the scope that pass the filters.
+    fn message_count(&self, scope: &Scope, listing: &Listing) -> Result<usize>;
 
     /// Cabecera de un mensaje de la copia local.
     fn header(&self, key: &MessageKey) -> Result<Option<MessageHeader>>;

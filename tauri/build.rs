@@ -10,6 +10,7 @@ fn main() {
             "set_hidden_views",
             "threads",
             "thread",
+            "set_sort",
             "message_body",
             "act",
             "move_targets",

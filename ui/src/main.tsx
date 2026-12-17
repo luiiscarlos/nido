@@ -1,6 +1,6 @@
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { type AccountBoxes, type Action, type SearchResults, type Thread, type UnifiedView, api } from "./api";
+import { type AccountBoxes, type Action, type Filters, type SearchResults, type Sort, type Thread, type UnifiedView, api } from "./api";
 import { Sidebar } from "./Sidebar";
 import { Settings, type Tab } from "./Settings";
 import { useAppearance } from "./preferences";
@@ -19,6 +19,8 @@ import "./theme.css";
 /** From the start of one sync to the next automatic one. */
 const SYNC_EVERY = 5 * 60_000;
 
+const NO_FILTERS: Filters = { unread: false, attachments: false };
+
 function App() {
   const [views, setViews] = useState<UnifiedView[]>([]);
   const [groups, setGroups] = useState<AccountBoxes[]>([]);
@@ -27,6 +29,10 @@ function App() {
   const [threads, setThreads] = useState<Thread[]>([]);
   const [total, setTotal] = useState<number | null>(null);
   const [more, setMore] = useState(false);
+  const [sort, setSort] = useState<Sort | null>(null);
+  const [filters, setFilters] = useState(NO_FILTERS);
+  // Bumped when the order of the view has been kept, to ask for the list again.
+  const [sorted, setSorted] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
@@ -149,14 +155,15 @@ function App() {
       await sync("download");
     });
 
-  // Answers that arrive after the view changed are dropped (`current`), so lists never mix views.
-  const current = useRef(view);
+  // Answers that arrive after the view, its order or its filters changed are dropped (`current`
+  // counts the lists), so they never mix.
+  const current = useRef(0);
   const load = useCallback(
     (offset: number) => {
-      const requested = view;
+      const requested = current.current;
       setLoading(true);
       api
-        .threads(requested, offset)
+        .threads(view, offset, filters)
         .then((page) => {
           if (current.current !== requested) return;
           setError(null);
@@ -168,6 +175,7 @@ function App() {
             return [...base, ...page.threads.filter((x) => !seen.has(`${x.account}/${x.id}`))];
           });
           setTotal(page.total);
+          setSort(page.sort);
           setMore(page.more);
         })
         .catch((e) => {
@@ -179,17 +187,29 @@ function App() {
           if (current.current === requested) setLoading(false);
         });
     },
-    [view],
+    [view, filters, sorted],
   );
 
   useEffect(() => {
-    current.current = view;
+    current.current++;
     setPinned([]);
     setThreads([]);
     setTotal(null);
     setMore(false);
+  }, [load]);
+  useEffect(() => {
     setOpen(null);
+    setSort(null);
+    setFilters(NO_FILTERS);
   }, [view]);
+  const order = (next: Sort) => {
+    setSort(next);
+    setActError(null);
+    saving.current = saving.current
+      .then(() => api.setSort(view, next))
+      .catch((e) => setActError(String(e)))
+      .then(() => setSorted((n) => n + 1));
+  };
   // A reload after an action keeps the open conversation.
   useEffect(() => load(0), [load, stamp]);
 
@@ -254,7 +274,7 @@ function App() {
   useEffect(() => {
     setSelecting(false);
     setMarks(new Map());
-  }, [view, searching]);
+  }, [view, searching, filters]);
   useEffect(() => {
     if (marks.size === 0) return;
     const clear = (e: KeyboardEvent) => {
@@ -287,6 +307,7 @@ function App() {
       switch (action.kind) {
         case "read": return { ...o, unread: false };
         case "star": case "unstar": return { ...o, starred: action.kind === "star" };
+        case "label": return o;
         case "pin": case "unpin": return { ...o, pinned: action.kind === "pin" };
         default: return null;
       }
@@ -397,7 +418,11 @@ function App() {
         query={query}
         onQuery={setQuery}
         onSubmit={() => searching && find(query, true)}
-        notice={searching ? (found?.notice ?? null) : null}
+        notice={searching ? (found?.notice ?? null) : filters.attachments ? "De los correos cuyo contenido ya está en este equipo: los recientes y los que has abierto." : null}
+        sort={sort}
+        onSort={order}
+        filters={filters}
+        onFilters={setFilters}
         snippet={appearance.snippet}
         selecting={selecting}
         onSelecting={select}

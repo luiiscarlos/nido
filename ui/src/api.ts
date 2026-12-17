@@ -41,11 +41,24 @@ export interface Thread {
   replyAll: boolean;
 }
 
+/** How a view is sorted. Reversed: oldest, smallest or Z first. */
+export interface Sort {
+  by: "date" | "size" | "subject";
+  reversed: boolean;
+}
+
+export interface Filters {
+  unread: boolean;
+  /** Only mail whose content is kept here: of the rest it is not known. */
+  attachments: boolean;
+}
+
 export interface ThreadsPage {
   pinned: Thread[];
   threads: Thread[];
-  /** Messages in the whole view, not in the page. */
+  /** Messages in the whole view that pass the filters, not in the page. */
   total: number;
+  sort: Sort;
   more: boolean;
 }
 
@@ -153,6 +166,8 @@ export const api = {
   accountMailboxes: () => invoke<AccountBoxes[]>("account_mailboxes"),
   hiddenViews: () => invoke<string[]>("hidden_views"),
   setHiddenViews: (ids: string[]) => invoke<void>("set_hidden_views", { ids }),
-  threads: (view: string, offset: number) =>
-    invoke<ThreadsPage>("threads", { view, offset }),
+  /** In the order kept for the view. */
+  threads: (view: string, offset: number, filters: Filters) =>
+    invoke<ThreadsPage>("threads", { view, offset, ...filters }),
+  setSort: (view: string, sort: Sort) => invoke<void>("set_sort", { view, sort }),
 };

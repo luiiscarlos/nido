@@ -10,14 +10,14 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use nido_app::text::printable;
-use nido_domain::model::{AccountId, MessageKey};
+use nido_domain::model::{AccountId, Listing, MessageKey};
 use nido_domain::ports::{MessageStore, Preferences};
 use nido_store::Store;
 use serde::Serialize;
 use tauri::Manager;
 use views::{
-    AccountBoxes, MessageDto, PAGE, Place, ThreadsPage, ViewDto, account_boxes, hideable,
-    message_dto, ordered, place_of, thread_dto, view_scope,
+    AccountBoxes, MessageDto, PAGE, Place, Sort, ThreadsPage, ViewDto, account_boxes, hideable,
+    message_dto, ordered, place_of, prune_sorts, sort_of, thread_dto, view_scope,
 };
 
 /// Local database; `NIDO_DB` overrides it (same variable as the CLI).
@@ -142,30 +142,56 @@ fn set_hidden_views(
         .map_err(|e| e.to_string())
 }
 
-/// A page of conversations of a view; the pinned ones come only with the first page.
+/// A page of conversations of a view, in the order kept for it; the pinned ones come only with the
+/// first page.
 #[tauri::command(async)]
 fn threads(
     app: tauri::AppHandle,
     core: tauri::State<Core>,
     view: String,
     offset: usize,
+    unread: bool,
+    attachments: bool,
 ) -> Result<ThreadsPage, String> {
     let store = core.store(&app)?;
     let scope = &view_scope(&*store, &view)?;
+    let sort = sort_of(&*store, &view)?;
+    let listing = &Listing {
+        by: sort.by.into(),
+        reversed: sort.reversed,
+        unread,
+        attachments,
+    };
     let pinned = if offset == 0 {
-        store.pinned_threads(scope).map_err(|e| e.to_string())?
+        store
+            .pinned_threads(scope, listing)
+            .map_err(|e| e.to_string())?
     } else {
         vec![]
     };
     let threads = store
-        .threads(scope, PAGE, offset)
+        .threads(scope, listing, PAGE, offset)
         .map_err(|e| e.to_string())?;
     Ok(ThreadsPage {
-        total: store.message_count(scope).map_err(|e| e.to_string())?,
+        total: store
+            .message_count(scope, listing)
+            .map_err(|e| e.to_string())?,
+        sort,
         pinned: pinned.iter().map(thread_dto).collect(),
         more: threads.len() == PAGE,
         threads: threads.iter().map(thread_dto).collect(),
     })
+}
+
+/// Keeps the order of a view.
+#[tauri::command(async)]
+fn set_sort(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    view: String,
+    sort: Sort,
+) -> Result<(), String> {
+    views::set_sort(&*core.store(&app)?, view, sort)
 }
 
 /// Ids come from the window: not empty, bounded and without control characters.
@@ -377,7 +403,9 @@ fn remove_account(
     core: tauri::State<Core>,
     email: String,
 ) -> Result<(), String> {
-    session::remove_account(&*core.store(&app)?, &email)
+    let store = core.store(&app)?;
+    session::remove_account(&store, &email)?;
+    prune_sorts(&*store)
 }
 
 #[tauri::command]
@@ -453,6 +481,7 @@ fn main() {
             set_hidden_views,
             threads,
             thread,
+            set_sort,
             message_body,
             act,
             move_targets,
