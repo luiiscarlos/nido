@@ -44,18 +44,19 @@ fn outgoing(from: Address, to: Vec<Address>, subject: String, text: String) -> O
     }
 }
 
-/// Respuesta al remitente, dentro del hilo y citando el texto original.
+/// Respuesta a quien toca (`reply_to`), dentro del hilo y citando el texto original.
 pub fn reply(original: &Message, from: Address, text: &str) -> Result<OutgoingMessage> {
     let h = &original.header;
-    let to = h
+    let sender = h
         .from
-        .clone()
+        .as_ref()
         .ok_or_else(|| Error::Protocol("el mensaje no tiene remitente".into()))?;
+    let to = reply_to(h, &from.email);
     let mut m = outgoing(
         from,
-        vec![to.clone()],
+        to,
         with_prefix("Re:", h.subject.as_deref()),
-        format!("{text}\n\n{} escribió:\n{}", to.email, quoted(original)),
+        format!("{text}\n\n{} escribió:\n{}", sender.email, quoted(original)),
     );
     m.in_reply_to = h.message_id.clone();
     m.thread_id = h.thread_id.clone();
@@ -70,33 +71,48 @@ pub fn reply(original: &Message, from: Address, text: &str) -> Result<OutgoingMe
     Ok(m)
 }
 
-/// Who a reply to everyone goes to, as `(to, cc)`: the sender, and the rest in copy. For a message
-/// sent from `own`, the people it was sent to. `None` if that adds no one to a plain reply.
-pub fn reply_all(h: &MessageHeader, own: &str) -> Option<(Vec<Address>, Vec<Address>)> {
-    let from = h.from.as_ref()?;
-    let mine = from.email.eq_ignore_ascii_case(own);
-    let mut seen = vec![own.to_ascii_lowercase()];
-    let mut fresh = |list: &[&Address]| -> Vec<Address> {
-        let mut kept = vec![];
-        for a in list {
-            let email = a.email.to_ascii_lowercase();
-            if !email.is_empty() && !seen.contains(&email) {
-                seen.push(email);
-                kept.push((*a).clone());
+/// The addresses of `list` once each, without those of `skip`.
+fn others<'a>(list: impl IntoIterator<Item = &'a Address>, skip: &[&str]) -> Vec<Address> {
+    let mut kept: Vec<Address> = vec![];
+    for a in list {
+        let same = |email: &str| a.email.eq_ignore_ascii_case(email);
+        if !a.email.is_empty()
+            && !skip.iter().any(|e| same(e))
+            && !kept.iter().any(|k| same(&k.email))
+        {
+            kept.push(a.clone());
+        }
+    }
+    kept
+}
+
+/// Who a reply goes to: the sender or, for a message sent from `own`, the people it was sent to.
+/// Empty if the message has no sender.
+pub fn reply_to(h: &MessageHeader, own: &str) -> Vec<Address> {
+    if h.from
+        .as_ref()
+        .is_some_and(|a| a.email.eq_ignore_ascii_case(own))
+    {
+        // Sent only to copies: they are the ones to answer.
+        for list in [&h.to, &h.cc] {
+            let found = others(list, &[own]);
+            if !found.is_empty() {
+                return found;
             }
         }
-        kept
-    };
-    let (to, cc): (Vec<_>, Vec<_>) = (h.to.iter().collect(), h.cc.iter().collect());
-    if mine {
-        let (to, cc) = (fresh(&to), fresh(&cc));
-        // Sent only to copies: someone has to be in `to`.
-        let (to, cc) = if to.is_empty() { (cc, to) } else { (to, cc) };
-        return (!to.is_empty()).then_some((to, cc));
     }
-    let sender = fresh(&[from]);
-    let rest = fresh(&[to, cc].concat());
-    (!sender.is_empty() && !rest.is_empty()).then_some((sender, rest))
+    // Also a note to oneself.
+    others(&h.from, &[])
+}
+
+/// Who a reply to everyone goes to, as `(to, cc)`: those of a plain reply, and the rest in copy.
+/// `None` if there is no one else.
+pub fn reply_all(h: &MessageHeader, own: &str) -> Option<(Vec<Address>, Vec<Address>)> {
+    let to = reply_to(h, own);
+    let mut skip: Vec<&str> = to.iter().map(|a| a.email.as_str()).collect();
+    skip.push(own);
+    let cc = others(h.to.iter().chain(&h.cc), &skip);
+    (!to.is_empty() && !cc.is_empty()).then_some((to, cc))
 }
 
 /// `build_message` refuses `message/*` and `multipart/*`: such a part travels as a plain file.
@@ -215,16 +231,37 @@ mod tests {
         );
         // Only the two of us: the same as a plain reply.
         assert_eq!(all("ana@x.com", &["me@x.com"], &[]), None);
-        // Sent by me: to the people it went to.
+        // Sent by me: the copies are the ones a plain reply leaves out.
         assert_eq!(
             all("me@x.com", &["b@x.com"], &["me@x.com", "c@x.com"]),
             pair("b@x.com", "c@x.com")
         );
-        assert_eq!(all("me@x.com", &[], &["c@x.com"]), pair("c@x.com", ""));
+        assert_eq!(all("me@x.com", &["b@x.com"], &[]), None);
+        assert_eq!(all("me@x.com", &[], &["c@x.com"]), None);
         assert_eq!(all("me@x.com", &["me@x.com"], &[]), None);
         let mut nobody = original("x").header;
         nobody.from = None;
         assert_eq!(reply_all(&nobody, "me@x.com"), None);
+    }
+
+    #[test]
+    fn a_reply_to_my_own_message_goes_to_the_people_it_was_sent_to() {
+        let me = || addr("me@x.com");
+        let to = |to: Vec<Address>, cc: Vec<Address>| {
+            let mut o = original("x");
+            o.header.from = Some(addr("Me@x.com"));
+            (o.header.to, o.header.cc) = (to, cc);
+            let r = reply(&o, me(), "").unwrap();
+            // The quote is still of who wrote it.
+            assert!(r.body.text.unwrap().contains("Me@x.com escribió:"));
+            let emails: Vec<_> = r.to.into_iter().map(|a| a.email).collect();
+            emails.join(",")
+        };
+        let (b, c) = (|| addr("b@x.com"), || addr("c@x.com"));
+        assert_eq!(to(vec![b(), me()], vec![c()]), "b@x.com");
+        assert_eq!(to(vec![], vec![c()]), "c@x.com");
+        // A note to myself.
+        assert_eq!(to(vec![me()], vec![]), "Me@x.com");
     }
 
     #[test]

@@ -16,6 +16,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 ## Hechas
 
+- [x] «Responder» en un mensaje propio va a quienes lo recibieron, y «Sincronizado ahora» ya no se corta · `fix/responder-propio`
 - [x] Responder a todos, en el lector y en el menú de la lista · `feat/responder-a-todos`
 - [x] Diseño A: fidelidad (franja, «⋯» del mensaje, etiquetas, pie de la barra lateral, pesos, ficha de cuenta, menú «De») · `feat/ui-fidelidad`
 - [x] La sincronización automática de las demás cuentas sigue cada 5 minutos mientras una se descarga · `fix/sincronizar-durante-descarga`
