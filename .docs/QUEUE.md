@@ -3,13 +3,13 @@
 Detalle de cada bloque en `plan/03-diseno.md`.
 
 - [ ] Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga
-- [ ] Fuera de «Archivados» (búsqueda, Destacados, etiquetas), una conversación ya archivada sigue ofreciendo «Archivar», que no hace nada: el núcleo no dice a la ventana si está archivada
 - [ ] Primer release: fijar las acciones de la CI a SHA, tope de lectura de las respuestas de Gmail (`Api::request`, ver `SECURITY.md`), avisos de licencias de terceros (incluidas las fuentes, OFL-1.1) y probar `release.yml` con un tag real
 - [ ] i18n: que la UI traduzca por variante de `Error` (no por su texto) y pasar a inglés los textos de `Error`
 
 ## Hechas
 
-- [x] En papelera y spam, la fila de una conversación se resume solo con los mensajes que están allí · `fix/fila-papelera`
+- [x] «Archivar» solo se ofrece si la conversación está en la bandeja, y «Devolver a la bandeja de entrada» si está archivada, en cualquier vista · `fix/archivar-archivadas`
+- [x] En papelera y spam, la fila de una conversación se resume solo con los mensajes que están allí · `fix/fila-papelera` (#64)
 - [x] Ventana estática: sin rebote al desplazar de más, texto seleccionable solo dentro de un correo y en los campos, y nunca el menú del navegador · `fix/ventana-estatica` (#63)
 - [x] Diseño F: panel de lectura a la derecha, abajo u oculto, con la fila de una línea · `feat/panel-lectura` (#62)
 - [x] Diseño E: «Reenviar como adjunto» en la lista y el lector · `feat/reenviar-adjunto` (#61)

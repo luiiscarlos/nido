@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Archive, ArchiveRestore, Check, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, Paperclip, Pin, PinOff, Reply, ReplyAll, Search, SquareCheck, SquareMinus, Star, StarOff, Tag, Trash2 } from "lucide-react";
 import { IconButton, type MenuItem, RightClick, btn } from "./components/ui";
-import type { Action, Filters, Place, Sort, Thread } from "./api";
+import type { Action, Filed, Filters, Place, Sort, Thread } from "./api";
 import { LabelsAt } from "./LabelMenu";
 import { ListTools, active } from "./ListTools";
 import { fold, shortDate } from "./format";
@@ -17,8 +17,7 @@ export interface Open {
   unread: boolean;
   /** Where it was opened from. */
   place: Place;
-  /** Opened from the archive: it goes back to the inbox instead of being archived. */
-  archived: boolean;
+  filed: Filed;
 }
 
 interface Props {
@@ -32,7 +31,6 @@ interface Props {
   onAnswer: ((t: Thread, kind: Answer) => void) | null;
   acting: boolean;
   place: Place;
-  archived: boolean;
   open: Open | null;
   onOpen: (t: Open) => void;
   pinned: Thread[];
@@ -105,6 +103,10 @@ export const restore = {
   archive: { label: "Devolver a la bandeja de entrada", Icon: ArchiveRestore },
 };
 
+/** What can be done with them: with any in the inbox, archive; if all are archived, bring back. */
+export const filing = (on: { filed: Filed }[]) =>
+  on.some((t) => t.filed === "inbox") ? "archive" : on.length > 0 && on.every((t) => t.filed === "archive") ? "restore" : null;
+
 interface RowProps {
   t: Thread;
   selected: boolean;
@@ -116,7 +118,6 @@ interface RowProps {
   origin: string | null;
   acting: boolean;
   place: Place;
-  archived: boolean;
   selecting: boolean;
   marked: boolean;
   onAct: (action: Action) => void;
@@ -124,12 +125,13 @@ interface RowProps {
   menu: () => (MenuItem | false)[][];
 }
 
-function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, place, archived, selecting, marked, onAct, onOpen }: RowProps) {
+function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, place, selecting, marked, onAct, onOpen }: RowProps) {
   const unread = t.unread > 0;
   const meta = selected ? "text-muted-foreground" : "text-subtle-foreground";
   const icon = { size: 16, "aria-hidden": true } as const;
   const action = "size-7! h-[26px]!";
-  const back = place ? restore[place] : archived ? restore.archive : null;
+  const to = filing([t]);
+  const back = place ? restore[place] : to === "restore" ? restore.archive : null;
   const subject = unread ? "font-[660] text-foreground" : "text-foreground dark:text-muted-foreground";
   const end = (
     <>
@@ -194,7 +196,7 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
       {!selecting && <div className="pointer-events-none absolute right-3 top-1/2 flex -translate-y-1/2 gap-0.5 rounded-full border border-border bg-background p-[3px] opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
         {back ? (
           <IconButton label={back.label} className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "restore" })}><back.Icon {...icon} /></IconButton>
-        ) : (
+        ) : to && (
           <IconButton label="Archivar" className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "archive" })}><Archive {...icon} /></IconButton>
         )}
         {place !== "trash" && <IconButton label="Mover a la papelera" className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "trash" })}><Trash2 {...icon} /></IconButton>}
@@ -233,7 +235,8 @@ export function ThreadList(props: Props) {
     const ticked = props.marks.has(`${t.account}/${t.id}`);
     const on = ticked ? [...props.marks.values()] : [t];
     const one = on.length === 1;
-    const { place, archived, onAnswer } = props;
+    const { place, onAnswer } = props;
+    const to = filing(on);
     const act = (label: string, Icon: NonNullable<MenuItem["Icon"]>, action: Action): MenuItem => ({ label, Icon, select: () => props.onAct(on, action) });
     const back = (from: keyof typeof restore) => act(restore[from].label, restore[from].Icon, { kind: "restore" });
     const find = (text: string): MenuItem | false => one && text.trim() !== "" && { label: `Buscar «${text}»`, Icon: Search, select: () => props.onQuery(text.slice(0, 500)) };
@@ -251,7 +254,7 @@ export function ThreadList(props: Props) {
         one && onAnswer !== null && { label: "Reenviar como adjunto", Icon: Paperclip, select: () => onAnswer(t, "forwardAttached") },
       ],
       [
-        place === "trash" ? back("trash") : archived ? back("archive") : place !== "spam" && act("Archivar", Archive, { kind: "archive" }),
+        place === "trash" ? back("trash") : place !== "spam" && (to === "restore" ? back("archive") : to === "archive" && act("Archivar", Archive, { kind: "archive" })),
         on.every((x) => x.unread === 0) ? act("Marcar como no leído", Mail, { kind: "unread" }) : act("Marcar como leído", MailOpen, { kind: "read" }),
         on.every((x) => x.starred) ? act("Quitar estrella", StarOff, { kind: "unstar" }) : act("Destacar", Star, { kind: "star" }),
         one && !place && (pinned.includes(t) ? act("Desfijar", PinOff, { kind: "unpin" }) : act("Fijar arriba", Pin, { kind: "pin" })),
@@ -273,7 +276,6 @@ export function ThreadList(props: Props) {
       origin={props.accounts.length > 1 ? address(t.account).split("@")[0] : null}
       acting={props.acting}
       place={props.place}
-      archived={props.archived}
       selecting={props.selecting}
       marked={props.marks.has(`${t.account}/${t.id}`)}
       menu={menu(t)}
@@ -282,7 +284,7 @@ export function ThreadList(props: Props) {
       wide={props.wide}
       selected={open?.account === t.account && open.id === t.id}
       onOpen={() =>
-        props.selecting ? props.onMark(t) : onOpen({ account: t.account, id: t.id, message: t.message, pinned: pinned.includes(t), starred: t.starred, unread: t.unread > 0, place: props.place, archived: props.archived })
+        props.selecting ? props.onMark(t) : onOpen({ account: t.account, id: t.id, message: t.message, pinned: pinned.includes(t), starred: t.starred, unread: t.unread > 0, place: props.place, filed: t.filed })
       }
     />
   );

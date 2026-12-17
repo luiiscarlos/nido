@@ -6,7 +6,7 @@ import { Archive, ChevronDown, ChevronRight, Ellipsis, File, FolderInput, Forwar
 import { Confirm, IconButton, Menu, type MenuItem, btn } from "./components/ui";
 import { useDark } from "./preferences";
 import { LabelMenu } from "./LabelMenu";
-import { type Open, restore } from "./ThreadList";
+import { filing, type Open, restore } from "./ThreadList";
 
 // No scripts, no network, no navigation: only what `sanitize_html` left. `allow-same-origin` (without
 // scripts) lets us read the height to fit the frame; it cannot run anything.
@@ -209,7 +209,7 @@ export function Toolbar({ open, marked, acting, onChanged, onBatch, onClearMarks
   };
   const off = busy || acting || on.length === 0;
   const place = on[0]?.place ?? null;
-  const back = place ? restore[place] : on[0]?.archived ? restore.archive : null;
+  const back = place ? restore[place] : filing(on) === "restore" ? restore.archive : null;
   const allRead = on.every((t) => !t.unread);
   const allStarred = on.length > 0 && on.every((t) => t.starred);
   const icon = { size: 16, strokeWidth: 1.6, "aria-hidden": true } as const;
@@ -235,7 +235,7 @@ export function Toolbar({ open, marked, acting, onChanged, onBatch, onClearMarks
       {back ? (
         <IconButton label={back.label} disabled={off} onClick={() => run({ kind: "restore" }, close)}><back.Icon {...icon} /></IconButton>
       ) : (
-        <IconButton label="Archivar" disabled={off} onClick={() => run({ kind: "archive" }, close)}><Archive {...icon} /></IconButton>
+        <IconButton label="Archivar" disabled={off || filing(on) === null} onClick={() => run({ kind: "archive" }, close)}><Archive {...icon} /></IconButton>
       )}
       {place !== "spam" && <IconButton label="Marcar como spam" disabled={off} onClick={() => run({ kind: "spam" }, close)}><OctagonAlert {...icon} /></IconButton>}
       {place !== "trash" && <IconButton label="Mover a la papelera" disabled={off} onClick={() => run({ kind: "trash" }, close)}><Trash2 {...icon} /></IconButton>}
