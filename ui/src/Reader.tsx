@@ -198,10 +198,16 @@ export function Toolbar({ open, marked, onChanged, onBatch, onClearMarks }: Tool
   const keep = (o: Open) => o;
   const divider = <span className="mx-0.5 h-6 w-px bg-border" aria-hidden />;
   return (
-    <div data-tauri-drag-region className="relative flex h-full min-w-0 flex-1 items-center justify-center gap-0.5" role="toolbar" aria-label="Acciones de la conversación">
+    <div data-tauri-drag-region className="relative flex h-full min-w-0 flex-1">
+    {/* Scrolls sideways when the window is too narrow for every action, instead of overlapping. */}
+    <div data-tauri-drag-region className={`flex h-full min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0 ${batch ? "justify-start pl-2" : "justify-center"}`} role="toolbar" aria-label="Acciones de la conversación">
       {batch && (
-        <span className="absolute left-0 flex h-7 items-center gap-0.5 rounded-full bg-accent pl-3 pr-0.5 text-[13px] font-semibold tabular-nums">
-          <span role="status">{marked.length} {marked.length === 1 ? "seleccionado" : "seleccionados"}</span>
+        // In the flow, not over the buttons; the word goes first when the window is narrow.
+        <span className="mr-1.5 flex h-7 shrink-0 items-center gap-0.5 rounded-full bg-accent pl-2.5 pr-0.5 text-[13px] font-semibold tabular-nums">
+          <span role="status" aria-label={`${marked.length} ${marked.length === 1 ? "seleccionado" : "seleccionados"}`}>
+            {marked.length}
+            <span className="@max-[900px]:hidden"> {marked.length === 1 ? "seleccionado" : "seleccionados"}</span>
+          </span>
           <IconButton label="Borrar selección (Esc)" className={`${btn.icon} size-6!`} onClick={onClearMarks}><X size={14} aria-hidden /></IconButton>
         </span>
       )}
@@ -229,6 +235,7 @@ export function Toolbar({ open, marked, onChanged, onBatch, onClearMarks }: Tool
         ) : (
           <IconButton label="Fijar" disabled={off} onClick={() => run({ kind: "pin" }, (o) => ({ ...o, pinned: true }))}><Pin {...icon} /></IconButton>
         ))}
+    </div>
       {message && (
         <span role="status" className="absolute left-1/2 top-[58px] z-10 max-w-md -translate-x-1/2 rounded-xl border border-input bg-popover px-3 py-1.5 text-xs text-muted-foreground shadow-md">
           {message}
