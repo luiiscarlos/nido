@@ -1,11 +1,12 @@
 # Cola de tareas
-- [~] Diseño de nido-electron 4/6: barra lateral por cuentas · `feat/ui-barra-cuentas`
+- [~] Diseño de nido-electron 4/6: barra lateral por cuentas · PR #38 (CI en verde, a la espera de integrar)
 - [ ] Diseño de nido-electron 5/6: ajustes
 - [ ] Diseño de nido-electron 6/6: selección múltiple, orden y filtros, spam y etiquetas, menú contextual, panel de lectura
 - [ ] Primer release: ruleset de tags `v*`, fijar las acciones de la CI a SHA, tope de lectura de las respuestas de Gmail (`Api::request`, ver `SECURITY.md`), avisos de licencias de terceros (incluidas las fuentes, OFL-1.1) y probar `release.yml` con un tag real
 - [ ] Reanudar la descarga al abrir la app: hoy, si se cierra a media descarga, hay que pulsar «Sincronizar»
 - [ ] Parar una descarga en curso: mientras dura no se puede añadir otra cuenta ni pararla
-- [ ] i18n: que la UI traduzca por variante de `Error` (no por su texto) y pasar a inglés los textos de `Error`
+- [ ] i18n: que la UI traduzca por variante de `Error` (no por su texto) y pasar a inglés los textos de `Error`- [ ] Contador de no leídos por buzón: `unread_counts` (`store`) cuenta una conversación en cualquier buzón si algún mensaje suyo está sin leer; que cuente solo los del buzón
+- [ ] Recuento total de mensajes en la cabecera de la lista («N mensajes»)
 
 
 ## Hechas

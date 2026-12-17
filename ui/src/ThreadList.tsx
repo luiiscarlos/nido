@@ -64,7 +64,7 @@ function Marked({ text, query }: { text: string; query: string }) {
   return out;
 }
 
-const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ς/g, "σ");
+export const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ς/g, "σ");
 
 interface RowProps {
   t: Thread;
