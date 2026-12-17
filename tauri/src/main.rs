@@ -16,7 +16,8 @@ use nido_store::Store;
 use serde::Serialize;
 use tauri::Manager;
 use views::{
-    MessageDto, PAGE, ThreadsPage, ViewDto, hideable, message_dto, scope_of, thread_dto, view_ids,
+    AccountBoxes, MessageDto, PAGE, ThreadsPage, ViewDto, account_boxes, hideable, message_dto,
+    thread_dto, view_ids, view_scope,
 };
 
 /// Local database; `NIDO_DB` overrides it (same variable as the CLI).
@@ -78,6 +79,15 @@ fn views(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<Vec<ViewDto>
         .collect()
 }
 
+/// The mailboxes of each account, for the sidebar groups.
+#[tauri::command(async)]
+fn account_mailboxes(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+) -> Result<Vec<AccountBoxes>, String> {
+    account_boxes(&*core.store(&app)?)
+}
+
 const HIDDEN_VIEWS: &str = "views.hidden";
 
 /// The views the person took out of the sidebar.
@@ -114,8 +124,8 @@ fn threads(
     view: String,
     offset: usize,
 ) -> Result<ThreadsPage, String> {
-    let scope = scope_of(&view).ok_or("vista desconocida")?;
     let store = core.store(&app)?;
+    let scope = &view_scope(&*store, &view)?;
     let pinned = if offset == 0 {
         store.pinned_threads(scope).map_err(|e| e.to_string())?
     } else {
@@ -325,6 +335,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             core_status,
             views,
+            account_mailboxes,
             hidden_views,
             set_hidden_views,
             threads,
