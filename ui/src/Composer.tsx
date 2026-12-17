@@ -186,7 +186,7 @@ export function Composer({ start, accounts, onClose }: Props) {
   const title = { new: "Mensaje nuevo", reply: "Responder", forward: "Reenviar", forwardAttached: "Reenviar como adjunto", draft: "Borrador" }[start.mode.kind];
 
   return (
-    <form className="flex min-h-0 flex-1 flex-col overflow-y-auto px-[46px] pb-6 pt-8" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+    <form className="flex min-h-0 flex-1 flex-col overflow-y-auto px-[46px] pb-6 pt-8 group-data-[pane=hidden]/mail:px-[max(46px,calc((100%-800px)/2))]" onSubmit={(e) => { e.preventDefault(); void send(); }}>
       <h2 className="mb-[18px] font-display text-[30px] font-light leading-[1.12] tracking-[-0.02em]">{title}</h2>
       <fieldset disabled={sending} className="flex min-h-0 min-w-0 flex-1 flex-col">
         {start.mode.kind === "new" && accounts.length > 1 && (

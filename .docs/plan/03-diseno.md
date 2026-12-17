@@ -23,7 +23,7 @@ Recrear en nido el diseño propio de Luis de `nido-electron`, solo correo y ajus
 | 3. Lector | hecha en parte (#37) | dibujo del nido (lo da Luis) |
 | 4. Barra lateral por cuentas | hecha (#38, #56) | — |
 | 5. Ajustes | hecha (#42) | — |
-| 6. Herramientas | en parte (#42): selección múltiple y spam | bloque F |
+| 6. Herramientas | hecha (#42, #59 a #61, panel de lectura) | — |
 | 7. Formato de los correos HTML | hecha | cambio manual claro/oscuro (después) |
 
 ### A. Fidelidad
@@ -55,7 +55,11 @@ Hecho. Lo que no se deduce de la referencia:
 - «Reenviar como adjunto» (un solo correo): `fetch_original` baja el original entero, sin `Bcc`, y `build_message` lo envía como `message/rfc822` sin codificar. Si no puede viajar así (líneas de más de 998 bytes, NUL), va como archivo `.eml` corriente.
 
 ### F. Panel de lectura
-Derecha, abajo u oculto, con la fila de 44 de una línea.
+Hecho: derecha, abajo u oculto, en Ajustes → Apariencia. Lo que no se deduce de la referencia:
+- Las tres disposiciones usan los mismos elementos, solo recolocados: cambiar de una a otra no pierde un mensaje a medio escribir.
+- Abajo: la lista mide al menos 250 y el lector 200; el alto se guarda como fracción de la ventana.
+- Oculto: «Volver a la lista» en la franja; también vuelven `Ctrl K`, elegir una bandeja y archivar. Mientras se redacta, la lista no se ve: hay que cerrar el redactor.
+- Fuera: «Escala» de la interfaz.
 
 ### G. Formato de los correos HTML
 Hecho. `sanitize_html` deja pasar una lista de propiedades (`STYLE_PROPERTIES`: colores, fuentes, medidas y bordes) con valores sin más funciones que las de color: nada de `url()`, `position` ni `transform`. Las hojas `<style>` se siguen quitando, así que los boletines que dependen de ellas pierden parte del formato.

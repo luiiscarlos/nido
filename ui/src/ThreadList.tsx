@@ -45,6 +45,10 @@ interface Props {
   onSubmit: () => void;
   notice: string | null;
   snippet: boolean;
+  /** The list has the whole width: one line per conversation. */
+  wide: boolean;
+  /** Ctrl K: the list has to be on screen. */
+  onSearch: () => void;
   /** `null` until it is known. */
   sort: Sort | null;
   onSort: (sort: Sort) => void;
@@ -106,6 +110,7 @@ interface RowProps {
   selected: boolean;
   pinned: boolean;
   snippet: boolean;
+  wide: boolean;
   query: string;
   /** Which account it belongs to, when there is more than one. */
   origin: string | null;
@@ -119,12 +124,20 @@ interface RowProps {
   menu: () => (MenuItem | false)[][];
 }
 
-function Row({ menu, t, selected, pinned, snippet, query, origin, acting, place, archived, selecting, marked, onAct, onOpen }: RowProps) {
+function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, place, archived, selecting, marked, onAct, onOpen }: RowProps) {
   const unread = t.unread > 0;
   const meta = selected ? "text-muted-foreground" : "text-subtle-foreground";
   const icon = { size: 16, "aria-hidden": true } as const;
   const action = "size-7! h-[26px]!";
   const back = place ? restore[place] : archived ? restore.archive : null;
+  const subject = unread ? "font-[660] text-foreground" : "text-foreground dark:text-muted-foreground";
+  const end = (
+    <>
+      {origin && <span className={`truncate text-[13px] ${wide ? "max-w-32 shrink-0" : "min-w-0"} ${meta}`}>{origin}</span>}
+      {pinned && <Pin size={12} aria-label="Fijada" className={`shrink-0 self-center ${meta}`} />}
+      <time className={`shrink-0 text-[13px] tabular-nums ${meta}`}>{shortDate(t.date)}</time>
+    </>
+  );
   return (
     <RightClick groups={menu} disabled={acting}>
     <li className="group relative data-[state=open]:bg-muted">
@@ -133,25 +146,39 @@ function Row({ menu, t, selected, pinned, snippet, query, origin, acting, place,
         role={selecting ? "checkbox" : undefined}
         aria-checked={selecting ? marked : undefined}
         onClick={onOpen}
-        className={`relative flex w-full flex-col border-b border-border pl-[43px] pr-[18px] pt-[11px] text-left group-hover:bg-muted aria-[current]:bg-accent ${marked ? "bg-accent" : ""} ${snippet ? "h-[104px]" : "h-[69px]"}`}
+        className={`relative flex w-full border-b border-border pr-[18px] text-left group-hover:bg-muted aria-[current]:bg-accent ${marked ? "bg-accent" : ""} ${wide ? "h-11 items-center gap-3 pl-[68px]" : `flex-col pl-[43px] pt-[11px] ${snippet ? "h-[104px]" : "h-[69px]"}`}`}
       >
         {selecting && (
-          <span aria-hidden className={`absolute left-[17px] top-[16px] grid size-4 place-items-center rounded-[5px] border ${marked ? "border-primary bg-primary text-primary-foreground" : "border-subtle-foreground"}`}>
+          <span aria-hidden className={`absolute left-[17px] ${wide ? "top-3.5" : "top-[16px]"} grid size-4 place-items-center rounded-[5px] border ${marked ? "border-primary bg-primary text-primary-foreground" : "border-subtle-foreground"}`}>
             {marked && <Check size={12} strokeWidth={2.4} />}
           </span>
         )}
         {unread && !selecting && (
-          <span role="img" aria-label="No leída" className="absolute left-[21px] top-[19px] size-[7px] rounded-full bg-primary" />
+          <span role="img" aria-label="No leída" className={`absolute left-[21px] ${wide ? "top-[18px]" : "top-[19px]"} size-[7px] rounded-full bg-primary`} />
         )}
+        {wide ? (
+          <>
+            <span className="flex w-[200px] shrink-0 items-baseline gap-2">
+              <span className="min-w-0 truncate font-[660]"><Marked text={t.from} query={query} /></span>
+              {t.messages > 1 && <span className={`text-xs tabular-nums ${meta}`}>{t.messages}</span>}
+            </span>
+            <span className="flex min-w-0 flex-1 items-baseline gap-2">
+              <span className={`max-w-[60%] shrink-0 truncate ${subject}`}><Marked text={t.subject} query={query} /></span>
+              {snippet && t.snippet && <span className={`min-w-0 truncate text-[13px] ${meta}`}>— <Marked text={t.snippet} query={query} /></span>}
+            </span>
+            {end}
+          </>
+        ) : (
+        <>
         <span className="flex w-full items-baseline gap-2 leading-6">
           <span className="min-w-[35%] flex-1 truncate font-[660]"><Marked text={t.from} query={query} /></span>
           {t.messages > 1 && <span className={`text-xs tabular-nums ${meta}`}>{t.messages}</span>}
-          {origin && <span className={`min-w-0 truncate text-[13px] ${meta}`}>{origin}</span>}
-          {pinned && <Pin size={12} aria-label="Fijada" className={`shrink-0 self-center ${meta}`} />}
-          <time className={`shrink-0 text-[13px] tabular-nums ${meta}`}>{shortDate(t.date)}</time>
+          {end}
         </span>
-        <span className={`block w-full truncate leading-[21px] ${unread ? "font-[660] text-foreground" : "text-foreground dark:text-muted-foreground"}`}><Marked text={t.subject} query={query} /></span>
+        <span className={`block w-full truncate leading-[21px] ${subject}`}><Marked text={t.subject} query={query} /></span>
         {snippet && <span className={`line-clamp-2 text-[13px] leading-[18px] ${meta}`}><Marked text={t.snippet} query={query} /></span>}
+        </>
+        )}
       </button>
       {/* Beside the subject, in the column of marks. */}
       <button
@@ -160,7 +187,7 @@ function Row({ menu, t, selected, pinned, snippet, query, origin, acting, place,
         title={t.starred ? "Quitar estrella" : "Destacar"}
         disabled={acting || selecting}
         onClick={() => onAct({ kind: t.starred ? "unstar" : "star" })}
-        className={`absolute left-[13px] top-[34px] grid size-6 place-items-center rounded-full text-muted-foreground hover:bg-accent ${t.starred ? "" : selecting ? "hidden" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100"}`}
+        className={`absolute ${wide ? "left-9 top-2.5" : "left-[13px] top-[34px]"} grid size-6 place-items-center rounded-full text-muted-foreground hover:bg-accent ${t.starred ? "" : selecting ? "hidden" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100"}`}
       >
         <Star size={14} aria-hidden className={t.starred ? "fill-current" : undefined} />
       </button>
@@ -252,6 +279,7 @@ export function ThreadList(props: Props) {
       menu={menu(t)}
       onAct={(action) => props.onAct([t], action)}
       snippet={props.snippet}
+      wide={props.wide}
       selected={open?.account === t.account && open.id === t.id}
       onOpen={() =>
         props.selecting ? props.onMark(t) : onOpen({ account: t.account, id: t.id, message: t.message, pinned: pinned.includes(t), starred: t.starred, unread: t.unread > 0, place: props.place, archived: props.archived })
@@ -280,7 +308,7 @@ export function ThreadList(props: Props) {
     ...(pinned.length > 0 && threads.length > 0 ? (["rest"] as const) : []),
     ...threads,
   ];
-  const rowHeight = props.snippet ? 104 : 69;
+  const rowHeight = props.wide ? 44 : props.snippet ? 104 : 69;
   let first = -1;
   let last = -1;
   let above = 0;
@@ -301,17 +329,21 @@ export function ThreadList(props: Props) {
   const some = visible.some((t) => props.marks.has(`${t.account}/${t.id}`));
   const all = visible.length > 0 && visible.every((t) => props.marks.has(`${t.account}/${t.id}`));
   const search = useRef<HTMLInputElement>(null);
+  const onSearch = useRef(props.onSearch);
+  onSearch.current = props.onSearch;
   useEffect(() => {
     const focus = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() !== "k" || !(e.ctrlKey || e.metaKey)) return;
       e.preventDefault();
-      search.current?.focus();
+      onSearch.current();
+      // Once the list is back, if it was not on screen.
+      setTimeout(() => search.current?.focus());
     };
     window.addEventListener("keydown", focus);
     return () => window.removeEventListener("keydown", focus);
   }, []);
   return (
-    <section className="flex min-h-0 flex-col border-r border-border" aria-label={title}>
+    <section className={`flex min-h-0 min-w-0 flex-col ${props.wide ? "" : "border-r border-border"}`} aria-label={title}>
       <header data-tauri-drag-region className="border-b border-border px-[18px] pb-3 pt-[18px]">
         <div data-tauri-drag-region className="flex items-baseline gap-3">
           {/* The more unread mail there is, the heavier the title. */}
@@ -333,7 +365,7 @@ export function ThreadList(props: Props) {
         </p>
         <form
           role="search"
-          className="group/search mt-3 flex h-[34px] items-center gap-3 rounded-full border border-transparent bg-muted px-3 text-subtle-foreground focus-within:border-accent"
+          className="group/search mt-3 flex h-[34px] max-w-[460px] items-center gap-3 rounded-full border border-transparent bg-muted px-3 text-subtle-foreground focus-within:border-accent"
           onSubmit={(e) => { e.preventDefault(); props.onSubmit(); }}
         >
           <Search size={16} strokeWidth={1.7} aria-hidden />

@@ -2,6 +2,9 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 
 export type Theme = "system" | "dark" | "light";
 
+/** Where a conversation is read: beside the list, under it, or in its place. */
+export type Pane = "right" | "bottom" | "hidden";
+
 /** Whether the window is dark now, whatever decided it (the setting or Windows). */
 export const useDark = () =>
   useSyncExternalStore(
@@ -19,6 +22,11 @@ export function useAppearance() {
     const saved = localStorage.getItem("theme");
     return saved === "system" || saved === "light" ? saved : "dark";
   });
+  const [pane, setPane] = useState<Pane>(() => {
+    const saved = localStorage.getItem("pane");
+    return saved === "bottom" || saved === "hidden" ? saved : "right";
+  });
+  useEffect(() => localStorage.setItem("pane", pane), [pane]);
   const [snippet, setSnippet] = useState(() => localStorage.getItem("snippet") !== "off");
   useEffect(() => {
     localStorage.setItem("theme", theme);
@@ -31,5 +39,5 @@ export function useAppearance() {
     return () => dark.removeEventListener("change", apply);
   }, [theme]);
   useEffect(() => localStorage.setItem("snippet", snippet ? "on" : "off"), [snippet]);
-  return { theme, setTheme, snippet, setSnippet };
+  return { theme, setTheme, snippet, setSnippet, pane, setPane };
 }

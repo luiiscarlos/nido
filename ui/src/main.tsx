@@ -5,7 +5,7 @@ import { Sidebar } from "./Sidebar";
 import { Settings, type Tab } from "./Settings";
 import { useAppearance } from "./preferences";
 import { Tooltip } from "radix-ui";
-import { PanelLeftOpen, SquarePen } from "lucide-react";
+import { ArrowLeft, PanelLeftOpen, SquarePen } from "lucide-react";
 import { Resizer, WindowControls, useColumns } from "./components/frame";
 import { Organize } from "./Organize";
 import { Reader, Toolbar } from "./Reader";
@@ -340,6 +340,26 @@ function App() {
     setStamp((n) => n + 1);
   };
 
+  const { pane } = appearance;
+  const noAccounts = accounts?.length === 0;
+  // Without a pane of its own, what is read or written takes the place of the list.
+  const covering = pane === "hidden" && (open !== null || draft !== null || noAccounts);
+  const reader = useRef<HTMLElement>(null);
+  const opener = useRef<Element | null>(null);
+  // What had the focus is no longer on screen. A form takes it by itself.
+  useEffect(() => {
+    if (pane !== "hidden") return;
+    if (!covering) {
+      if (opener.current instanceof HTMLElement) opener.current.focus();
+      opener.current = null;
+    } else if (open && !draft) reader.current?.focus();
+  }, [covering, draft === null]);
+  const uncover = () => {
+    if (pane !== "hidden" || settings || draft) return;
+    opener.current = null; // the focus goes elsewhere
+    setOpen(null);
+  };
+
   return (
     <Tooltip.Provider delayDuration={450}>
     <WindowControls />
@@ -368,6 +388,8 @@ function App() {
         }
         theme={appearance.theme}
         onTheme={appearance.setTheme}
+        pane={pane}
+        onPane={appearance.setPane}
         snippet={appearance.snippet}
         onSnippet={appearance.setSnippet}
         views={views}
@@ -377,17 +399,26 @@ function App() {
     )}
     {/* Stays mounted behind the settings: a message being written is not lost. */}
     <div
-      className={settings ? "hidden" : "relative grid h-full"}
-      style={{ gridTemplateColumns: `${columns.sidebar.width}px ${columns.list.width}px minmax(0,1fr)` }}
+      data-pane={pane}
+      className={settings ? "hidden" : "group/mail relative grid h-full"}
+      // The same elements in every layout, only placed elsewhere: a message being written is kept.
+      style={{
+        gridTemplateColumns: `${columns.sidebar.width}px ${pane === "right" ? `${columns.list.width}px ` : ""}minmax(0,1fr)`,
+        gridTemplateRows: `auto ${pane === "bottom" ? `${columns.rows.width}px ` : ""}minmax(0,1fr)`,
+      }}
     >
       {!columns.collapsed && <Resizer label="Ancho de la barra lateral" left={columns.sidebar.width} column={columns.sidebar} />}
-      <Resizer label="Ancho de la lista" left={columns.sidebar.width + columns.list.width} column={columns.list} />
-      {columns.collapsed ? <div /> : <Sidebar
+      {pane === "right" && <Resizer label="Ancho de la lista" left={columns.sidebar.width + columns.list.width} column={columns.list} />}
+      <div className="row-span-full grid min-h-0 grid-cols-[minmax(0,1fr)]">
+      {!columns.collapsed && <Sidebar
         onCollapse={columns.toggle}
         views={views.filter((v) => !hidden.includes(v.id))}
         accounts={groups}
         current={view}
-        onSelect={setView}
+        onSelect={(v) => {
+          setView(v);
+          uncover();
+        }}
         hasAccounts={hasAccounts}
         busy={busy}
         syncEnd={syncEnd}
@@ -398,6 +429,8 @@ function App() {
         onSettings={() => setSettings("accounts")}
         onOrganize={() => setOrganizing(true)}
       />}
+      </div>
+      <div className={covering ? "hidden" : `grid min-h-0 grid-cols-[minmax(0,1fr)] ${pane === "right" ? "col-start-2 row-span-full" : "col-start-2 row-start-2"}`}>
       <ThreadList
         title={searching ? "Búsqueda" : title}
         total={total}
@@ -409,7 +442,12 @@ function App() {
         place={place}
         archived={archived}
         open={open}
-        onOpen={setOpen}
+        onOpen={(o) => {
+          opener.current = document.activeElement;
+          setOpen(o);
+        }}
+        wide={pane !== "right"}
+        onSearch={uncover}
         pinned={searching ? [] : pinned}
         threads={searching ? (found?.threads ?? []) : threads}
         more={!searching && more}
@@ -430,10 +468,14 @@ function App() {
         onMark={mark}
         onMarkAll={markAll}
       />
-      <main className="flex min-h-0 min-w-0 flex-col">
+      </div>
+      <div className={`row-start-1 min-w-0 ${pane === "right" ? "col-start-3" : "col-start-2"}`}>
         <div data-tauri-drag-region className="@container relative flex h-[52px] shrink-0 items-center gap-1 border-b border-border pl-3 pr-[124px]">
           {columns.collapsed && (
             <IconButton label="Mostrar la barra lateral (Ctrl B)" onClick={columns.toggle}><PanelLeftOpen size={16} aria-hidden /></IconButton>
+          )}
+          {covering && open && !draft && (
+            <IconButton label="Volver a la lista" onClick={() => setOpen(null)}><ArrowLeft size={16} aria-hidden /></IconButton>
           )}
           <button
             aria-label="Redactar"
@@ -460,7 +502,14 @@ function App() {
           />
         </div>
         {(actError ?? error) && <p role="alert" className="px-6 py-3 text-[13px]">{actError ?? error}</p>}
-        {accounts?.length === 0 && (
+      </div>
+      <main
+        ref={reader}
+        tabIndex={-1}
+        className={pane === "hidden" && !covering ? "hidden" : `relative flex min-h-0 min-w-0 flex-col outline-none! ${pane === "right" ? "col-start-3 row-start-2" : pane === "bottom" ? "col-start-2 row-start-3 border-t border-border" : "col-start-2 row-start-2"}`}
+      >
+        {pane === "bottom" && <Resizer label="Alto de la lista" column={columns.rows} />}
+        {noAccounts && (
           <div className="flex flex-1 flex-col items-center justify-center gap-5 px-6">
             <p className="text-center font-display text-[22px] font-light text-muted-foreground">Añade una cuenta de Gmail para empezar</p>
             <button className={btn.soft} onClick={() => setSettings("accounts")}>Ir a Cuentas</button>
