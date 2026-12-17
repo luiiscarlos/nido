@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Archive, Check, Inbox, Mail, MailOpen, Pin, Search, ShieldCheck, Star, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Check, Inbox, type LucideProps, Mail, MailOpen, Pin, Search, ShieldAlert, Star, Trash2 } from "lucide-react";
 import { IconButton, btn } from "./components/ui";
 import type { Action, Place, Thread } from "./api";
 import { shortDate } from "./format";
@@ -12,6 +12,8 @@ export interface Open {
   starred: boolean;
   /** Where it was opened from. */
   place: Place;
+  /** Opened from the archive: it goes back to the inbox instead of being archived. */
+  archived: boolean;
 }
 
 interface Props {
@@ -21,6 +23,7 @@ interface Props {
   onAct: (t: Thread, action: Action) => void;
   acting: boolean;
   place: Place;
+  archived: boolean;
   open: Open | null;
   onOpen: (t: Open) => void;
   pinned: Thread[];
@@ -76,7 +79,15 @@ function Marked({ text, query }: { text: string; query: string }) {
 
 export const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ς/g, "σ");
 
-export const restoreLabel = { trash: "Devolver a la bandeja de entrada", spam: "No es spam" };
+/** The spam icon struck through: the two actions are a pair. */
+const NotSpam = (props: LucideProps) => <ShieldAlert {...props}><path d="m3 3 18 18" /></ShieldAlert>;
+
+/** How a conversation goes back to the inbox from the views it was put away in. */
+export const restore = {
+  trash: { label: "Devolver a la bandeja de entrada", Icon: Inbox },
+  spam: { label: "No es spam", Icon: NotSpam },
+  archive: { label: "Devolver a la bandeja de entrada", Icon: ArchiveRestore },
+};
 
 interface RowProps {
   t: Thread;
@@ -88,17 +99,19 @@ interface RowProps {
   origin: string | null;
   acting: boolean;
   place: Place;
+  archived: boolean;
   selecting: boolean;
   marked: boolean;
   onAct: (action: Action) => void;
   onOpen: () => void;
 }
 
-function Row({ t, selected, pinned, snippet, query, origin, acting, place, selecting, marked, onAct, onOpen }: RowProps) {
+function Row({ t, selected, pinned, snippet, query, origin, acting, place, archived, selecting, marked, onAct, onOpen }: RowProps) {
   const unread = t.unread > 0;
   const meta = selected ? "text-muted-foreground" : "text-subtle-foreground";
   const icon = { size: 16, "aria-hidden": true } as const;
   const action = "size-7! h-[26px]!";
+  const back = place ? restore[place] : archived ? restore.archive : null;
   return (
     <li className="group relative">
       <button
@@ -106,7 +119,7 @@ function Row({ t, selected, pinned, snippet, query, origin, acting, place, selec
         role={selecting ? "checkbox" : undefined}
         aria-checked={selecting ? marked : undefined}
         onClick={onOpen}
-        className={`relative block w-full border-b border-border pl-[43px] pr-[18px] pt-[11px] text-left group-hover:bg-muted aria-[current]:bg-accent ${marked ? "bg-accent" : ""} ${snippet ? "h-[104px]" : "h-[69px]"}`}
+        className={`relative flex w-full flex-col border-b border-border pl-[43px] pr-[18px] pt-[11px] text-left group-hover:bg-muted aria-[current]:bg-accent ${marked ? "bg-accent" : ""} ${snippet ? "h-[104px]" : "h-[69px]"}`}
       >
         {selecting && (
           <span aria-hidden className={`absolute left-[17px] top-[16px] grid size-4 place-items-center rounded-[5px] border ${marked ? "border-primary bg-primary text-primary-foreground" : "border-subtle-foreground"}`}>
@@ -116,22 +129,30 @@ function Row({ t, selected, pinned, snippet, query, origin, acting, place, selec
         {unread && !selecting && (
           <span role="img" aria-label="No leída" className="absolute left-[21px] top-[19px] size-[7px] rounded-full bg-primary" />
         )}
-        {t.starred && (
-          <Star size={14} aria-label="Destacada" className="absolute left-[18px] top-[39px] fill-current text-muted-foreground" />
-        )}
-        <span className="flex items-baseline gap-2 leading-6">
+        <span className="flex w-full items-baseline gap-2 leading-6">
           <span className="min-w-[35%] flex-1 truncate font-[660]"><Marked text={t.from} query={query} /></span>
           {t.messages > 1 && <span className={`text-xs tabular-nums ${meta}`}>{t.messages}</span>}
           {origin && <span className={`min-w-0 truncate text-[13px] ${meta}`}>{origin}</span>}
           {pinned && <Pin size={12} aria-label="Fijada" className={`shrink-0 self-center ${meta}`} />}
           <time className={`shrink-0 text-[13px] tabular-nums ${meta}`}>{shortDate(t.date)}</time>
         </span>
-        <span className={`block truncate leading-[21px] ${unread ? "font-[660] text-foreground" : "text-foreground dark:text-muted-foreground"}`}><Marked text={t.subject} query={query} /></span>
+        <span className={`block w-full truncate leading-[21px] ${unread ? "font-[660] text-foreground" : "text-foreground dark:text-muted-foreground"}`}><Marked text={t.subject} query={query} /></span>
         {snippet && <span className={`line-clamp-2 text-[13px] leading-[18px] ${meta}`}><Marked text={t.snippet} query={query} /></span>}
       </button>
+      {/* Beside the subject, in the column of marks. */}
+      <button
+        type="button"
+        aria-label={t.starred ? "Quitar estrella" : "Destacar"}
+        title={t.starred ? "Quitar estrella" : "Destacar"}
+        disabled={acting || selecting}
+        onClick={() => onAct({ kind: t.starred ? "unstar" : "star" })}
+        className={`absolute left-[13px] top-[34px] grid size-6 place-items-center rounded-full text-muted-foreground hover:bg-accent ${t.starred ? "" : selecting ? "hidden" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100"}`}
+      >
+        <Star size={14} aria-hidden className={t.starred ? "fill-current" : undefined} />
+      </button>
       {!selecting && <div className="pointer-events-none absolute right-3 top-1/2 flex -translate-y-1/2 gap-0.5 rounded-full border border-border bg-background p-[3px] opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
-        {place ? (
-          <IconButton label={restoreLabel[place]} className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "restore" })}>{place === "spam" ? <ShieldCheck {...icon} /> : <Inbox {...icon} />}</IconButton>
+        {back ? (
+          <IconButton label={back.label} className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "restore" })}><back.Icon {...icon} /></IconButton>
         ) : (
           <IconButton label="Archivar" className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "archive" })}><Archive {...icon} /></IconButton>
         )}
@@ -165,13 +186,14 @@ export function ThreadList(props: Props) {
       origin={props.accounts.length > 1 ? address(t.account).split("@")[0] : null}
       acting={props.acting}
       place={props.place}
+      archived={props.archived}
       selecting={props.selecting}
       marked={props.marks.has(`${t.account}/${t.id}`)}
       onAct={(action) => props.onAct(t, action)}
       snippet={props.snippet}
       selected={open?.account === t.account && open.id === t.id}
       onOpen={() =>
-        props.selecting ? props.onMark(t) : onOpen({ account: t.account, id: t.id, message: t.message, pinned: pinned.includes(t), starred: t.starred, place: props.place })
+        props.selecting ? props.onMark(t) : onOpen({ account: t.account, id: t.id, message: t.message, pinned: pinned.includes(t), starred: t.starred, place: props.place, archived: props.archived })
       }
     />
   );

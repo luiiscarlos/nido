@@ -216,6 +216,7 @@ function App() {
   const selected = views.find((v) => v.id === view) ?? group?.boxes.find((b) => b.id === view);
   const title = selected?.name ?? "";
   const place = searching ? null : (selected?.place ?? null);
+  const archived = !searching && view === "archive";
   // Selection mode: the conversations ticked in the list.
   const [selecting, setSelecting] = useState(false);
   const [marks, setMarks] = useState<Map<string, Thread>>(new Map());
@@ -256,6 +257,10 @@ function App() {
       .act(t.account, t.id, action, place)
       .then(() => {
         if (action.kind === "read") return;
+        if (action.kind === "star" || action.kind === "unstar") {
+          setOpen((o) => (o?.account === t.account && o.id === t.id ? { ...o, starred: action.kind === "star" } : o));
+          return;
+        }
         setOpen((o) => (o?.account === t.account && o.id === t.id ? null : o));
       })
       .catch((e) => setActError(String(e)))
@@ -334,6 +339,7 @@ function App() {
         onAct={act}
         acting={acting}
         place={place}
+        archived={archived}
         open={open}
         onOpen={setOpen}
         pinned={searching ? [] : pinned}
@@ -369,7 +375,7 @@ function App() {
           <Toolbar
             key={open ? `${open.account}/${open.id}` : ""}
             open={draft ? null : open}
-            marked={draft ? [] : [...marks.values()].map((t) => ({ account: t.account, id: t.id, message: t.message, pinned: false, starred: t.starred, place }))}
+            marked={draft ? [] : [...marks.values()].map((t) => ({ account: t.account, id: t.id, message: t.message, pinned: false, starred: t.starred, place, archived }))}
             onChanged={changed}
             onBatch={(done) => {
               // What was not reached stays ticked, to try again.

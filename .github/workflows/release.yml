@@ -65,7 +65,7 @@ jobs:
           VERSION: ${{ needs.verify.outputs.version }}
         run: |
           mkdir out
-          cp "target/release/bundle/nsis/nido_${VERSION}_x64-setup.exe" out/
+          cp "target/release/bundle/nsis/Nido_${VERSION}_x64-setup.exe" out/
           cd out
           sha256sum *.exe > SHA256SUMS.txt
           cat SHA256SUMS.txt
