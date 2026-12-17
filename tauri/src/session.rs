@@ -9,28 +9,19 @@ use nido_domain::ports::{MessageStore, TokenStore};
 use nido_gmail::{ClientCredentials, GmailBackend};
 use nido_store::Store;
 
-/// Path of the Google client JSON for development (same variable as the CLI).
-const CREDENTIALS_ENV: &str = "NIDO_GOOGLE_OAUTH";
-/// The client embedded at build time in installers (from the `GOOGLE_CLIENT_ID` and
-/// `GOOGLE_CLIENT_SECRET` secrets; extractable, Google accepts that for desktop clients).
+/// The client embedded at build time (from the `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`
+/// variables, or the secrets of the same name in CI; extractable, Google accepts that for desktop
+/// clients). In development, set them before `npm run tauri -- dev`.
 const EMBEDDED_ID: Option<&str> = option_env!("GOOGLE_CLIENT_ID");
 const EMBEDDED_SECRET: Option<&str> = option_env!("GOOGLE_CLIENT_SECRET");
 
 fn oauth() -> Result<OAuth, String> {
-    // Installers only use the embedded client: the variable is for development.
-    let credentials = match std::env::var_os(CREDENTIALS_ENV).filter(|_| cfg!(debug_assertions)) {
-        Some(path) => {
-            let json = std::fs::read_to_string(path)
-                .map_err(|_| "no se puede leer el archivo de credenciales de Google")?;
-            ClientCredentials::from_json(&json).map_err(|e| e.to_string())?
-        }
-        None => match (EMBEDDED_ID, EMBEDDED_SECRET) {
-            (Some(id), Some(secret)) => ClientCredentials {
-                client_id: id.into(),
-                client_secret: Secret::new(secret),
-            },
-            _ => return Err("esta compilación no incluye las credenciales de Google".into()),
+    let credentials = match (EMBEDDED_ID, EMBEDDED_SECRET) {
+        (Some(id), Some(secret)) => ClientCredentials {
+            client_id: id.into(),
+            client_secret: Secret::new(secret),
         },
+        _ => return Err("esta compilación no incluye las credenciales de Google".into()),
     };
     OAuth::new(OAuthConfig {
         client_id: credentials.client_id,
