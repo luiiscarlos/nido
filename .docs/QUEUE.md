@@ -10,6 +10,7 @@
 
 ## Hechas
 
+- [x] Credenciales de Google solo por `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` (app, CLI e instalador); fuera `NIDO_GOOGLE_OAUTH` y la lectura del JSON · `chore/credenciales-google-por-entorno`
 - [x] Diseño de nido-electron 3/6: lector · `feat/ui-lector-diseno` (#37)
 - [x] Diseño de nido-electron 2/6: lista · `feat/ui-lista-diseno` (#36)
 - [x] Diseño de nido-electron 1/6: marco (ventana sin barra de título, columnas, tokens) · `feat/ui-marco`

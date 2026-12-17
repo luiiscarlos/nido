@@ -13,9 +13,6 @@ use nido_domain::ports::{Authenticator, MailBackend, MailSender, MessageStore, T
 use nido_gmail::GmailBackend;
 use nido_store::Store;
 
-/// Ruta del JSON de Google; por defecto, dentro de la carpeta no versionada.
-const CREDENTIALS_ENV: &str = "NIDO_GOOGLE_OAUTH";
-const CREDENTIALS_PATH: &str = ".local/google-oauth.json";
 /// Base de datos local (cifrada); por defecto, dentro de la carpeta no versionada.
 const DB_ENV: &str = "NIDO_DB";
 const DB_PATH: &str = ".local/nido.db";
@@ -128,10 +125,7 @@ async fn main() -> ExitCode {
 }
 
 fn gmail_oauth() -> Result<OAuth> {
-    let path = std::env::var(CREDENTIALS_ENV).unwrap_or_else(|_| CREDENTIALS_PATH.into());
-    let json = std::fs::read_to_string(&path)
-        .map_err(|_| Error::Storage(format!("no se puede leer {path}")))?;
-    let credentials = nido_gmail::ClientCredentials::from_json(&json)?;
+    let credentials = nido_gmail::ClientCredentials::from_env()?;
     OAuth::new(OAuthConfig {
         client_id: credentials.client_id,
         client_secret: Some(credentials.client_secret),
