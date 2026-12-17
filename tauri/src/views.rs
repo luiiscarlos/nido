@@ -1,6 +1,7 @@
 //! What the window shows: DTOs for the views and the conversation list. Thin conversion only; text
 //! that comes from outside (senders, subjects, snippets) is cleaned here, once, before it leaves Rust.
 
+use nido_app::compose::reply_all;
 use nido_app::text::{body_text, has_own_colors, printable, sanitize_html};
 use nido_domain::model::{
     AccountId, Address, MailboxRole, MessageHeader, Scope, SmartMailbox, StoredMessage,
@@ -240,6 +241,8 @@ pub struct ThreadDto {
     pub messages: usize,
     pub unread: usize,
     pub starred: bool,
+    /// The latest message has more people to answer than its sender.
+    pub reply_all: bool,
 }
 
 #[derive(Serialize)]
@@ -248,6 +251,34 @@ pub struct ThreadsPage {
     pub threads: Vec<ThreadDto>,
     /// `true` if there may be more after this page.
     pub more: bool,
+}
+
+// Account ids are `provider:address`.
+fn own_address(account: &AccountId) -> &str {
+    account.0.split_once(':').map_or("", |(_, address)| address)
+}
+
+/// Bare addresses for the fields of the form: a display name could have commas.
+#[derive(Serialize, Debug, PartialEq)]
+pub struct Recipients {
+    pub to: String,
+    pub cc: String,
+}
+
+/// Who a reply to everyone goes to; `None` if it is the same as a plain reply, or a draft.
+fn everyone(h: &MessageHeader) -> Option<Recipients> {
+    if h.flags.draft {
+        return None;
+    }
+    let list = |all: Vec<Address>| {
+        let emails: Vec<_> = all.iter().map(|a| printable(&a.email)).collect();
+        emails.join(", ")
+    };
+    let (to, cc) = reply_all(h, own_address(&h.key.account))?;
+    Some(Recipients {
+        to: list(to),
+        cc: list(cc),
+    })
 }
 
 pub fn thread_dto(t: &ThreadSummary) -> ThreadDto {
@@ -259,9 +290,7 @@ pub fn thread_dto(t: &ThreadSummary) -> ThreadDto {
                 .unwrap_or(&a.email),
         )
     });
-    // Account ids are `provider:address`.
-    let account = &t.latest.key.account.0;
-    let own = account.split_once(':').map_or("", |(_, address)| address);
+    let own = own_address(&t.latest.key.account);
     let address = t
         .participants
         .iter()
@@ -269,7 +298,7 @@ pub fn thread_dto(t: &ThreadSummary) -> ThreadDto {
         .or(t.latest.from.as_ref())
         .map_or(String::new(), |a| printable(&a.email));
     ThreadDto {
-        account: account.clone(),
+        account: t.latest.key.account.0.clone(),
         id: t.id.clone(),
         message: t.latest.key.id.clone(),
         from,
@@ -280,6 +309,7 @@ pub fn thread_dto(t: &ThreadSummary) -> ThreadDto {
         messages: t.messages,
         unread: t.unread,
         starred: t.latest.flags.flagged,
+        reply_all: everyone(&t.latest).is_some(),
     }
 }
 
@@ -297,6 +327,7 @@ pub struct MessageDto {
     pub id: String,
     pub from: String,
     pub to: Vec<String>,
+    pub reply_all: Option<Recipients>,
     pub date: Option<i64>,
     pub subject: String,
     pub snippet: String,
@@ -329,6 +360,7 @@ pub fn message_dto(h: &MessageHeader, body: Option<&StoredMessage>, images: bool
         id: h.key.id.clone(),
         from: h.from.as_ref().map(who).unwrap_or_default(),
         to: h.to.iter().map(who).collect(),
+        reply_all: everyone(h),
         date: h.date,
         subject: printable(h.subject.as_deref().unwrap_or("(sin asunto)")),
         snippet: printable(h.snippet.as_deref().unwrap_or("")),
@@ -424,6 +456,22 @@ mod tests {
         assert_eq!(thread_dto(&t).address, "me@x.com");
         t.participants = vec![who("Me@x.com"), who("ana@x.com"), who("b@x.com")];
         assert_eq!(thread_dto(&t).address, "ana@x.com");
+    }
+
+    #[test]
+    fn a_reply_to_all_is_offered_with_bare_addresses_and_never_on_a_draft() {
+        let who = |name: &str, email: &str| Address {
+            name: Some(name.into()),
+            email: email.into(),
+        };
+        let mut t = summary(Some(who("Ana", "ana@x.com")), None);
+        t.latest.key.account = AccountId("gmail:me@x.com".into());
+        t.latest.to = vec![who("Yo", "me@x.com"), who("Gil, Eva", "eva@x.com")];
+        let all = message_dto(&t.latest, None, false).reply_all.unwrap();
+        assert_eq!((&*all.to, &*all.cc), ("ana@x.com", "eva@x.com"));
+        assert!(thread_dto(&t).reply_all);
+        t.latest.flags.draft = true;
+        assert!(!thread_dto(&t).reply_all);
     }
 
     #[test]

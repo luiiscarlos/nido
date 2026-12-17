@@ -46,7 +46,7 @@ Menú «Etiquetar como» con búsqueda, marcada o parcial. El núcleo ya sabe a�
 
 ### E. Orden, filtros y menú contextual
 - Orden por fecha, tamaño y asunto, con dirección; filtros «No leídos» y «Adjuntos». Necesita consultas nuevas en `store`: no vale ordenar solo las páginas cargadas.
-- Menú contextual de la lista: hecho. Al existir, se le añaden «Responder a todos», «Reenviar como adjunto» y «Etiquetar como».
+- Menú contextual de la lista: hecho. Al existir, se le añaden «Reenviar como adjunto» y «Etiquetar como».
 
 ### F. Panel de lectura
 Derecha, abajo u oculto, con la fila de 44 de una línea.
@@ -63,7 +63,7 @@ Lo que le falta a nido para usarse a diario como `nido-electron`. La lógica es 
 1. **Recuperar de la papelera y del spam.** Hecho: «Devolver a la bandeja de entrada», «No es spam» y vista de spam. Leer y actuar desde esas vistas solo toca los mensajes que están en ellas.
 2. **Sincronizar sola.** Hecho: al abrir (reanuda una descarga cortada) y 5 minutos después de cada una. Si falla lo dice la barra lateral, sin alerta.
 3. **Precarga de cuerpos en la app.** Hecho: tras sincronizar cada cuenta se guardan los cuerpos de los últimos 30 días (hasta 1 MiB por mensaje y 300 por vez).
-4. **Responder a todos.** No existe en `app::compose`, y la ventana no recibe el Cc del mensaje.
+4. **Responder a todos.** Hecho: el remitente va en «Para» y el resto en «Cc», sin la propia cuenta ni repetidos; en un mensaje propio, a quienes lo recibieron. Solo se ofrece si hay alguien más. No tiene en cuenta los alias ni la cabecera `Reply-To`.
 5. **No perder lo escrito.** Cerrar la ventana con un mensaje a medias lo pierde sin avisar. Se guardan borradores en Gmail (decisión de Luis, 2026-12-17): método nuevo en el puerto, guardar mientras se escribe, y abrir y seguir un borrador desde «Borradores». Hecho en `feat/borradores`: tres segundos después de la última tecla; un borrador con formato hecho en otro sitio pasa a solo texto al guardarlo, y se avisa.
 6. **Nombre del remitente.** Los correos salen solo con la dirección.
 

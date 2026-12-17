@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { type Action, type Mailbox, type Message, type View, api } from "./api";
 import { longDate, size } from "./format";
-import { type Start, forwardOf, replyTo, resume } from "./Composer";
-import { Archive, ChevronDown, ChevronRight, Ellipsis, File, FolderInput, Forward, Mail, MailOpen, OctagonAlert, PenLine, Pin, PinOff, Reply, Star, StarOff, Trash2, X } from "lucide-react";
+import { type Start, forwardOf, replyAllTo, replyTo, resume } from "./Composer";
+import { Archive, ChevronDown, ChevronRight, Ellipsis, File, FolderInput, Forward, Mail, MailOpen, OctagonAlert, PenLine, Pin, PinOff, Reply, ReplyAll, Star, StarOff, Trash2, X } from "lucide-react";
 import { Confirm, IconButton, Menu, type MenuItem, btn } from "./components/ui";
 import { useDark } from "./preferences";
 import { type Open, restore } from "./ThreadList";
@@ -314,6 +314,7 @@ function MessageView({ account, m, actions, acting, onCompose, onLink }: Message
     resume(account, m).then(onCompose, (e) => setError(String(e))).finally(() => setOpening(false));
   };
   const reply = { label: "Responder", Icon: Reply, select: () => onCompose(replyTo(account, m)) };
+  const replyAll = m.replyAll !== null && { label: "Responder a todos", Icon: ReplyAll, select: () => onCompose(replyAllTo(account, m)) };
   const forward = { label: "Reenviar", Icon: Forward, select: () => onCompose(forwardOf(account, m)) };
   return (
     <>
@@ -342,7 +343,7 @@ function MessageView({ account, m, actions, acting, onCompose, onLink }: Message
             align="end"
             className="grid w-7 place-items-center border-l border-input hover:bg-accent"
             icon={<ChevronDown size={14} aria-hidden />}
-            groups={[[forward]]}
+            groups={[[replyAll, forward]]}
           />
         </div>
         )}
@@ -352,7 +353,7 @@ function MessageView({ account, m, actions, acting, onCompose, onLink }: Message
           className={`${btn.icon} mt-px size-7! shrink-0`}
           disabled={acting}
           icon={<Ellipsis size={16} aria-hidden />}
-          groups={[m.draft ? [] : [reply, forward], ...actions]}
+          groups={[m.draft ? [] : [reply, replyAll, forward], ...actions]}
         />
         </div>
       </header>

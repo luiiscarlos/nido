@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Archive, ArchiveRestore, Check, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, Pin, PinOff, Reply, Search, SquareCheck, SquareMinus, Star, StarOff, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Check, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, Pin, PinOff, Reply, ReplyAll, Search, SquareCheck, SquareMinus, Star, StarOff, Trash2 } from "lucide-react";
 import { IconButton, type MenuItem, RightClick, btn } from "./components/ui";
 import type { Action, Place, Thread } from "./api";
 import { shortDate } from "./format";
+
+export type Answer = "reply" | "replyAll" | "forward";
 
 export interface Open {
   account: string;
@@ -23,7 +25,7 @@ interface Props {
   accounts: string[];
   onAct: (ts: Thread[], action: Action) => void;
   /** Starts an answer to the latest message; `null` while another one is being written. */
-  onAnswer: ((t: Thread, kind: "reply" | "forward") => void) | null;
+  onAnswer: ((t: Thread, kind: Answer) => void) | null;
   acting: boolean;
   place: Place;
   archived: boolean;
@@ -201,6 +203,7 @@ export function ThreadList(props: Props) {
       [find(t.address), t.subject !== "(sin asunto)" && find(t.subject)],
       [
         one && onAnswer !== null && { label: "Responder", Icon: Reply, select: () => onAnswer(t, "reply") },
+        one && onAnswer !== null && t.replyAll && { label: "Responder a todos", Icon: ReplyAll, select: () => onAnswer(t, "replyAll") },
         one && onAnswer !== null && { label: "Reenviar", Icon: Forward, select: () => onAnswer(t, "forward") },
       ],
       [

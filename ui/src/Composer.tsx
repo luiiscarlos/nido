@@ -24,6 +24,9 @@ export const replyTo = (account: string, m: Message): Start => ({
   subject: prefixed("Re:", m.subject),
 });
 
+/** A plain reply if there is no one else. */
+export const replyAllTo = (account: string, m: Message): Start => ({ ...replyTo(account, m), ...m.replyAll });
+
 export const forwardOf = (account: string, m: Message): Start => ({
   account,
   mode: { kind: "forward", id: m.id },
