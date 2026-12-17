@@ -782,6 +782,17 @@ fn scope_sql(conn: &Connection, scope: &Scope) -> Result<(String, Vec<Value>, bo
             vec![text(&account.0), text(mailbox)],
             !is_hidden_mailbox(conn, account, mailbox)?,
         ),
+        // Gmail has no archive label: archived is whatever is in none of the system mailboxes.
+        Scope::Smart(SmartMailbox::Role(MailboxRole::Archive)) => (
+            "WHERE m.draft = 0 AND NOT EXISTS (
+                 SELECT 1 FROM message_mailboxes mm
+                 JOIN mailboxes b ON b.account = mm.account AND b.id = mm.mailbox
+                 WHERE mm.account = m.account AND mm.message = m.id
+                   AND b.role IN ('inbox', 'sent', 'drafts', 'trash', 'junk'))"
+                .into(),
+            vec![],
+            true,
+        ),
         Scope::Smart(SmartMailbox::Role(role)) => (
             "JOIN message_mailboxes mm ON mm.account = m.account AND mm.message = m.id
              JOIN mailboxes b ON b.account = mm.account AND b.id = mm.mailbox
@@ -1746,6 +1757,36 @@ mod tests {
     fn in_account(mut h: MessageHeader, account: &AccountId) -> MessageHeader {
         h.key.account = account.clone();
         h
+    }
+
+    #[test]
+    fn archived_is_what_is_in_no_system_mailbox() {
+        let s = store();
+        mailboxes(&s);
+        let id = account().id;
+        s.apply_page(
+            &id,
+            &page(
+                vec![
+                    threaded("m1", "t1", 1, &["INBOX"], true),
+                    threaded("m2", "t2", 2, &[], true),
+                    threaded("m3", "t3", 3, &["Label_1"], false),
+                    threaded("m4", "t4", 4, &["TRASH"], false),
+                ],
+                vec![],
+                "1",
+            ),
+        )
+        .unwrap();
+        let archive = Scope::Smart(SmartMailbox::Role(MailboxRole::Archive));
+        let ids: Vec<String> = s
+            .threads(&archive, 10, 0)
+            .unwrap()
+            .into_iter()
+            .map(|t| t.id)
+            .collect();
+        assert_eq!(ids, ["t3", "t2"]);
+        assert_eq!(s.unread_count(&archive).unwrap(), 1);
     }
 
     #[test]
