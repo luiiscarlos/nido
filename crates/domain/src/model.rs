@@ -331,6 +331,9 @@ pub struct OutgoingMessage {
     pub attachments: Vec<OutgoingAttachment>,
 }
 
+/// Type of an attachment that is a whole message.
+pub const MESSAGE: &str = "message/rfc822";
+
 /// Adjunto que se envía, con su contenido. `Debug` solo muestra el tamaño.
 #[derive(Clone, PartialEq, Eq)]
 pub struct OutgoingAttachment {

@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Archive, ArchiveRestore, Check, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, Pin, PinOff, Reply, ReplyAll, Search, SquareCheck, SquareMinus, Star, StarOff, Tag, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Check, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, Paperclip, Pin, PinOff, Reply, ReplyAll, Search, SquareCheck, SquareMinus, Star, StarOff, Tag, Trash2 } from "lucide-react";
 import { IconButton, type MenuItem, RightClick, btn } from "./components/ui";
 import type { Action, Filters, Place, Sort, Thread } from "./api";
 import { LabelsAt } from "./LabelMenu";
 import { ListTools, active } from "./ListTools";
 import { fold, shortDate } from "./format";
 
-export type Answer = "reply" | "replyAll" | "forward";
+export type Answer = "reply" | "replyAll" | "forward" | "forwardAttached";
 
 export interface Open {
   account: string;
@@ -221,6 +221,7 @@ export function ThreadList(props: Props) {
         one && onAnswer !== null && { label: "Responder", Icon: Reply, select: () => onAnswer(t, "reply") },
         one && onAnswer !== null && t.replyAll && { label: "Responder a todos", Icon: ReplyAll, select: () => onAnswer(t, "replyAll") },
         one && onAnswer !== null && { label: "Reenviar", Icon: Forward, select: () => onAnswer(t, "forward") },
+        one && onAnswer !== null && { label: "Reenviar como adjunto", Icon: Paperclip, select: () => onAnswer(t, "forwardAttached") },
       ],
       [
         place === "trash" ? back("trash") : archived ? back("archive") : place !== "spam" && act("Archivar", Archive, { kind: "archive" }),

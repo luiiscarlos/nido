@@ -35,6 +35,7 @@ Cliente de correo de escritorio en Rust + Tauri. Repo privado: `github.com/luiis
 - Nombres en minúscula y con guiones. Nunca `push --force` a `main` ni `develop`.
 - **Releases:** un tag `v*` sobre un commit de `main` dispara la construcción de instaladores (cuando exista `tauri/`). Solo Windows por ahora; el diseño debe permitir añadir Linux.
 - La CI (`.github/workflows/ci.yml`) debe pasar antes de integrar un PR.
+- **Los PR se integran con merge commit** («Create a merge commit», `gh pr merge --merge`), nunca con squash ni rebase: el grafo debe mostrar cada rama y su unión.
 - Subir ramas, abrir PR, mergear, crear tags o tocar ajustes de GitHub requiere confirmación explícita de Luis.
 
 ## Arquitectura (hexagonal)

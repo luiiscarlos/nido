@@ -23,7 +23,7 @@ Recrear en nido el diseño propio de Luis de `nido-electron`, solo correo y ajus
 | 3. Lector | hecha en parte (#37) | dibujo del nido (lo da Luis) |
 | 4. Barra lateral por cuentas | hecha (#38, #56) | — |
 | 5. Ajustes | hecha (#42) | — |
-| 6. Herramientas | en parte (#42): selección múltiple y spam | «Reenviar como adjunto» (E) y bloque F |
+| 6. Herramientas | en parte (#42): selección múltiple y spam | bloque F |
 | 7. Formato de los correos HTML | hecha | cambio manual claro/oscuro (después) |
 
 ### A. Fidelidad
@@ -44,7 +44,7 @@ Hecho: «N mensajes · N sin leer» en la cabecera de la lista. Los mensajes son
 Hecho: «Etiquetar como» en la franja, con búsqueda por inicio de palabra. Una conversación lleva la etiqueta si la lleva alguno de sus mensajes; al ponerla va a todos menos a los borradores, que en Gmail no la admiten. Con conversaciones de varias cuentas queda desactivado, como «Mover a». Fuera: «Crear “nombre”» (el núcleo no sabe crear etiquetas) y el menú contextual (bloque E).
 
 ### E. Orden, filtros y menú contextual
-Hecho, salvo «Reenviar como adjunto». Lo que no se deduce de la referencia:
+Hecho. Lo que no se deduce de la referencia:
 - Orden por fecha, tamaño (el del mensaje más grande) y asunto (sin «Re:», mayúsculas ni acentos), cada uno con sus dos direcciones. Se recuerda por vista en las preferencias del núcleo (`list.sorts`).
 - Filtros «No leídos» y «Adjuntos»: consultas en `store`, no fichas en el buscador. Se quitan al cambiar de vista.
 - «Adjuntos» solo conoce los correos cuyo cuerpo está guardado (los recientes y los abiertos): Gmail no dice en las cabeceras si los hay. La lista lo avisa.
@@ -52,7 +52,7 @@ Hecho, salvo «Reenviar como adjunto». Lo que no se deduce de la referencia:
 - Menú contextual: «Etiquetar como…» abre el mismo menú que la franja.
 - Fuera: ordenar por etiqueta y por marca, e «Ir a».
 
-Falta «Reenviar como adjunto»: descargar el original entero y enviarlo como `message/rfc822`, que `build_message` rechaza hoy. Toca `domain`, `gmail` y `mail`, así que va en su propia rama.
+- «Reenviar como adjunto» (un solo correo): `fetch_original` baja el original entero, sin `Bcc`, y `build_message` lo envía como `message/rfc822` sin codificar. Si no puede viajar así (líneas de más de 998 bytes, NUL), va como archivo `.eml` corriente.
 
 ### F. Panel de lectura
 Derecha, abajo u oculto, con la fila de 44 de una línea.

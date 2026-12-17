@@ -37,6 +37,10 @@ pub trait MailBackend {
 
     fn fetch_message(&self, key: &MessageKey) -> impl Future<Output = Result<Message>> + Send;
 
+    /// The message as it was received, as a file to attach to another one. Without its hidden
+    /// recipients: what the person sent has them.
+    fn fetch_original(&self, key: &MessageKey) -> impl Future<Output = Result<Attachment>> + Send;
+
     /// The message as it is read: body and attachment list, without their contents. Providers
     /// that can leave the attachments on the server override this.
     fn fetch_body(&self, key: &MessageKey) -> impl Future<Output = Result<StoredMessage>> + Send
@@ -311,6 +315,9 @@ mod tests {
                 cursor: SyncCursor((pos + 1).to_string()),
                 has_more,
             })
+        }
+        async fn fetch_original(&self, _: &MessageKey) -> Result<Attachment> {
+            unimplemented!()
         }
         async fn fetch_message(&self, key: &MessageKey) -> Result<Message> {
             let header = self

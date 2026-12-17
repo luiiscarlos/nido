@@ -2,7 +2,7 @@
 
 use nido_domain::error::{Error, Result};
 use nido_domain::model::{
-    Address, Message, MessageBody, MessageHeader, OutgoingAttachment, OutgoingMessage,
+    Address, MESSAGE, Message, MessageBody, MessageHeader, OutgoingAttachment, OutgoingMessage,
 };
 
 const MAX_REFERENCES: usize = 20;
@@ -115,10 +115,13 @@ pub fn reply_all(h: &MessageHeader, own: &str) -> Option<(Vec<Address>, Vec<Addr
     (!to.is_empty() && !cc.is_empty()).then_some((to, cc))
 }
 
-/// `build_message` refuses `message/*` and `multipart/*`: such a part travels as a plain file.
+/// `build_message` refuses `multipart/*` and `message/*`, whole messages aside: such a part
+/// travels as a plain file.
 pub fn sendable(content_type: &str) -> String {
     let lower = content_type.to_ascii_lowercase();
-    if lower.starts_with("message/") || lower.starts_with("multipart/") {
+    if lower == MESSAGE {
+        lower
+    } else if lower.starts_with("message/") || lower.starts_with("multipart/") {
         "application/octet-stream".into()
     } else {
         content_type.into()
@@ -155,8 +158,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn an_attached_message_is_forwarded_as_a_plain_file() {
-        assert_eq!(sendable("message/rfc822"), "application/octet-stream");
+    fn only_whole_messages_are_sent_as_containers() {
+        assert_eq!(sendable("Message/RFC822"), "message/rfc822");
+        assert_eq!(sendable("message/partial"), "application/octet-stream");
         assert_eq!(sendable("Multipart/mixed"), "application/octet-stream");
         assert_eq!(sendable("application/pdf"), "application/pdf");
     }

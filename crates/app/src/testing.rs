@@ -53,6 +53,9 @@ pub struct Server {
 }
 
 impl MailBackend for Server {
+    async fn fetch_original(&self, _: &MessageKey) -> Result<nido_domain::model::Attachment> {
+        unimplemented!()
+    }
     async fn fetch_message(&self, k: &MessageKey) -> Result<Message> {
         self.fetches.fetch_add(1, Ordering::SeqCst);
         if self.down {

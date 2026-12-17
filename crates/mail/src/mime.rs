@@ -68,6 +68,25 @@ pub fn parse_message(raw: &[u8]) -> Option<Parsed> {
     })
 }
 
+/// The message without the headers that tell its hidden recipients.
+pub fn without_bcc(raw: &[u8]) -> Vec<u8> {
+    let mut kept = Vec::with_capacity(raw.len());
+    let (mut in_headers, mut hidden) = (true, false);
+    for line in raw.split_inclusive(|&b| b == b'\n') {
+        in_headers &= !matches!(line, b"\n" | b"\r\n");
+        // A line that starts with a space goes on with the header before.
+        if in_headers && !line.starts_with(b" ") && !line.starts_with(b"\t") {
+            let name = line.split(|&b| b == b':').next().unwrap_or_default();
+            let name = name.trim_ascii();
+            hidden = name.eq_ignore_ascii_case(b"bcc") || name.eq_ignore_ascii_case(b"resent-bcc");
+        }
+        if !(in_headers && hidden) {
+            kept.extend_from_slice(line);
+        }
+    }
+    kept
+}
+
 /// Text of a part whose transfer encoding is already undone, in the charset its `Content-Type` says.
 pub fn decode_text(content_type: &str, data: Vec<u8>) -> String {
     let data = match String::from_utf8(data) {
@@ -148,6 +167,23 @@ fn addresses(list: Option<mail_parser::AddressList<'_>>) -> Vec<Address> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_hidden_recipients_are_taken_out_of_the_headers_only() {
+        let raw = b"To: a@x\r\nBcc: b@x,\r\n c@x,\r\n\td@x\r\nResent-BCC : e@x\r\nSubject: s\r\n t\r\n\r\nBcc: text\r\n";
+        assert_eq!(
+            without_bcc(raw),
+            b"To: a@x\r\nSubject: s\r\n t\r\n\r\nBcc: text\r\n"
+        );
+        assert_eq!(without_bcc(b"Bcc: b@x\n\nhi"), b"\nhi");
+        assert_eq!(without_bcc(b"To: a@x\nBcc: b@x"), b"To: a@x\n");
+        // A header may go on with a line of spaces: the headers do not end there.
+        assert_eq!(
+            without_bcc(b"To: a@x\n\t\nBcc: b@x\n\nhi"),
+            b"To: a@x\n\t\n\nhi"
+        );
+        assert_eq!(without_bcc(b""), b"");
+    }
 
     #[test]
     fn interpreta_direcciones_asunto_e_hilo() {
