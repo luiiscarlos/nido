@@ -31,6 +31,8 @@ export interface Thread {
   messages: number;
   unread: number;
   starred: boolean;
+  /** The latest message has more people to answer than its sender. */
+  replyAll: boolean;
 }
 
 export interface ThreadsPage {
@@ -49,6 +51,8 @@ export interface Message {
   id: string;
   from: string;
   to: string[];
+  /** Who a reply to everyone goes to; `null` if it is the same as a plain reply. */
+  replyAll: { to: string; cc: string } | null;
   date: number | null;
   subject: string;
   snippet: string;

@@ -1,7 +1,9 @@
 //! Responder y reenviar: arma el mensaje saliente a partir de uno recibido.
 
 use nido_domain::error::{Error, Result};
-use nido_domain::model::{Address, Message, MessageBody, OutgoingAttachment, OutgoingMessage};
+use nido_domain::model::{
+    Address, Message, MessageBody, MessageHeader, OutgoingAttachment, OutgoingMessage,
+};
 
 const MAX_REFERENCES: usize = 20;
 
@@ -66,6 +68,35 @@ pub fn reply(original: &Message, from: Address, text: &str) -> Result<OutgoingMe
         .collect();
     m.references = refs[refs.len().saturating_sub(MAX_REFERENCES)..].to_vec();
     Ok(m)
+}
+
+/// Who a reply to everyone goes to, as `(to, cc)`: the sender, and the rest in copy. For a message
+/// sent from `own`, the people it was sent to. `None` if that adds no one to a plain reply.
+pub fn reply_all(h: &MessageHeader, own: &str) -> Option<(Vec<Address>, Vec<Address>)> {
+    let from = h.from.as_ref()?;
+    let mine = from.email.eq_ignore_ascii_case(own);
+    let mut seen = vec![own.to_ascii_lowercase()];
+    let mut fresh = |list: &[&Address]| -> Vec<Address> {
+        let mut kept = vec![];
+        for a in list {
+            let email = a.email.to_ascii_lowercase();
+            if !email.is_empty() && !seen.contains(&email) {
+                seen.push(email);
+                kept.push((*a).clone());
+            }
+        }
+        kept
+    };
+    let (to, cc): (Vec<_>, Vec<_>) = (h.to.iter().collect(), h.cc.iter().collect());
+    if mine {
+        let (to, cc) = (fresh(&to), fresh(&cc));
+        // Sent only to copies: someone has to be in `to`.
+        let (to, cc) = if to.is_empty() { (cc, to) } else { (to, cc) };
+        return (!to.is_empty()).then_some((to, cc));
+    }
+    let sender = fresh(&[from]);
+    let rest = fresh(&[to, cc].concat());
+    (!sender.is_empty() && !rest.is_empty()).then_some((sender, rest))
 }
 
 /// `build_message` refuses `message/*` and `multipart/*`: such a part travels as a plain file.
@@ -161,6 +192,39 @@ mod tests {
         assert_eq!(r.in_reply_to.as_deref(), Some("<m2@x>"));
         assert_eq!(r.references, ["<m1@x>", "<m2@x>"]);
         assert!(r.body.text.unwrap().ends_with("> hola\n> adiós\n"));
+    }
+
+    #[test]
+    fn a_reply_to_all_reaches_everyone_once_and_never_the_account() {
+        let all = |from: &str, to: &[&str], cc: &[&str]| {
+            let mut h = original("x").header;
+            h.from = Some(addr(from));
+            h.to = to.iter().map(|e| addr(e)).collect();
+            h.cc = cc.iter().map(|e| addr(e)).collect();
+            let emails = |l: Vec<Address>| l.into_iter().map(|a| a.email).collect::<Vec<_>>();
+            reply_all(&h, "me@x.com").map(|(to, cc)| (emails(to).join(","), emails(cc).join(",")))
+        };
+        let pair = |to: &str, cc: &str| Some((to.to_owned(), cc.to_owned()));
+        assert_eq!(
+            all(
+                "ana@x.com",
+                &["Me@x.com", "b@x.com"],
+                &["B@x.com", "ANA@x.com", "c@x.com"]
+            ),
+            pair("ana@x.com", "b@x.com,c@x.com")
+        );
+        // Only the two of us: the same as a plain reply.
+        assert_eq!(all("ana@x.com", &["me@x.com"], &[]), None);
+        // Sent by me: to the people it went to.
+        assert_eq!(
+            all("me@x.com", &["b@x.com"], &["me@x.com", "c@x.com"]),
+            pair("b@x.com", "c@x.com")
+        );
+        assert_eq!(all("me@x.com", &[], &["c@x.com"]), pair("c@x.com", ""));
+        assert_eq!(all("me@x.com", &["me@x.com"], &[]), None);
+        let mut nobody = original("x").header;
+        nobody.from = None;
+        assert_eq!(reply_all(&nobody, "me@x.com"), None);
     }
 
     #[test]

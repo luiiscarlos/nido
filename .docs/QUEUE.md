@@ -3,7 +3,6 @@
 Detalle de cada bloque en `plan/03-diseno.md`.
 
 - [ ] Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga
-- [ ] Responder a todos
 - [ ] Nombre del remitente en los correos que se envían
 - [ ] Diseño B: diálogo para elegir y reordenar bandejas (quedó fuera de la fase 4)
 - [ ] Diseño C: recuento «N mensajes» en la cabecera de la lista y contador de no leídos por buzón (`unread_counts` cuenta una conversación en cualquier buzón si algún mensaje suyo está sin leer)
@@ -17,6 +16,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 ## Hechas
 
+- [x] Responder a todos, en el lector y en el menú de la lista · `feat/responder-a-todos`
 - [x] Diseño A: fidelidad (franja, «⋯» del mensaje, etiquetas, pie de la barra lateral, pesos, ficha de cuenta, menú «De») · `feat/ui-fidelidad`
 - [x] La sincronización automática de las demás cuentas sigue cada 5 minutos mientras una se descarga · `fix/sincronizar-durante-descarga`
 - [x] Borradores en Gmail: se guardan al parar de escribir y al cerrar la ventana, y se siguen desde «Borradores» · `feat/borradores` (#50)
