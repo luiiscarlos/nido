@@ -1,12 +1,13 @@
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { type AccountBoxes, type Action, type SearchResults, type Thread, type View, api } from "./api";
+import { type AccountBoxes, type Action, type SearchResults, type Thread, type UnifiedView, api } from "./api";
 import { Sidebar } from "./Sidebar";
 import { Settings, type Tab } from "./Settings";
 import { useAppearance } from "./preferences";
 import { Tooltip } from "radix-ui";
 import { PanelLeftOpen, SquarePen } from "lucide-react";
 import { Resizer, WindowControls, useColumns } from "./components/frame";
+import { Organize } from "./Organize";
 import { Reader, Toolbar } from "./Reader";
 import { IconButton, btn } from "./components/ui";
 import { Composer, type Start, forwardOf, replyAllTo, replyTo, resume } from "./Composer";
@@ -19,7 +20,7 @@ import "./theme.css";
 const SYNC_EVERY = 5 * 60_000;
 
 function App() {
-  const [views, setViews] = useState<View[]>([]);
+  const [views, setViews] = useState<UnifiedView[]>([]);
   const [groups, setGroups] = useState<AccountBoxes[]>([]);
   const [view, setView] = useState("inbox");
   const [pinned, setPinned] = useState<Thread[]>([]);
@@ -57,6 +58,17 @@ function App() {
     saving.current = saving.current
       .then(() => api.setHiddenViews(ids))
       .catch((e) => setError(String(e)));
+  };
+  const [organizing, setOrganizing] = useState(false);
+  const organize = (order: string[], off: string[]) => {
+    setOrganizing(false);
+    hide(off);
+    setViews((vs) => [...vs].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)));
+    saving.current = saving.current
+      .then(() => api.setViewOrder(order))
+      .catch((e) => setError(String(e)))
+      // What was kept, if it failed or a reload that started before brought the old order.
+      .then(() => api.views().then(setViews, () => {}));
   };
   // A form in progress is never replaced by another one.
   const compose = (start: Start) => setDraft((current) => current ?? start);
@@ -360,7 +372,7 @@ function App() {
         onCancelLogin={() => void api.cancelLogin()}
         onStopSync={() => void api.stopSync()}
         onSettings={() => setSettings("accounts")}
-        onOrganize={() => setSettings("views")}
+        onOrganize={() => setOrganizing(true)}
       />}
       <ThreadList
         title={searching ? "Búsqueda" : title}
@@ -439,6 +451,7 @@ function App() {
         )}
       </main>
     </div>
+    {organizing && views.length > 0 && <Organize views={views} hidden={hidden} onSave={organize} onClose={() => setOrganizing(false)} />}
     </Tooltip.Provider>
   );
 }

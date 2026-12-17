@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Inbox, LogOut, type LucideIcon, Plus, RefreshCw, Search, Shield, Square, Sun, User } from "lucide-react";
-import { Switch } from "radix-ui";
 import { type View, api } from "./api";
-import { Confirm, IconButton, btn } from "./components/ui";
+import { Confirm, IconButton, Toggle, btn } from "./components/ui";
 import type { Theme } from "./preferences";
 import { fold } from "./ThreadList";
 
@@ -49,20 +48,6 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       <h3 className="mb-1 mt-[26px] font-display text-base font-medium">{title}</h3>
       {children}
     </section>
-  );
-}
-
-function Toggle({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange?: (on: boolean) => void }) {
-  return (
-    <Switch.Root
-      aria-label={label}
-      checked={checked}
-      disabled={disabled}
-      onCheckedChange={onChange}
-      className="flex h-5 w-[34px] shrink-0 items-center rounded-full bg-accent p-[3px] transition-colors duration-200 data-[state=checked]:bg-primary disabled:opacity-45 motion-reduce:transition-none"
-    >
-      <Switch.Thumb className="block size-3.5 rounded-full bg-muted-foreground transition-transform duration-200 data-[state=checked]:translate-x-3.5 data-[state=checked]:bg-primary-foreground motion-reduce:transition-none" />
-    </Switch.Root>
   );
 }
 

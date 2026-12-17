@@ -10,6 +10,12 @@ export interface View {
   place: Place;
 }
 
+/** A view of all the accounts. They come in the order the person chose. */
+export interface UnifiedView extends View {
+  /** Its place in the default order. */
+  rank: number;
+}
+
 export interface AccountBoxes {
   email: string;
   /** `id` is the view id the list asks for (`mb:<account>/<mailbox>`). */
@@ -132,7 +138,8 @@ export const api = {
   /** `false`: stopped with `stopSync`. */
   sync: () => invoke<boolean>("sync"),
   stopSync: () => invoke<void>("stop_sync"),
-  views: () => invoke<View[]>("views"),
+  views: () => invoke<UnifiedView[]>("views"),
+  setViewOrder: (ids: string[]) => invoke<void>("set_view_order", { ids }),
   accountMailboxes: () => invoke<AccountBoxes[]>("account_mailboxes"),
   hiddenViews: () => invoke<string[]>("hidden_views"),
   setHiddenViews: (ids: string[]) => invoke<void>("set_hidden_views", { ids }),

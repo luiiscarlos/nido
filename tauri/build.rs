@@ -4,6 +4,7 @@ fn main() {
         tauri_build::AppManifest::new().commands(&[
             "core_status",
             "views",
+            "set_view_order",
             "account_mailboxes",
             "hidden_views",
             "set_hidden_views",

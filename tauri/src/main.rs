@@ -17,7 +17,7 @@ use serde::Serialize;
 use tauri::Manager;
 use views::{
     AccountBoxes, MessageDto, PAGE, Place, ThreadsPage, ViewDto, account_boxes, hideable,
-    message_dto, place_of, thread_dto, view_ids, view_scope,
+    message_dto, ordered, place_of, thread_dto, view_scope,
 };
 
 /// Local database; `NIDO_DB` overrides it (same variable as the CLI).
@@ -67,21 +67,42 @@ fn core_status(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<CoreSt
     })
 }
 
-/// The sidebar views with their unread counts.
+const VIEW_ORDER: &str = "views.order";
+
+/// The sidebar views with their unread counts, in the order the person chose.
 #[tauri::command(async)]
 fn views(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<Vec<ViewDto>, String> {
     let store = core.store(&app)?;
-    view_ids()
-        .map(|(id, name, scope)| {
+    let saved = store
+        .preference(VIEW_ORDER)
+        .map_err(|e| e.to_string())?
+        .unwrap_or_default();
+    ordered(saved.split(','))
+        .into_iter()
+        .map(|(rank, (id, name, scope))| {
             let unread = store.unread_count(scope).map_err(|e| e.to_string())?;
             Ok(ViewDto {
                 id,
                 name,
                 unread,
                 place: place_of(scope),
+                rank,
             })
         })
         .collect()
+}
+
+#[tauri::command(async)]
+fn set_view_order(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    ids: Vec<String>,
+) -> Result<(), String> {
+    let order = ordered(ids.iter().map(String::as_str));
+    let order: Vec<_> = order.iter().map(|(_, (id, ..))| *id).collect();
+    core.store(&app)?
+        .set_preference(VIEW_ORDER, &order.join(","))
+        .map_err(|e| e.to_string())
 }
 
 /// The mailboxes of each account, for the sidebar groups.
@@ -410,6 +431,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             core_status,
             views,
+            set_view_order,
             account_mailboxes,
             hidden_views,
             set_hidden_views,

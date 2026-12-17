@@ -82,6 +82,8 @@ pub struct ViewDto {
     pub name: &'static str,
     pub unread: usize,
     pub place: Option<Place>,
+    /// Its place in the default order.
+    pub rank: usize,
 }
 
 pub fn place_of(scope: &Scope) -> Option<Place> {
@@ -91,8 +93,15 @@ pub fn place_of(scope: &Scope) -> Option<Place> {
     }
 }
 
-pub fn view_ids() -> impl Iterator<Item = (&'static str, &'static str, &'static Scope)> {
-    VIEWS.iter().map(|(id, name, scope)| (*id, *name, scope))
+/// Every view once: first those in `ids`, in that order, and then the rest in the default one, so
+/// no id from the window or the database can add a view or lose it. With its default position.
+pub fn ordered<'a>(
+    ids: impl IntoIterator<Item = &'a str>,
+) -> Vec<(usize, &'static (&'static str, &'static str, Scope))> {
+    let ids: Vec<&str> = ids.into_iter().collect();
+    let mut views: Vec<_> = VIEWS.iter().enumerate().collect();
+    views.sort_by_key(|(_, (id, ..))| ids.iter().position(|i| i == id).unwrap_or(usize::MAX));
+    views
 }
 
 /// The ids among `ids` that the person may hide: known views other than the inbox, each once and
@@ -490,6 +499,20 @@ mod tests {
         assert!(scope_of("trash").is_some());
         assert!(scope_of("../x").is_none());
         assert!(scope_of("").is_none());
+    }
+
+    #[test]
+    fn a_saved_order_never_adds_or_loses_a_view() {
+        let order = |ids: &[&str]| -> Vec<&str> {
+            let views = ordered(ids.iter().copied());
+            views.iter().map(|(_, (id, ..))| *id).collect()
+        };
+        let default = order(&[""]);
+        assert_eq!(default[..2], ["inbox", "unread"]);
+        let mine = order(&["spam", "../x", "sent", "spam"]);
+        assert_eq!(mine[..4], ["spam", "sent", "inbox", "unread"]);
+        assert_eq!(mine.len(), default.len());
+        assert_eq!(ordered(["spam"])[0].0, default.len() - 1);
     }
 
     #[test]
