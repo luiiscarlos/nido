@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { type Action, type Mailbox, type Message, api } from "./api";
 import { longDate, size } from "./format";
 import { type Start, forwardOf, replyTo } from "./Composer";
-import { Archive, ChevronDown, ChevronRight, File, FolderInput, Forward, Inbox, Mail, MailOpen, Pin, PinOff, Reply, ShieldAlert, ShieldCheck, Star, StarOff, Trash2, X } from "lucide-react";
+import { Archive, ChevronDown, ChevronRight, File, FolderInput, Forward, Mail, MailOpen, Pin, PinOff, Reply, ShieldAlert, Star, StarOff, Trash2, X } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { Confirm, IconButton, Menu, btn } from "./components/ui";
 import { useDark } from "./preferences";
-import { type Open, restoreLabel } from "./ThreadList";
+import { type Open, restore } from "./ThreadList";
 
 // No scripts, no network, no navigation: only what `sanitize_html` left. `allow-same-origin` (without
 // scripts) lets us read the height to fit the frame; it cannot run anything.
@@ -205,6 +205,7 @@ export function Toolbar({ open, marked, onChanged, onBatch, onClearMarks }: Tool
   };
   const off = busy || on.length === 0;
   const place = on[0]?.place ?? null;
+  const back = place ? restore[place] : on[0]?.archived ? restore.archive : null;
   const allStarred = on.length > 0 && on.every((t) => t.starred);
   const icon = { size: 16, strokeWidth: 1.6, "aria-hidden": true } as const;
   const close = () => null;
@@ -213,9 +214,11 @@ export function Toolbar({ open, marked, onChanged, onBatch, onClearMarks }: Tool
   return (
     <div data-tauri-drag-region className="relative flex h-full min-w-0 flex-1">
     {/* Scrolls sideways when the window is too narrow for every action, instead of overlapping. */}
-    <div data-tauri-drag-region className={`flex h-full min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0 ${batch ? "justify-start pl-2" : "justify-center"}`} role="toolbar" aria-label="Acciones de la conversación">
+    <div data-tauri-drag-region className={`flex h-full min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0 ${batch ? "px-2" : "justify-center"}`} role="toolbar" aria-label="Acciones de la conversación">
       {batch && (
-        // In the flow, not over the buttons; the word goes first when the window is narrow.
+        // In the flow, not over the buttons; the word goes first when the window is narrow. It grows
+        // as much as the gap at the end, which keeps the buttons centred while there is room.
+        <span className="flex min-w-max flex-1 basis-0">
         <span className="mr-1.5 flex h-7 shrink-0 items-center gap-0.5 rounded-full bg-accent pl-2.5 pr-0.5 text-[13px] font-semibold tabular-nums">
           <span role="status" aria-label={`${marked.length} ${marked.length === 1 ? "seleccionado" : "seleccionados"}`}>
             {marked.length}
@@ -223,9 +226,10 @@ export function Toolbar({ open, marked, onChanged, onBatch, onClearMarks }: Tool
           </span>
           <IconButton label="Borrar selección (Esc)" className={`${btn.icon} size-6!`} onClick={onClearMarks}><X size={14} aria-hidden /></IconButton>
         </span>
+        </span>
       )}
-      {place ? (
-        <IconButton label={restoreLabel[place]} disabled={off} onClick={() => run({ kind: "restore" }, close)}>{place === "spam" ? <ShieldCheck {...icon} /> : <Inbox {...icon} />}</IconButton>
+      {back ? (
+        <IconButton label={back.label} disabled={off} onClick={() => run({ kind: "restore" }, close)}><back.Icon {...icon} /></IconButton>
       ) : (
         <IconButton label="Archivar" disabled={off} onClick={() => run({ kind: "archive" }, close)}><Archive {...icon} /></IconButton>
       )}
@@ -252,6 +256,7 @@ export function Toolbar({ open, marked, onChanged, onBatch, onClearMarks }: Tool
         ) : (
           <IconButton label="Fijar" disabled={off} onClick={() => run({ kind: "pin" }, (o) => ({ ...o, pinned: true }))}><Pin {...icon} /></IconButton>
         ))}
+      {batch && <span data-tauri-drag-region className="flex-1 basis-0" aria-hidden />}
     </div>
       {message && (
         <span role="status" className="absolute left-1/2 top-[58px] z-10 max-w-md -translate-x-1/2 rounded-xl border border-input bg-popover px-3 py-1.5 text-xs text-muted-foreground shadow-md">

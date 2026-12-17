@@ -2,7 +2,8 @@
 
 Detalle de cada bloque en `plan/03-diseno.md`.
 
-- [ ] Probar con Gmail real (lo hace Luis): spam, lotes de varias conversaciones y que «Archivados» se llena, recuperar de la papelera y del spam, el formato de los boletines, la sincronización automática, parar una descarga a mitad, la precarga de cuerpos y añadir una cuenta mientras otra se descarga
+- [ ] Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga
+- [ ] Menú contextual de la lista (clic derecho), con las acciones que ya existen; pedido por Luis el 2026-12-17, sale de Diseño E
 - [ ] Diseño A: fidelidad (franja, «⋯» del mensaje, etiquetas, pie de la barra lateral, pesos, menú «De»)
 - [ ] Responder a todos
 - [ ] Borradores en Gmail: guardar mientras se escribe, no perder nada al cerrar la ventana y seguir un borrador ya guardado
@@ -10,15 +11,16 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] Diseño B: diálogo para elegir y reordenar bandejas (quedó fuera de la fase 4)
 - [ ] Diseño C: recuento «N mensajes» en la cabecera de la lista y contador de no leídos por buzón (`unread_counts` cuenta una conversación en cualquier buzón si algún mensaje suyo está sin leer)
 - [ ] Diseño D: etiquetar
-- [ ] Diseño E: orden, filtros y menú contextual
+- [ ] Diseño E: orden y filtros
 - [ ] Diseño F: panel de lectura a la derecha, abajo u oculto
 - [ ] En papelera y spam, la fila resume toda la conversación: si parte sigue en la bandeja, enseña como último un mensaje que no está ahí (`thread_page`, `store`)
-- [ ] Archivar una conversación ya archivada (p. ej. tras «Mover a») no hace nada y no avisa; decidir si se avisa o se desactiva el botón
+- [ ] Fuera de «Archivados» (búsqueda, Destacados, etiquetas), una conversación ya archivada sigue ofreciendo «Archivar», que no hace nada: el núcleo no dice a la ventana si está archivada
 - [ ] Primer release: fijar las acciones de la CI a SHA, tope de lectura de las respuestas de Gmail (`Api::request`, ver `SECURITY.md`), avisos de licencias de terceros (incluidas las fuentes, OFL-1.1) y probar `release.yml` con un tag real
 - [ ] i18n: que la UI traduzca por variante de `Error` (no por su texto) y pasar a inglés los textos de `Error`
 
 ## Hechas
 
+- [x] Ajustes de la lista y la franja: acciones centradas al seleccionar, estrella en la fila, desarchivar desde «Archivados», «No es spam» con el icono tachado, paneles proporcionales a la ventana, punto de no leído alineado y «Nido» en Windows · `fix/ajustes-lista`
 - [x] Precarga de cuerpos en la app, tras sincronizar cada cuenta · `feat/precarga-cuerpos`
 - [x] Cuentas sincronizadas a la vez, y añadir una cuenta sin esperar a la sincronización de otra · `feat/precarga-cuerpos`
 - [x] Parar una descarga en curso, para poder añadir otra cuenta o cerrar sesión · `feat/parar-descarga` (#46)

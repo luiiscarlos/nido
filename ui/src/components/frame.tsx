@@ -17,8 +17,9 @@ export function WindowControls() {
   );
 }
 
-const sidebarRange = { min: 180, max: 320, initial: 236 };
-const listRange = { min: 300, max: 560, initial: 380 };
+// `min` in pixels; `max` and `initial` as fractions of the window, like what is saved.
+const sidebarRange = { min: 180, max: 0.25, initial: 236 / 1280 };
+const listRange = { min: 300, max: 0.44, initial: 380 / 1280 };
 // What the reader needs for its actions and the window buttons.
 const READER_MIN = 450;
 
@@ -26,10 +27,12 @@ const clamp = (n: number, min: number, max: number) => Math.round(Math.min(Math.
 
 function saved(key: string, fallback: number) {
   const n = Number(localStorage.getItem(key));
-  return Number.isFinite(n) && n > 0 ? n : fallback;
+  if (!Number.isFinite(n) || n <= 0) return fallback;
+  // Earlier versions saved pixels.
+  return n > 1 ? n / window.innerWidth : n;
 }
 
-/** Column widths as they fit in the window now. What the person chose is kept for when there is room. */
+/** Column widths in pixels: a fraction of the window, so they grow and shrink with it, within what fits. */
 export function useColumns() {
   const [sidebar, setSidebar] = useState(() => saved("sidebarWidth", sidebarRange.initial));
   const [list, setList] = useState(() => saved("listWidth", listRange.initial));
@@ -56,14 +59,14 @@ export function useColumns() {
     localStorage.setItem("sidebar", collapsed ? "closed" : "open");
   }, [sidebar, list, collapsed]);
 
-  const sidebarMax = Math.min(sidebarRange.max, width - listRange.min - READER_MIN);
-  const s = collapsed ? 0 : clamp(sidebar, sidebarRange.min, sidebarMax);
-  const listMax = Math.min(listRange.max, width - s - READER_MIN);
+  const sidebarMax = Math.min(Math.round(sidebarRange.max * width), width - listRange.min - READER_MIN);
+  const s = collapsed ? 0 : clamp(sidebar * width, sidebarRange.min, sidebarMax);
+  const listMax = Math.min(Math.round(listRange.max * width), width - s - READER_MIN);
   return {
     collapsed,
     toggle: useCallback(() => setCollapsed((c) => !c), []),
-    sidebar: { width: s, min: sidebarRange.min, max: sidebarMax, set: setSidebar },
-    list: { width: clamp(list, listRange.min, listMax), min: listRange.min, max: listMax, set: setList },
+    sidebar: { width: s, min: sidebarRange.min, max: sidebarMax, set: (n: number) => setSidebar(n / width) },
+    list: { width: clamp(list * width, listRange.min, listMax), min: listRange.min, max: listMax, set: (n: number) => setList(n / width) },
   };
 }
 

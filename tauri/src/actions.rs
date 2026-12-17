@@ -304,6 +304,8 @@ mod tests {
             go(Action::Restore, Some(Place::Spam)),
             pair("INBOX", "SPAM")
         );
+        // From the archive: nothing to leave.
+        assert_eq!(go(Action::Restore, None), pair("INBOX", ""));
         assert_eq!(
             go(to("Label_1"), Some(Place::Trash)),
             pair("Label_1", "INBOX,TRASH")

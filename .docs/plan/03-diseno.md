@@ -29,7 +29,7 @@ Recrear en nido el diseño propio de Luis de `nido-electron`, solo correo y ajus
 ### A. Fidelidad
 Diferencias entre la app y la referencia:
 - Franja: sacar Fijar (va al «⋯» del mensaje) y dejar un solo botón leído/no leído que cambia según el estado. Grupos: archivar, spam, papelera | destacar, leído | mover, etiquetar.
-- Icono de spam: `OctagonAlert` en franja, barra lateral y menús, y `ShieldCheck` para «No es spam». Hoy son `ShieldAlert` y `TriangleAlert`.
+- Icono de spam: `OctagonAlert` en franja, barra lateral y menús, y el mismo tachado en diagonal para «No es spam» (decisión de Luis, 2026-12-17). Hoy son `ShieldAlert` (y tachado) y `TriangleAlert`.
 - Lector: menú «⋯» (responder, reenviar, fijar, papelera) y etiquetas del hilo en píldoras junto al asunto.
 - Pie de la barra lateral: «Sincronizado hace X».
 - Pesos: nombre de la ficha de cuenta 30/400 y título del redactor 30/300 (hoy 560 los dos).
