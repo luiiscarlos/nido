@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { type Action, type Mailbox, type Message, api } from "./api";
 import { longDate, size } from "./format";
 import { type Start, forwardOf, replyTo } from "./Composer";
-import { Archive, File, FolderInput, Forward, Mail, MailOpen, Pin, PinOff, Reply, Star, StarOff, Trash2 } from "lucide-react";
+import { Archive, ChevronDown, ChevronRight, File, FolderInput, Forward, Mail, MailOpen, Pin, PinOff, Reply, Star, StarOff, Trash2 } from "lucide-react";
+import { DropdownMenu } from "radix-ui";
 import { Confirm, IconButton, Menu, btn } from "./components/ui";
 import type { Open } from "./ThreadList";
 
@@ -16,6 +17,7 @@ const frameHead = (images: boolean) =>
 
 function HtmlBody({ html, images, onLink }: { html: string; images: boolean; onLink: (url: string) => void }) {
   const [height, setHeight] = useState(120);
+  const [ready, setReady] = useState(false);
   const observer = useRef<ResizeObserver | null>(null);
   useEffect(() => () => observer.current?.disconnect(), []);
   return (
@@ -25,7 +27,7 @@ function HtmlBody({ html, images, onLink }: { html: string; images: boolean; onL
       scrolling="no"
       referrerPolicy="no-referrer"
       srcDoc={frameHead(images) + html}
-      className="block w-full bg-white"
+      className={`block w-full bg-white transition-opacity duration-[120ms] motion-reduce:transition-none ${ready ? "opacity-100" : "opacity-0"}`}
       style={{ height }}
       onLoad={(e) => {
         const doc = e.currentTarget.contentDocument;
@@ -44,6 +46,7 @@ function HtmlBody({ html, images, onLink }: { html: string; images: boolean; onL
         observer.current = new ResizeObserver(() => setHeight(doc.body.scrollHeight));
         observer.current.observe(doc.body);
         setHeight(doc.body.scrollHeight);
+        setReady(true);
       }}
     />
   );
@@ -227,9 +230,50 @@ interface Props {
 }
 
 const empty = "grid flex-1 place-items-center font-display text-[22px] font-light text-muted-foreground";
+const sender = (from: string) => from.replace(/\s*<[^<>]*>$/, "") || from;
+
+function MessageView({ account, m, onCompose, onLink }: { account: string; m: Message; onCompose: (start: Start) => void; onLink: (url: string) => void }) {
+  const [details, setDetails] = useState(false);
+  return (
+    <>
+      <header className="mb-4 flex items-start gap-3">
+        <div className="min-w-0 flex-1 text-[13px]">
+          <button className="flex max-w-full items-center gap-1 text-left font-semibold" aria-expanded={details} onClick={() => setDetails((d) => !d)}>
+            <ChevronRight size={14} aria-hidden className={`shrink-0 text-subtle-foreground transition-transform duration-200 motion-reduce:transition-none ${details ? "rotate-90" : ""}`} />
+            <span className={details ? "[overflow-wrap:anywhere]" : "truncate"}>{details ? m.from : sender(m.from)}</span>
+          </button>
+          {m.to.length > 0 && (
+            <div className={`pl-[18px] text-subtle-foreground [overflow-wrap:anywhere] ${details ? "" : "truncate"}`}>Para: {m.to.join(", ")}</div>
+          )}
+        </div>
+        <time className="text-[13px] leading-[30px] tabular-nums text-subtle-foreground">{longDate(m.date)}</time>
+        <div className="flex h-[30px] shrink-0 overflow-hidden rounded-full bg-muted">
+          <button className="flex items-center gap-2 pl-3.5 pr-2.5 text-[13px] font-medium hover:bg-accent" onClick={() => onCompose(replyTo(account, m))}>
+            <Reply size={15} aria-hidden />Responder
+          </button>
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger className="grid w-7 place-items-center border-l border-input hover:bg-accent" aria-label="Más formas de responder">
+              <ChevronDown size={14} aria-hidden />
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content align="end" sideOffset={4} className="z-50 w-60 rounded-xl border border-border bg-popover p-[5px] text-foreground shadow-lg">
+                <DropdownMenu.Item onSelect={() => onCompose(forwardOf(account, m))} className="flex h-8 cursor-default items-center gap-2.5 rounded-lg px-2.5 text-[13px] outline-none data-[highlighted]:bg-accent">
+                  <Forward size={16} aria-hidden className="text-subtle-foreground" />Reenviar
+                </DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+        </div>
+      </header>
+      <Body account={account} initial={m} onLink={onLink} />
+    </>
+  );
+}
 
 export function Reader({ open, onCompose }: Props) {
   const [messages, setMessages] = useState<Message[] | null>(null);
+  // Older read messages start folded; the latest and the unread ones start open.
+  const [folded, setFolded] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [link, setLink] = useState<string | null>(null);
   const account = open?.account;
@@ -245,7 +289,11 @@ export function Reader({ open, onCompose }: Props) {
       .thread(account, id)
       // A search result from the server may not be in the local copy.
       .then((m) => (m.length > 0 ? m : api.messageBody(account, latest).then((one) => [one])))
-      .then((m) => active && setMessages(m))
+      .then((m) => {
+        if (!active) return;
+        setFolded(new Set(m.slice(0, -1).filter((x) => !x.unread).map((x) => x.id)));
+        setMessages(m);
+      })
       .catch((e) => active && setError(String(e)));
     return () => {
       active = false;
@@ -256,31 +304,38 @@ export function Reader({ open, onCompose }: Props) {
   if (error) return <p role="alert" className="px-6 py-4 text-[13px]">{error}</p>;
   if (!messages) return <p className={empty}>Cargando…</p>;
 
+  const last = messages[messages.length - 1];
   return (
     <article key={`${open.account}/${open.id}`} className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-6 pt-1.5">
       <header className="border-b border-border px-10 pb-[18px] pt-[26px]">
-        <h2 className="text-balance font-display text-[30px] font-[560] leading-[1.12] [overflow-wrap:anywhere]">{messages[messages.length - 1]?.subject}</h2>
+        <h2 className="text-balance font-display text-[30px] font-[560] leading-[1.12] [overflow-wrap:anywhere]">{last?.subject}</h2>
       </header>
-      {messages.map((m) => (
-        <section key={m.id} className="border-b border-border px-10 py-3.5 last:border-b-0">
-          <header className="mb-4 flex items-start gap-3">
-            <div className="min-w-0 flex-1 text-[13px]">
-              <div className="font-semibold [overflow-wrap:anywhere]">{m.from}</div>
-              {m.to.length > 0 && <div className="text-subtle-foreground [overflow-wrap:anywhere]">Para: {m.to.join(", ")}</div>}
-            </div>
-            <time className="text-[13px] leading-[30px] tabular-nums text-subtle-foreground">{longDate(m.date)}</time>
-            <div className="flex h-[30px] shrink-0 overflow-hidden rounded-full bg-muted">
-              <button className="flex items-center gap-2 pl-3.5 pr-2.5 text-[13px] font-medium hover:bg-accent" onClick={() => onCompose(replyTo(open.account, m))}>
-                <Reply size={15} aria-hidden />Responder
-              </button>
-              <button className="grid w-8 place-items-center border-l border-input hover:bg-accent" aria-label="Reenviar" title="Reenviar" onClick={() => onCompose(forwardOf(open.account, m))}>
-                <Forward size={15} aria-hidden />
-              </button>
-            </div>
-          </header>
-          <Body account={open.account} initial={m} onLink={setLink} />
-        </section>
-      ))}
+      {messages.map((m) =>
+        folded.has(m.id) ? (
+          <button
+            key={m.id}
+            className="flex w-full items-baseline gap-3 border-b border-border px-10 py-3 text-left text-[13px] text-subtle-foreground hover:bg-accent/50"
+            aria-expanded={false}
+            onClick={() => setFolded((f) => new Set([...f].filter((x) => x !== m.id)))}
+          >
+            <span className="max-w-[200px] shrink-0 truncate font-semibold">{sender(m.from)}</span>
+            <span className="min-w-0 flex-1 truncate">{m.snippet}</span>
+            <time className="shrink-0 tabular-nums">{longDate(m.date)}</time>
+          </button>
+        ) : (
+          <section key={m.id} className="border-b border-border px-10 py-3.5">
+            <MessageView account={open.account} m={m} onCompose={onCompose} onLink={setLink} />
+          </section>
+        ),
+      )}
+      {last && (
+        <button
+          className="mx-10 mt-4 flex w-[calc(100%-80px)] items-center gap-2 border-t border-dashed border-border pt-4 text-left text-[13px] text-subtle-foreground hover:text-foreground"
+          onClick={() => onCompose(replyTo(open.account, last))}
+        >
+          <Reply size={15} aria-hidden />Escribe una respuesta…
+        </button>
+      )}
       {link && <LinkDialog url={link} onClose={() => setLink(null)} />}
     </article>
   );
