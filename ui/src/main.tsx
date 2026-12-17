@@ -30,8 +30,9 @@ function App() {
   const [open, setOpen] = useState<Open | null>(null);
   const [accounts, setAccounts] = useState<string[] | null>(null);
   const [busy, setBusy] = useState<"sync" | "login" | "download" | "remove" | null>(null);
-  // The last sync failed. Said in the sidebar: an automatic one interrupts nobody with an alert.
-  const [syncFailed, setSyncFailed] = useState(false);
+  // How the last sync ended, if not well. Said in the sidebar: an automatic one interrupts nobody
+  // with an alert.
+  const [syncEnd, setSyncEnd] = useState<"failed" | "stopped" | null>(null);
   // Bumped after a sync, a sign-in or an action so the sidebar and the list reload.
   const [stamp, setStamp] = useState(0);
   const [draft, setDraft] = useState<Start | null>(null);
@@ -101,9 +102,9 @@ function App() {
 
   const syncNow = () =>
     api.sync().then(
-      () => setSyncFailed(false),
+      (finished) => setSyncEnd(finished ? null : "stopped"),
       (e) => {
-        setSyncFailed(true);
+        setSyncEnd("failed");
         throw e;
       },
     );
@@ -173,15 +174,16 @@ function App() {
   }, [busy, refresh]);
 
   // Syncs on opening (which resumes a download cut short) and then every few minutes, while nothing
-  // else is running.
+  // else is running. Not after the person stopped one, until they sync by hand or reopen the app.
   // Counted, because `busy` may come and go within one render when a sync fails at once, and then
   // nothing would schedule the next one.
   const [rounds, setRounds] = useState(0);
   const latestRefresh = useRef(refresh);
   latestRefresh.current = refresh;
   const hasAccounts = !!accounts?.length;
+  const stopped = syncEnd === "stopped";
   useEffect(() => {
-    if (!hasAccounts || busy) return;
+    if (!hasAccounts || busy || stopped) return;
     const timer = setTimeout(() => {
       setBusy("sync");
       syncNow()
@@ -194,7 +196,7 @@ function App() {
         });
     }, rounds ? SYNC_EVERY : 0);
     return () => clearTimeout(timer);
-  }, [hasAccounts, busy, rounds]);
+  }, [hasAccounts, busy, stopped, rounds]);
 
   // The account of the open view was removed: back to the inbox instead of an error.
   useEffect(() => {
@@ -273,6 +275,7 @@ function App() {
         onSync={() => run("sync", syncNow)}
         onAddAccount={addAccount}
         onCancelLogin={() => void api.cancelLogin()}
+        onStopSync={() => void api.stopSync()}
         onRemoveAccount={(email) =>
           run("remove", async () => {
             await api.removeAccount(email);
@@ -303,9 +306,10 @@ function App() {
         onSelect={setView}
         hasAccounts={hasAccounts}
         busy={busy}
-        syncFailed={syncFailed}
+        syncEnd={syncEnd}
         onSync={() => run("sync", syncNow)}
         onCancelLogin={() => void api.cancelLogin()}
+        onStopSync={() => void api.stopSync()}
         onSettings={() => setSettings("accounts")}
         onOrganize={() => setSettings("views")}
       />}

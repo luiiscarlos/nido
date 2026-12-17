@@ -3,7 +3,6 @@
 Detalle de cada bloque en `plan/03-diseno.md`.
 
 - [ ] Probar con Gmail real (lo hace Luis): spam, lotes de varias conversaciones y que «Archivados» se llena, recuperar de la papelera y del spam, el formato de los boletines y la sincronización automática
-- [ ] Parar una descarga en curso: mientras dura no se puede añadir otra cuenta ni pararla
 - [ ] Precarga de cuerpos en la app (`app::prefetch` solo lo usa el CLI)
 - [ ] Diseño A: fidelidad (franja, «⋯» del mensaje, etiquetas, pie de la barra lateral, pesos, menú «De»)
 - [ ] Responder a todos
@@ -21,6 +20,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 ## Hechas
 
+- [x] Parar una descarga en curso, para poder añadir otra cuenta o cerrar sesión · `feat/parar-descarga`
 - [x] Sincronizar sola al abrir y cada 5 minutos · `feat/sincronizar-sola`
 - [x] Recuperar de la papelera y del spam, «No es spam» y vista de spam unificada · `fix/recuperar-papelera-spam` (#43)
 - [x] Diseño 6/6, primera parte: selección múltiple y spam · `feat/ui-herramientas` (#42)

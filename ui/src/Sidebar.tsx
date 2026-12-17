@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { Archive, ChevronRight, Tag, X, FileText, Flag, Inbox, type LucideIcon, Mail, PanelLeftClose, RefreshCw, Send, Settings, SlidersHorizontal, Star, Trash2, TriangleAlert } from "lucide-react";
+import { Archive, ChevronRight, Tag, X, FileText, Flag, Inbox, type LucideIcon, Mail, PanelLeftClose, RefreshCw, Send, Settings, SlidersHorizontal, Square, Star, Trash2, TriangleAlert } from "lucide-react";
 import type { AccountBoxes, View } from "./api";
 import { IconButton } from "./components/ui";
 
@@ -11,9 +11,11 @@ interface Props {
   hasAccounts: boolean;
   /** What is running, if anything. "download" is the sync that follows a sign-in. */
   busy: "sync" | "login" | "download" | "remove" | null;
-  syncFailed: boolean;
+  /** How the last sync ended, if not well. */
+  syncEnd: "failed" | "stopped" | null;
   onSync: () => void;
   onCancelLogin: () => void;
+  onStopSync: () => void;
   onSettings: () => void;
   onCollapse: () => void;
   onOrganize: () => void;
@@ -64,7 +66,9 @@ function Group({ account, current, onSelect }: { account: AccountBoxes; current:
 
 const status = { sync: "Sincronizando…", login: "Esperando al navegador…", download: "Descargando correo…", remove: "Cerrando sesión…" };
 
-export function Sidebar({ views, accounts, current, onSelect, hasAccounts, busy, syncFailed, onSync, onCancelLogin, onSettings, onOrganize, onCollapse }: Props) {
+const ended = { failed: "No se pudo sincronizar", stopped: "Sincronización parada" };
+
+export function Sidebar({ views, accounts, current, onSelect, hasAccounts, busy, syncEnd, onSync, onCancelLogin, onStopSync, onSettings, onOrganize, onCollapse }: Props) {
   const icon = { size: 16, strokeWidth: 1.7, "aria-hidden": true } as const;
   return (
     <nav className="flex min-h-0 flex-col border-r border-border px-2 pt-2.5" aria-label="Bandejas">
@@ -95,7 +99,10 @@ export function Sidebar({ views, accounts, current, onSelect, hasAccounts, busy,
       </div>
       {(hasAccounts || busy !== null) && (
         <div className="flex items-center justify-between gap-1.5 border-t border-border py-2 pl-3 pr-1 text-xs text-subtle-foreground">
-          <span role="status" className="min-w-0 truncate">{busy ? status[busy] : syncFailed ? "No se pudo sincronizar" : ""}</span>
+          <span role="status" className="min-w-0 flex-1 truncate">{busy ? status[busy] : syncEnd ? ended[syncEnd] : ""}</span>
+          {(busy === "sync" || busy === "download") && (
+            <IconButton label="Parar la sincronización" onClick={onStopSync}><Square size={12} aria-hidden /></IconButton>
+          )}
           {busy === "login" ? (
             <IconButton label="Cancelar el inicio de sesión" onClick={onCancelLogin}><X size={14} aria-hidden /></IconButton>
           ) : (

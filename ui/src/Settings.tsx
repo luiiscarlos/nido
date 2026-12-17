@@ -78,6 +78,7 @@ interface Props {
   onSync: () => void;
   onAddAccount: () => void;
   onCancelLogin: () => void;
+  onStopSync: () => void;
   /** Resolves when the removal is over, failed or not (the error is in `error`). */
   onRemoveAccount: (email: string) => Promise<unknown>;
   theme: Theme;
@@ -207,6 +208,7 @@ function Accounts({ p, onRemove }: { p: Props; onRemove: (email: string) => void
             {p.busy === "login" ? "Esperando al navegador…" : "Añadir cuenta"}
           </button>
           {p.busy === "login" && <button className={btn.ghost} onClick={p.onCancelLogin}>Cancelar</button>}
+          {(p.busy === "sync" || p.busy === "download") && <button className={btn.ghost} onClick={p.onStopSync}>Parar la sincronización</button>}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-10 pb-12 pt-2.5">
           <div className="max-w-[800px]">
