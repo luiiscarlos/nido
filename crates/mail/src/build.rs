@@ -1,5 +1,6 @@
 //! Construcción de mensajes salientes (RFC 5322 y MIME), común a todos los proveedores.
 
+use lettre::address::Envelope;
 use lettre::message::header::ContentType;
 use lettre::message::{Attachment, Mailbox, MultiPart, SinglePart};
 use lettre::{Address as LettreAddress, Message};
@@ -47,9 +48,22 @@ fn message_id(id: &str) -> Result<String> {
 /// proveedor lo usa para repartir y lo quita (Gmail API lo hace). Un proveedor que no lo quite
 /// (SMTP) debe sacarlo antes de enviar, o todos los destinatarios verían los `Bcc`.
 pub fn build_message(m: &OutgoingMessage) -> Result<Vec<u8>> {
+    if m.to.is_empty() && m.cc.is_empty() && m.bcc.is_empty() {
+        return Err(Error::Protocol("el mensaje no tiene destinatarios".into()));
+    }
+    build_draft(m)
+}
+
+/// Like `build_message`, for a message that is not finished: it may have no recipients.
+pub fn build_draft(m: &OutgoingMessage) -> Result<Vec<u8>> {
+    let from = mailbox(&m.from)?;
+    // Not part of the text; given here because lettre refuses to work it out without recipients.
+    let envelope = Envelope::new(Some(from.email.clone()), vec![from.email.clone()])
+        .map_err(|_| invalid("dirección"))?;
     let mut b = Message::builder()
+        .envelope(envelope)
         .keep_bcc()
-        .from(mailbox(&m.from)?)
+        .from(from)
         .subject(clean(&m.subject, "asunto")?);
     for a in &m.to {
         b = b.to(mailbox(a)?);
@@ -70,9 +84,6 @@ pub fn build_message(m: &OutgoingMessage) -> Result<Vec<u8>> {
             .map(|r| message_id(r))
             .collect::<Result<Vec<_>>>()?;
         b = b.references(ids.join(" "));
-    }
-    if m.to.is_empty() && m.cc.is_empty() && m.bcc.is_empty() {
-        return Err(Error::Protocol("el mensaje no tiene destinatarios".into()));
     }
 
     let text = m.body.text.clone().unwrap_or_default();
@@ -133,6 +144,7 @@ mod tests {
             },
             in_reply_to: Some("abc@example.com".into()),
             references: vec!["<a@x>".into(), "b@x".into()],
+            thread_id: None,
             attachments: vec![OutgoingAttachment {
                 filename: "nota.txt".into(),
                 content_type: "text/plain".into(),
@@ -199,5 +211,24 @@ mod tests {
         let mut m = basic();
         (m.to, m.bcc) = (vec![], vec![]);
         assert!(build_message(&m).is_err());
+    }
+
+    #[test]
+    fn a_draft_needs_no_recipients_and_keeps_the_hidden_ones() {
+        let mut m = basic();
+        let read = |m: &OutgoingMessage| {
+            let raw = build_draft(m).unwrap();
+            crate::mime::parse_message(&raw).unwrap()
+        };
+        let draft = read(&m);
+        assert_eq!(draft.headers.bcc, [addr("oculto@example.com")]);
+        assert!(!draft.formatted);
+        (m.to, m.bcc) = (vec![], vec![]);
+        let draft = read(&m);
+        assert!(draft.headers.to.is_empty() && draft.headers.bcc.is_empty());
+        m.body.html = Some("<b>texto</b>".into());
+        assert!(read(&m).formatted);
+        m.subject = "x\r\nBcc: robo@example.com".into();
+        assert!(build_draft(&m).is_err());
     }
 }

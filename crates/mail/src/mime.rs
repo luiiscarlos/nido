@@ -10,6 +10,8 @@ pub struct Headers {
     pub from: Option<Address>,
     pub to: Vec<Address>,
     pub cc: Vec<Address>,
+    /// Only in the person's own drafts and sent messages.
+    pub bcc: Vec<Address>,
     pub message_id: Option<String>,
     pub references: Vec<String>,
 }
@@ -33,6 +35,8 @@ pub fn parse_headers<'a>(fields: impl IntoIterator<Item = (&'a str, &'a str)>) -
 pub struct Parsed {
     pub headers: Headers,
     pub body: MessageBody,
+    /// It came with HTML of its own (`body.html` is also made up from a plain text).
+    pub formatted: bool,
     pub attachments: Vec<Attachment>,
 }
 
@@ -41,6 +45,11 @@ pub fn parse_message(raw: &[u8]) -> Option<Parsed> {
     let message = MessageParser::default().parse(raw)?;
     Some(Parsed {
         headers: headers_of(&message),
+        formatted: message.html_body().any(|part| {
+            part.content_type()
+                .and_then(|t| t.subtype().map(|s| s.eq_ignore_ascii_case("html")))
+                .unwrap_or(false)
+        }),
         body: MessageBody {
             text: message.body_text(0).map(Into::into),
             html: message.body_html(0).map(Into::into),
@@ -115,6 +124,7 @@ fn headers_of(message: &mail_parser::Message<'_>) -> Headers {
         from: addresses(message.from()).into_iter().next(),
         to: addresses(message.to()),
         cc: addresses(message.cc()),
+        bcc: addresses(message.bcc()),
         message_id: message.message_id().map(Into::into),
         references: message
             .references()

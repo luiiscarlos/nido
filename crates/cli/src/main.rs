@@ -547,6 +547,7 @@ async fn send(
         },
         in_reply_to: None,
         references: vec![],
+        thread_id: None,
         attachments: vec![],
     };
     backend(email)?.send(&message).await?;

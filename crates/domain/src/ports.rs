@@ -91,6 +91,36 @@ pub trait MailSender {
     fn send(&self, message: &OutgoingMessage) -> impl Future<Output = Result<()>> + Send;
 }
 
+/// Drafts kept by the provider, so they can also be finished elsewhere. Each has an opaque id that
+/// does not change, unlike the id of its message, which may with every save.
+pub trait MailDrafts {
+    /// Creates a draft, or replaces the one with that id. Returns its id. The message may have no
+    /// recipients yet. `NotFound`: there is no such draft any more (sent or deleted elsewhere).
+    fn save_draft(
+        &self,
+        id: Option<&str>,
+        message: &OutgoingMessage,
+    ) -> impl Future<Output = Result<String>> + Send;
+
+    /// Sends `message` as the final version of a draft, which stops existing. `NotFound` as above:
+    /// nothing was sent.
+    fn send_draft(
+        &self,
+        id: &str,
+        message: &OutgoingMessage,
+    ) -> impl Future<Output = Result<()>> + Send;
+
+    /// Deletes it for good: a draft does not go through the trash.
+    fn delete_draft(&self, id: &str) -> impl Future<Output = Result<()>> + Send;
+
+    /// The draft a message belongs to, with its id. `body.html` is only there if the draft has
+    /// formatting; `body.text` always is.
+    fn open_draft(
+        &self,
+        key: &MessageKey,
+    ) -> impl Future<Output = Result<(String, OutgoingMessage)>> + Send;
+}
+
 /// Copia local de cuentas, buzones y cabeceras. Síncrono, como SQLite: bloquea el hilo de quien
 /// lo llama, así que los casos de uso asíncronos lo invocan con `spawn_blocking` (o equivalente).
 pub trait MessageStore {

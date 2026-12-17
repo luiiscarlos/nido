@@ -263,9 +263,51 @@ async fn send(
     app: tauri::AppHandle,
     core: tauri::State<'_, Core>,
     draft: compose::Draft,
+    saved: Option<String>,
+) -> Result<bool, String> {
+    let store = core.store(&app)?;
+    compose::send(&store, draft, saved.as_deref()).await
+}
+
+#[tauri::command]
+async fn save_draft(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    draft: compose::Draft,
+    saved: Option<String>,
+) -> Result<String, String> {
+    let store = core.store(&app)?;
+    compose::save_draft(&store, draft, saved.as_deref()).await
+}
+
+#[tauri::command]
+async fn delete_draft(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    account: String,
+    id: String,
 ) -> Result<(), String> {
     let store = core.store(&app)?;
-    compose::send(&store, draft).await
+    compose::delete_draft(&store, &account, &id).await
+}
+
+/// The draft a message belongs to, to go on writing it. `id` is the one of the message.
+#[tauri::command]
+async fn open_draft(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    account: String,
+    id: String,
+) -> Result<compose::OpenDraft, String> {
+    if !plain_id(&account) || !plain_id(&id) {
+        return Err("mensaje no válido".into());
+    }
+    let store = core.store(&app)?;
+    let key = MessageKey {
+        account: AccountId(account),
+        id,
+    };
+    compose::open_draft(&store, &key).await
 }
 
 /// Saves an attachment in the Downloads folder and returns the file name.
@@ -359,6 +401,9 @@ fn main() {
             open_link,
             cancel_login,
             send,
+            save_draft,
+            delete_draft,
+            open_draft,
             save_attachment,
             remove_account,
             accounts,

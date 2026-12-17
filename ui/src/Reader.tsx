@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { type Action, type Mailbox, type Message, api } from "./api";
 import { longDate, size } from "./format";
-import { type Start, forwardOf, replyTo } from "./Composer";
-import { Archive, ChevronDown, ChevronRight, File, FolderInput, Forward, Mail, MailOpen, Pin, PinOff, Reply, ShieldAlert, Star, StarOff, Trash2, X } from "lucide-react";
+import { type Start, forwardOf, replyTo, resume } from "./Composer";
+import { Archive, ChevronDown, ChevronRight, File, FolderInput, Forward, Mail, MailOpen, PenLine, Pin, PinOff, Reply, ShieldAlert, Star, StarOff, Trash2, X } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { Confirm, IconButton, Menu, btn } from "./components/ui";
 import { useDark } from "./preferences";
@@ -292,6 +292,13 @@ const sender = (from: string) => from.replace(/\s*<[^<>]*>$/, "") || from;
 
 function MessageView({ account, m, onCompose, onLink }: { account: string; m: Message; onCompose: (start: Start) => void; onLink: (url: string) => void }) {
   const [details, setDetails] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const edit = () => {
+    setOpening(true);
+    setError(null);
+    resume(account, m).then(onCompose, (e) => setError(String(e))).finally(() => setOpening(false));
+  };
   return (
     <>
       <header className="mb-4 flex items-start gap-3">
@@ -305,6 +312,9 @@ function MessageView({ account, m, onCompose, onLink }: { account: string; m: Me
           )}
         </div>
         <time className="text-[13px] leading-[30px] tabular-nums text-subtle-foreground">{longDate(m.date)}</time>
+        {m.draft ? (
+          <button className={`${btn.secondary} shrink-0`} disabled={opening} onClick={edit}><PenLine size={15} aria-hidden />Seguir escribiendo</button>
+        ) : (
         <div className="flex h-[30px] shrink-0 overflow-hidden rounded-full bg-muted">
           <button className="flex items-center gap-2 pl-3.5 pr-2.5 text-[13px] font-medium hover:bg-accent" onClick={() => onCompose(replyTo(account, m))}>
             <Reply size={15} aria-hidden />Responder
@@ -322,7 +332,9 @@ function MessageView({ account, m, onCompose, onLink }: { account: string; m: Me
             </DropdownMenu.Portal>
           </DropdownMenu.Root>
         </div>
+        )}
       </header>
+      {error && <p role="alert" className="pb-3 text-[13px]">{error}</p>}
       <Body account={account} initial={m} onLink={onLink} />
     </>
   );
@@ -396,7 +408,7 @@ export function Reader({ open, onCompose }: Props) {
           </section>
         ),
       )}
-      {last && (
+      {last && !last.draft && (
         <button
           className="mx-10 mt-4 flex w-[calc(100%-80px)] items-center gap-2 border-t border-dashed border-border pt-4 text-left text-[13px] text-subtle-foreground hover:text-foreground"
           onClick={() => onCompose(replyTo(open.account, last))}

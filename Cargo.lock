@@ -2456,6 +2456,7 @@ dependencies = [
  "nido-gmail",
  "nido-store",
  "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-opener",

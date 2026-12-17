@@ -37,6 +37,7 @@ fn outgoing(from: Address, to: Vec<Address>, subject: String, text: String) -> O
         },
         in_reply_to: None,
         references: vec![],
+        thread_id: None,
         attachments: vec![],
     }
 }
@@ -55,6 +56,7 @@ pub fn reply(original: &Message, from: Address, text: &str) -> Result<OutgoingMe
         format!("{text}\n\n{} escribió:\n{}", to.email, quoted(original)),
     );
     m.in_reply_to = h.message_id.clone();
+    m.thread_id = h.thread_id.clone();
     // Las References vienen de un correo ajeno: se conservan solo las últimas (RFC 5322 §3.6.4).
     let refs: Vec<_> = h
         .references
@@ -67,7 +69,7 @@ pub fn reply(original: &Message, from: Address, text: &str) -> Result<OutgoingMe
 }
 
 /// `build_message` refuses `message/*` and `multipart/*`: such a part travels as a plain file.
-fn sendable(content_type: &str) -> String {
+pub fn sendable(content_type: &str) -> String {
     let lower = content_type.to_ascii_lowercase();
     if lower.starts_with("message/") || lower.starts_with("multipart/") {
         "application/octet-stream".into()
@@ -150,7 +152,10 @@ mod tests {
 
     #[test]
     fn responde_en_el_hilo_sin_repetir_el_prefijo() {
-        let r = reply(&original("RE: Plan"), addr("yo@example.com"), "vale").unwrap();
+        let mut plan = original("RE: Plan");
+        plan.header.thread_id = Some("t1".into());
+        let r = reply(&plan, addr("yo@example.com"), "vale").unwrap();
+        assert_eq!(r.thread_id.as_deref(), Some("t1"));
         assert_eq!(r.subject, "RE: Plan");
         assert_eq!(r.to, [addr("ana@example.com")]);
         assert_eq!(r.in_reply_to.as_deref(), Some("<m2@x>"));

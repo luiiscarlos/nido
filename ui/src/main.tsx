@@ -9,7 +9,7 @@ import { PanelLeftOpen, SquarePen } from "lucide-react";
 import { Resizer, WindowControls, useColumns } from "./components/frame";
 import { Reader, Toolbar } from "./Reader";
 import { IconButton, btn } from "./components/ui";
-import { Composer, type Start, forwardOf, replyTo } from "./Composer";
+import { Composer, type Start, forwardOf, replyTo, resume } from "./Composer";
 import { type Open, ThreadList } from "./ThreadList";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/bricolage-grotesque";
@@ -282,10 +282,16 @@ function App() {
     try {
       // A search result may not be in the local copy.
       const m = (await api.thread(t.account, t.id, place)).at(-1) ?? (await api.messageBody(t.account, t.message));
-      compose((kind === "reply" ? replyTo : forwardOf)(t.account, m));
+      compose(m.draft ? await resume(t.account, m) : (kind === "reply" ? replyTo : forwardOf)(t.account, m));
     } catch (e) {
       setActError(String(e));
     }
+  };
+  const closeDraft = (drafts: boolean) => {
+    // The message shown is a version of the draft that no longer exists.
+    if (draft?.saved && drafts) setOpen(null);
+    setDraft(null);
+    if (drafts) void sync("sync").catch(() => {}).finally(() => setStamp((n) => n + 1));
   };
   const changed = (next: Open | null) => {
     setOpen(next);
@@ -412,7 +418,7 @@ function App() {
           </div>
         )}
         {draft && (
-          <Composer start={draft} accounts={accounts ?? []} onClose={() => setDraft(null)} />
+          <Composer start={draft} accounts={accounts ?? []} onClose={closeDraft} />
         )}
         {!draft && accounts?.length !== 0 && <Reader open={open} onCompose={compose} />}
       </main>
