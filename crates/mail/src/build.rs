@@ -168,6 +168,19 @@ mod tests {
     }
 
     #[test]
+    fn the_sender_name_is_encoded_and_read_back() {
+        for name in ["Luis Pérez", "Pérez, Ana <x@evil.com>", "a \"b\" 🐦"] {
+            let mut m = basic();
+            m.from.name = Some(name.into());
+            let raw = build_message(&m).unwrap();
+            let from = crate::mime::parse_message(&raw).unwrap().headers.from;
+            let from = from.unwrap();
+            assert_eq!(from.name.as_deref(), Some(name));
+            assert_eq!(from.email, "yo@example.com");
+        }
+    }
+
+    #[test]
     fn rechaza_saltos_de_linea_en_todo_lo_que_escribe_el_remitente() {
         let evil = "x\r\nBcc: robo@example.com";
         let cases: [fn(&mut OutgoingMessage, &str); 7] = [

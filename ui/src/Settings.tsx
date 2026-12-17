@@ -1,7 +1,7 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Inbox, LogOut, type LucideIcon, Plus, RefreshCw, Search, Shield, Square, Sun, User } from "lucide-react";
 import { Switch } from "radix-ui";
-import type { View } from "./api";
+import { type View, api } from "./api";
 import { Confirm, IconButton, btn } from "./components/ui";
 import type { Theme } from "./preferences";
 import { fold } from "./ThreadList";
@@ -12,7 +12,7 @@ type Group = "Correo" | "Interfaz";
 
 // Only what nido has. `items` feed the search: each setting with the page it lives in.
 const tabs: { id: Tab; name: string; group: Group; icon: LucideIcon; items: string[] }[] = [
-  { id: "accounts", name: "Cuentas", group: "Correo", icon: User, items: ["Añadir cuenta de Gmail", "Cerrar sesión", "Sincronizar ahora"] },
+  { id: "accounts", name: "Cuentas", group: "Correo", icon: User, items: ["Añadir cuenta de Gmail", "Cerrar sesión", "Sincronizar ahora", "Nombre del remitente"] },
   { id: "views", name: "Bandejas", group: "Correo", icon: Inbox, items: ["Bandejas visibles en la barra lateral"] },
   { id: "privacy", name: "Privacidad", group: "Correo", icon: Shield, items: ["Bloquear imágenes remotas", "Confirmar antes de abrir un enlace"] },
   { id: "appearance", name: "Apariencia", group: "Interfaz", icon: Sun, items: ["Tema", "Extracto en la lista"] },
@@ -174,6 +174,69 @@ function Nav({ p }: { p: Props }) {
 /** What an account is called until it can be given a name: as in the mail list. */
 const nameOf = (email: string) => email.split("@")[0];
 
+/** Saved on leaving the field or with Enter. */
+function SenderName({ account }: { account: string }) {
+  // `null` until it is known: what was not read is never written over.
+  const [name, setName] = useState<string | null>(null);
+  const [status, setStatus] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const kept = useRef("");
+  useEffect(() => {
+    let active = true;
+    api
+      .senderName(account)
+      .then((n) => {
+        if (!active) return;
+        kept.current = n;
+        setName(n);
+      })
+      .catch((e) => active && setError(String(e)));
+    return () => {
+      active = false;
+    };
+  }, [account]);
+  const save = () => {
+    if (name === null || name === kept.current) return;
+    setError(null);
+    api
+      .setSenderName(account, name)
+      .then((n) => {
+        kept.current = n;
+        // Unless it was changed again meanwhile.
+        setName((now) => (now === name ? n : now));
+        setStatus("Guardado");
+      })
+      .catch((e) => setError(String(e)));
+  };
+  return (
+    <div className="mt-7 max-w-[672px]">
+      <div className="flex items-baseline justify-between gap-3">
+        <label className="text-[13px] text-muted-foreground" htmlFor="sender-name">Nombre del remitente</label>
+        <span role="status" className="text-xs text-subtle-foreground">{status}</span>
+      </div>
+      <input
+        id="sender-name"
+        aria-describedby="sender-name-hint"
+        autoComplete="off"
+        maxLength={100}
+        disabled={name === null}
+        value={name ?? ""}
+        onChange={(e) => {
+          setName(e.target.value);
+          setStatus("");
+        }}
+        onBlur={save}
+        onKeyDown={(e) => e.key === "Enter" && save()}
+        className="mt-1.5 h-[34px] w-full rounded-full bg-muted px-3.5 text-[13px] disabled:opacity-45"
+      />
+      <p id="sender-name-hint" className="mt-1.5 text-xs leading-[1.45] text-subtle-foreground">
+        Lo verá quien reciba tus correos, junto a tu dirección. Si lo dejas vacío, solo verá la dirección.
+      </p>
+      {error && <p role="alert" className="mt-1.5 text-[13px]">{error}</p>}
+    </div>
+  );
+}
+
 function Accounts({ p, onRemove }: { p: Props; onRemove: (email: string) => void }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const selected = p.accounts.find((a) => a === chosen) ?? p.accounts[0];
@@ -234,6 +297,7 @@ function Accounts({ p, onRemove }: { p: Props; onRemove: (email: string) => void
                     <p className="mt-1 text-[13px] text-subtle-foreground [overflow-wrap:anywhere]">{selected} · Gmail</p>
                   </div>
                 </div>
+                <SenderName key={selected} account={selected} />
                 <p className="mt-6 text-[13px] text-muted-foreground">Tu correo se guarda cifrado en este equipo.</p>
               </>
             ) : (

@@ -23,6 +23,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0003_threads.sql"),
     include_str!("../migrations/0004_pinned_preferences.sql"),
     include_str!("../migrations/0005_bodies.sql"),
+    include_str!("../migrations/0006_sender_name.sql"),
 ];
 
 /// Largest body (text plus HTML, in bytes) that is kept; bigger ones are fetched every time.
@@ -729,6 +730,27 @@ impl MessageStore for Store {
 }
 
 impl Store {
+    /// The name that goes with the address on the mail `account` sends, if it has one.
+    pub fn sender_name(&self, account: &AccountId) -> Result<Option<String>> {
+        self.conn()?
+            .query_row(
+                "SELECT sender_name FROM accounts WHERE id = ?1",
+                [&account.0],
+                |r| r.get(0),
+            )
+            .map_err(db_error)
+    }
+
+    pub fn set_sender_name(&self, account: &AccountId, name: Option<&str>) -> Result<()> {
+        self.conn()?
+            .execute(
+                "UPDATE accounts SET sender_name = ?2 WHERE id = ?1",
+                params![account.0, name],
+            )
+            .map(drop)
+            .map_err(db_error)
+    }
+
     /// Forgets an account and, by cascade, everything kept of it.
     pub fn remove_account(&self, account: &AccountId) -> Result<()> {
         self.conn()?
@@ -1910,6 +1932,21 @@ mod tests {
                 .len(),
             2
         );
+    }
+
+    #[test]
+    fn the_sender_name_is_kept_by_a_sync_and_goes_with_the_account() {
+        let s = store();
+        s.save_account(&account()).unwrap();
+        let a = account().id;
+        assert_eq!(s.sender_name(&a).unwrap(), None);
+        s.set_sender_name(&a, Some("Ana")).unwrap();
+        // Every sync saves the account again.
+        s.save_account(&account()).unwrap();
+        assert_eq!(s.sender_name(&a).unwrap().as_deref(), Some("Ana"));
+        s.remove_account(&a).unwrap();
+        s.save_account(&account()).unwrap();
+        assert_eq!(s.sender_name(&a).unwrap(), None);
     }
 
     #[test]

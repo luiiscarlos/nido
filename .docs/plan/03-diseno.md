@@ -65,7 +65,7 @@ Lo que le falta a nido para usarse a diario como `nido-electron`. La lógica es 
 3. **Precarga de cuerpos en la app.** Hecho: tras sincronizar cada cuenta se guardan los cuerpos de los últimos 30 días (hasta 1 MiB por mensaje y 300 por vez).
 4. **Responder a todos.** Hecho: en «Para», a quien va «Responder» (el remitente o, en un mensaje propio, quienes lo recibieron); el resto en «Cc», sin la propia cuenta ni repetidos. Solo se ofrece si hay alguien más. No tiene en cuenta los alias ni la cabecera `Reply-To`.
 5. **No perder lo escrito.** Cerrar la ventana con un mensaje a medias lo pierde sin avisar. Se guardan borradores en Gmail (decisión de Luis, 2026-12-17): método nuevo en el puerto, guardar mientras se escribe, y abrir y seguir un borrador desde «Borradores». Hecho en `feat/borradores`: tres segundos después de la última tecla; un borrador con formato hecho en otro sitio pasa a solo texto al guardarlo, y se avisa.
-6. **Nombre del remitente.** Los correos salen solo con la dirección.
+6. **Nombre del remitente.** Hecho: uno por cuenta, en su ficha de Ajustes; se guarda con la cuenta y se borra al cerrar sesión. Vacío, el correo sale solo con la dirección. No se lee de Gmail, y el CLI no lo usa.
 
 ### Después
 - Aviso de correo nuevo (depende de 2), autocompletar destinatarios, firmas (varias por cuenta, una por defecto: decisión de Luis), formato en el redactor, deshacer envío, abrir enlaces `mailto:` en el redactor.
