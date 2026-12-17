@@ -1622,6 +1622,11 @@ mod tests {
         let trashed = |id| ids(s.thread(&a, id, Some(MailboxRole::Trash)).unwrap());
         assert_eq!(trashed("tc"), ["c1"]);
         assert!(trashed("ta").is_empty());
+        assert!(
+            s.thread(&a, "tc", Some(MailboxRole::Junk))
+                .unwrap()
+                .is_empty()
+        );
     }
 
     #[test]

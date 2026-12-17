@@ -16,6 +16,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] Diseño D: etiquetar
 - [ ] Diseño E: orden, filtros y menú contextual
 - [ ] Diseño F: panel de lectura a la derecha, abajo u oculto
+- [ ] En papelera y spam, la fila resume toda la conversación: si parte sigue en la bandeja, enseña como último un mensaje que no está ahí (`thread_page`, `store`)
 - [ ] Archivar una conversación ya archivada (p. ej. tras «Mover a») no hace nada y no avisa; decidir si se avisa o se desactiva el botón
 - [ ] Primer release: fijar las acciones de la CI a SHA, tope de lectura de las respuestas de Gmail (`Api::request`, ver `SECURITY.md`), avisos de licencias de terceros (incluidas las fuentes, OFL-1.1) y probar `release.yml` con un tag real
 - [ ] i18n: que la UI traduzca por variante de `Error` (no por su texto) y pasar a inglés los textos de `Error`
