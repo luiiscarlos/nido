@@ -6,8 +6,8 @@ use nido_auth::oauth::{OAuth, OAuthAuthenticator, OAuthConfig};
 use nido_auth::secrets::{KeyringTokenStore, database_key};
 use nido_domain::error::{Error, Result};
 use nido_domain::model::{
-    Account, Address, Change, MailboxRole, MessageBody, MessageKey, OutgoingMessage, Scope,
-    SmartMailbox, SyncCursor, ThreadSummary,
+    Account, Address, Change, Listing, MailboxRole, MessageBody, MessageKey, OutgoingMessage,
+    Scope, SmartMailbox, SyncCursor, ThreadSummary,
 };
 use nido_domain::ports::{Authenticator, MailBackend, MailSender, MessageStore, TokenStore};
 use nido_gmail::GmailBackend;
@@ -283,12 +283,17 @@ fn print_thread(t: &ThreadSummary, show_account: bool) {
 fn list(scope: &Scope, page: usize, show_account: bool) -> Result<()> {
     let store = open_store()?;
     if page == 0 {
-        for t in store.pinned_threads(scope)? {
+        for t in store.pinned_threads(scope, &Listing::default())? {
             print!("[fijada] ");
             print_thread(&t, show_account);
         }
     }
-    let found = store.threads(scope, THREAD_PAGE, page.saturating_mul(THREAD_PAGE))?;
+    let found = store.threads(
+        scope,
+        &Listing::default(),
+        THREAD_PAGE,
+        page.saturating_mul(THREAD_PAGE),
+    )?;
     for t in &found {
         print_thread(t, show_account);
     }

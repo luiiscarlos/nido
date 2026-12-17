@@ -6,8 +6,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use nido_domain::error::{Error, Result};
 use nido_domain::model::{
-    Account, AccountId, Attachment, AttachmentInfo, Change, Flags, Mailbox, MailboxRole, Message,
-    MessageBody, MessageHeader, MessageKey, Scope, StoredMessage, SyncCursor, SyncPage,
+    Account, AccountId, Attachment, AttachmentInfo, Change, Flags, Listing, Mailbox, MailboxRole,
+    Message, MessageBody, MessageHeader, MessageKey, Scope, StoredMessage, SyncCursor, SyncPage,
     ThreadSummary, Timestamp,
 };
 use nido_domain::ports::{MailBackend, MessageStore};
@@ -155,10 +155,10 @@ impl MessageStore for Local {
     fn headers(&self, _: &AccountId, _: &str, _: usize, _: usize) -> Result<Vec<MessageHeader>> {
         unimplemented!()
     }
-    fn threads(&self, _: &Scope, _: usize, _: usize) -> Result<Vec<ThreadSummary>> {
+    fn threads(&self, _: &Scope, _: &Listing, _: usize, _: usize) -> Result<Vec<ThreadSummary>> {
         unimplemented!()
     }
-    fn pinned_threads(&self, _: &Scope) -> Result<Vec<ThreadSummary>> {
+    fn pinned_threads(&self, _: &Scope, _: &Listing) -> Result<Vec<ThreadSummary>> {
         unimplemented!()
     }
     fn set_pinned(&self, _: &AccountId, _: &str, _: bool) -> Result<()> {
@@ -167,7 +167,7 @@ impl MessageStore for Local {
     fn unread_count(&self, _: &Scope) -> Result<usize> {
         unimplemented!()
     }
-    fn message_count(&self, _: &Scope) -> Result<usize> {
+    fn message_count(&self, _: &Scope, _: &Listing) -> Result<usize> {
         unimplemented!()
     }
     fn thread(&self, _: &AccountId, _: &str, _: Option<MailboxRole>) -> Result<Vec<MessageHeader>> {

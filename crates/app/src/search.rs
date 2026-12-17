@@ -82,8 +82,9 @@ where
 mod tests {
     use super::*;
     use nido_domain::model::{
-        Account, AttachmentInfo, Change, Flags, Mailbox, MailboxRole, Message, MessageBody,
-        MessageKey, Scope, StoredMessage, SyncCursor, SyncPage, ThreadSummary, Timestamp,
+        Account, AttachmentInfo, Change, Flags, Listing, Mailbox, MailboxRole, Message,
+        MessageBody, MessageKey, Scope, StoredMessage, SyncCursor, SyncPage, ThreadSummary,
+        Timestamp,
     };
 
     fn header(id: &str, date: Option<i64>, seen: bool) -> MessageHeader {
@@ -147,10 +148,16 @@ mod tests {
         ) -> Result<Vec<MessageHeader>> {
             unimplemented!()
         }
-        fn threads(&self, _: &Scope, _: usize, _: usize) -> Result<Vec<ThreadSummary>> {
+        fn threads(
+            &self,
+            _: &Scope,
+            _: &Listing,
+            _: usize,
+            _: usize,
+        ) -> Result<Vec<ThreadSummary>> {
             unimplemented!()
         }
-        fn pinned_threads(&self, _: &Scope) -> Result<Vec<ThreadSummary>> {
+        fn pinned_threads(&self, _: &Scope, _: &Listing) -> Result<Vec<ThreadSummary>> {
             unimplemented!()
         }
         fn set_pinned(&self, _: &AccountId, _: &str, _: bool) -> Result<()> {
@@ -159,7 +166,7 @@ mod tests {
         fn unread_count(&self, _: &Scope) -> Result<usize> {
             unimplemented!()
         }
-        fn message_count(&self, _: &Scope) -> Result<usize> {
+        fn message_count(&self, _: &Scope, _: &Listing) -> Result<usize> {
             unimplemented!()
         }
         fn header(&self, _: &MessageKey) -> Result<Option<MessageHeader>> {

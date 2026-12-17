@@ -8,11 +8,12 @@ use std::sync::Mutex;
 
 use nido_domain::error::{Error, Result};
 use nido_domain::model::{
-    Account, AccountId, Address, AttachmentInfo, Change, Flags, Mailbox, MailboxRole, MessageBody,
-    MessageHeader, MessageKey, Scope, Secret, SmartMailbox, StoredMessage, SyncCursor, SyncPage,
-    ThreadSummary, Timestamp,
+    Account, AccountId, Address, AttachmentInfo, Change, Flags, Listing, Mailbox, MailboxRole,
+    MessageBody, MessageHeader, MessageKey, Scope, Secret, SmartMailbox, SortBy, StoredMessage,
+    SyncCursor, SyncPage, ThreadSummary, Timestamp,
 };
 use nido_domain::ports::{MessageStore, Preferences};
+use rusqlite::functions::FunctionFlags;
 use rusqlite::types::Value;
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
@@ -69,6 +70,17 @@ impl Store {
         conn.execute_batch("PRAGMA foreign_keys = ON; PRAGMA temp_store = MEMORY;")
             .and_then(|()| conn.query_row("SELECT count(*) FROM sqlite_master", [], |_| Ok(())))
             .map_err(|_| Error::Storage("no se puede abrir la base (¿clave incorrecta?)".into()))?;
+        conn.create_scalar_function(
+            "subject_key",
+            1,
+            FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC,
+            |ctx| {
+                Ok(subject_key(
+                    &ctx.get::<Option<String>>(0)?.unwrap_or_default(),
+                ))
+            },
+        )
+        .map_err(db_error)?;
         migrate(&mut conn)?;
         Ok(Self {
             conn: Mutex::new(conn),
@@ -405,12 +417,18 @@ impl MessageStore for Store {
         )
     }
 
-    fn threads(&self, scope: &Scope, limit: usize, offset: usize) -> Result<Vec<ThreadSummary>> {
-        thread_page(&*self.conn()?, scope, Pins::Without, limit, offset)
+    fn threads(
+        &self,
+        scope: &Scope,
+        listing: &Listing,
+        limit: usize,
+        offset: usize,
+    ) -> Result<Vec<ThreadSummary>> {
+        thread_page(&*self.conn()?, scope, listing, Pins::Without, limit, offset)
     }
 
-    fn pinned_threads(&self, scope: &Scope) -> Result<Vec<ThreadSummary>> {
-        thread_page(&*self.conn()?, scope, Pins::Only, MAX_PAGE, 0)
+    fn pinned_threads(&self, scope: &Scope, listing: &Listing) -> Result<Vec<ThreadSummary>> {
+        thread_page(&*self.conn()?, scope, listing, Pins::Only, MAX_PAGE, 0)
     }
 
     fn set_pinned(&self, account: &AccountId, thread: &str, pinned: bool) -> Result<()> {
@@ -462,12 +480,13 @@ impl MessageStore for Store {
         count(&conn, &sql, args)
     }
 
-    fn message_count(&self, scope: &Scope) -> Result<usize> {
+    fn message_count(&self, scope: &Scope, listing: &Listing) -> Result<usize> {
         let conn = self.conn()?;
         let (from, args, hide) = scope_sql(&conn, scope)?;
         // Distinct: a message may be in two mailboxes of the same role.
         let sql = format!(
-            "SELECT COUNT(*) FROM (SELECT DISTINCT m.account, m.id FROM messages m {from} {})",
+            "SELECT COUNT(*) FROM (SELECT DISTINCT m.account, m.id FROM messages m {from} {} {})",
+            filter_clause(listing),
             hidden_clause(hide, "m")
         );
         count(&conn, &sql, args)
@@ -856,10 +875,68 @@ fn count(conn: &Connection, sql: &str, args: Vec<Value>) -> Result<usize> {
     .map_err(db_error)
 }
 
-/// One page of conversations of `scope`, newest first, with or without the pinned ones.
+/// SQL that leaves only the messages (`m`) that pass the filters of `listing`.
+fn filter_clause(listing: &Listing) -> String {
+    let unread = if listing.unread { "AND m.seen = 0" } else { "" };
+    let attachments = if listing.attachments {
+        "AND EXISTS (SELECT 1 FROM attachments fa WHERE fa.account = m.account AND fa.message = m.id)"
+    } else {
+        ""
+    };
+    format!("{unread} {attachments}")
+}
+
+/// `ORDER BY` terms for conversations grouped from messages `m`. What has no value goes last in both
+/// directions, and ties go newest first.
+fn order_clause(listing: &Listing) -> String {
+    let (missing, key, descending) = match listing.by {
+        SortBy::Date => ("MAX(m.date) IS NULL", "MAX(m.date)", true),
+        SortBy::Size => ("MAX(m.size) IS NULL", "MAX(m.size)", true),
+        SortBy::Subject => (
+            "MAX(subject_key(m.subject)) = ''",
+            "MAX(subject_key(m.subject))",
+            false,
+        ),
+    };
+    let direction = if descending != listing.reversed {
+        "DESC"
+    } else {
+        "ASC"
+    };
+    format!("{missing}, {key} {direction}, MAX(m.date) DESC, m.account, tid")
+}
+
+/// What a subject is sorted by: without the marks of replies and forwards, case nor accents.
+fn subject_key(subject: &str) -> String {
+    let mut rest = subject.trim();
+    while let Some((mark, after)) = rest.split_once(':') {
+        let mark = mark.trim_end().to_lowercase();
+        if !["re", "rv", "fw", "fwd", "res", "enc"].contains(&mark.as_str()) {
+            break;
+        }
+        rest = after.trim_start();
+    }
+    rest.to_lowercase()
+        // After every other word with n: `~` sorts after the letters.
+        .replace('ñ', "n~")
+        .chars()
+        .map(|c| match c {
+            'á' | 'à' | 'â' | 'ä' | 'ã' => 'a',
+            'é' | 'è' | 'ê' | 'ë' => 'e',
+            'í' | 'ì' | 'î' | 'ï' => 'i',
+            'ó' | 'ò' | 'ô' | 'ö' | 'õ' => 'o',
+            'ú' | 'ù' | 'û' | 'ü' => 'u',
+            'ç' => 'c',
+            c => c,
+        })
+        .collect()
+}
+
+/// One page of conversations of `scope`, in the order of `listing`, with or without the pinned ones.
 fn thread_page(
     conn: &Connection,
     scope: &Scope,
+    listing: &Listing,
     pins: Pins,
     limit: usize,
     offset: usize,
@@ -877,10 +954,12 @@ fn thread_page(
     args.push(Value::Integer(page_size(limit)));
     args.push(Value::Integer(skip(offset)));
     let sql = format!(
-        "SELECT m.account, COALESCE(m.thread_id, m.id) AS tid FROM messages m {from} {} {pinned}
-         GROUP BY m.account, tid ORDER BY MAX(m.date) DESC, m.account, tid
+        "SELECT m.account, COALESCE(m.thread_id, m.id) AS tid FROM messages m {from} {} {} {pinned}
+         GROUP BY m.account, tid ORDER BY {}
          LIMIT ? OFFSET ?",
-        hidden_clause(hide, "m")
+        filter_clause(listing),
+        hidden_clause(hide, "m"),
+        order_clause(listing)
     );
     let keys: Vec<(String, String)> = conn
         .prepare(&sql)
@@ -1629,7 +1708,9 @@ mod tests {
             ),
         )
         .unwrap();
-        let t = s.threads(&mb(&a, "INBOX"), 10, 0).unwrap();
+        let t = s
+            .threads(&mb(&a, "INBOX"), &Listing::default(), 10, 0)
+            .unwrap();
         let summary: Vec<_> = t
             .iter()
             .map(|t| (t.id.as_str(), t.messages, t.unread))
@@ -1643,9 +1724,19 @@ mod tests {
             ["a1@example.com", "a2@example.com", "a3@example.com"]
         );
         assert_eq!(t[0].latest.snippet.as_deref(), Some("Extracto"));
-        assert_eq!(s.threads(&mb(&a, "INBOX"), 1, 1).unwrap()[0].id, "tb");
+        assert_eq!(
+            s.threads(&mb(&a, "INBOX"), &Listing::default(), 1, 1)
+                .unwrap()[0]
+                .id,
+            "tb"
+        );
         // In the trash view, trashed messages are the point.
-        assert_eq!(s.threads(&mb(&a, "TRASH"), 10, 0).unwrap()[0].id, "tc");
+        assert_eq!(
+            s.threads(&mb(&a, "TRASH"), &Listing::default(), 10, 0)
+                .unwrap()[0]
+                .id,
+            "tc"
+        );
         assert_eq!(ids(s.thread(&a, "ta", None).unwrap()), ["a1", "a2", "a3"]);
         assert_eq!(ids(s.thread(&a, "solo", None).unwrap()), ["solo"]);
         assert!(s.thread(&a, "nope", None).unwrap().is_empty());
@@ -1694,10 +1785,19 @@ mod tests {
             (role(MailboxRole::Sent), 1),
         ] {
             assert_eq!(s.unread_count(&scope).unwrap(), n, "{scope:?}");
-            assert_eq!(s.message_count(&scope).unwrap(), 1, "{scope:?}");
+            assert_eq!(
+                s.message_count(&scope, &Listing::default()).unwrap(),
+                1,
+                "{scope:?}"
+            );
         }
         // The row sums up the whole conversation, so it still shows as unread.
-        assert_eq!(s.threads(&mb(&a, "INBOX"), 10, 0).unwrap()[0].unread, 1);
+        assert_eq!(
+            s.threads(&mb(&a, "INBOX"), &Listing::default(), 10, 0)
+                .unwrap()[0]
+                .unread,
+            1
+        );
     }
 
     #[test]
@@ -1764,7 +1864,8 @@ mod tests {
         s.apply_trash(&key, "TRASH").unwrap();
         assert_eq!(s.thread(&a, "ta", None).unwrap().len(), 0);
         assert_eq!(
-            s.threads(&mb(&a, "TRASH"), 10, 0).unwrap()[0]
+            s.threads(&mb(&a, "TRASH"), &Listing::default(), 10, 0)
+                .unwrap()[0]
                 .latest
                 .mailboxes,
             ["TRASH"]
@@ -1846,7 +1947,7 @@ mod tests {
         .unwrap();
         let archive = Scope::Smart(SmartMailbox::Role(MailboxRole::Archive));
         let ids: Vec<String> = s
-            .threads(&archive, 10, 0)
+            .threads(&archive, &Listing::default(), 10, 0)
             .unwrap()
             .into_iter()
             .map(|t| t.id)
@@ -1896,7 +1997,7 @@ mod tests {
         .unwrap();
         let smart = |m| Scope::Smart(m);
         let list = |scope: Scope| -> Vec<(String, String)> {
-            s.threads(&scope, 10, 0)
+            s.threads(&scope, &Listing::default(), 10, 0)
                 .unwrap()
                 .into_iter()
                 .map(|t| (t.latest.key.account.0, t.id))
@@ -1946,9 +2047,14 @@ mod tests {
             0
         );
         assert_eq!(
-            s.threads(&smart(SmartMailbox::Role(MailboxRole::Inbox)), 2, 2)
-                .unwrap()
-                .len(),
+            s.threads(
+                &smart(SmartMailbox::Role(MailboxRole::Inbox)),
+                &Listing::default(),
+                2,
+                2
+            )
+            .unwrap()
+            .len(),
             2
         );
     }
@@ -2018,13 +2124,26 @@ mod tests {
         s.set_pinned(&a, "t3", true).unwrap();
         let inbox = mb(&a, "INBOX");
         let ids = |v: Vec<ThreadSummary>| v.into_iter().map(|t| t.id).collect::<Vec<_>>();
-        assert_eq!(ids(s.pinned_threads(&inbox).unwrap()), ["t1"]);
-        assert_eq!(ids(s.threads(&inbox, 10, 0).unwrap()), ["t2"]);
+        assert_eq!(
+            ids(s.pinned_threads(&inbox, &Listing::default()).unwrap()),
+            ["t1"]
+        );
+        assert_eq!(
+            ids(s.threads(&inbox, &Listing::default(), 10, 0).unwrap()),
+            ["t2"]
+        );
         // Pinned conversations still count as unread, and unpinning puts them back in the list.
         assert_eq!(s.unread_count(&inbox).unwrap(), 1);
         s.set_pinned(&a, "t1", false).unwrap();
-        assert_eq!(ids(s.threads(&inbox, 10, 0).unwrap()), ["t2", "t1"]);
-        assert!(s.pinned_threads(&inbox).unwrap().is_empty());
+        assert_eq!(
+            ids(s.threads(&inbox, &Listing::default(), 10, 0).unwrap()),
+            ["t2", "t1"]
+        );
+        assert!(
+            s.pinned_threads(&inbox, &Listing::default())
+                .unwrap()
+                .is_empty()
+        );
         // The pin of one account does not touch another with the same conversation key.
         let b = second_account(&s);
         s.apply_page(
@@ -2036,9 +2155,106 @@ mod tests {
             ),
         )
         .unwrap();
-        assert_eq!(ids(s.threads(&mb(&b, "INBOX"), 10, 0).unwrap()), ["t3"]);
+        assert_eq!(
+            ids(s
+                .threads(&mb(&b, "INBOX"), &Listing::default(), 10, 0)
+                .unwrap()),
+            ["t3"]
+        );
         // An account that does not exist cannot hold pins.
         assert!(s.set_pinned(&AccountId("nope".into()), "t1", true).is_err());
+    }
+
+    #[test]
+    fn a_list_is_sorted_and_filtered_as_asked() {
+        let s = store();
+        mailboxes(&s);
+        let a = account().id;
+        let m = |id: &str, date, subject: Option<&str>, size, seen| MessageHeader {
+            subject: subject.map(Into::into),
+            size,
+            ..threaded(id, id, date, &["INBOX"], seen)
+        };
+        let all = vec![
+            m("nz", 1, Some("Nz"), Some(30), true),
+            m("enye", 2, Some("RE: Fwd: Ñandú"), Some(10), false),
+            m("arbol", 3, Some("árbol"), None, true),
+            m("zeta", 4, Some("Zeta"), Some(20), false),
+            m("none", 5, None, Some(5), true),
+        ];
+        s.apply_page(&a, &page(all, vec![], "1")).unwrap();
+        let inbox = mb(&a, "INBOX");
+        let list = |listing: Listing| -> Vec<String> {
+            let found = s.threads(&inbox, &listing, 10, 0).unwrap();
+            assert_eq!(s.message_count(&inbox, &listing).unwrap(), found.len());
+            found.into_iter().map(|t| t.id).collect()
+        };
+        let sorted = |by, reversed| {
+            list(Listing {
+                by,
+                reversed,
+                ..Listing::default()
+            })
+        };
+        assert_eq!(
+            list(Listing::default()),
+            ["none", "zeta", "arbol", "enye", "nz"]
+        );
+        assert_eq!(
+            sorted(SortBy::Date, true),
+            ["nz", "enye", "arbol", "zeta", "none"]
+        );
+        // Without a size or a subject, last in both directions.
+        assert_eq!(
+            sorted(SortBy::Size, false),
+            ["nz", "zeta", "enye", "none", "arbol"]
+        );
+        assert_eq!(
+            sorted(SortBy::Size, true),
+            ["none", "enye", "zeta", "nz", "arbol"]
+        );
+        assert_eq!(
+            sorted(SortBy::Subject, false),
+            ["arbol", "nz", "enye", "zeta", "none"]
+        );
+        assert_eq!(
+            sorted(SortBy::Subject, true),
+            ["zeta", "enye", "nz", "arbol", "none"]
+        );
+
+        let file = AttachmentInfo {
+            filename: None,
+            content_type: "text/plain".into(),
+            size: 1,
+        };
+        for id in ["nz", "zeta"] {
+            let key = m(id, 0, None, None, true).key;
+            assert!(
+                s.save_body(&key, &MessageBody::default(), std::slice::from_ref(&file))
+                    .unwrap()
+            );
+        }
+        let filtered = |unread, attachments| {
+            list(Listing {
+                unread,
+                attachments,
+                ..Listing::default()
+            })
+        };
+        assert_eq!(filtered(true, false), ["zeta", "enye"]);
+        assert_eq!(filtered(false, true), ["zeta", "nz"]);
+        assert_eq!(filtered(true, true), ["zeta"]);
+        // The pinned ones are filtered too.
+        s.set_pinned(&a, "nz", true).unwrap();
+        let unread = Listing {
+            unread: true,
+            ..Listing::default()
+        };
+        assert!(s.pinned_threads(&inbox, &unread).unwrap().is_empty());
+        assert_eq!(
+            s.pinned_threads(&inbox, &Listing::default()).unwrap().len(),
+            1
+        );
     }
 
     #[test]
@@ -2060,7 +2276,10 @@ mod tests {
         )
         .unwrap();
         let inbox = mb(&a, "INBOX");
-        assert_eq!(s.threads(&inbox, 10, 0).unwrap()[0].unread, 0);
+        assert_eq!(
+            s.threads(&inbox, &Listing::default(), 10, 0).unwrap()[0].unread,
+            0
+        );
         assert_eq!(s.unread_count(&inbox).unwrap(), 0);
         assert!(
             s.unread_counts(&a)
@@ -2072,8 +2291,12 @@ mod tests {
             s.unread_count(&Scope::Smart(SmartMailbox::Unread)).unwrap(),
             0
         );
-        assert_eq!(s.message_count(&inbox).unwrap(), 1);
-        assert_eq!(s.message_count(&mb(&a, "TRASH")).unwrap(), 1);
+        assert_eq!(s.message_count(&inbox, &Listing::default()).unwrap(), 1);
+        assert_eq!(
+            s.message_count(&mb(&a, "TRASH"), &Listing::default())
+                .unwrap(),
+            1
+        );
         // In the trash view the unread message is what counts.
         assert_eq!(s.unread_count(&mb(&a, "TRASH")).unwrap(), 1);
         assert!(

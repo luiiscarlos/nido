@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Archive, ArchiveRestore, Check, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, Pin, PinOff, Reply, ReplyAll, Search, SquareCheck, SquareMinus, Star, StarOff, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Check, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, Pin, PinOff, Reply, ReplyAll, Search, SquareCheck, SquareMinus, Star, StarOff, Tag, Trash2 } from "lucide-react";
 import { IconButton, type MenuItem, RightClick, btn } from "./components/ui";
-import type { Action, Place, Thread } from "./api";
-import { shortDate } from "./format";
+import type { Action, Filters, Place, Sort, Thread } from "./api";
+import { LabelsAt } from "./LabelMenu";
+import { ListTools, active } from "./ListTools";
+import { fold, shortDate } from "./format";
 
 export type Answer = "reply" | "replyAll" | "forward";
 
@@ -43,6 +45,11 @@ interface Props {
   onSubmit: () => void;
   notice: string | null;
   snippet: boolean;
+  /** `null` until it is known. */
+  sort: Sort | null;
+  onSort: (sort: Sort) => void;
+  filters: Filters;
+  onFilters: (filters: Filters) => void;
   /** Selection mode: a tick box on every row, and the toolbar acts on the ticked ones. */
   selecting: boolean;
   onSelecting: (on: boolean) => void;
@@ -83,8 +90,6 @@ function Marked({ text, query }: { text: string; query: string }) {
   out.push(text.slice(done));
   return out;
 }
-
-export const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ς/g, "σ");
 
 /** The spam icon struck through: the two actions are a pair. */
 const NotSpam = (props: LucideProps) => <OctagonAlert {...props}><path d="m3 3 18 18" /></OctagonAlert>;
@@ -186,13 +191,16 @@ const section = "flex h-7 items-center gap-1.5 px-[18px] pt-1.5 text-[11.5px] fo
 const OVERSCAN = 8;
 
 // A space that does not break keeps the line in place while the count is not known.
-const summary = (total: number | null, unread: number) =>
-  [total !== null && (total === 1 ? "1 mensaje" : `${total.toLocaleString("es")} mensajes`), unread > 0 && `${unread.toLocaleString("es")} sin leer`]
+const summary = (total: number | null, unread: number, filters: string[]) =>
+  [total !== null && (total === 1 ? "1 mensaje" : `${total.toLocaleString("es")} mensajes`), ...(filters.length > 0 ? filters : [unread > 0 && `${unread.toLocaleString("es")} sin leer`])]
     .filter(Boolean)
     .join(" · ") || "\u00a0";
 
 export function ThreadList(props: Props) {
   const { title, open, onOpen, pinned, threads, more, loading, onMore } = props;
+  // Where the right-click menu was opened, and what is being labelled from it.
+  const pointer = useRef({ x: 0, y: 0 });
+  const [labelling, setLabelling] = useState<{ on: Thread[]; x: number; y: number } | null>(null);
   // On a ticked row the menu is for all the ticked ones, with what makes sense for several.
   const menu = (t: Thread) => () => {
     const ticked = props.marks.has(`${t.account}/${t.id}`);
@@ -219,6 +227,8 @@ export function ThreadList(props: Props) {
         on.every((x) => x.unread === 0) ? act("Marcar como no leído", Mail, { kind: "unread" }) : act("Marcar como leído", MailOpen, { kind: "read" }),
         on.every((x) => x.starred) ? act("Quitar estrella", StarOff, { kind: "unstar" }) : act("Destacar", Star, { kind: "star" }),
         one && !place && (pinned.includes(t) ? act("Desfijar", PinOff, { kind: "unpin" }) : act("Fijar arriba", Pin, { kind: "pin" })),
+        // Each account has its own labels. After the menu closes, or it would take the focus back.
+        on.every((x) => x.account === t.account) && { label: "Etiquetar como…", Icon: Tag, select: () => setTimeout(() => setLabelling({ on, ...pointer.current })) },
       ],
       [
         place !== "trash" && act("Mover a la papelera", Trash2, { kind: "trash" }),
@@ -318,7 +328,7 @@ export function ThreadList(props: Props) {
           )}
         </div>
         <p data-tauri-drag-region className="mt-1 text-xs tabular-nums text-subtle-foreground">
-          {props.query.trim() ? "En todo el correo" : summary(props.total, props.unread)}
+          {props.query.trim() ? "En todo el correo" : summary(props.total, props.unread, active(props.filters))}
         </p>
         <form
           role="search"
@@ -357,10 +367,12 @@ export function ThreadList(props: Props) {
           ) : (
             <button className="h-7 rounded-full px-2.5 hover:bg-muted hover:text-foreground disabled:opacity-45" disabled={visible.length === 0} onClick={() => props.onSelecting(true)}>Seleccionar</button>
           )}
+          {/* Results come by date, from the server too. */}
+          {!props.selecting && !props.query.trim() && <ListTools sort={props.sort} filters={props.filters} onSort={props.onSort} onFilters={props.onFilters} />}
         </div>
         {props.notice && <p role="status" className="mt-2 text-xs text-muted-foreground">{props.notice}</p>}
       </header>
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]" onScroll={(e) => {
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]" onContextMenuCapture={(e) => { pointer.current = { x: e.clientX, y: e.clientY }; }} onScroll={(e) => {
         if (e.currentTarget.clientHeight === 0) return;
         saved.current = e.currentTarget.scrollTop;
         setScrollTop(saved.current);
@@ -383,6 +395,17 @@ export function ThreadList(props: Props) {
           </div>
         )}
       </div>
+      {labelling && (
+        <LabelsAt
+          x={labelling.x}
+          y={labelling.y}
+          account={labelling.on[0].account}
+          ids={labelling.on.map((t) => t.id)}
+          place={props.place}
+          onPick={(mailbox, on) => props.onAct(labelling.on, { kind: "label", mailbox, on })}
+          onClose={() => setLabelling(null)}
+        />
+      )}
     </section>
   );
 }

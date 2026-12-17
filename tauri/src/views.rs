@@ -4,12 +4,12 @@
 use nido_app::compose::{reply_all, reply_to};
 use nido_app::text::{body_text, has_own_colors, printable, sanitize_html};
 use nido_domain::model::{
-    AccountId, Address, MailboxRole, MessageHeader, Scope, SmartMailbox, StoredMessage,
+    AccountId, Address, MailboxRole, MessageHeader, Scope, SmartMailbox, SortBy, StoredMessage,
     ThreadSummary,
 };
-use nido_domain::ports::MessageStore;
+use nido_domain::ports::{MessageStore, Preferences};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 /// Conversations per page (the store caps it too).
 pub const PAGE: usize = 50;
@@ -232,6 +232,74 @@ pub fn view_scope(store: &impl MessageStore, id: &str) -> Result<Scope, String> 
     })
 }
 
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum SortKey {
+    #[default]
+    Date,
+    Size,
+    Subject,
+}
+
+impl From<SortKey> for SortBy {
+    fn from(key: SortKey) -> Self {
+        match key {
+            SortKey::Date => Self::Date,
+            SortKey::Size => Self::Size,
+            SortKey::Subject => Self::Subject,
+        }
+    }
+}
+
+/// How a view is sorted.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq)]
+pub struct Sort {
+    pub by: SortKey,
+    pub reversed: bool,
+}
+
+/// The sort of each view that does not have the default one, by view id. Kept in the encrypted
+/// database and not in the window: the ids of mailbox views have the address of the account.
+const SORTS: &str = "list.sorts";
+
+fn sorts(store: &impl Preferences) -> Result<BTreeMap<String, Sort>, String> {
+    let saved = store.preference(SORTS).map_err(|e| e.to_string())?;
+    Ok(saved
+        .and_then(|json| serde_json::from_str(&json).ok())
+        .unwrap_or_default())
+}
+
+pub fn sort_of(store: &impl Preferences, view: &str) -> Result<Sort, String> {
+    Ok(sorts(store)?.get(view).copied().unwrap_or_default())
+}
+
+pub fn set_sort(
+    store: &(impl MessageStore + Preferences),
+    view: String,
+    sort: Sort,
+) -> Result<(), String> {
+    view_scope(store, &view)?;
+    let mut all = sorts(store)?;
+    all.insert(view, sort);
+    save_sorts(store, all)
+}
+
+/// Forgets the sort of the views that no longer exist.
+pub fn prune_sorts(store: &(impl MessageStore + Preferences)) -> Result<(), String> {
+    save_sorts(store, sorts(store)?)
+}
+
+fn save_sorts(
+    store: &(impl MessageStore + Preferences),
+    mut all: BTreeMap<String, Sort>,
+) -> Result<(), String> {
+    all.retain(|view, sort| *sort != Sort::default() && view_scope(store, view).is_ok());
+    let json = serde_json::to_string(&all).map_err(|e| e.to_string())?;
+    store
+        .set_preference(SORTS, &json)
+        .map_err(|e| e.to_string())
+}
+
 #[derive(Serialize, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ThreadDto {
@@ -258,8 +326,9 @@ pub struct ThreadDto {
 pub struct ThreadsPage {
     pub pinned: Vec<ThreadDto>,
     pub threads: Vec<ThreadDto>,
-    /// Messages in the whole view, not in the page.
+    /// Messages in the whole view that pass the filters, not in the page.
     pub total: usize,
+    pub sort: Sort,
     /// `true` if there may be more after this page.
     pub more: bool,
 }
@@ -489,6 +558,45 @@ mod tests {
         assert!(thread_dto(&t).reply_all);
         t.latest.flags.draft = true;
         assert!(!thread_dto(&t).reply_all);
+    }
+
+    #[test]
+    fn the_sort_of_a_view_is_kept_until_its_account_goes() {
+        use nido_domain::model::{Account, Mailbox, Secret};
+        let store =
+            nido_store::Store::open(":memory:".as_ref(), &Secret::new("0".repeat(64))).unwrap();
+        let id = AccountId("gmail:a@x.com".into());
+        store
+            .save_account(&Account {
+                id: id.clone(),
+                email: "a@x.com".into(),
+                provider: "gmail".into(),
+            })
+            .unwrap();
+        let label = Mailbox {
+            id: "L1".into(),
+            name: "Atlas".into(),
+            role: None,
+        };
+        store.save_mailboxes(&id, &[label]).unwrap();
+        let by_size = Sort {
+            by: SortKey::Size,
+            reversed: true,
+        };
+        let view = "mb:gmail:a@x.com/L1";
+        set_sort(&store, view.into(), by_size).unwrap();
+        set_sort(&store, "sent".into(), by_size).unwrap();
+        assert_eq!(sort_of(&store, view).unwrap(), by_size);
+        assert_eq!(sort_of(&store, "inbox").unwrap(), Sort::default());
+        assert!(set_sort(&store, "nope".into(), by_size).is_err());
+
+        store.remove_account(&id).unwrap();
+        prune_sorts(&store).unwrap();
+        let kept = store.preference(SORTS).unwrap().unwrap();
+        assert_eq!(kept, r#"{"sent":{"by":"size","reversed":true}}"#);
+        // Back to the default one: nothing to keep.
+        set_sort(&store, "sent".into(), Sort::default()).unwrap();
+        assert_eq!(store.preference(SORTS).unwrap().unwrap(), "{}");
     }
 
     #[test]
