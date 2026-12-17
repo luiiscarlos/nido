@@ -54,6 +54,8 @@ export interface Message {
   text: string | null;
   /** Sanitised in Rust: safe to show inside a sandboxed frame, nothing else. */
   html: string | null;
+  /** The HTML sets colours of its own: it goes on a light page whatever the theme. */
+  ownColors: boolean;
   blockedImages: boolean;
   attachments: Attachment[];
 }

@@ -1,7 +1,7 @@
 //! What the window shows: DTOs for the views and the conversation list. Thin conversion only; text
 //! that comes from outside (senders, subjects, snippets) is cleaned here, once, before it leaves Rust.
 
-use nido_app::text::{body_text, printable, sanitize_html};
+use nido_app::text::{body_text, has_own_colors, printable, sanitize_html};
 use nido_domain::model::{
     AccountId, Address, MailboxRole, MessageHeader, Scope, SmartMailbox, StoredMessage,
     ThreadSummary,
@@ -288,6 +288,8 @@ pub struct MessageDto {
     pub text: Option<String>,
     /// Already sanitised (`sanitize_html`): safe to show inside a sandboxed frame.
     pub html: Option<String>,
+    /// The HTML sets colours, so it is shown on a light page whatever the theme.
+    pub own_colors: bool,
     /// The message has images that were left out.
     pub blocked_images: bool,
     pub attachments: Vec<AttachmentDto>,
@@ -303,6 +305,7 @@ fn who(a: &Address) -> String {
 
 pub fn message_dto(h: &MessageHeader, body: Option<&StoredMessage>, images: bool) -> MessageDto {
     let raw = body.and_then(|b| b.body.html.as_deref());
+    let html = raw.map(|html| sanitize_html(html, images));
     MessageDto {
         id: h.key.id.clone(),
         from: h.from.as_ref().map(who).unwrap_or_default(),
@@ -312,7 +315,8 @@ pub fn message_dto(h: &MessageHeader, body: Option<&StoredMessage>, images: bool
         snippet: printable(h.snippet.as_deref().unwrap_or("")),
         unread: !h.flags.seen,
         text: body.and_then(|b| b.body.text.as_deref()).map(body_text),
-        html: raw.map(|html| sanitize_html(html, images)),
+        own_colors: html.as_deref().is_some_and(has_own_colors),
+        html,
         blocked_images: !images
             && raw.is_some_and(|html| sanitize_html(html, true).contains("src=\"https://")),
         attachments: body.map_or(vec![], |b| {

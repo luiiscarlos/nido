@@ -1,6 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 export type Theme = "system" | "dark" | "light";
+
+/** Whether the window is dark now, whatever decided it (the setting or Windows). */
+export const useDark = () =>
+  useSyncExternalStore(
+    (changed) => {
+      const observer = new MutationObserver(changed);
+      observer.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+      return () => observer.disconnect();
+    },
+    () => document.documentElement.dataset.theme === "dark",
+  );
 
 // How this window looks, nothing about the mail: it can live in the webview's storage.
 export function useAppearance() {

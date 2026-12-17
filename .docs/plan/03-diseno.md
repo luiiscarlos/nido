@@ -20,18 +20,17 @@ Recrear en nido el diseño propio de Luis de `nido-electron`, solo correo y ajus
 |---|---|---|
 | 1. Marco | hecha (#35) | — |
 | 2. Lista | hecha (#36) | recuento «N mensajes» |
-| 3. Lector | hecha en parte (#37) | menú «⋯» del mensaje, etiquetas junto al asunto, cuerpo en oscuro, dibujo del nido (lo da Luis) |
+| 3. Lector | hecha en parte (#37) | menú «⋯» del mensaje, etiquetas junto al asunto, dibujo del nido (lo da Luis) |
 | 4. Barra lateral por cuentas | hecha en parte (#38) | diálogo para elegir **y reordenar** bandejas (hoy solo se ocultan, en Ajustes), «Sincronizado hace X» al pie |
 | 5. Ajustes | hecha en parte (#42) | detalles del bloque A |
 | 6. Herramientas | en parte (#42): selección múltiple y spam | bloques D a F |
-| 7. Formato de los correos HTML | sin empezar | bloque G |
+| 7. Formato de los correos HTML | hecha | cambio manual claro/oscuro (después) |
 
 ### A. Fidelidad
 Diferencias entre la app y la referencia:
 - Franja: sacar Fijar (va al «⋯» del mensaje) y dejar un solo botón leído/no leído que cambia según el estado. Grupos: archivar, spam, papelera | destacar, leído | mover, etiquetar.
 - Icono de spam: `OctagonAlert` en franja, barra lateral y menús, y `ShieldCheck` para «No es spam». Hoy son `ShieldAlert` y `TriangleAlert`.
 - Lector: menú «⋯» (responder, reenviar, fijar, papelera) y etiquetas del hilo en píldoras junto al asunto.
-- Cuerpo del mensaje transparente, con el texto del color del tema. Hoy va siempre sobre blanco, también en oscuro. Vale para todos los correos mientras no se haga el bloque G, porque el saneado quita los colores del remitente.
 - Pie de la barra lateral: «Sincronizado hace X».
 - Pesos: nombre de la ficha de cuenta 30/400 y título del redactor 30/300 (hoy 560 los dos).
 - Ficha de cuenta: avatar de 64 con la inicial (22/400), correo debajo del nombre y acciones solo icono en la franja. Avatar de 32 en la lista.
@@ -55,8 +54,8 @@ Menú «Etiquetar como» con búsqueda, marcada o parcial. El núcleo ya sabe a�
 Derecha, abajo u oculto, con la fila de 44 de una línea.
 
 ### G. Formato de los correos HTML
-`sanitize_html` usa la lista por defecto de `ammonia`, que quita `style`, `bgcolor`, `width` y demás: un boletín se ve como texto suelto. Permitir solo propiedades seguras (`filter_style_properties`: colores, fuentes, medidas y bordes; nada con `url()`, ni `position`), con `/security-review`.
-Después, en oscuro: el HTML sin colores propios sigue transparente y el que los tenga va sobre página clara (#fbfaf7) sin tocarlos. Cómo se detecta es lógica nuestra: la de `nido-electron` es heredada. El cambio manual claro/oscuro (en el «⋯», solo con la app en oscuro, global) queda para después.
+Hecho. `sanitize_html` deja pasar una lista de propiedades (`STYLE_PROPERTIES`: colores, fuentes, medidas y bordes) con valores sin más funciones que las de color: nada de `url()`, `position` ni `transform`. Las hojas `<style>` se siguen quitando, así que los boletines que dependen de ellas pierden parte del formato.
+El correo sin colores propios es transparente y usa los del tema; el que los tiene va sobre página clara (#fbfaf7) sin tocarlos (`has_own_colors`). El cambio manual claro/oscuro (en el «⋯», solo con la app en oscuro, global) queda para después.
 
 ## Funciones
 
