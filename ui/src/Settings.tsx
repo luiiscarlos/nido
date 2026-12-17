@@ -74,11 +74,12 @@ interface Props {
   onBack: () => void;
   error: string | null;
   accounts: string[];
-  busy: "sync" | "login" | "download" | null;
+  busy: "sync" | "login" | "download" | "remove" | null;
   onSync: () => void;
   onAddAccount: () => void;
   onCancelLogin: () => void;
-  onRemoveAccount: (email: string) => void;
+  /** Resolves when the removal is over, failed or not (the error is in `error`). */
+  onRemoveAccount: (email: string) => Promise<unknown>;
   theme: Theme;
   onTheme: (theme: Theme) => void;
   snippet: boolean;
@@ -240,6 +241,8 @@ function Accounts({ p, onRemove }: { p: Props; onRemove: (email: string) => void
 export function Settings(p: Props) {
   // The account whose removal is waiting for confirmation.
   const [removing, setRemoving] = useState<string | null>(null);
+  // A ref, not state: two clicks in the same frame both see the old state.
+  const removingNow = useRef(false);
   const current = tabs.find((t) => t.id === p.tab)!;
   return (
     <div className="relative grid h-full grid-cols-[224px_minmax(0,1fr)]">
@@ -325,9 +328,14 @@ export function Settings(p: Props) {
           title="¿Cerrar sesión en esta cuenta?"
           action="Cerrar sesión"
           destructive
+          // Stays open while it runs, so the person sees it is not over; a second click does nothing.
           onConfirm={() => {
-            setRemoving(null);
-            p.onRemoveAccount(removing);
+            if (removingNow.current || p.busy !== null) return;
+            removingNow.current = true;
+            void p.onRemoveAccount(removing).then(() => {
+              removingNow.current = false;
+              setRemoving(null);
+            });
           }}
           onClose={() => setRemoving(null)}
         >

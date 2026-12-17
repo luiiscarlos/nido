@@ -26,7 +26,7 @@ function App() {
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
   const [accounts, setAccounts] = useState<string[] | null>(null);
-  const [busy, setBusy] = useState<"sync" | "login" | "download" | null>(null);
+  const [busy, setBusy] = useState<"sync" | "login" | "download" | "remove" | null>(null);
   // Bumped after a sync, a sign-in or an action so the sidebar and the list reload.
   const [stamp, setStamp] = useState(0);
   const [draft, setDraft] = useState<Start | null>(null);
@@ -82,10 +82,10 @@ function App() {
     api.accounts().then(setAccounts).catch((e) => setError(String(e)));
   }, [stamp]);
 
-  const run = (kind: "sync" | "login", action: () => Promise<unknown>) => {
+  const run = (kind: "sync" | "login" | "remove", action: () => Promise<unknown>) => {
     setBusy(kind);
     setError(null);
-    action()
+    return action()
       .catch((e) => setError(String(e)))
       // Reload even after a failure: part of it may have been saved.
       .finally(() => {
@@ -205,7 +205,7 @@ function App() {
         onAddAccount={addAccount}
         onCancelLogin={() => void api.cancelLogin()}
         onRemoveAccount={(email) =>
-          run("sync", async () => {
+          run("remove", async () => {
             await api.removeAccount(email);
             setOpen(null);
           })
