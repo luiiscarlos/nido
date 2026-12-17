@@ -130,7 +130,7 @@ function Nav({ p }: { p: Props }) {
           className="min-w-0 flex-1 bg-transparent text-[13px] text-foreground outline-none placeholder:text-subtle-foreground"
         />
       </label>
-      <div ref={nav} role="tablist" aria-orientation="vertical" onKeyDown={keys} className="min-h-0 flex-1 overflow-y-auto">
+      <div ref={nav} onKeyDown={keys} className="min-h-0 flex-1 overflow-y-auto">
         {q ? (
           byName.length + byItem.length === 0 ? (
             <p className="px-3 py-2 text-[13px] text-subtle-foreground">Sin resultados</p>
@@ -156,10 +156,7 @@ function Nav({ p }: { p: Props }) {
               {tabs.filter((t) => t.group === g).map((t) => (
                 <button
                   key={t.id}
-                  role="tab"
-                  aria-selected={t.id === p.tab}
                   aria-current={t.id === p.tab ? "page" : undefined}
-                  tabIndex={t.id === p.tab ? 0 : -1}
                   onClick={() => p.onTab(t.id)}
                   className={rowClass}
                 >
@@ -178,7 +175,7 @@ function Accounts({ p, onRemove }: { p: Props; onRemove: (email: string) => void
   const [chosen, setChosen] = useState<string | null>(null);
   const selected = p.accounts.find((a) => a === chosen) ?? p.accounts[0];
   return (
-    <div className="grid h-full min-h-0 grid-cols-[320px_minmax(0,1fr)]">
+    <main className="grid h-full min-h-0 grid-cols-[320px_minmax(0,1fr)]">
       <section className="flex min-h-0 flex-col border-r border-border" aria-label="Cuentas">
         <header data-tauri-drag-region className="px-[18px] pb-2.5 pt-[18px]">
           <h2 className="font-display text-2xl font-light leading-7">Cuentas</h2>
@@ -236,7 +233,7 @@ function Accounts({ p, onRemove }: { p: Props; onRemove: (email: string) => void
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -261,12 +258,26 @@ export function Settings(p: Props) {
               <>
                 <Section title="Aspecto">
                   <Row name="Tema" description="Claro, oscuro o el que use Windows.">
-                    <div role="radiogroup" aria-label="Tema" className="flex gap-0.5">
+                    <div
+                      role="radiogroup"
+                      aria-label="Tema"
+                      className="flex gap-0.5"
+                      onKeyDown={(e) => {
+                        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+                        if (!step) return;
+                        e.preventDefault();
+                        const at = themes.findIndex((t) => t.id === p.theme);
+                        const next = themes[(at + step + themes.length) % themes.length];
+                        p.onTheme(next.id);
+                        e.currentTarget.querySelectorAll<HTMLElement>("[role=radio]")[themes.indexOf(next)]?.focus();
+                      }}
+                    >
                       {themes.map((t) => (
                         <button
                           key={t.id}
                           role="radio"
                           aria-checked={p.theme === t.id}
+                          tabIndex={p.theme === t.id ? 0 : -1}
                           onClick={() => p.onTheme(t.id)}
                           className="h-7 rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground"
                         >
