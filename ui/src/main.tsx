@@ -157,6 +157,10 @@ function App() {
     return () => clearInterval(timer);
   }, [busy, firstPageOnly, load]);
 
+  // The account of the open view was removed: back to the inbox instead of an error.
+  useEffect(() => {
+    if (view.startsWith("mb:") && accounts && !groups.some((g) => g.boxes.some((b) => b.id === view))) setView("inbox");
+  }, [view, groups, accounts]);
   // A mailbox of one account (`mb:` views) is listed under its account.
   const group = groups.find((g) => g.boxes.some((b) => b.id === view));
   const selected = views.find((v) => v.id === view) ?? group?.boxes.find((b) => b.id === view);
