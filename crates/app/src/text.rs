@@ -100,7 +100,7 @@ const STYLE_PROPERTIES: [&str; 59] = [
 fn plain_style(style: &str) -> String {
     let plain = |value: &str| {
         !value.contains('\\')
-            && !["vh", "vmin", "vmax", "vb"]
+            && !["vh", "vmin", "vmax", "vb", "cqh", "cqb", "cqmin", "cqmax"]
                 .iter()
                 .any(|u| value.contains(u))
             && value.match_indices('(').all(|(at, _)| {
@@ -119,24 +119,38 @@ fn plain_style(style: &str) -> String {
             let (name, value) = (name.trim().to_ascii_lowercase(), value.trim());
             // Split inside a comment or a string, the name could carry what the value may not.
             let named = name.bytes().all(|b| b.is_ascii_lowercase() || b == b'-');
-            (named && plain(&value.to_ascii_lowercase())).then(|| {
-                // The shorthand is how most mail sets a colour; anything else in it is ignored.
-                let name = if name == "background" {
-                    "background-color"
-                } else {
-                    &name
-                };
-                format!("{name}:{value}")
-            })
+            // The shorthand is how most mail sets a colour: it goes first, and the rest is ignored.
+            let (name, value) = match name.as_str() {
+                "background" => ("background-color", leading_color(value)),
+                name => (name, value),
+            };
+            (named
+                && (name, value) != ("background-color", "none")
+                && plain(&value.to_ascii_lowercase()))
+            .then(|| format!("{name}:{value}"))
         })
         .collect::<Vec<_>>()
         .join(";")
 }
 
+/// First value of a `background`: up to the parenthesis of a colour function or to the first space.
+fn leading_color(value: &str) -> &str {
+    let first = value.split_whitespace().next().unwrap_or("");
+    match (first.contains('('), value.find(')')) {
+        (true, Some(end)) => &value[..=end],
+        _ => first,
+    }
+}
+
 /// Whether sanitised HTML sets colours of its own, and so needs the light page it was written for.
-/// shortcut: text that merely says "color:" counts too, upgrade if plain messages show up light.
+/// Attributes come out of the sanitiser in double quotes, so links and text do not count.
 pub fn has_own_colors(html: &str) -> bool {
-    html.contains("color:") || html.contains("color=")
+    html.contains("color=\"")
+        || html.split("style=\"").skip(1).any(|rest| {
+            rest.split('"')
+                .next()
+                .is_some_and(|css| css.contains("color:"))
+        })
 }
 
 /// HTML of a message made safe to show: no scripts, style sheets, comments, forms or frames, and
@@ -217,6 +231,12 @@ mod tests {
             ("color:red", "color:red"),
             ("COLOR: RGB(1, 2, 3)", "color:"),
             ("background: #fff", "background-color:"),
+            ("background:#fff none repeat", "background-color:#fff\""),
+            (
+                "background:#fff url(https://t.example/p.gif)",
+                "background-color:#fff\"",
+            ),
+            ("background:rgb(1, 2, 3) none", "background-color:rgb("),
             ("width:600px;position:fixed;padding:4px", "padding:"),
             ("font-family:\"Segoe UI\",Arial", "font-family:"),
             ("display:none", "display:none"),
@@ -248,6 +268,9 @@ mod tests {
             "transform:scale(9)",
             "content:\"x\"",
             "height:100vh",
+            "height:100cqh",
+            "min-width:9cqmax",
+            "background:none",
             "width:expression(alert(1))",
             "--x:url(https://t.example/p.gif)",
         ] {
@@ -262,6 +285,8 @@ mod tests {
                 "transform",
                 "content",
                 "vh",
+                "cq",
+                "background",
                 "expression",
             ] {
                 assert!(!out.contains(bad), "{css} -> {out}");
@@ -279,6 +304,9 @@ mod tests {
         let own = |html: &str| has_own_colors(&sanitize_html(html, false));
         assert!(own("<p style='color:black'>x</p>"));
         assert!(own("<table bgcolor='#fff'><tr><td>x</td></tr></table>"));
+        assert!(!own(
+            "<a href='https://a.example/?color=red'>color: red</a>"
+        ));
         assert!(!own(
             "<p style='margin:0;font-size:14px'>x</p><a href='https://a.example'>y</a>"
         ));

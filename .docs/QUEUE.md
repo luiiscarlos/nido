@@ -6,8 +6,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] Sincronizar sola: al abrir (reanuda una descarga cortada) y cada pocos minutos
 - [ ] Parar una descarga en curso: mientras dura no se puede añadir otra cuenta ni pararla
 - [ ] Precarga de cuerpos en la app (`app::prefetch` solo lo usa el CLI)
-- [ ] Diseño A: fidelidad (franja, «⋯» del mensaje, etiquetas, cuerpo en oscuro, pie de la barra lateral, pesos, menú «De»)
-- [ ] Diseño G: formato de los correos HTML (hoy el saneado quita todos los estilos del remitente; permitir solo los seguros)
+- [ ] Diseño A: fidelidad (franja, «⋯» del mensaje, etiquetas, pie de la barra lateral, pesos, menú «De»)
 - [ ] Responder a todos
 - [ ] Borradores en Gmail: guardar mientras se escribe, no perder nada al cerrar la ventana y seguir un borrador ya guardado
 - [ ] Nombre del remitente en los correos que se envían
@@ -30,6 +29,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [x] Credenciales de Google solo por `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` (app, CLI e instalador); fuera la variable con la ruta a un JSON y su lectura · `chore/credenciales-google-por-entorno` (#40)
 - [x] Diseño de nido-electron 4/6: barra lateral por cuentas (sin el diálogo de reordenar, ver Diseño B) · `feat/ui-barra-cuentas` (#38)
 - [x] Diseño de nido-electron 3/6: lector (sin «⋯» ni etiquetas, ver Diseño A) · `feat/ui-lector-diseno` (#37)
+- [x] Diseño G: formato de los correos HTML y cuerpo según el tema · `feat/formato-html`
 - [x] Diseño de nido-electron 2/6: lista · `feat/ui-lista-diseno` (#36)
 - [x] Diseño de nido-electron 1/6: marco (ventana sin barra de título, columnas, tokens) · `feat/ui-marco`
 - [x] Lista de mensajes virtualizada (plan 02, bloque D) · `feat/ui-lista-virtual`
