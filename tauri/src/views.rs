@@ -258,6 +258,8 @@ pub struct ThreadDto {
 pub struct ThreadsPage {
     pub pinned: Vec<ThreadDto>,
     pub threads: Vec<ThreadDto>,
+    /// Messages in the whole view, not in the page.
+    pub total: usize,
     /// `true` if there may be more after this page.
     pub more: bool,
 }

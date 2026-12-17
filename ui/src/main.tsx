@@ -25,6 +25,7 @@ function App() {
   const [view, setView] = useState("inbox");
   const [pinned, setPinned] = useState<Thread[]>([]);
   const [threads, setThreads] = useState<Thread[]>([]);
+  const [total, setTotal] = useState<number | null>(null);
   const [more, setMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -166,6 +167,7 @@ function App() {
             const seen = new Set(base.map((x) => `${x.account}/${x.id}`));
             return [...base, ...page.threads.filter((x) => !seen.has(`${x.account}/${x.id}`))];
           });
+          setTotal(page.total);
           setMore(page.more);
         })
         .catch((e) => {
@@ -184,6 +186,7 @@ function App() {
     current.current = view;
     setPinned([]);
     setThreads([]);
+    setTotal(null);
     setMore(false);
     setOpen(null);
   }, [view]);
@@ -376,6 +379,7 @@ function App() {
       />}
       <ThreadList
         title={searching ? "Búsqueda" : title}
+        total={total}
         unread={searching ? 0 : (selected?.unread ?? 0)}
         accounts={!searching && group ? [group.email] : (accounts ?? [])}
         onAct={act}

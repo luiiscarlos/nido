@@ -161,6 +161,7 @@ fn threads(
         .threads(scope, PAGE, offset)
         .map_err(|e| e.to_string())?;
     Ok(ThreadsPage {
+        total: store.message_count(scope).map_err(|e| e.to_string())?,
         pinned: pinned.iter().map(thread_dto).collect(),
         more: threads.len() == PAGE,
         threads: threads.iter().map(thread_dto).collect(),

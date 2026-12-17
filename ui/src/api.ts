@@ -44,6 +44,8 @@ export interface Thread {
 export interface ThreadsPage {
   pinned: Thread[];
   threads: Thread[];
+  /** Messages in the whole view, not in the page. */
+  total: number;
   more: boolean;
 }
 
