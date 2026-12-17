@@ -470,24 +470,24 @@ impl MessageStore for Store {
 
     fn unread_count(&self, scope: &Scope) -> Result<usize> {
         let conn = self.conn()?;
-        let (from, args, hide) = scope_sql(&conn, scope)?;
+        let (from, args, within) = scope_sql(&conn, scope)?;
         let sql = format!(
             "SELECT COUNT(*) FROM (
                  SELECT DISTINCT m.account, COALESCE(m.thread_id, m.id)
                  FROM messages m {from} AND m.seen = 0 {})",
-            hidden_clause(hide, "m")
+            within_clause(within)
         );
         count(&conn, &sql, args)
     }
 
     fn message_count(&self, scope: &Scope, listing: &Listing) -> Result<usize> {
         let conn = self.conn()?;
-        let (from, args, hide) = scope_sql(&conn, scope)?;
+        let (from, args, within) = scope_sql(&conn, scope)?;
         // Distinct: a message may be in two mailboxes of the same role.
         let sql = format!(
             "SELECT COUNT(*) FROM (SELECT DISTINCT m.account, m.id FROM messages m {from} {} {})",
             filter_clause(listing),
-            hidden_clause(hide, "m")
+            within_clause(within)
         );
         count(&conn, &sql, args)
     }
@@ -613,7 +613,7 @@ impl MessageStore for Store {
                AND NOT EXISTS (SELECT 1 FROM bodies b WHERE b.account = m.account AND b.id = m.id)
                {}
              ORDER BY m.date DESC, m.id LIMIT ?4",
-            hidden_clause(true, "m")
+            NOT_HIDDEN
         );
         conn.prepare(&sql)
             .and_then(|mut stmt| {
@@ -642,18 +642,7 @@ impl MessageStore for Store {
         id: &str,
         within: Option<MailboxRole>,
     ) -> Result<Vec<MessageHeader>> {
-        let messages = match within {
-            None => hidden_clause(true, "m"),
-            // The role comes from the enum, never from the caller's text.
-            Some(role) => format!(
-                "AND EXISTS (
-                     SELECT 1 FROM message_mailboxes wm
-                     JOIN mailboxes wb ON wb.account = wm.account AND wb.id = wm.mailbox
-                     WHERE wm.account = m.account AND wm.message = m.id AND wb.role = '{}')",
-                role_to_str(role)
-            ),
-        };
-        load_thread(&*self.conn()?, account, id, &messages)
+        load_thread(&*self.conn()?, account, id, &within_clause(within))
     }
 
     fn unread_counts(&self, account: &AccountId) -> Result<Vec<(String, usize)>> {
@@ -666,7 +655,7 @@ impl MessageStore for Store {
                  WHERE m.account = ?1 AND m.seen = 0
                    AND (COALESCE(b.role, '') IN ('trash', 'junk') OR 1 {})
                  GROUP BY mm.mailbox ORDER BY mm.mailbox",
-                hidden_clause(true, "m")
+                NOT_HIDDEN
             ))
             .map_err(db_error)?;
         stmt.query_map([&account.0], |r| {
@@ -830,8 +819,11 @@ enum Pins {
 }
 
 /// The `FROM`/`WHERE` part that selects the messages of `scope` (as `m`), its arguments, and
-/// whether trash and spam are left out.
-fn scope_sql(conn: &Connection, scope: &Scope) -> Result<(String, Vec<Value>, bool)> {
+/// what `within_clause` takes.
+fn scope_sql(
+    conn: &Connection,
+    scope: &Scope,
+) -> Result<(String, Vec<Value>, Option<MailboxRole>)> {
     let text = |s: &str| Value::Text(s.into());
     Ok(match scope {
         Scope::Mailbox { account, mailbox } => (
@@ -839,7 +831,7 @@ fn scope_sql(conn: &Connection, scope: &Scope) -> Result<(String, Vec<Value>, bo
              WHERE m.account = ? AND mm.mailbox = ?"
                 .into(),
             vec![text(&account.0), text(mailbox)],
-            !is_hidden_mailbox(conn, account, mailbox)?,
+            hiding_role(conn, account, mailbox)?,
         ),
         // Gmail has no archive label: archived is whatever is in none of the system mailboxes.
         Scope::Smart(SmartMailbox::Role(MailboxRole::Archive)) => (
@@ -850,7 +842,7 @@ fn scope_sql(conn: &Connection, scope: &Scope) -> Result<(String, Vec<Value>, bo
                    AND b.role IN ('inbox', 'sent', 'drafts', 'trash', 'junk'))"
                 .into(),
             vec![],
-            true,
+            None,
         ),
         Scope::Smart(SmartMailbox::Role(role)) => (
             "JOIN message_mailboxes mm ON mm.account = m.account AND mm.message = m.id
@@ -858,12 +850,12 @@ fn scope_sql(conn: &Connection, scope: &Scope) -> Result<(String, Vec<Value>, bo
              WHERE b.role = ?"
                 .into(),
             vec![text(role_to_str(*role))],
-            !matches!(role, MailboxRole::Trash | MailboxRole::Junk),
+            Some(*role).filter(hides),
         ),
         Scope::Smart(SmartMailbox::Unread) => {
-            ("WHERE m.seen = 0 AND m.draft = 0".into(), vec![], true)
+            ("WHERE m.seen = 0 AND m.draft = 0".into(), vec![], None)
         }
-        Scope::Smart(SmartMailbox::Starred) => ("WHERE m.flagged = 1".into(), vec![], true),
+        Scope::Smart(SmartMailbox::Starred) => ("WHERE m.flagged = 1".into(), vec![], None),
     })
 }
 
@@ -941,7 +933,7 @@ fn thread_page(
     limit: usize,
     offset: usize,
 ) -> Result<Vec<ThreadSummary>> {
-    let (from, mut args, hide) = scope_sql(conn, scope)?;
+    let (from, mut args, within) = scope_sql(conn, scope)?;
     let pinned = format!(
         "AND {} EXISTS (SELECT 1 FROM pinned_threads p
                         WHERE p.account = m.account AND p.thread = COALESCE(m.thread_id, m.id))",
@@ -958,7 +950,7 @@ fn thread_page(
          GROUP BY m.account, tid ORDER BY {}
          LIMIT ? OFFSET ?",
         filter_clause(listing),
-        hidden_clause(hide, "m"),
+        within_clause(within),
         order_clause(listing)
     );
     let keys: Vec<(String, String)> = conn
@@ -972,7 +964,7 @@ fn thread_page(
         .map_err(db_error)?;
     let mut threads = Vec::new();
     for (account, id) in keys {
-        let messages = load_thread(conn, &AccountId(account), &id, &hidden_clause(hide, "m"))?;
+        let messages = load_thread(conn, &AccountId(account), &id, &within_clause(within))?;
         let Some(latest) = messages.last().cloned() else {
             continue;
         };
@@ -1135,32 +1127,48 @@ fn exists(conn: &Connection, key: &MessageKey) -> Result<bool> {
     .map_err(db_error)
 }
 
-/// Whether `mailbox` is the trash or spam of the account.
-fn is_hidden_mailbox(conn: &Connection, account: &AccountId, mailbox: &str) -> Result<bool> {
+/// Conversations are seen apart in the trash and in spam: only with what is there.
+fn hides(role: &MailboxRole) -> bool {
+    matches!(role, MailboxRole::Trash | MailboxRole::Junk)
+}
+
+/// The role of a mailbox, if it is the trash or spam.
+fn hiding_role(
+    conn: &Connection,
+    account: &AccountId,
+    mailbox: &str,
+) -> Result<Option<MailboxRole>> {
     conn.query_row(
-        "SELECT role IN ('trash', 'junk') FROM mailboxes WHERE account = ?1 AND id = ?2",
+        "SELECT role FROM mailboxes WHERE account = ?1 AND id = ?2",
         params![account.0, mailbox],
-        |r| r.get::<_, Option<bool>>(0),
+        |r| r.get::<_, Option<String>>(0),
     )
     .optional()
-    .map(|r| r.flatten().unwrap_or(false))
+    .map(|r| r.flatten().as_deref().and_then(role_from_str).filter(hides))
     .map_err(db_error)
 }
 
-/// SQL that leaves out the messages (`m`) that are in the trash or spam, if `hide`.
-fn hidden_clause(hide: bool, m: &str) -> String {
-    if hide {
-        format!(
-            "AND NOT EXISTS (
-                 SELECT 1 FROM message_mailboxes hm
-                 JOIN mailboxes hb ON hb.account = hm.account AND hb.id = hm.mailbox
-                 WHERE hm.account = {m}.account AND hm.message = {m}.id
-                   AND hb.role IN ('trash', 'junk'))"
-        )
-    } else {
-        String::new()
+/// SQL that leaves only the messages (`m`) in the mailbox with the role `within` or, without one,
+/// those that are neither in the trash nor in spam.
+fn within_clause(within: Option<MailboxRole>) -> String {
+    match within {
+        None => NOT_HIDDEN.into(),
+        // The role comes from the enum, never from the caller's text.
+        Some(role) => format!(
+            "AND EXISTS (
+                 SELECT 1 FROM message_mailboxes wm
+                 JOIN mailboxes wb ON wb.account = wm.account AND wb.id = wm.mailbox
+                 WHERE wm.account = m.account AND wm.message = m.id AND wb.role = '{}')",
+            role_to_str(role)
+        ),
     }
 }
+
+/// SQL that leaves out the messages (`m`) that are in the trash or spam.
+const NOT_HIDDEN: &str = "AND NOT EXISTS (
+    SELECT 1 FROM message_mailboxes hm
+    JOIN mailboxes hb ON hb.account = hm.account AND hb.id = hm.mailbox
+    WHERE hm.account = m.account AND hm.message = m.id AND hb.role IN ('trash', 'junk'))";
 
 /// Messages of a conversation, oldest first. `filter` is constant SQL over `m` that narrows them.
 fn load_thread(
@@ -2255,6 +2263,39 @@ mod tests {
             s.pinned_threads(&inbox, &Listing::default()).unwrap().len(),
             1
         );
+    }
+
+    #[test]
+    fn a_row_of_the_trash_or_spam_sums_up_only_what_is_there() {
+        let s = store();
+        mailboxes(&s);
+        let a = account().id;
+        // The first one was thrown away; the answers stay in the inbox.
+        s.apply_page(
+            &a,
+            &page(
+                vec![
+                    threaded("m1", "t1", 1, &["TRASH"], true),
+                    threaded("m2", "t1", 2, &["INBOX"], false),
+                    threaded("m3", "t1", 3, &["INBOX"], true),
+                ],
+                vec![],
+                "1",
+            ),
+        )
+        .unwrap();
+        let row = |scope: &Scope| {
+            let all = s.threads(scope, &Listing::default(), 10, 0).unwrap();
+            assert_eq!(all.len(), 1);
+            (all[0].latest.key.id.clone(), all[0].messages, all[0].unread)
+        };
+        let trash = Scope::Smart(SmartMailbox::Role(MailboxRole::Trash));
+        assert_eq!(row(&mb(&a, "TRASH")), ("m1".into(), 1, 0));
+        assert_eq!(row(&trash), ("m1".into(), 1, 0));
+        assert_eq!(row(&mb(&a, "INBOX")), ("m3".into(), 2, 1));
+        // The same messages the reader shows.
+        let read = s.thread(&a, "t1", Some(MailboxRole::Trash)).unwrap();
+        assert_eq!((read.len(), &*read[0].key.id), (1, "m1"));
     }
 
     #[test]
