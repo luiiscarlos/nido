@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Pin, Search, Star } from "lucide-react";
-import { btn } from "./components/ui";
-import type { Thread } from "./api";
+import { Archive, Mail, MailOpen, Pin, Search, Star, Trash2 } from "lucide-react";
+import { IconButton, btn } from "./components/ui";
+import type { Action, Thread } from "./api";
 import { shortDate } from "./format";
 
 export interface Open {
@@ -14,6 +14,10 @@ export interface Open {
 
 interface Props {
   title: string;
+  unread: number;
+  accounts: string[];
+  onAct: (t: Thread, action: Action) => void;
+  acting: boolean;
   open: Open | null;
   onOpen: (t: Open) => void;
   pinned: Thread[];
@@ -28,35 +32,99 @@ interface Props {
   snippet: boolean;
 }
 
-function Row({ t, selected, snippet, onOpen }: { t: Thread; selected: boolean; snippet: boolean; onOpen: () => void }) {
+/** `text` with the words of the search marked, ignoring case and accents. */
+function Marked({ text, query }: { text: string; query: string }) {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return text;
+  // Folding can change the length: keep where each folded character came from.
+  let folded = "";
+  const from: number[] = [];
+  let at = 0;
+  for (const char of text) {
+    const f = fold(char);
+    folded += f;
+    for (let i = 0; i < f.length; i++) from.push(at);
+    at += char.length;
+  }
+  from.push(text.length);
+  const ranges: [number, number][] = [];
+  for (const word of words)
+    for (let i = folded.indexOf(word); i >= 0; i = folded.indexOf(word, i + word.length))
+      ranges.push([from[i], from[i + word.length]]);
+  ranges.sort((a, b) => a[0] - b[0]);
+  const out: React.ReactNode[] = [];
+  let done = 0;
+  for (const [start, end] of ranges) {
+    if (end <= done) continue;
+    out.push(text.slice(done, Math.max(start, done)));
+    out.push(<mark key={end} className="rounded-[3px] bg-foreground/18 text-inherit">{text.slice(Math.max(start, done), end)}</mark>);
+    done = end;
+  }
+  out.push(text.slice(done));
+  return out;
+}
+
+const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ς/g, "σ");
+
+interface RowProps {
+  t: Thread;
+  selected: boolean;
+  pinned: boolean;
+  snippet: boolean;
+  query: string;
+  /** Which account it belongs to, when there is more than one. */
+  origin: string | null;
+  acting: boolean;
+  onAct: (action: Action) => void;
+  onOpen: () => void;
+}
+
+function Row({ t, selected, pinned, snippet, query, origin, acting, onAct, onOpen }: RowProps) {
   const unread = t.unread > 0;
+  const meta = selected ? "text-muted-foreground" : "text-subtle-foreground";
+  const icon = { size: 16, "aria-hidden": true } as const;
+  const action = "size-7! h-[26px]!";
   return (
-    <li>
+    <li className="group relative">
       <button
         aria-current={selected || undefined}
         onClick={onOpen}
-        className={`relative block w-full border-b border-border pl-[42px] pr-5 pt-[13px] text-left hover:bg-muted aria-[current]:bg-accent ${snippet ? "h-[104px]" : "h-[69px]"}`}
+        className={`relative block w-full border-b border-border pl-[43px] pr-[18px] pt-[11px] text-left group-hover:bg-muted aria-[current]:bg-accent ${snippet ? "h-[104px]" : "h-[69px]"}`}
       >
+        {unread && (
+          <span role="img" aria-label="No leída" className="absolute left-[21px] top-[19px] size-[7px] rounded-full bg-primary" />
+        )}
         {t.starred && (
-          <Star size={14} aria-label="Destacada" className="absolute left-4 top-[38px] fill-current text-muted-foreground" />
+          <Star size={14} aria-label="Destacada" className="absolute left-[18px] top-[39px] fill-current text-muted-foreground" />
         )}
-        {unread && !t.starred && (
-          <span role="img" aria-label="No leída" className="absolute left-[19px] top-[41px] size-2 rounded-full bg-muted-foreground" />
-        )}
-        <span className="flex items-baseline gap-2.5 leading-[21px]">
-          <span className={`min-w-0 flex-1 truncate ${unread ? "font-[660]" : "font-medium"}`}>{t.from}</span>
-          {t.messages > 1 && <span className="text-xs tabular-nums text-subtle-foreground">{t.messages}</span>}
-          <time className="text-[13px] tabular-nums text-subtle-foreground">{shortDate(t.date)}</time>
+        <span className="flex items-baseline gap-2 leading-6">
+          <span className="min-w-[35%] flex-1 truncate font-[660]"><Marked text={t.from} query={query} /></span>
+          {t.messages > 1 && <span className={`text-xs tabular-nums ${meta}`}>{t.messages}</span>}
+          {origin && <span className={`min-w-0 truncate text-[13px] ${meta}`}>{origin}</span>}
+          {pinned && <Pin size={12} aria-label="Fijada" className={`shrink-0 self-center ${meta}`} />}
+          <time className={`shrink-0 text-[13px] tabular-nums ${meta}`}>{shortDate(t.date)}</time>
         </span>
-        <span className={`mt-px block truncate leading-[21px] ${unread ? "text-foreground" : "text-muted-foreground"}`}>{t.subject}</span>
-        {snippet && <span className={`line-clamp-2 text-[13px] leading-[18px] ${selected ? "text-muted-foreground" : "text-subtle-foreground"}`}>{t.snippet}</span>}
+        <span className={`block truncate leading-[21px] ${unread ? "font-[660] text-foreground" : "text-foreground dark:text-muted-foreground"}`}><Marked text={t.subject} query={query} /></span>
+        {snippet && <span className={`line-clamp-2 text-[13px] leading-[18px] ${meta}`}><Marked text={t.snippet} query={query} /></span>}
       </button>
+      <div className="pointer-events-none absolute right-3 top-1/2 flex -translate-y-1/2 gap-0.5 rounded-full border border-border bg-background p-[3px] opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
+        <IconButton label="Archivar" className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "archive" })}><Archive {...icon} /></IconButton>
+        <IconButton label="Mover a la papelera" className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "trash" })}><Trash2 {...icon} /></IconButton>
+        {unread ? (
+          <IconButton label="Marcar como leído" className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "read" })}><MailOpen {...icon} /></IconButton>
+        ) : (
+          <IconButton label="Marcar como no leído" className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "unread" })}><Mail {...icon} /></IconButton>
+        )}
+      </div>
     </li>
   );
 }
 
+// Account ids are `provider:address`.
+const address = (account: string) => account.slice(account.indexOf(":") + 1);
+
 const SECTION_HEIGHT = 28;
-const section = "flex h-7 items-center gap-1.5 px-[18px] pt-1.5 text-[11.5px] text-muted-foreground";
+const section = "flex h-7 items-center gap-1.5 px-[18px] pt-1.5 text-[11.5px] font-semibold text-muted-foreground";
 // Rows kept mounted above and below what is visible, so scrolling and tabbing never hit a gap.
 const OVERSCAN = 8;
 
@@ -66,6 +134,11 @@ export function ThreadList(props: Props) {
     <Row
       key={`${t.account}/${t.id}`}
       t={t}
+      pinned={pinned.includes(t)}
+      query={props.query}
+      origin={props.accounts.length > 1 ? address(t.account).split("@")[0] : null}
+      acting={props.acting}
+      onAct={(action) => props.onAct(t, action)}
       snippet={props.snippet}
       selected={open?.account === t.account && open.id === t.id}
       onOpen={() =>
@@ -125,10 +198,27 @@ export function ThreadList(props: Props) {
   return (
     <section className="flex min-h-0 flex-col border-r border-border" aria-label={title}>
       <header data-tauri-drag-region className="border-b border-border px-[18px] pb-3 pt-[18px]">
-        <h1 data-tauri-drag-region className="truncate font-display text-2xl font-light leading-7">{title}</h1>
+        <div data-tauri-drag-region className="flex items-baseline gap-3">
+          {/* The more unread mail there is, the heavier the title. */}
+          <h1
+            data-tauri-drag-region
+            className="min-w-0 flex-1 truncate font-display text-2xl leading-7 tracking-[-0.02em] transition-[font-weight] duration-[400ms]"
+            style={{ fontWeight: Math.round(300 + 450 * (1 - Math.exp(-props.unread / 30))) }}
+          >
+            {title}
+          </h1>
+          {props.accounts.length > 0 && (
+            <span className="min-w-0 max-w-[45%] truncate text-xs text-muted-foreground">
+              {props.accounts.length > 1 ? "Todas las cuentas" : props.accounts[0]}
+            </span>
+          )}
+        </div>
+        <p data-tauri-drag-region className="mt-1 text-xs tabular-nums text-subtle-foreground">
+          {props.query.trim() ? "En todo el correo" : props.unread > 0 ? `${props.unread} sin leer` : "Todo leído"}
+        </p>
         <form
           role="search"
-          className="mt-3 flex h-[34px] items-center gap-3 rounded-full bg-muted px-3 text-subtle-foreground focus-within:outline-2 focus-within:outline-ring"
+          className="group/search mt-3 flex h-[34px] items-center gap-3 rounded-full border border-transparent bg-muted px-3 text-subtle-foreground focus-within:border-accent"
           onSubmit={(e) => { e.preventDefault(); props.onSubmit(); }}
         >
           <Search size={16} strokeWidth={1.7} aria-hidden />
@@ -142,7 +232,7 @@ export function ThreadList(props: Props) {
             onChange={(e) => props.onQuery(e.target.value)}
             className="min-w-0 flex-1 text-foreground outline-none! placeholder:text-subtle-foreground"
           />
-          <kbd className="rounded-md bg-accent px-1.5 font-sans text-[11px] text-muted-foreground">Ctrl K</kbd>
+          <kbd className="rounded border border-accent px-1.5 font-sans text-[11px] group-focus-within/search:hidden">Ctrl K</kbd>
         </form>
         {props.notice && <p role="status" className="mt-2 text-xs text-muted-foreground">{props.notice}</p>}
       </header>

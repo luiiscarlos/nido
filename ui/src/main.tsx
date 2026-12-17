@@ -1,6 +1,6 @@
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { type SearchResults, type Thread, type View, api } from "./api";
+import { type Action, type SearchResults, type Thread, type View, api } from "./api";
 import { Sidebar } from "./Sidebar";
 import { Settings, type Tab } from "./Settings";
 import { useAppearance } from "./preferences";
@@ -155,6 +155,26 @@ function App() {
   }, [busy, firstPageOnly, load]);
 
   const title = views.find((v) => v.id === view)?.name ?? "";
+  // An action from a row of the list, which may not be the open conversation.
+  const [acting, setActing] = useState(false);
+  // Apart from `error`, which the reload that follows every action clears.
+  const [actError, setActError] = useState<string | null>(null);
+  const act = (t: Thread, action: Action) => {
+    setActing(true);
+    setActError(null);
+    api
+      .act(t.account, t.id, action)
+      .then(() => {
+        if (action.kind === "read") return;
+        setOpen((o) => (o?.account === t.account && o.id === t.id ? null : o));
+      })
+      .catch((e) => setActError(String(e)))
+      // Reload even after a failure: part of it may have been applied.
+      .finally(() => {
+        setActing(false);
+        setStamp((n) => n + 1);
+      });
+  };
   const changed = (next: Open | null) => {
     setOpen(next);
     setStamp((n) => n + 1);
@@ -209,7 +229,11 @@ function App() {
         onOrganize={() => setSettings("views")}
       />}
       <ThreadList
-        title={title}
+        title={searching ? "Búsqueda" : title}
+        unread={searching ? 0 : (views.find((v) => v.id === view)?.unread ?? 0)}
+        accounts={accounts ?? []}
+        onAct={act}
+        acting={acting}
         open={open}
         onOpen={setOpen}
         pinned={searching ? [] : pinned}
@@ -239,7 +263,7 @@ function App() {
           </button>
           <Toolbar key={open ? `${open.account}/${open.id}` : ""} open={draft ? null : open} onChanged={changed} />
         </div>
-        {error && <p role="alert" className="px-6 py-3 text-[13px]">{error}</p>}
+        {(actError ?? error) && <p role="alert" className="px-6 py-3 text-[13px]">{actError ?? error}</p>}
         {accounts?.length === 0 && (
           <div className="flex flex-1 flex-col items-center justify-center gap-5 px-6">
             <p className="text-center font-display text-[22px] font-light text-muted-foreground">Añade una cuenta de Gmail para empezar</p>

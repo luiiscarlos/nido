@@ -1,5 +1,5 @@
 # Cola de tareas
-- [ ] Diseño de nido-electron 2/6: lista
+- [~] Diseño de nido-electron 2/6: lista
 - [ ] Diseño de nido-electron 3/6: lector
 - [ ] Diseño de nido-electron 4/6: barra lateral por cuentas
 - [ ] Diseño de nido-electron 5/6: ajustes
