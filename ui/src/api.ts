@@ -124,6 +124,10 @@ export const api = {
   messageBody: (account: string, id: string, images = false) =>
     invoke<Message>("message_body", { account, id, images }),
   accounts: () => invoke<string[]>("accounts"),
+  /** Goes with the address on what the account sends; empty if it has none. */
+  senderName: (account: string) => invoke<string>("sender_name", { account }),
+  /** Returns the name as it was kept. */
+  setSenderName: (account: string, name: string) => invoke<string>("set_sender_name", { account, name }),
   addAccount: () => invoke<string>("add_account"),
   /** `false`: stopped with `stopSync`. */
   sync: () => invoke<boolean>("sync"),

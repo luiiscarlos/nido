@@ -120,7 +120,7 @@ async fn outgoing(
     }
     let backend = backend_of(store, &account.id.0)?;
     let from = Address {
-        name: None,
+        name: store.sender_name(&account.id).map_err(text)?,
         email: account.email.clone(),
     };
     let key = |id: String| MessageKey {
@@ -235,6 +235,33 @@ pub async fn delete_draft(store: &Store, account: &str, id: &str) -> Result<(), 
     }
 }
 
+/// Longest sender name, in characters.
+const MAX_SENDER_NAME: usize = 100;
+
+pub fn sender_name(store: &Store, account: &str) -> Result<String, String> {
+    let account = account_of(store, account)?;
+    let name = store.sender_name(&account.id).map_err(|e| e.to_string())?;
+    Ok(name.unwrap_or_default())
+}
+
+/// Returns the name as it was kept: without hidden characters nor spaces around. Empty: none.
+pub fn set_sender_name(store: &Store, account: &str, name: &str) -> Result<String, String> {
+    let account = account_of(store, account)?;
+    let name = plain_name(name)?;
+    store
+        .set_sender_name(&account.id, (!name.is_empty()).then_some(&name))
+        .map_err(|e| e.to_string())?;
+    Ok(name)
+}
+
+fn plain_name(name: &str) -> Result<String, String> {
+    let name = printable(name).trim().to_owned();
+    if name.chars().count() > MAX_SENDER_NAME {
+        return Err("el nombre es demasiado largo".into());
+    }
+    Ok(name)
+}
+
 /// `account`: its id, or its address as the sidebar shows it.
 fn account_of(store: &Store, account: &str) -> Result<Account, String> {
     let accounts = store.accounts().map_err(|e| e.to_string())?;
@@ -323,7 +350,7 @@ pub async fn save_attachment(
 
 #[cfg(test)]
 mod tests {
-    use super::{Mode, addresses};
+    use super::{Mode, addresses, plain_name};
     use nido_domain::model::Address;
 
     #[test]
@@ -331,6 +358,14 @@ mod tests {
         let json = r#"{"kind":"draft","inReplyTo":"a@x","references":["a@x"],"threadId":"t1"}"#;
         let mode: Mode = serde_json::from_str(json).unwrap();
         assert_eq!(serde_json::to_string(&mode).unwrap(), json);
+    }
+
+    #[test]
+    fn a_sender_name_is_one_short_visible_line() {
+        assert_eq!(plain_name("  Ana\r\n\u{202e} Gil ").unwrap(), "Ana Gil");
+        assert_eq!(plain_name(" \u{200b} ").unwrap(), "");
+        assert!(plain_name(&"ñ".repeat(100)).is_ok());
+        assert!(plain_name(&"ñ".repeat(101)).is_err());
     }
 
     #[test]

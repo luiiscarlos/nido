@@ -355,6 +355,27 @@ fn accounts(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<Vec<Strin
     Ok(accounts.iter().map(|a| printable(&a.email)).collect())
 }
 
+/// The name that goes with the address on what an account sends; empty if it has none.
+#[tauri::command(async)]
+fn sender_name(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+) -> Result<String, String> {
+    compose::sender_name(&*core.store(&app)?, &account)
+}
+
+/// Returns the name as it was kept.
+#[tauri::command(async)]
+fn set_sender_name(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    name: String,
+) -> Result<String, String> {
+    compose::set_sender_name(&*core.store(&app)?, &account, &name)
+}
+
 /// Signs in with Gmail (opens the system browser). The window calls `sync` afterwards.
 #[tauri::command]
 async fn add_account(
@@ -407,6 +428,8 @@ fn main() {
             save_attachment,
             remove_account,
             accounts,
+            sender_name,
+            set_sender_name,
             add_account,
             sync,
             stop_sync
