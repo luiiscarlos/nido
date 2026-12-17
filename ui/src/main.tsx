@@ -161,23 +161,24 @@ function App() {
   // Mail is saved page by page while a sync runs: show it as it arrives. Not once the person has
   // loaded more pages, which a reload of the first one would throw away.
   const firstPageOnly = threads.length <= 50;
+  const refresh = useCallback(() => {
+    api.views().then(setViews).catch(() => {});
+    api.accountMailboxes().then(setGroups).catch(() => {});
+    if (firstPageOnly) load(0);
+  }, [firstPageOnly, load]);
   useEffect(() => {
     if (busy !== "sync" && busy !== "download") return;
-    const timer = setInterval(() => {
-      api.views().then(setViews).catch(() => {});
-      api.accountMailboxes().then(setGroups).catch(() => {});
-      if (firstPageOnly) load(0);
-    }, 5000);
+    const timer = setInterval(refresh, 5000);
     return () => clearInterval(timer);
-  }, [busy, firstPageOnly, load]);
+  }, [busy, refresh]);
 
   // Syncs on opening (which resumes a download cut short) and then every few minutes, while nothing
   // else is running.
   // Counted, because `busy` may come and go within one render when a sync fails at once, and then
   // nothing would schedule the next one.
   const [rounds, setRounds] = useState(0);
-  const onFirstPage = useRef(firstPageOnly);
-  onFirstPage.current = firstPageOnly;
+  const latestRefresh = useRef(refresh);
+  latestRefresh.current = refresh;
   const hasAccounts = !!accounts?.length;
   useEffect(() => {
     if (!hasAccounts || busy) return;
@@ -188,11 +189,8 @@ function App() {
         .finally(() => {
           setBusy(null);
           setRounds((n) => n + 1);
-          if (onFirstPage.current) setStamp((n) => n + 1);
-          else {
-            api.views().then(setViews).catch(() => {});
-            api.accountMailboxes().then(setGroups).catch(() => {});
-          }
+          // Not `stamp`: it would repeat the search on screen, which costs quota.
+          latestRefresh.current();
         });
     }, rounds ? SYNC_EVERY : 0);
     return () => clearTimeout(timer);

@@ -2,7 +2,7 @@
 
 Detalle de cada bloque en `plan/03-diseno.md`.
 
-- [ ] Probar con Gmail real (lo hace Luis): spam, lotes de varias conversaciones y que «Archivados» se llena, y recuperar de la papelera y del spam
+- [ ] Probar con Gmail real (lo hace Luis): spam, lotes de varias conversaciones y que «Archivados» se llena, recuperar de la papelera y del spam, el formato de los boletines y la sincronización automática
 - [ ] Parar una descarga en curso: mientras dura no se puede añadir otra cuenta ni pararla
 - [ ] Precarga de cuerpos en la app (`app::prefetch` solo lo usa el CLI)
 - [ ] Diseño A: fidelidad (franja, «⋯» del mensaje, etiquetas, pie de la barra lateral, pesos, menú «De»)
@@ -22,14 +22,14 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 ## Hechas
 
 - [x] Sincronizar sola al abrir y cada 5 minutos · `feat/sincronizar-sola`
-- [x] Recuperar de la papelera y del spam, «No es spam» y vista de spam unificada · `fix/recuperar-papelera-spam`
+- [x] Recuperar de la papelera y del spam, «No es spam» y vista de spam unificada · `fix/recuperar-papelera-spam` (#43)
 - [x] Diseño 6/6, primera parte: selección múltiple y spam · `feat/ui-herramientas` (#42)
 - [x] Vista «Archivados» con Gmail · `fix/vista-archivados` (dentro de #42)
 - [x] Diseño 5/6: ajustes · `feat/ui-ajustes-diseno` (dentro de #42)
 - [x] Credenciales de Google solo por `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` (app, CLI e instalador); fuera la variable con la ruta a un JSON y su lectura · `chore/credenciales-google-por-entorno` (#40)
 - [x] Diseño de nido-electron 4/6: barra lateral por cuentas (sin el diálogo de reordenar, ver Diseño B) · `feat/ui-barra-cuentas` (#38)
 - [x] Diseño de nido-electron 3/6: lector (sin «⋯» ni etiquetas, ver Diseño A) · `feat/ui-lector-diseno` (#37)
-- [x] Diseño G: formato de los correos HTML y cuerpo según el tema · `feat/formato-html`
+- [x] Diseño G: formato de los correos HTML y cuerpo según el tema · `feat/formato-html` (#44)
 - [x] Diseño de nido-electron 2/6: lista · `feat/ui-lista-diseno` (#36)
 - [x] Diseño de nido-electron 1/6: marco (ventana sin barra de título, columnas, tokens) · `feat/ui-marco`
 - [x] Lista de mensajes virtualizada (plan 02, bloque D) · `feat/ui-lista-virtual`
