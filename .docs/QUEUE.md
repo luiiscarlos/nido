@@ -7,10 +7,10 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] Fuera de «Archivados» (búsqueda, Destacados, etiquetas), una conversación ya archivada sigue ofreciendo «Archivar», que no hace nada: el núcleo no dice a la ventana si está archivada
 - [ ] Primer release: fijar las acciones de la CI a SHA, tope de lectura de las respuestas de Gmail (`Api::request`, ver `SECURITY.md`), avisos de licencias de terceros (incluidas las fuentes, OFL-1.1) y probar `release.yml` con un tag real
 - [ ] i18n: que la UI traduzca por variante de `Error` (no por su texto) y pasar a inglés los textos de `Error`
-- [ ] Ventana estática: que el contenido no rebote al desplazar de más, que solo se pueda seleccionar texto dentro de un correo y que nunca salga el menú contextual del navegador
 
 ## Hechas
 
+- [x] Ventana estática: sin rebote al desplazar de más, texto seleccionable solo dentro de un correo y en los campos, y nunca el menú del navegador · `fix/ventana-estatica`
 - [x] Diseño F: panel de lectura a la derecha, abajo u oculto, con la fila de una línea · `feat/panel-lectura`
 - [x] Diseño E: «Reenviar como adjunto» en la lista y el lector · `feat/reenviar-adjunto` (#61)
 - [x] Diseño E: orden y filtros de la lista, y «Etiquetar como» en el menú contextual · `feat/orden-filtros` (#60)

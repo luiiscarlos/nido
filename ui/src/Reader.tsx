@@ -52,6 +52,8 @@ function HtmlBody({ html, images, ownColors, onLink }: { html: string; images: b
         };
         doc.addEventListener("click", follow);
         doc.addEventListener("auxclick", follow);
+        // The window does not see what happens in here.
+        doc.addEventListener("contextmenu", (event) => event.preventDefault());
         // Plus the sideways scroll bar, when there is one.
         const fit = () => setHeight(doc.body.scrollHeight + doc.body.offsetHeight - doc.body.clientHeight);
         // Follows the content (fonts and tables settle after the load).
