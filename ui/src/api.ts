@@ -6,6 +6,12 @@ export interface View {
   unread: number;
 }
 
+export interface AccountBoxes {
+  email: string;
+  /** `id` is the view id the list asks for (`mb:<account>/<mailbox>`). */
+  boxes: View[];
+}
+
 export interface Thread {
   account: string;
   id: string;
@@ -93,6 +99,7 @@ export const api = {
   addAccount: () => invoke<string>("add_account"),
   sync: () => invoke<void>("sync"),
   views: () => invoke<View[]>("views"),
+  accountMailboxes: () => invoke<AccountBoxes[]>("account_mailboxes"),
   hiddenViews: () => invoke<string[]>("hidden_views"),
   setHiddenViews: (ids: string[]) => invoke<void>("set_hidden_views", { ids }),
   threads: (view: string, offset: number) =>

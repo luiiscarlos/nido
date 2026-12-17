@@ -276,6 +276,11 @@ export function Reader({ open, onCompose }: Props) {
   const [folded, setFolded] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [link, setLink] = useState<string | null>(null);
+  // The folded row that was just opened: its button is gone, so focus moves to the open message.
+  const [unfolded, setUnfolded] = useState<string | null>(null);
+  useEffect(() => {
+    if (unfolded) document.querySelector<HTMLElement>(`[id="msg-${unfolded}"] button`)?.focus();
+  }, [unfolded]);
   const account = open?.account;
   const id = open?.id;
   const latest = open?.message;
@@ -316,14 +321,18 @@ export function Reader({ open, onCompose }: Props) {
             key={m.id}
             className="flex w-full items-baseline gap-3 border-b border-border px-10 py-3 text-left text-[13px] text-subtle-foreground hover:bg-accent/50"
             aria-expanded={false}
-            onClick={() => setFolded((f) => new Set([...f].filter((x) => x !== m.id)))}
+            aria-controls={`msg-${m.id}`}
+            onClick={() => {
+              setFolded((f) => new Set([...f].filter((x) => x !== m.id)));
+              setUnfolded(m.id);
+            }}
           >
             <span className="max-w-[200px] shrink-0 truncate font-semibold">{sender(m.from)}</span>
             <span className="min-w-0 flex-1 truncate">{m.snippet}</span>
             <time className="shrink-0 tabular-nums">{longDate(m.date)}</time>
           </button>
         ) : (
-          <section key={m.id} className="border-b border-border px-10 py-3.5">
+          <section key={m.id} id={`msg-${m.id}`} className="border-b border-border px-10 py-3.5">
             <MessageView account={open.account} m={m} onCompose={onCompose} onLink={setLink} />
           </section>
         ),

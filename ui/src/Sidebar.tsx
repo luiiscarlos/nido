@@ -1,9 +1,11 @@
-import { Archive, X, FileText, Flag, Inbox, type LucideIcon, Mail, PanelLeftClose, RefreshCw, Send, Settings, SlidersHorizontal, Star, Trash2, TriangleAlert } from "lucide-react";
-import type { View } from "./api";
+import { useId, useState } from "react";
+import { Archive, ChevronRight, Tag, X, FileText, Flag, Inbox, type LucideIcon, Mail, PanelLeftClose, RefreshCw, Send, Settings, SlidersHorizontal, Star, Trash2, TriangleAlert } from "lucide-react";
+import type { AccountBoxes, View } from "./api";
 import { IconButton } from "./components/ui";
 
 interface Props {
   views: View[];
+  accounts: AccountBoxes[];
   current: string;
   onSelect: (id: string) => void;
   hasAccounts: boolean;
@@ -19,10 +21,49 @@ interface Props {
 const icons: Record<string, LucideIcon> = {
   unread: Mail, sent: Send, drafts: FileText, archive: Archive, trash: Trash2, spam: TriangleAlert, important: Flag, starred: Star,
 };
+// Mailboxes of one account have the same names as the unified views.
+const boxIcons: Record<string, LucideIcon> = {
+  Enviados: Send, Borradores: FileText, Archivados: Archive, Papelera: Trash2, Spam: TriangleAlert,
+};
+
+const row = "flex h-[30px] shrink-0 items-center gap-2 rounded-full px-3 text-left text-muted-foreground hover:bg-muted aria-[current=page]:bg-accent aria-[current=page]:text-foreground";
+
+function Group({ account, current, onSelect }: { account: AccountBoxes; current: string; onSelect: (id: string) => void }) {
+  const key = `sidebarFold:${account.email}`;
+  const region = useId();
+  const [folded, setFolded] = useState(() => localStorage.getItem(key) === "1");
+  const toggle = () => {
+    localStorage.setItem(key, folded ? "0" : "1");
+    setFolded(!folded);
+  };
+  const icon = { size: 16, strokeWidth: 1.7, "aria-hidden": true } as const;
+  return (
+    <div className="shrink-0">
+      <button className="flex h-[28px] w-full items-center gap-1.5 rounded-full px-3 text-left text-xs font-medium text-subtle-foreground hover:bg-muted" aria-expanded={!folded} aria-controls={region} onClick={toggle} title={account.email}>
+        <ChevronRight size={12} aria-hidden className={`shrink-0 transition-transform duration-200 motion-reduce:transition-none ${folded ? "" : "rotate-90"}`} />
+        <span className="min-w-0 flex-1 truncate">{account.email}</span>
+      </button>
+      <div className={`grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none ${folded ? "grid-rows-[0fr]" : "grid-rows-[1fr]"}`}>
+        <div id={region} className="flex min-h-0 flex-col gap-px overflow-hidden" inert={folded}>
+          {account.boxes.map((b) => {
+            const Icon = b.name === "Bandeja de entrada" ? Inbox : (boxIcons[b.name] ?? Tag);
+            return (
+              <button key={b.id} title={b.name} className={row} aria-current={b.id === current ? "page" : undefined} onClick={() => onSelect(b.id)}>
+                <Icon {...icon} className="shrink-0" />
+                <span className="min-w-0 flex-1 truncate">{b.name}</span>
+                {b.unread > 0 && <span className="text-xs tabular-nums text-subtle-foreground">{b.unread}</span>}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const status = { sync: "Sincronizando…", login: "Esperando al navegador…", download: "Descargando correo…" };
 
-export function Sidebar({ views, current, onSelect, hasAccounts, busy, onSync, onCancelLogin, onSettings, onOrganize, onCollapse }: Props) {
+export function Sidebar({ views, accounts, current, onSelect, hasAccounts, busy, onSync, onCancelLogin, onSettings, onOrganize, onCollapse }: Props) {
   const icon = { size: 16, strokeWidth: 1.7, "aria-hidden": true } as const;
   return (
     <nav className="flex min-h-0 flex-col border-r border-border px-2 pt-2.5" aria-label="Bandejas">
@@ -39,7 +80,7 @@ export function Sidebar({ views, current, onSelect, hasAccounts, busy, onSync, o
             <button
               key={v.id}
               title={v.name}
-              className="flex h-[30px] shrink-0 items-center gap-2 rounded-full px-3 text-left text-muted-foreground hover:bg-muted aria-[current=page]:bg-accent aria-[current=page]:text-foreground"
+              className={row}
               aria-current={v.id === current ? "page" : undefined}
               onClick={() => onSelect(v.id)}
             >
@@ -49,6 +90,7 @@ export function Sidebar({ views, current, onSelect, hasAccounts, busy, onSync, o
             </button>
           );
         })}
+        {accounts.map((a) => <Group key={a.email} account={a} current={current} onSelect={onSelect} />)}
       </div>
       {(hasAccounts || busy !== null) && (
         <div className="flex items-center justify-between gap-1.5 border-t border-border py-2 pl-3 pr-1 text-xs text-subtle-foreground">

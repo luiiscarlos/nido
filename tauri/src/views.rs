@@ -3,9 +3,12 @@
 
 use nido_app::text::{body_text, printable, sanitize_html};
 use nido_domain::model::{
-    Address, MailboxRole, MessageHeader, Scope, SmartMailbox, StoredMessage, ThreadSummary,
+    AccountId, Address, MailboxRole, MessageHeader, Scope, SmartMailbox, StoredMessage,
+    ThreadSummary,
 };
+use nido_domain::ports::MessageStore;
 use serde::Serialize;
+use std::collections::HashMap;
 
 /// Conversations per page (the store caps it too).
 pub const PAGE: usize = 50;
@@ -69,6 +72,109 @@ pub fn scope_of(id: &str) -> Option<&'static Scope> {
         .iter()
         .find(|(v, ..)| *v == id)
         .map(|(_, _, scope)| scope)
+}
+
+/// A mailbox of one account, listed under it in the sidebar.
+#[derive(Serialize)]
+pub struct BoxDto {
+    /// View id (`mb:<account>/<mailbox>`), the same the window sends to `threads`.
+    pub id: String,
+    pub name: String,
+    pub unread: usize,
+}
+
+#[derive(Serialize)]
+pub struct AccountBoxes {
+    pub email: String,
+    pub boxes: Vec<BoxDto>,
+}
+
+const BOX_PREFIX: &str = "mb:";
+
+/// Splits `mb:<account>/<mailbox>`. Account ids have no `/`, mailbox ids may.
+fn split_box_id(id: &str) -> Option<(&str, &str)> {
+    id.strip_prefix(BOX_PREFIX)?.split_once('/')
+}
+
+/// Name and sidebar position of a role; `All` ("all mail") is not shown, the unified views cover it.
+fn role_slot(role: MailboxRole) -> Option<(usize, &'static str)> {
+    Some(match role {
+        MailboxRole::Inbox => (0, "Bandeja de entrada"),
+        MailboxRole::Drafts => (1, "Borradores"),
+        MailboxRole::Sent => (2, "Enviados"),
+        MailboxRole::Archive => (3, "Archivados"),
+        MailboxRole::Junk => (4, "Spam"),
+        MailboxRole::Trash => (5, "Papelera"),
+        MailboxRole::All => return None,
+    })
+}
+
+/// The mailboxes of every account: the standard ones in a fixed order, then the person's own labels
+/// (provider-internal mailboxes are named like their id and stay out).
+pub fn account_boxes(store: &impl MessageStore) -> Result<Vec<AccountBoxes>, String> {
+    let err = |e: nido_domain::error::Error| e.to_string();
+    store
+        .accounts()
+        .map_err(err)?
+        .into_iter()
+        .map(|account| {
+            let unread: HashMap<String, usize> = store
+                .unread_counts(&account.id)
+                .map_err(err)?
+                .into_iter()
+                .collect();
+            let mut boxes: Vec<(usize, BoxDto)> = store
+                .mailboxes(&account.id)
+                .map_err(err)?
+                .into_iter()
+                .filter_map(|m| {
+                    let (rank, name) = match m.role {
+                        Some(role) => {
+                            let (rank, name) = role_slot(role)?;
+                            (rank, name.to_owned())
+                        }
+                        None if m.name != m.id => (usize::MAX, printable(&m.name)),
+                        None => return None,
+                    };
+                    Some((
+                        rank,
+                        BoxDto {
+                            id: format!("{BOX_PREFIX}{}/{}", account.id.0, m.id),
+                            unread: unread.get(&m.id).copied().unwrap_or(0),
+                            name,
+                        },
+                    ))
+                })
+                .collect();
+            boxes.sort_by_key(|(rank, _)| *rank); // stable: labels keep the store's name order
+            Ok(AccountBoxes {
+                email: printable(&account.email),
+                boxes: boxes.into_iter().map(|(_, b)| b).collect(),
+            })
+        })
+        .collect()
+}
+
+/// The scope of a view id from the window: one of ours, or a mailbox that exists in the store.
+pub fn view_scope(store: &impl MessageStore, id: &str) -> Result<Scope, String> {
+    if let Some(scope) = scope_of(id) {
+        return Ok(scope.clone());
+    }
+    let unknown = || "vista desconocida".to_owned();
+    let (account, mailbox) = split_box_id(id).ok_or_else(unknown)?;
+    let account = AccountId(account.to_owned());
+    let known = store
+        .mailboxes(&account)
+        .map_err(|e| e.to_string())?
+        .iter()
+        .any(|m| m.id == mailbox);
+    if !known {
+        return Err(unknown());
+    }
+    Ok(Scope::Mailbox {
+        account,
+        mailbox: mailbox.to_owned(),
+    })
 }
 
 #[derive(Serialize, Debug, PartialEq)]
@@ -246,6 +352,17 @@ mod tests {
         assert!(scope_of("trash").is_some());
         assert!(scope_of("../x").is_none());
         assert!(scope_of("").is_none());
+    }
+
+    #[test]
+    fn mailbox_view_ids_split_on_the_first_slash() {
+        assert_eq!(
+            split_box_id("mb:gmail:a@b.c/Label_1/x"),
+            Some(("gmail:a@b.c", "Label_1/x"))
+        );
+        assert_eq!(split_box_id("mb:nope"), None);
+        assert_eq!(split_box_id("inbox"), None);
+        assert!(scope_of("mb:gmail:a@b.c/INBOX").is_none());
     }
 
     #[test]

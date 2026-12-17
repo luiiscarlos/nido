@@ -1,6 +1,6 @@
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { type Action, type SearchResults, type Thread, type View, api } from "./api";
+import { type AccountBoxes, type Action, type SearchResults, type Thread, type View, api } from "./api";
 import { Sidebar } from "./Sidebar";
 import { Settings, type Tab } from "./Settings";
 import { useAppearance } from "./preferences";
@@ -17,6 +17,7 @@ import "./theme.css";
 
 function App() {
   const [views, setViews] = useState<View[]>([]);
+  const [groups, setGroups] = useState<AccountBoxes[]>([]);
   const [view, setView] = useState("inbox");
   const [pinned, setPinned] = useState<Thread[]>([]);
   const [threads, setThreads] = useState<Thread[]>([]);
@@ -77,6 +78,7 @@ function App() {
 
   useEffect(() => {
     api.views().then(setViews).catch((e) => setError(String(e)));
+    api.accountMailboxes().then(setGroups).catch((e) => setError(String(e)));
     api.accounts().then(setAccounts).catch((e) => setError(String(e)));
   }, [stamp]);
 
@@ -149,12 +151,20 @@ function App() {
     if (busy !== "sync" && busy !== "download") return;
     const timer = setInterval(() => {
       api.views().then(setViews).catch(() => {});
+      api.accountMailboxes().then(setGroups).catch(() => {});
       if (firstPageOnly) load(0);
     }, 5000);
     return () => clearInterval(timer);
   }, [busy, firstPageOnly, load]);
 
-  const title = views.find((v) => v.id === view)?.name ?? "";
+  // The account of the open view was removed: back to the inbox instead of an error.
+  useEffect(() => {
+    if (view.startsWith("mb:") && accounts && !groups.some((g) => g.boxes.some((b) => b.id === view))) setView("inbox");
+  }, [view, groups, accounts]);
+  // A mailbox of one account (`mb:` views) is listed under its account.
+  const group = groups.find((g) => g.boxes.some((b) => b.id === view));
+  const selected = views.find((v) => v.id === view) ?? group?.boxes.find((b) => b.id === view);
+  const title = selected?.name ?? "";
   // An action from a row of the list, which may not be the open conversation.
   const [acting, setActing] = useState(false);
   // Apart from `error`, which the reload that follows every action clears.
@@ -219,6 +229,7 @@ function App() {
       {columns.collapsed ? <div /> : <Sidebar
         onCollapse={columns.toggle}
         views={views.filter((v) => !hidden.includes(v.id))}
+        accounts={groups}
         current={view}
         onSelect={setView}
         hasAccounts={!!accounts?.length}
@@ -230,8 +241,8 @@ function App() {
       />}
       <ThreadList
         title={searching ? "Búsqueda" : title}
-        unread={searching ? 0 : (views.find((v) => v.id === view)?.unread ?? 0)}
-        accounts={accounts ?? []}
+        unread={searching ? 0 : (selected?.unread ?? 0)}
+        accounts={!searching && group ? [group.email] : (accounts ?? [])}
         onAct={act}
         acting={acting}
         open={open}
