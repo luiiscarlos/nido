@@ -30,6 +30,7 @@ function HtmlBody({ html, images, onLink }: { html: string; images: boolean; onL
       className={`block w-full bg-white transition-opacity duration-[120ms] motion-reduce:transition-none ${ready ? "opacity-100" : "opacity-0"}`}
       style={{ height }}
       onLoad={(e) => {
+        setReady(true);
         const doc = e.currentTarget.contentDocument;
         if (!doc) return;
         // Links never navigate the frame: the person is asked and they open outside.
@@ -46,7 +47,6 @@ function HtmlBody({ html, images, onLink }: { html: string; images: boolean; onL
         observer.current = new ResizeObserver(() => setHeight(doc.body.scrollHeight));
         observer.current.observe(doc.body);
         setHeight(doc.body.scrollHeight);
-        setReady(true);
       }}
     />
   );
