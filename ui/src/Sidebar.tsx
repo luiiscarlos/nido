@@ -11,6 +11,7 @@ interface Props {
   hasAccounts: boolean;
   /** What is running, if anything. "download" is the sync that follows a sign-in. */
   busy: "sync" | "login" | "download" | "remove" | null;
+  syncFailed: boolean;
   onSync: () => void;
   onCancelLogin: () => void;
   onSettings: () => void;
@@ -63,7 +64,7 @@ function Group({ account, current, onSelect }: { account: AccountBoxes; current:
 
 const status = { sync: "Sincronizando…", login: "Esperando al navegador…", download: "Descargando correo…", remove: "Cerrando sesión…" };
 
-export function Sidebar({ views, accounts, current, onSelect, hasAccounts, busy, onSync, onCancelLogin, onSettings, onOrganize, onCollapse }: Props) {
+export function Sidebar({ views, accounts, current, onSelect, hasAccounts, busy, syncFailed, onSync, onCancelLogin, onSettings, onOrganize, onCollapse }: Props) {
   const icon = { size: 16, strokeWidth: 1.7, "aria-hidden": true } as const;
   return (
     <nav className="flex min-h-0 flex-col border-r border-border px-2 pt-2.5" aria-label="Bandejas">
@@ -94,7 +95,7 @@ export function Sidebar({ views, accounts, current, onSelect, hasAccounts, busy,
       </div>
       {(hasAccounts || busy !== null) && (
         <div className="flex items-center justify-between gap-1.5 border-t border-border py-2 pl-3 pr-1 text-xs text-subtle-foreground">
-          <span role="status" className="min-w-0 truncate">{busy ? status[busy] : ""}</span>
+          <span role="status" className="min-w-0 truncate">{busy ? status[busy] : syncFailed ? "No se pudo sincronizar" : ""}</span>
           {busy === "login" ? (
             <IconButton label="Cancelar el inicio de sesión" onClick={onCancelLogin}><X size={14} aria-hidden /></IconButton>
           ) : (

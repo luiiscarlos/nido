@@ -3,7 +3,6 @@
 Detalle de cada bloque en `plan/03-diseno.md`.
 
 - [ ] Probar con Gmail real (lo hace Luis): spam, lotes de varias conversaciones y que «Archivados» se llena, y recuperar de la papelera y del spam
-- [ ] Sincronizar sola: al abrir (reanuda una descarga cortada) y cada pocos minutos
 - [ ] Parar una descarga en curso: mientras dura no se puede añadir otra cuenta ni pararla
 - [ ] Precarga de cuerpos en la app (`app::prefetch` solo lo usa el CLI)
 - [ ] Diseño A: fidelidad (franja, «⋯» del mensaje, etiquetas, pie de la barra lateral, pesos, menú «De»)
@@ -22,6 +21,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 ## Hechas
 
+- [x] Sincronizar sola al abrir y cada 5 minutos · `feat/sincronizar-sola`
 - [x] Recuperar de la papelera y del spam, «No es spam» y vista de spam unificada · `fix/recuperar-papelera-spam`
 - [x] Diseño 6/6, primera parte: selección múltiple y spam · `feat/ui-herramientas` (#42)
 - [x] Vista «Archivados» con Gmail · `fix/vista-archivados` (dentro de #42)
