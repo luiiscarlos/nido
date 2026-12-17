@@ -30,6 +30,35 @@ pub enum Action {
     Spam,
     /// Takes it out of the trash or the spam, back to the inbox.
     Restore,
+    /// Puts a label of the person on it, or takes it off.
+    Label {
+        mailbox: String,
+        on: bool,
+    },
+}
+
+/// A mailbox the person made: provider-internal ones are named like their id.
+fn is_label(m: &Mailbox) -> bool {
+    m.role.is_none() && m.name != m.id
+}
+
+/// The messages a label has to be put on, or taken off. Gmail does not allow labels on drafts.
+fn to_label<'a>(
+    messages: &'a [MessageHeader],
+    mailboxes: &[Mailbox],
+    mailbox: &String,
+    on: bool,
+) -> Result<Vec<&'a MessageHeader>, String> {
+    if !mailboxes.iter().any(|m| m.id == *mailbox && is_label(m)) {
+        return Err("etiqueta desconocida".into());
+    }
+    if on && messages.iter().all(|h| h.flags.draft) {
+        return Err("los borradores no admiten etiquetas".into());
+    }
+    Ok(messages
+        .iter()
+        .filter(|h| h.mailboxes.contains(mailbox) != on && !(on && h.flags.draft))
+        .collect())
 }
 
 /// The change that takes a message to another mailbox: it leaves the inbox and, when acting from
@@ -131,6 +160,18 @@ pub async fn act(
         Action::Move { .. } | Action::Spam | Action::Restore => {
             (all(|_| true), Some(relocation(&mailboxes, &action, place)?))
         }
+        Action::Label { mailbox, on } => {
+            let ids = vec![mailbox.clone()];
+            let (add, remove) = if *on { (ids, vec![]) } else { (vec![], ids) };
+            (
+                to_label(&messages, &mailboxes, mailbox, *on)?,
+                Some(Change {
+                    add,
+                    remove,
+                    ..Change::default()
+                }),
+            )
+        }
         Action::Trash => (all(|_| true), None),
         Action::Pin | Action::Unpin => unreachable!("handled above"),
     };
@@ -178,6 +219,43 @@ pub fn move_targets(store: &Store, account: String) -> Result<Vec<MailboxDto>, S
                 id: m.id,
             }),
             _ => None,
+        })
+        .collect())
+}
+
+#[derive(Serialize)]
+pub struct LabelDto {
+    id: String,
+    name: String,
+    /// How many of the conversations asked about carry it, in any of their messages.
+    threads: usize,
+}
+
+/// The person's labels and how many of the conversations `ids` carry each one.
+pub fn thread_labels(
+    store: &impl MessageStore,
+    account: String,
+    ids: &[String],
+    place: Option<Place>,
+) -> Result<Vec<LabelDto>, String> {
+    let account = AccountId(account);
+    let threads = ids
+        .iter()
+        .map(|id| store.thread(&account, id, place.map(Place::role)))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())?;
+    Ok(store
+        .mailboxes(&account)
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .filter(is_label)
+        .map(|m| LabelDto {
+            name: printable(&m.name),
+            threads: threads
+                .iter()
+                .filter(|t| t.iter().any(|h| h.mailboxes.contains(&m.id)))
+                .count(),
+            id: m.id,
         })
         .collect())
 }
@@ -313,6 +391,28 @@ mod tests {
         assert_eq!(go(to("Label_1"), None), pair("Label_1", "INBOX"));
         assert_eq!(go(Action::Spam, None), pair("SPAM", "INBOX"));
         assert!(relocation(&boxes, &to("nope"), None).is_err());
+    }
+
+    #[test]
+    fn a_label_goes_only_where_it_is_missing_and_never_on_a_draft() {
+        let boxes = [("Label_1", "Atlas"), ("UNREAD", "UNREAD")].map(|(id, name)| Mailbox {
+            id: id.into(),
+            name: name.into(),
+            role: None,
+        });
+        let mut messages = ["with", "without", "draft"].map(|id| header("a", id, "t", 1));
+        messages[0].mailboxes = vec!["Label_1".into()];
+        messages[2].flags.draft = true;
+        let go = |messages: &[MessageHeader], label: &str, on| {
+            to_label(messages, &boxes, &label.to_owned(), on)
+                .map(|hs| hs.iter().map(|h| h.key.id.clone()).collect::<Vec<_>>())
+        };
+        assert_eq!(go(&messages, "Label_1", true).unwrap(), ["without"]);
+        assert_eq!(go(&messages, "Label_1", false).unwrap(), ["with"]);
+        assert!(go(&messages[2..], "Label_1", true).is_err());
+        // Internal or unknown mailboxes are not labels.
+        assert!(go(&messages, "UNREAD", true).is_err());
+        assert!(go(&messages, "nope", true).is_err());
     }
 
     #[test]

@@ -23,7 +23,7 @@ Recrear en nido el diseño propio de Luis de `nido-electron`, solo correo y ajus
 | 3. Lector | hecha en parte (#37) | dibujo del nido (lo da Luis) |
 | 4. Barra lateral por cuentas | hecha (#38, #56) | — |
 | 5. Ajustes | hecha (#42) | — |
-| 6. Herramientas | en parte (#42): selección múltiple y spam | bloques D a F |
+| 6. Herramientas | en parte (#42): selección múltiple y spam | bloques E y F |
 | 7. Formato de los correos HTML | hecha | cambio manual claro/oscuro (después) |
 
 ### A. Fidelidad
@@ -33,7 +33,6 @@ Hecho. Lo que no se deduce de la referencia:
 - Etiquetas del hilo: las de todos sus mensajes que tienen fila en la barra lateral, también «Enviados».
 - «Sincronizado hace X» cuenta desde la última sincronización buena desde que se abrió la app; no se guarda.
 - Nombre de la cuenta: lo de antes de la @, hasta que se le pueda poner uno.
-- «Etiquetar» entra en la franja con el bloque D.
 
 ### B. Elegir y reordenar bandejas
 Hecho: diálogo con arrastre y flechas, desde «Organizar bandejas» en la barra lateral. El orden se guarda en las preferencias del núcleo (`views.order`). Solo las bandejas de todas las cuentas; la de entrada se mueve, pero no se oculta.
@@ -42,7 +41,7 @@ Hecho: diálogo con arrastre y flechas, desde «Organizar bandejas» en la barra
 Hecho: «N mensajes · N sin leer» en la cabecera de la lista. Los mensajes son los del buzón; «sin leer» cuenta conversaciones, como la barra lateral, y solo si el mensaje sin leer está en ese buzón. La fila sigue resumiendo la conversación entera.
 
 ### D. Etiquetar
-Menú «Etiquetar como» con búsqueda, marcada o parcial. El núcleo ya sabe añadir y quitar buzones.
+Hecho: «Etiquetar como» en la franja, con búsqueda por inicio de palabra. Una conversación lleva la etiqueta si la lleva alguno de sus mensajes; al ponerla va a todos menos a los borradores, que en Gmail no la admiten. Con conversaciones de varias cuentas queda desactivado, como «Mover a». Fuera: «Crear “nombre”» (el núcleo no sabe crear etiquetas) y el menú contextual (bloque E).
 
 ### E. Orden, filtros y menú contextual
 - Orden por fecha, tamaño y asunto, con dirección; filtros «No leídos» y «Adjuntos». Necesita consultas nuevas en `store`: no vale ordenar solo las páginas cargadas.

@@ -13,6 +13,7 @@ fn main() {
             "message_body",
             "act",
             "move_targets",
+            "thread_labels",
             "search",
             "open_link",
             "cancel_login",

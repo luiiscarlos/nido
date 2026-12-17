@@ -3,7 +3,6 @@
 Detalle de cada bloque en `plan/03-diseno.md`.
 
 - [ ] Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga
-- [ ] Diseño D: etiquetar
 - [ ] Diseño E: orden y filtros
 - [ ] Diseño F: panel de lectura a la derecha, abajo u oculto
 - [ ] En papelera y spam, la fila resume toda la conversación: si parte sigue en la bandeja, enseña como último un mensaje que no está ahí (`thread_page`, `store`)
@@ -13,6 +12,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 ## Hechas
 
+- [x] Diseño D: «Etiquetar como» en la franja, con búsqueda y estado marcada o parcial · `feat/etiquetar`
 - [x] Guardar correo ya no se frena al crecer la base: el índice de búsqueda se busca por número de fila · `fix/guardado-lento`
 - [x] Diseño C: recuento «N mensajes» en la cabecera de la lista y contadores de no leídos solo con lo que hay en cada buzón · `feat/recuento-mensajes`
 - [x] Diseño B: diálogo para elegir y reordenar bandejas · `feat/reordenar-bandejas`

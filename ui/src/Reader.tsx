@@ -5,6 +5,7 @@ import { type Start, forwardOf, replyAllTo, replyTo, resume } from "./Composer";
 import { Archive, ChevronDown, ChevronRight, Ellipsis, File, FolderInput, Forward, Mail, MailOpen, OctagonAlert, PenLine, Pin, PinOff, Reply, ReplyAll, Star, StarOff, Trash2, X } from "lucide-react";
 import { Confirm, IconButton, Menu, type MenuItem, btn } from "./components/ui";
 import { useDark } from "./preferences";
+import { LabelMenu } from "./LabelMenu";
 import { type Open, restore } from "./ThreadList";
 
 // No scripts, no network, no navigation: only what `sanitize_html` left. `allow-same-origin` (without
@@ -255,6 +256,13 @@ export function Toolbar({ open, marked, acting, onChanged, onBatch, onClearMarks
         heading
         groups={[targets.map((t) => ({ label: t.name, select: () => run({ kind: "move", mailbox: t.id }, close) }))]}
       />
+      <LabelMenu
+        account={account}
+        ids={on.map((t) => t.id)}
+        place={place}
+        disabled={off}
+        onPick={(mailbox, add) => run({ kind: "label", mailbox, on: add }, (o) => o)}
+      />
       {batch && <span data-tauri-drag-region className="flex-1 basis-0" aria-hidden />}
     </div>
       {message && (
@@ -285,6 +293,8 @@ interface Props {
   open: Open | null;
   /** The mailboxes of every account, for the names of the labels. */
   boxes: View[];
+  /** Changes after every action: the labels may be others. */
+  stamp: number;
   acting: boolean;
   /** An action on the whole open conversation. */
   onAct: (action: Action) => void;
@@ -363,7 +373,7 @@ function MessageView({ account, m, actions, acting, onCompose, onLink }: Message
   );
 }
 
-export function Reader({ open, boxes, acting, onAct, onCompose }: Props) {
+export function Reader({ open, boxes, stamp, acting, onAct, onCompose }: Props) {
   const [messages, setMessages] = useState<Message[] | null>(null);
   // Older read messages start folded; the latest and the unread ones start open.
   const [folded, setFolded] = useState<Set<string>>(new Set());
@@ -398,6 +408,24 @@ export function Reader({ open, boxes, acting, onAct, onCompose }: Props) {
       active = false;
     };
   }, [account, id, latest, place]);
+
+  // Only the labels: the rest of what is on screen stays as it is.
+  useEffect(() => {
+    if (!stamp || !account || !id) return;
+    let active = true;
+    api
+      .thread(account, id, place)
+      .then((fresh) => {
+        if (!active) return;
+        const now = new Map(fresh.map((m) => [m.id, m.mailboxes]));
+        setMessages((ms) => ms && ms.map((m) => ({ ...m, mailboxes: now.get(m.id) ?? m.mailboxes })));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+    // Not on opening: the effect above has just read them.
+  }, [stamp]);
 
   if (!open) return <p className={empty}>Ninguna conversación abierta</p>;
   if (error) return <p role="alert" className="px-6 py-4 text-[13px]">{error}</p>;

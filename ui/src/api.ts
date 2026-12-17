@@ -81,11 +81,17 @@ export interface Message {
 
 export type Action =
   | { kind: "read" | "unread" | "star" | "unstar" | "archive" | "trash" | "spam" | "restore" | "pin" | "unpin" }
-  | { kind: "move"; mailbox: string };
+  | { kind: "move"; mailbox: string }
+  | { kind: "label"; mailbox: string; on: boolean };
 
 export interface Mailbox {
   id: string;
   name: string;
+}
+
+export interface Label extends Mailbox {
+  /** How many of the conversations asked about carry it. */
+  threads: number;
 }
 
 export interface SearchResults {
@@ -125,6 +131,8 @@ export const api = {
   /** `false`: done on the server, the local copy catches up with the next sync. */
   act: (account: string, id: string, action: Action, place: Place) => invoke<boolean>("act", { account, id, action, place }),
   moveTargets: (account: string) => invoke<Mailbox[]>("move_targets", { account }),
+  /** The labels of the account, and how many of the conversations `ids` carry each one. */
+  threadLabels: (account: string, ids: string[], place: Place) => invoke<Label[]>("thread_labels", { account, ids, place }),
   search: (query: string, remote: boolean) => invoke<SearchResults>("search", { query, remote }),
   openLink: (url: string) => invoke<void>("open_link", { url }),
   cancelLogin: () => invoke<void>("cancel_login"),

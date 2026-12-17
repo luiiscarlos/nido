@@ -254,6 +254,21 @@ fn move_targets(
     actions::move_targets(&*core.store(&app)?, account)
 }
 
+/// The person's labels, with how many of the conversations `ids` carry each one.
+#[tauri::command(async)]
+fn thread_labels(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    ids: Vec<String>,
+    place: Option<Place>,
+) -> Result<Vec<actions::LabelDto>, String> {
+    if !plain_id(&account) || !ids.iter().all(|id| plain_id(id)) {
+        return Err("conversación no válida".into());
+    }
+    actions::thread_labels(&*core.store(&app)?, account, &ids, place)
+}
+
 #[tauri::command]
 async fn search(
     app: tauri::AppHandle,
@@ -441,6 +456,7 @@ fn main() {
             message_body,
             act,
             move_targets,
+            thread_labels,
             search,
             open_link,
             cancel_login,
