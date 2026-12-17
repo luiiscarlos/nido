@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Inbox, LogOut, type LucideIcon, Plus, RefreshCw, Search, Shield, Square, Sun, User } from "lucide-react";
 import { type View, api } from "./api";
 import { Confirm, IconButton, Toggle, btn } from "./components/ui";
-import type { Theme } from "./preferences";
+import type { Pane, Theme } from "./preferences";
 import { fold } from "./format";
 
 export type Tab = "accounts" | "appearance" | "views" | "privacy";
@@ -14,7 +14,7 @@ const tabs: { id: Tab; name: string; group: Group; icon: LucideIcon; items: stri
   { id: "accounts", name: "Cuentas", group: "Correo", icon: User, items: ["Añadir cuenta de Gmail", "Cerrar sesión", "Sincronizar ahora", "Nombre del remitente"] },
   { id: "views", name: "Bandejas", group: "Correo", icon: Inbox, items: ["Bandejas visibles en la barra lateral"] },
   { id: "privacy", name: "Privacidad", group: "Correo", icon: Shield, items: ["Bloquear imágenes remotas", "Confirmar antes de abrir un enlace"] },
-  { id: "appearance", name: "Apariencia", group: "Interfaz", icon: Sun, items: ["Tema", "Extracto en la lista"] },
+  { id: "appearance", name: "Apariencia", group: "Interfaz", icon: Sun, items: ["Tema", "Panel de lectura", "Extracto en la lista"] },
 ];
 const groups: Group[] = ["Correo", "Interfaz"];
 
@@ -23,6 +23,44 @@ const themes: { id: Theme; name: string }[] = [
   { id: "light", name: "Claro" },
   { id: "dark", name: "Oscuro" },
 ];
+
+const panes: { id: Pane; name: string }[] = [
+  { id: "right", name: "Derecha" },
+  { id: "bottom", name: "Abajo" },
+  { id: "hidden", name: "Oculto" },
+];
+
+/** One of a few options, all on screen. Arrows move through them and choose, as in any radio group. */
+function Radios<T extends string>({ label, options, value, onChange, className, children }: {
+  label: string;
+  options: { id: T; name: string }[];
+  value: T;
+  onChange: (id: T) => void;
+  className: string;
+  children: (option: { id: T; name: string }) => React.ReactNode;
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="flex gap-0.5"
+      onKeyDown={(e) => {
+        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        const next = (options.findIndex((o) => o.id === value) + step + options.length) % options.length;
+        onChange(options[next].id);
+        e.currentTarget.querySelectorAll<HTMLElement>("[role=radio]")[next]?.focus();
+      }}
+    >
+      {options.map((o) => (
+        <button key={o.id} role="radio" aria-checked={value === o.id} tabIndex={value === o.id ? 0 : -1} onClick={() => onChange(o.id)} className={className}>
+          {children(o)}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /** Every word of `query` starts a word of `text`, ignoring case and accents. */
 const matches = (text: string, query: string) => {
@@ -66,6 +104,8 @@ interface Props {
   onRemoveAccount: (email: string) => Promise<unknown>;
   theme: Theme;
   onTheme: (theme: Theme) => void;
+  pane: Pane;
+  onPane: (pane: Pane) => void;
   snippet: boolean;
   onSnippet: (on: boolean) => void;
   views: View[];
@@ -318,37 +358,33 @@ export function Settings(p: Props) {
               <>
                 <Section title="Aspecto">
                   <Row name="Tema" description="Claro, oscuro o el que use Windows.">
-                    <div
-                      role="radiogroup"
-                      aria-label="Tema"
-                      className="flex gap-0.5"
-                      onKeyDown={(e) => {
-                        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-                        if (!step) return;
-                        e.preventDefault();
-                        const at = themes.findIndex((t) => t.id === p.theme);
-                        const next = themes[(at + step + themes.length) % themes.length];
-                        p.onTheme(next.id);
-                        e.currentTarget.querySelectorAll<HTMLElement>("[role=radio]")[themes.indexOf(next)]?.focus();
-                      }}
-                    >
-                      {themes.map((t) => (
-                        <button
-                          key={t.id}
-                          role="radio"
-                          aria-checked={p.theme === t.id}
-                          tabIndex={p.theme === t.id ? 0 : -1}
-                          onClick={() => p.onTheme(t.id)}
-                          className="h-7 rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground"
-                        >
-                          {t.name}
-                        </button>
-                      ))}
-                    </div>
+                    <Radios label="Tema" options={themes} value={p.theme} onChange={p.onTheme} className="h-7 rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground">
+                      {(t) => t.name}
+                    </Radios>
+                  </Row>
+                </Section>
+                <Section title="Ventana">
+                  <Row name="Panel de lectura" description="Dónde se lee un correo. Oculto: al abrirlo ocupa el sitio de la lista.">
+                    <Radios label="Panel de lectura" options={panes} value={p.pane} onChange={p.onPane} className="group/pane flex flex-col items-center gap-1.5 rounded-lg p-1 text-xs text-muted-foreground aria-checked:text-foreground">
+                      {(o) => (
+                        <>
+                          <span aria-hidden className="flex h-[58px] w-[92px] overflow-hidden rounded-md border border-border bg-muted group-hover/pane:border-subtle-foreground group-aria-checked/pane:border-primary">
+                            <span className="w-4 shrink-0 border-r border-border" />
+                            <span className={`flex min-w-0 flex-1 ${o.id === "bottom" ? "flex-col" : ""}`}>
+                              <span className="flex flex-1 flex-col justify-center gap-1 px-1.5">
+                                {[0, 1, 2].map((n) => <span key={n} className="h-0.5 rounded-full bg-subtle-foreground" />)}
+                              </span>
+                              {o.id !== "hidden" && <span className={`flex-1 border-border bg-background ${o.id === "bottom" ? "border-t" : "border-l"}`} />}
+                            </span>
+                          </span>
+                          {o.name}
+                        </>
+                      )}
+                    </Radios>
                   </Row>
                 </Section>
                 <Section title="Lista">
-                  <Row name="Extracto en la lista" description="Dos líneas del mensaje debajo del asunto.">
+                  <Row name="Extracto en la lista" description="El principio del mensaje, junto al asunto.">
                     <Toggle label="Extracto en la lista" checked={p.snippet} onChange={p.onSnippet} />
                   </Row>
                 </Section>

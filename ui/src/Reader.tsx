@@ -444,9 +444,9 @@ export function Reader({ open, boxes, stamp, acting, onAct, onCompose }: Props) 
     [open.place !== "trash" && { label: "Mover a la papelera", Icon: Trash2, select: () => onAct({ kind: "trash" }) }],
   ];
   return (
-    <article key={`${open.account}/${open.id}`} className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-6 pt-1.5">
-      <header className="flex flex-wrap items-center gap-x-3.5 gap-y-2 border-b border-border px-10 pb-[18px] pt-[26px]">
-        <h2 className="text-balance font-display text-[30px] font-[560] leading-[1.12] [overflow-wrap:anywhere]">{last?.subject}</h2>
+    <article key={`${open.account}/${open.id}`} className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-6 pt-1.5 group-data-[pane=hidden]/mail:px-[max(6px,calc((100%-880px)/2))]">
+      <header className="flex flex-wrap items-center gap-x-3.5 gap-y-2 border-b border-border px-10 pb-[18px] pt-[26px] group-data-[pane=bottom]/mail:pt-3.5">
+        <h2 className="text-balance font-display text-[30px] font-[560] leading-[1.12] [overflow-wrap:anywhere] group-data-[pane=bottom]/mail:text-2xl">{last?.subject}</h2>
         {labels.length > 0 && (
           <ul className="flex min-w-0 flex-wrap gap-1.5" aria-label="Etiquetas">
             {labels.map((b) => (
