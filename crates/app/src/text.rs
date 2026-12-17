@@ -29,7 +29,118 @@ pub fn body_text(text: &str) -> String {
         .collect()
 }
 
-/// HTML of a message made safe to show: no scripts, styles, comments, forms or frames. Links keep
+/// What a sender may style: text, colours, sizes, spacing and borders. Nothing that takes an
+/// element out of its place (`position`, `transform`, `z-index`) or loads anything.
+const STYLE_PROPERTIES: [&str; 59] = [
+    "background-color",
+    "border",
+    "border-bottom",
+    "border-bottom-color",
+    "border-bottom-style",
+    "border-bottom-width",
+    "border-collapse",
+    "border-color",
+    "border-left",
+    "border-left-color",
+    "border-left-style",
+    "border-left-width",
+    "border-radius",
+    "border-right",
+    "border-right-color",
+    "border-right-style",
+    "border-right-width",
+    "border-spacing",
+    "border-style",
+    "border-top",
+    "border-top-color",
+    "border-top-style",
+    "border-top-width",
+    "border-width",
+    "clear",
+    "color",
+    "direction",
+    "display",
+    "float",
+    "font-family",
+    "font-size",
+    "font-style",
+    "font-weight",
+    "height",
+    "letter-spacing",
+    "line-height",
+    "list-style-type",
+    "margin",
+    "margin-bottom",
+    "margin-left",
+    "margin-right",
+    "margin-top",
+    "max-height",
+    "max-width",
+    "min-width",
+    "overflow",
+    "overflow-wrap",
+    "padding",
+    "padding-bottom",
+    "padding-left",
+    "padding-right",
+    "padding-top",
+    "table-layout",
+    "text-align",
+    "text-decoration",
+    "text-transform",
+    "vertical-align",
+    "white-space",
+    "width",
+];
+
+/// The declarations of a `style` attribute whose value is plain: the only functions are colours, so
+/// there is no `url()` (it would tell the sender that the message was read), and there are no
+/// escapes to write one differently. Heights relative to the window are dropped too: the frame
+/// grows with its content, so they would never settle. `ammonia` then filters the names.
+fn plain_style(style: &str) -> String {
+    let plain = |value: &str| {
+        !value.contains('\\')
+            && !["vh", "vmin", "vmax", "vb"]
+                .iter()
+                .any(|u| value.contains(u))
+            && value.match_indices('(').all(|(at, _)| {
+                let before = &value[..at];
+                ["rgb", "rgba", "hsl", "hsla"].iter().any(|f| {
+                    before.strip_suffix(f).is_some_and(|rest| {
+                        !rest.ends_with(|c: char| c.is_alphanumeric() || c == '-')
+                    })
+                })
+            })
+    };
+    style
+        .split(';')
+        .filter_map(|declaration| {
+            let (name, value) = declaration.split_once(':')?;
+            let (name, value) = (name.trim().to_ascii_lowercase(), value.trim());
+            // Split inside a comment or a string, the name could carry what the value may not.
+            let named = name.bytes().all(|b| b.is_ascii_lowercase() || b == b'-');
+            (named && plain(&value.to_ascii_lowercase())).then(|| {
+                // The shorthand is how most mail sets a colour; anything else in it is ignored.
+                let name = if name == "background" {
+                    "background-color"
+                } else {
+                    &name
+                };
+                format!("{name}:{value}")
+            })
+        })
+        .collect::<Vec<_>>()
+        .join(";")
+}
+
+/// Whether sanitised HTML sets colours of its own, and so needs the light page it was written for.
+/// shortcut: text that merely says "color:" counts too, upgrade if plain messages show up light.
+pub fn has_own_colors(html: &str) -> bool {
+    html.contains("color:") || html.contains("color=")
+}
+
+/// HTML of a message made safe to show: no scripts, style sheets, comments, forms or frames, and
+/// only the inline styles of `STYLE_PROPERTIES`. Links keep
 /// only absolute web or mail addresses (the window asks before opening one). Images are removed
 /// unless `images` is set, because fetching them tells the sender that the message was read; even
 /// then only `https` ones stay.
@@ -38,7 +149,15 @@ pub fn sanitize_html(html: &str, images: bool) -> String {
     builder
         .url_schemes(["http", "https", "mailto"].into())
         .url_relative(ammonia::UrlRelative::Deny)
+        .add_tags(["font"])
+        .add_generic_attributes(["style", "align", "valign", "bgcolor", "width", "height"])
+        .add_tag_attributes("table", ["border", "cellpadding", "cellspacing"])
+        .add_tag_attributes("font", ["color", "face", "size"])
+        .filter_style_properties(STYLE_PROPERTIES.into())
         .attribute_filter(|tag, attribute, value| {
+            if attribute == "style" {
+                return Some(plain_style(value).into());
+            }
             let insecure = tag == "img"
                 && attribute == "src"
                 && !value.to_ascii_lowercase().starts_with("https://");
@@ -89,6 +208,80 @@ mod tests {
             assert!(!out.contains(bad), "{bad} in {out}");
         }
         assert!(out.contains("Hola <b>mundo</b>"));
+    }
+
+    #[test]
+    fn safe_inline_styles_survive() {
+        let style = |css: &str| sanitize_html(&format!(r#"<p style='{css}'>x</p>"#), true);
+        for (css, kept) in [
+            ("color:red", "color:red"),
+            ("COLOR: RGB(1, 2, 3)", "color:"),
+            ("background: #fff", "background-color:"),
+            ("width:600px;position:fixed;padding:4px", "padding:"),
+            ("font-family:\"Segoe UI\",Arial", "font-family:"),
+            ("display:none", "display:none"),
+        ] {
+            assert!(style(css).contains(kept), "{css} -> {}", style(css));
+        }
+        let table = r##"<table bgcolor="#eeeeee" width="600" cellpadding="0"><tbody><tr><td valign="top"><font color="red">x</font></td></tr></tbody></table>"##;
+        let out = sanitize_html(table, false);
+        for kept in ["bgcolor", "width", "cellpadding", "valign", "<font color"] {
+            assert!(out.contains(kept), "{kept} in {out}");
+        }
+    }
+
+    #[test]
+    fn styles_never_load_anything_nor_leave_their_place() {
+        for css in [
+            "background:url(https://t.example/p.gif)",
+            "background-color:red url(https://t.example/p.gif)",
+            "background-image:url(https://t.example/p.gif)",
+            "BACKGROUND:URL(https://t.example/p.gif)",
+            r"background:u\72l(https://t.example/p.gif)",
+            "background:u/**/rl(https://t.example/p.gif)",
+            "background:image-set(\"https://t.example/p.gif\" 1x)",
+            "color:red;background:/*;*/url(https://t.example/p.gif)",
+            "font-family:\"a;background:url(https://t.example/p.gif)\"",
+            "list-style:url(https://t.example/p.gif)",
+            "position:fixed",
+            "z-index:9",
+            "transform:scale(9)",
+            "content:\"x\"",
+            "height:100vh",
+            "width:expression(alert(1))",
+            "--x:url(https://t.example/p.gif)",
+        ] {
+            // Even when the person asked for the images.
+            let out = sanitize_html(&format!("<p style='{css}'>x</p>"), true).to_lowercase();
+            for bad in [
+                "t.example",
+                "url",
+                "image",
+                "position",
+                "z-index",
+                "transform",
+                "content",
+                "vh",
+                "expression",
+            ] {
+                assert!(!out.contains(bad), "{css} -> {out}");
+            }
+        }
+        let out = sanitize_html(
+            r#"<table background="https://t.example/p.gif"><tbody><tr><td background="https://t.example/p.gif">x</td></tr></tbody></table>"#,
+            true,
+        );
+        assert!(!out.contains("t.example"), "{out}");
+    }
+
+    #[test]
+    fn only_messages_with_colours_need_a_light_page() {
+        let own = |html: &str| has_own_colors(&sanitize_html(html, false));
+        assert!(own("<p style='color:black'>x</p>"));
+        assert!(own("<table bgcolor='#fff'><tr><td>x</td></tr></table>"));
+        assert!(!own(
+            "<p style='margin:0;font-size:14px'>x</p><a href='https://a.example'>y</a>"
+        ));
     }
 
     #[test]

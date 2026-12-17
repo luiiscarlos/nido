@@ -5,17 +5,27 @@ import { type Start, forwardOf, replyTo } from "./Composer";
 import { Archive, ChevronDown, ChevronRight, File, FolderInput, Forward, Inbox, Mail, MailOpen, Pin, PinOff, Reply, ShieldAlert, ShieldCheck, Star, StarOff, Trash2, X } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { Confirm, IconButton, Menu, btn } from "./components/ui";
+import { useDark } from "./preferences";
 import { type Open, restoreLabel } from "./ThreadList";
 
 // No scripts, no network, no navigation: only what `sanitize_html` left. `allow-same-origin` (without
 // scripts) lets us read the height to fit the frame; it cannot run anything.
 // NEVER add `allow-scripts` next to `allow-same-origin`: the frame would then have the app's origin.
-const frameHead = (images: boolean) =>
-  `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'${images ? "; img-src https:" : ""}">` +
-  `<style>body{margin:0;font:14px/1.5 system-ui,sans-serif;color:#1f1f1f;padding:16px;overflow-wrap:anywhere}html{background:#fff}` +
-  `a{color:#2a5db0}table,img{max-width:100%}img{height:auto}</style>`;
+// A message without colours of its own takes the theme's; one that has them keeps them, on a light page.
+const frameHead = (images: boolean, dark: boolean, ownColors: boolean) => {
+  const [text, link, page] = dark && !ownColors ? ["#ececec", "#82a7cc", "transparent"] : ["#1d1c19", "#2a5db0", ownColors ? "#fbfaf7" : "transparent"];
+  return (
+    `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'${images ? "; img-src https:" : ""}">` +
+    // The frame is see-through only if its colour scheme is the one of the window.
+    `<style>:root{color-scheme:${dark ? "dark" : "light"}}html{overflow:hidden;background:${page}}` +
+    // What is wider than the reader scrolls sideways here: the frame itself never scrolls.
+    `body{margin:0;font:14px/1.5 system-ui,sans-serif;color:${text};padding:${ownColors ? 16 : 0}px;overflow-x:auto;overflow-y:hidden;overflow-wrap:anywhere}` +
+    `a{color:${link}}table,img{max-width:100%}img{height:auto}</style>`
+  );
+};
 
-function HtmlBody({ html, images, onLink }: { html: string; images: boolean; onLink: (url: string) => void }) {
+function HtmlBody({ html, images, ownColors, onLink }: { html: string; images: boolean; ownColors: boolean; onLink: (url: string) => void }) {
+  const dark = useDark();
   const [height, setHeight] = useState(120);
   const [ready, setReady] = useState(false);
   const observer = useRef<ResizeObserver | null>(null);
@@ -26,9 +36,9 @@ function HtmlBody({ html, images, onLink }: { html: string; images: boolean; onL
       sandbox="allow-same-origin"
       scrolling="no"
       referrerPolicy="no-referrer"
-      srcDoc={frameHead(images) + html}
-      className={`block w-full bg-white transition-opacity duration-[120ms] motion-reduce:transition-none ${ready ? "opacity-100" : "opacity-0"}`}
-      style={{ height }}
+      srcDoc={frameHead(images, dark, ownColors) + html}
+      className={`block w-full transition-opacity duration-[120ms] motion-reduce:transition-none ${ready ? "opacity-100" : "opacity-0"}`}
+      style={{ height, colorScheme: dark ? "dark" : "light" }}
       onLoad={(e) => {
         setReady(true);
         const doc = e.currentTarget.contentDocument;
@@ -42,11 +52,13 @@ function HtmlBody({ html, images, onLink }: { html: string; images: boolean; onL
         };
         doc.addEventListener("click", follow);
         doc.addEventListener("auxclick", follow);
+        // Plus the sideways scroll bar, when there is one.
+        const fit = () => setHeight(doc.body.scrollHeight + doc.body.offsetHeight - doc.body.clientHeight);
         // Follows the content (fonts and tables settle after the load).
         observer.current?.disconnect();
-        observer.current = new ResizeObserver(() => setHeight(doc.body.scrollHeight));
+        observer.current = new ResizeObserver(fit);
         observer.current.observe(doc.body);
-        setHeight(doc.body.scrollHeight);
+        fit();
       }}
     />
   );
@@ -139,7 +151,7 @@ function Body({ account, initial, onLink }: { account: string; initial: Message;
         </div>
       )}
       {imageError && <p role="alert">{imageError}</p>}
-      {m.html ? <HtmlBody html={m.html} images={images} onLink={onLink} /> : <pre className="whitespace-pre-wrap bg-white p-4 font-sans text-[#1f1f1f] [overflow-wrap:anywhere]">{m.text}</pre>}
+      {m.html ? <HtmlBody html={m.html} images={images} ownColors={m.ownColors} onLink={onLink} /> : <pre className="whitespace-pre-wrap font-sans leading-normal [overflow-wrap:anywhere]">{m.text}</pre>}
       <Attachments account={account} m={m} />
     </>
   );
