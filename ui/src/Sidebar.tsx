@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Archive, ChevronRight, Tag, X, FileText, Flag, Inbox, type LucideIcon, Mail, PanelLeftClose, RefreshCw, Send, Settings, SlidersHorizontal, Star, Trash2, TriangleAlert } from "lucide-react";
 import type { AccountBoxes, View } from "./api";
 import { IconButton } from "./components/ui";
@@ -30,6 +30,7 @@ const row = "flex h-[30px] shrink-0 items-center gap-2 rounded-full px-3 text-le
 
 function Group({ account, current, onSelect }: { account: AccountBoxes; current: string; onSelect: (id: string) => void }) {
   const key = `sidebarFold:${account.email}`;
+  const region = useId();
   const [folded, setFolded] = useState(() => localStorage.getItem(key) === "1");
   const toggle = () => {
     localStorage.setItem(key, folded ? "0" : "1");
@@ -38,12 +39,12 @@ function Group({ account, current, onSelect }: { account: AccountBoxes; current:
   const icon = { size: 16, strokeWidth: 1.7, "aria-hidden": true } as const;
   return (
     <div className="shrink-0">
-      <button className="flex h-[28px] w-full items-center gap-1.5 rounded-full px-3 text-left text-xs font-medium text-subtle-foreground hover:bg-muted" aria-expanded={!folded} onClick={toggle} title={account.email}>
+      <button className="flex h-[28px] w-full items-center gap-1.5 rounded-full px-3 text-left text-xs font-medium text-subtle-foreground hover:bg-muted" aria-expanded={!folded} aria-controls={region} onClick={toggle} title={account.email}>
         <ChevronRight size={12} aria-hidden className={`shrink-0 transition-transform duration-200 motion-reduce:transition-none ${folded ? "" : "rotate-90"}`} />
         <span className="min-w-0 flex-1 truncate">{account.email}</span>
       </button>
       <div className={`grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none ${folded ? "grid-rows-[0fr]" : "grid-rows-[1fr]"}`}>
-        <div className="flex min-h-0 flex-col gap-px overflow-hidden" inert={folded}>
+        <div id={region} className="flex min-h-0 flex-col gap-px overflow-hidden" inert={folded}>
           {account.boxes.map((b) => {
             const Icon = b.name === "Bandeja de entrada" ? Inbox : (boxIcons[b.name] ?? Tag);
             return (

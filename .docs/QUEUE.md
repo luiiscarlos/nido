@@ -1,6 +1,4 @@
 # Cola de tareas
-- [~] Diseño de nido-electron 2/6: lista · PR #36
-- [~] Diseño de nido-electron 3/6: lector · PR #37
 - [~] Diseño de nido-electron 4/6: barra lateral por cuentas · `feat/ui-barra-cuentas`
 - [ ] Diseño de nido-electron 5/6: ajustes
 - [ ] Diseño de nido-electron 6/6: selección múltiple, orden y filtros, spam y etiquetas, menú contextual, panel de lectura
@@ -12,6 +10,8 @@
 
 ## Hechas
 
+- [x] Diseño de nido-electron 3/6: lector · `feat/ui-lector-diseno` (#37)
+- [x] Diseño de nido-electron 2/6: lista · `feat/ui-lista-diseno` (#36)
 - [x] Diseño de nido-electron 1/6: marco (ventana sin barra de título, columnas, tokens) · `feat/ui-marco`
 - [x] Lista de mensajes virtualizada (plan 02, bloque D) · `feat/ui-lista-virtual`
 - [x] Diseño 3/3 · `feat/ui-ajustes`: página de Ajustes (cuentas, tema, extracto, bandejas visibles y privacidad)
