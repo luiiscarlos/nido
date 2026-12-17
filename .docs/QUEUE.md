@@ -2,8 +2,7 @@
 
 Detalle de cada bloque en `plan/03-diseno.md`.
 
-- [ ] Probar con Gmail real (lo hace Luis): spam, lotes de varias conversaciones y que «Archivados» se llena
-- [ ] Recuperar de la papelera y del spam: hoy toda acción falla ahí. Con «No es spam» y vista de spam unificada
+- [ ] Probar con Gmail real (lo hace Luis): spam, lotes de varias conversaciones y que «Archivados» se llena, y recuperar de la papelera y del spam
 - [ ] Sincronizar sola: al abrir (reanuda una descarga cortada) y cada pocos minutos
 - [ ] Parar una descarga en curso: mientras dura no se puede añadir otra cuenta ni pararla
 - [ ] Precarga de cuerpos en la app (`app::prefetch` solo lo usa el CLI)
@@ -23,6 +22,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 ## Hechas
 
+- [x] Recuperar de la papelera y del spam, «No es spam» y vista de spam unificada · `fix/recuperar-papelera-spam`
 - [x] Diseño 6/6, primera parte: selección múltiple y spam · `feat/ui-herramientas` (#42)
 - [x] Vista «Archivados» con Gmail · `fix/vista-archivados` (dentro de #42)
 - [x] Diseño 5/6: ajustes · `feat/ui-ajustes-diseno` (dentro de #42)

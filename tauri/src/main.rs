@@ -16,8 +16,8 @@ use nido_store::Store;
 use serde::Serialize;
 use tauri::Manager;
 use views::{
-    AccountBoxes, MessageDto, PAGE, ThreadsPage, ViewDto, account_boxes, hideable, message_dto,
-    thread_dto, view_ids, view_scope,
+    AccountBoxes, MessageDto, PAGE, Place, ThreadsPage, ViewDto, account_boxes, hideable,
+    message_dto, place_of, thread_dto, view_ids, view_scope,
 };
 
 /// Local database; `NIDO_DB` overrides it (same variable as the CLI).
@@ -74,7 +74,12 @@ fn views(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<Vec<ViewDto>
     view_ids()
         .map(|(id, name, scope)| {
             let unread = store.unread_count(scope).map_err(|e| e.to_string())?;
-            Ok(ViewDto { id, name, unread })
+            Ok(ViewDto {
+                id,
+                name,
+                unread,
+                place: place_of(scope),
+            })
         })
         .collect()
 }
@@ -154,13 +159,14 @@ fn thread(
     core: tauri::State<Core>,
     account: String,
     id: String,
+    place: Option<Place>,
 ) -> Result<Vec<MessageDto>, String> {
     if !plain_id(&account) || !plain_id(&id) {
         return Err("conversación no válida".into());
     }
     let store = core.store(&app)?;
     let headers = store
-        .thread(&AccountId(account), &id)
+        .thread(&AccountId(account), &id, place.map(Place::role))
         .map_err(|e| e.to_string())?;
     headers
         .iter()
@@ -208,12 +214,13 @@ async fn act(
     account: String,
     id: String,
     action: actions::Action,
+    place: Option<Place>,
 ) -> Result<bool, String> {
     if !plain_id(&account) || !plain_id(&id) {
         return Err("conversación no válida".into());
     }
     let store = core.store(&app)?;
-    actions::act(&store, account, &id, action).await
+    actions::act(&store, account, &id, action, place).await
 }
 
 #[tauri::command(async)]

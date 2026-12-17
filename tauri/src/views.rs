@@ -7,14 +7,14 @@ use nido_domain::model::{
     ThreadSummary,
 };
 use nido_domain::ports::MessageStore;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 /// Conversations per page (the store caps it too).
 pub const PAGE: usize = 50;
 
 /// The views of the sidebar, in order: id used by the window, label, and what they list.
-const VIEWS: [(&str, &str, Scope); 7] = [
+const VIEWS: [(&str, &str, Scope); 8] = [
     (
         "inbox",
         "Bandeja de entrada",
@@ -42,13 +42,52 @@ const VIEWS: [(&str, &str, Scope); 7] = [
         "Papelera",
         Scope::Smart(SmartMailbox::Role(MailboxRole::Trash)),
     ),
+    (
+        "spam",
+        "Spam",
+        Scope::Smart(SmartMailbox::Role(MailboxRole::Junk)),
+    ),
 ];
+
+/// The two mailboxes whose messages every other view leaves out. The window says when it is in one
+/// of them, because a conversation may also have messages elsewhere.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum Place {
+    Trash,
+    Spam,
+}
+
+impl Place {
+    pub fn of(role: Option<MailboxRole>) -> Option<Self> {
+        match role {
+            Some(MailboxRole::Trash) => Some(Self::Trash),
+            Some(MailboxRole::Junk) => Some(Self::Spam),
+            _ => None,
+        }
+    }
+
+    pub fn role(self) -> MailboxRole {
+        match self {
+            Self::Trash => MailboxRole::Trash,
+            Self::Spam => MailboxRole::Junk,
+        }
+    }
+}
 
 #[derive(Serialize)]
 pub struct ViewDto {
     pub id: &'static str,
     pub name: &'static str,
     pub unread: usize,
+    pub place: Option<Place>,
+}
+
+pub fn place_of(scope: &Scope) -> Option<Place> {
+    match scope {
+        Scope::Smart(SmartMailbox::Role(role)) => Place::of(Some(*role)),
+        _ => None,
+    }
 }
 
 pub fn view_ids() -> impl Iterator<Item = (&'static str, &'static str, &'static Scope)> {
@@ -81,6 +120,7 @@ pub struct BoxDto {
     pub id: String,
     pub name: String,
     pub unread: usize,
+    pub place: Option<Place>,
 }
 
 #[derive(Serialize)]
@@ -142,6 +182,7 @@ pub fn account_boxes(store: &impl MessageStore) -> Result<Vec<AccountBoxes>, Str
                             id: format!("{BOX_PREFIX}{}/{}", account.id.0, m.id),
                             unread: unread.get(&m.id).copied().unwrap_or(0),
                             name,
+                            place: Place::of(m.role),
                         },
                     ))
                 })

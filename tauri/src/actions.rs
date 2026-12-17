@@ -4,13 +4,13 @@ use std::collections::HashSet;
 
 use nido_app::search::{Server, search as search_account};
 use nido_app::text::printable;
-use nido_domain::model::{AccountId, Change, MailboxRole, MessageHeader, ThreadSummary};
+use nido_domain::model::{AccountId, Change, Mailbox, MailboxRole, MessageHeader, ThreadSummary};
 use nido_domain::ports::MessageStore;
 use nido_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::session::backend_of;
-use crate::views::{ThreadDto, thread_dto};
+use crate::views::{Place, ThreadDto, thread_dto};
 
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -28,15 +28,49 @@ pub enum Action {
     Unpin,
     /// Moves it to the spam mailbox of its account.
     Spam,
+    /// Takes it out of the trash or the spam, back to the inbox.
+    Restore,
+}
+
+/// The change that takes a message to another mailbox: it leaves the inbox and, when acting from
+/// the trash or the spam, those too (a message that keeps the mark stays hidden).
+fn relocation(
+    mailboxes: &[Mailbox],
+    action: &Action,
+    place: Option<Place>,
+) -> Result<Change, String> {
+    let of = |role| mailboxes.iter().find(|m| m.role == Some(role));
+    let target = match action {
+        Action::Move { mailbox } => mailboxes
+            .iter()
+            .find(|m| m.id == *mailbox)
+            .ok_or("buzón desconocido")?,
+        Action::Spam => of(MailboxRole::Junk).ok_or("esta cuenta no tiene carpeta de spam")?,
+        _ => of(MailboxRole::Inbox).ok_or("esta cuenta no tiene bandeja de entrada")?,
+    };
+    let leaves = [Some(MailboxRole::Inbox), place.map(Place::role)];
+    Ok(Change {
+        add: vec![target.id.clone()],
+        remove: leaves
+            .into_iter()
+            .flatten()
+            .filter_map(of)
+            .filter(|m| m.id != target.id)
+            .map(|m| m.id.clone())
+            .collect(),
+        ..Change::default()
+    })
 }
 
 /// Applies `action` to a conversation. Returns `false` if it was done on the server but the local
-/// copy will only show it after the next sync.
+/// copy will only show it after the next sync. From the trash or the spam (`place`) it only touches
+/// the messages that are there.
 pub async fn act(
     store: &Store,
     account: String,
     thread: &str,
     action: Action,
+    place: Option<Place>,
 ) -> Result<bool, String> {
     let id = AccountId(account);
     if let Action::Pin | Action::Unpin = action {
@@ -46,7 +80,9 @@ pub async fn act(
         return Ok(true);
     }
     let backend = backend_of(store, &id.0)?;
-    let messages = store.thread(&id, thread).map_err(|e| e.to_string())?;
+    let messages = store
+        .thread(&id, thread, place.map(Place::role))
+        .map_err(|e| e.to_string())?;
     let Some(latest) = messages.last() else {
         return Err("la conversación no está en este equipo; sincroniza primero".into());
     };
@@ -92,27 +128,8 @@ pub async fn act(
                 ..Change::default()
             }),
         ),
-        Action::Move { .. } | Action::Spam => {
-            let mailbox = match &action {
-                Action::Move { mailbox } => mailbox.clone(),
-                _ => mailboxes
-                    .iter()
-                    .find(|m| m.role == Some(MailboxRole::Junk))
-                    .map(|m| m.id.clone())
-                    .ok_or("esta cuenta no tiene carpeta de spam")?,
-            };
-            if !mailboxes.iter().any(|m| m.id == mailbox) {
-                return Err("buzón desconocido".into());
-            }
-            let remove = inbox.into_iter().filter(|i| *i != mailbox).collect();
-            (
-                all(|_| true),
-                Some(Change {
-                    add: vec![mailbox],
-                    remove,
-                    ..Change::default()
-                }),
-            )
+        Action::Move { .. } | Action::Spam | Action::Restore => {
+            (all(|_| true), Some(relocation(&mailboxes, &action, place)?))
         }
         Action::Trash => (all(|_| true), None),
         Action::Pin | Action::Unpin => unreachable!("handled above"),
@@ -258,6 +275,42 @@ mod tests {
             snippet: None,
             size: None,
         }
+    }
+
+    #[test]
+    fn leaving_the_trash_or_the_spam_removes_their_mark() {
+        let boxes = [
+            ("INBOX", Some(MailboxRole::Inbox)),
+            ("TRASH", Some(MailboxRole::Trash)),
+            ("SPAM", Some(MailboxRole::Junk)),
+            ("Label_1", None),
+        ]
+        .map(|(id, role)| Mailbox {
+            id: id.into(),
+            name: id.into(),
+            role,
+        });
+        let go = |action: Action, place| {
+            let c = relocation(&boxes, &action, place).unwrap();
+            (c.add.join(","), c.remove.join(","))
+        };
+        let to = |id: &str| Action::Move { mailbox: id.into() };
+        let pair = |a: &str, b: &str| (a.to_owned(), b.to_owned());
+        assert_eq!(
+            go(Action::Restore, Some(Place::Trash)),
+            pair("INBOX", "TRASH")
+        );
+        assert_eq!(
+            go(Action::Restore, Some(Place::Spam)),
+            pair("INBOX", "SPAM")
+        );
+        assert_eq!(
+            go(to("Label_1"), Some(Place::Trash)),
+            pair("Label_1", "INBOX,TRASH")
+        );
+        assert_eq!(go(to("Label_1"), None), pair("Label_1", "INBOX"));
+        assert_eq!(go(Action::Spam, None), pair("SPAM", "INBOX"));
+        assert!(relocation(&boxes, &to("nope"), None).is_err());
     }
 
     #[test]

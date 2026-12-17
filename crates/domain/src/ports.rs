@@ -9,9 +9,9 @@
 
 use crate::error::{Error, Result};
 use crate::model::{
-    Account, AccountId, Attachment, AttachmentInfo, Change, Mailbox, Message, MessageBody,
-    MessageHeader, MessageKey, OutgoingMessage, Scope, Secret, StoredMessage, SyncCursor, SyncPage,
-    ThreadSummary, Timestamp,
+    Account, AccountId, Attachment, AttachmentInfo, Change, Mailbox, MailboxRole, Message,
+    MessageBody, MessageHeader, MessageKey, OutgoingMessage, Scope, Secret, StoredMessage,
+    SyncCursor, SyncPage, ThreadSummary, Timestamp,
 };
 
 /// Entrega un access token válido para una cuenta, renovándolo si hace falta.
@@ -159,7 +159,14 @@ pub trait MessageStore {
     ) -> Result<Vec<MessageKey>>;
 
     /// Mensajes de una conversación (su `ThreadSummary::id`), del más antiguo al más reciente.
-    fn thread(&self, account: &AccountId, id: &str) -> Result<Vec<MessageHeader>>;
+    /// Without `within`, the trash and spam are left out; with it, only the messages in the
+    /// mailbox of that role (what its view shows of the conversation).
+    fn thread(
+        &self,
+        account: &AccountId,
+        id: &str,
+        within: Option<MailboxRole>,
+    ) -> Result<Vec<MessageHeader>>;
 
     /// Conversaciones con algún mensaje sin leer, por buzón de una cuenta. Solo los buzones que tienen alguna.
     fn unread_counts(&self, account: &AccountId) -> Result<Vec<(String, usize)>>;
