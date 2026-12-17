@@ -1,5 +1,7 @@
 # Plan 01 · Funcionalidades principales del núcleo
 
+**Terminado** (fases 1 a 9 de aquí, más 10 y 11 en `QUEUE.md`). Queda como registro de decisiones; lo pendiente está en `plan/03-diseno.md` y `QUEUE.md`.
+
 Objetivo: un núcleo (`domain` + `app` + adaptadores) que, desde la CLI, permita conectar una cuenta de Gmail con OAuth, sincronizar, leer y enviar correo. Sin UI. Gmail es el primer proveedor, pero el núcleo no puede depender de él.
 
 **Cada plataforma usa su tecnología nativa, en su propio crate:** Gmail con Gmail API, Outlook con Microsoft Graph. Lo común es solo lo que declaran los puertos de `domain`.
@@ -39,7 +41,7 @@ Dónde va lo nuevo: un proveedor = crate nuevo junto a `gmail/`; una operación 
 | MIME | `mail-parser` 1.0 | `mailparse` 0.19 |
 | BD | `rusqlite` 0.44 con SQLCipher | `sqlx` 0.9; `turso` 0.8 (0.x, son datos de correo) |
 | Migraciones | `rusqlite_migration` 2.9 | `refinery` |
-| Búsqueda (fase 9) | FTS5 o la del servidor, por decidir | `tantivy` (excesivo) |
+| Búsqueda (fase 9) | FTS5 en local y la del servidor, combinadas | `tantivy` (excesivo) |
 | OAuth | `oauth2` 5.0 (genérico; Gmail y Microsoft son solo configuración) | `yup-oauth2` (orientado a Google, oculta el flujo), `openidconnect` |
 | HTTP | `reqwest` 0.13 | `ureq` |
 | Credenciales | `keyring` 4.2 | — |
