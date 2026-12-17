@@ -2,8 +2,7 @@
 
 Detalle de cada bloque en `plan/03-diseno.md`.
 
-- [ ] Probar con Gmail real (lo hace Luis): spam, lotes de varias conversaciones y que «Archivados» se llena
-- [ ] Recuperar de la papelera y del spam: hoy toda acción falla ahí. Con «No es spam» y vista de spam unificada
+- [ ] Probar con Gmail real (lo hace Luis): spam, lotes de varias conversaciones y que «Archivados» se llena, y recuperar de la papelera y del spam
 - [ ] Sincronizar sola: al abrir (reanuda una descarga cortada) y cada pocos minutos
 - [ ] Parar una descarga en curso: mientras dura no se puede añadir otra cuenta ni pararla
 - [ ] Precarga de cuerpos en la app (`app::prefetch` solo lo usa el CLI)
@@ -17,12 +16,14 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] Diseño D: etiquetar
 - [ ] Diseño E: orden, filtros y menú contextual
 - [ ] Diseño F: panel de lectura a la derecha, abajo u oculto
+- [ ] En papelera y spam, la fila resume toda la conversación: si parte sigue en la bandeja, enseña como último un mensaje que no está ahí (`thread_page`, `store`)
 - [ ] Archivar una conversación ya archivada (p. ej. tras «Mover a») no hace nada y no avisa; decidir si se avisa o se desactiva el botón
 - [ ] Primer release: fijar las acciones de la CI a SHA, tope de lectura de las respuestas de Gmail (`Api::request`, ver `SECURITY.md`), avisos de licencias de terceros (incluidas las fuentes, OFL-1.1) y probar `release.yml` con un tag real
 - [ ] i18n: que la UI traduzca por variante de `Error` (no por su texto) y pasar a inglés los textos de `Error`
 
 ## Hechas
 
+- [x] Recuperar de la papelera y del spam, «No es spam» y vista de spam unificada · `fix/recuperar-papelera-spam`
 - [x] Diseño 6/6, primera parte: selección múltiple y spam · `feat/ui-herramientas` (#42)
 - [x] Vista «Archivados» con Gmail · `fix/vista-archivados` (dentro de #42)
 - [x] Diseño 5/6: ajustes · `feat/ui-ajustes-diseno` (dentro de #42)

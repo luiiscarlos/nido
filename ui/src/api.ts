@@ -1,9 +1,13 @@
 import { invoke } from "@tauri-apps/api/core";
 
+/** The views whose messages the others leave out: reading and acting there only reaches what is in them. */
+export type Place = "trash" | "spam" | null;
+
 export interface View {
   id: string;
   name: string;
   unread: number;
+  place: Place;
 }
 
 export interface AccountBoxes {
@@ -55,7 +59,7 @@ export interface Message {
 }
 
 export type Action =
-  | { kind: "read" | "unread" | "star" | "unstar" | "archive" | "trash" | "spam" | "pin" | "unpin" }
+  | { kind: "read" | "unread" | "star" | "unstar" | "archive" | "trash" | "spam" | "restore" | "pin" | "unpin" }
   | { kind: "move"; mailbox: string };
 
 export interface Mailbox {
@@ -87,12 +91,12 @@ export const api = {
     invoke<string>("save_attachment", { account, id, index }),
   removeAccount: (email: string) => invoke<void>("remove_account", { email }),
   /** `false`: done on the server, the local copy catches up with the next sync. */
-  act: (account: string, id: string, action: Action) => invoke<boolean>("act", { account, id, action }),
+  act: (account: string, id: string, action: Action, place: Place) => invoke<boolean>("act", { account, id, action, place }),
   moveTargets: (account: string) => invoke<Mailbox[]>("move_targets", { account }),
   search: (query: string, remote: boolean) => invoke<SearchResults>("search", { query, remote }),
   openLink: (url: string) => invoke<void>("open_link", { url }),
   cancelLogin: () => invoke<void>("cancel_login"),
-  thread: (account: string, id: string) => invoke<Message[]>("thread", { account, id }),
+  thread: (account: string, id: string, place: Place) => invoke<Message[]>("thread", { account, id, place }),
   messageBody: (account: string, id: string, images = false) =>
     invoke<Message>("message_body", { account, id, images }),
   accounts: () => invoke<string[]>("accounts"),

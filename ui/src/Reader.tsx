@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { type Action, type Mailbox, type Message, api } from "./api";
 import { longDate, size } from "./format";
 import { type Start, forwardOf, replyTo } from "./Composer";
-import { Archive, ChevronDown, ChevronRight, File, FolderInput, Forward, Mail, MailOpen, Pin, PinOff, Reply, ShieldAlert, Star, StarOff, Trash2, X } from "lucide-react";
+import { Archive, ChevronDown, ChevronRight, File, FolderInput, Forward, Inbox, Mail, MailOpen, Pin, PinOff, Reply, ShieldAlert, ShieldCheck, Star, StarOff, Trash2, X } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { Confirm, IconButton, Menu, btn } from "./components/ui";
-import type { Open } from "./ThreadList";
+import { type Open, restoreLabel } from "./ThreadList";
 
 // No scripts, no network, no navigation: only what `sanitize_html` left. `allow-same-origin` (without
 // scripts) lets us read the height to fit the frame; it cannot run anything.
@@ -176,7 +176,7 @@ export function Toolbar({ open, marked, onChanged, onBatch, onClearMarks }: Tool
     try {
       let synced = true;
       for (const t of on) {
-        synced = (await api.act(t.account, t.id, action)) && synced;
+        synced = (await api.act(t.account, t.id, action, t.place)) && synced;
         done.push(`${t.account}/${t.id}`);
       }
       if (!synced) setMessage("Hecho en Gmail. Se verá aquí tras sincronizar.");
@@ -192,6 +192,7 @@ export function Toolbar({ open, marked, onChanged, onBatch, onClearMarks }: Tool
     }
   };
   const off = busy || on.length === 0;
+  const place = on[0]?.place ?? null;
   const allStarred = on.length > 0 && on.every((t) => t.starred);
   const icon = { size: 16, strokeWidth: 1.6, "aria-hidden": true } as const;
   const close = () => null;
@@ -211,9 +212,13 @@ export function Toolbar({ open, marked, onChanged, onBatch, onClearMarks }: Tool
           <IconButton label="Borrar selección (Esc)" className={`${btn.icon} size-6!`} onClick={onClearMarks}><X size={14} aria-hidden /></IconButton>
         </span>
       )}
-      <IconButton label="Archivar" disabled={off} onClick={() => run({ kind: "archive" }, close)}><Archive {...icon} /></IconButton>
-      <IconButton label="Marcar como spam" disabled={off} onClick={() => run({ kind: "spam" }, close)}><ShieldAlert {...icon} /></IconButton>
-      <IconButton label="Mover a la papelera" disabled={off} onClick={() => run({ kind: "trash" }, close)}><Trash2 {...icon} /></IconButton>
+      {place ? (
+        <IconButton label={restoreLabel[place]} disabled={off} onClick={() => run({ kind: "restore" }, close)}>{place === "spam" ? <ShieldCheck {...icon} /> : <Inbox {...icon} />}</IconButton>
+      ) : (
+        <IconButton label="Archivar" disabled={off} onClick={() => run({ kind: "archive" }, close)}><Archive {...icon} /></IconButton>
+      )}
+      {place !== "spam" && <IconButton label="Marcar como spam" disabled={off} onClick={() => run({ kind: "spam" }, close)}><ShieldAlert {...icon} /></IconButton>}
+      {place !== "trash" && <IconButton label="Mover a la papelera" disabled={off} onClick={() => run({ kind: "trash" }, close)}><Trash2 {...icon} /></IconButton>}
       {divider}
       {allStarred ? (
         <IconButton label="Quitar estrella" disabled={off} onClick={() => run({ kind: "unstar" }, (o) => ({ ...o, starred: false }))}><StarOff {...icon} /></IconButton>
@@ -320,6 +325,7 @@ export function Reader({ open, onCompose }: Props) {
   const account = open?.account;
   const id = open?.id;
   const latest = open?.message;
+  const place = open?.place ?? null;
 
   useEffect(() => {
     setMessages(null);
@@ -327,7 +333,7 @@ export function Reader({ open, onCompose }: Props) {
     if (!account || !id || !latest) return;
     let active = true; // an answer for a conversation that is no longer open is dropped
     api
-      .thread(account, id)
+      .thread(account, id, place)
       // A search result from the server may not be in the local copy.
       .then((m) => (m.length > 0 ? m : api.messageBody(account, latest).then((one) => [one])))
       .then((m) => {
@@ -339,7 +345,7 @@ export function Reader({ open, onCompose }: Props) {
     return () => {
       active = false;
     };
-  }, [account, id, latest]);
+  }, [account, id, latest, place]);
 
   if (!open) return <p className={empty}>Ninguna conversación abierta</p>;
   if (error) return <p role="alert" className="px-6 py-4 text-[13px]">{error}</p>;

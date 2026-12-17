@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Archive, Check, Mail, MailOpen, Pin, Search, Star, Trash2 } from "lucide-react";
+import { Archive, Check, Inbox, Mail, MailOpen, Pin, Search, ShieldCheck, Star, Trash2 } from "lucide-react";
 import { IconButton, btn } from "./components/ui";
-import type { Action, Thread } from "./api";
+import type { Action, Place, Thread } from "./api";
 import { shortDate } from "./format";
 
 export interface Open {
@@ -10,6 +10,8 @@ export interface Open {
   message: string;
   pinned: boolean;
   starred: boolean;
+  /** Where it was opened from. */
+  place: Place;
 }
 
 interface Props {
@@ -18,6 +20,7 @@ interface Props {
   accounts: string[];
   onAct: (t: Thread, action: Action) => void;
   acting: boolean;
+  place: Place;
   open: Open | null;
   onOpen: (t: Open) => void;
   pinned: Thread[];
@@ -73,6 +76,8 @@ function Marked({ text, query }: { text: string; query: string }) {
 
 export const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ς/g, "σ");
 
+export const restoreLabel = { trash: "Devolver a la bandeja de entrada", spam: "No es spam" };
+
 interface RowProps {
   t: Thread;
   selected: boolean;
@@ -82,13 +87,14 @@ interface RowProps {
   /** Which account it belongs to, when there is more than one. */
   origin: string | null;
   acting: boolean;
+  place: Place;
   selecting: boolean;
   marked: boolean;
   onAct: (action: Action) => void;
   onOpen: () => void;
 }
 
-function Row({ t, selected, pinned, snippet, query, origin, acting, selecting, marked, onAct, onOpen }: RowProps) {
+function Row({ t, selected, pinned, snippet, query, origin, acting, place, selecting, marked, onAct, onOpen }: RowProps) {
   const unread = t.unread > 0;
   const meta = selected ? "text-muted-foreground" : "text-subtle-foreground";
   const icon = { size: 16, "aria-hidden": true } as const;
@@ -124,8 +130,12 @@ function Row({ t, selected, pinned, snippet, query, origin, acting, selecting, m
         {snippet && <span className={`line-clamp-2 text-[13px] leading-[18px] ${meta}`}><Marked text={t.snippet} query={query} /></span>}
       </button>
       {!selecting && <div className="pointer-events-none absolute right-3 top-1/2 flex -translate-y-1/2 gap-0.5 rounded-full border border-border bg-background p-[3px] opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
-        <IconButton label="Archivar" className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "archive" })}><Archive {...icon} /></IconButton>
-        <IconButton label="Mover a la papelera" className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "trash" })}><Trash2 {...icon} /></IconButton>
+        {place ? (
+          <IconButton label={restoreLabel[place]} className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "restore" })}>{place === "spam" ? <ShieldCheck {...icon} /> : <Inbox {...icon} />}</IconButton>
+        ) : (
+          <IconButton label="Archivar" className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "archive" })}><Archive {...icon} /></IconButton>
+        )}
+        {place !== "trash" && <IconButton label="Mover a la papelera" className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "trash" })}><Trash2 {...icon} /></IconButton>}
         {unread ? (
           <IconButton label="Marcar como leído" className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "read" })}><MailOpen {...icon} /></IconButton>
         ) : (
@@ -154,13 +164,14 @@ export function ThreadList(props: Props) {
       query={props.query}
       origin={props.accounts.length > 1 ? address(t.account).split("@")[0] : null}
       acting={props.acting}
+      place={props.place}
       selecting={props.selecting}
       marked={props.marks.has(`${t.account}/${t.id}`)}
       onAct={(action) => props.onAct(t, action)}
       snippet={props.snippet}
       selected={open?.account === t.account && open.id === t.id}
       onOpen={() =>
-        props.selecting ? props.onMark(t) : onOpen({ account: t.account, id: t.id, message: t.message, pinned: pinned.includes(t), starred: t.starred })
+        props.selecting ? props.onMark(t) : onOpen({ account: t.account, id: t.id, message: t.message, pinned: pinned.includes(t), starred: t.starred, place: props.place })
       }
     />
   );

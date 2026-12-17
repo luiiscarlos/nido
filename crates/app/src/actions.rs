@@ -166,7 +166,12 @@ mod tests {
         ) -> Result<Vec<MessageKey>> {
             unimplemented!()
         }
-        fn thread(&self, _: &AccountId, _: &str) -> Result<Vec<MessageHeader>> {
+        fn thread(
+            &self,
+            _: &AccountId,
+            _: &str,
+            _: Option<MailboxRole>,
+        ) -> Result<Vec<MessageHeader>> {
             unimplemented!()
         }
         fn unread_counts(&self, _: &AccountId) -> Result<Vec<(String, usize)>> {

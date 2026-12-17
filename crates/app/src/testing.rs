@@ -6,9 +6,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use nido_domain::error::{Error, Result};
 use nido_domain::model::{
-    Account, AccountId, Attachment, AttachmentInfo, Change, Flags, Mailbox, Message, MessageBody,
-    MessageHeader, MessageKey, Scope, StoredMessage, SyncCursor, SyncPage, ThreadSummary,
-    Timestamp,
+    Account, AccountId, Attachment, AttachmentInfo, Change, Flags, Mailbox, MailboxRole, Message,
+    MessageBody, MessageHeader, MessageKey, Scope, StoredMessage, SyncCursor, SyncPage,
+    ThreadSummary, Timestamp,
 };
 use nido_domain::ports::{MailBackend, MessageStore};
 
@@ -167,7 +167,7 @@ impl MessageStore for Local {
     fn unread_count(&self, _: &Scope) -> Result<usize> {
         unimplemented!()
     }
-    fn thread(&self, _: &AccountId, _: &str) -> Result<Vec<MessageHeader>> {
+    fn thread(&self, _: &AccountId, _: &str, _: Option<MailboxRole>) -> Result<Vec<MessageHeader>> {
         unimplemented!()
     }
     fn unread_counts(&self, _: &AccountId) -> Result<Vec<(String, usize)>> {

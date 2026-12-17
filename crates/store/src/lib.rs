@@ -611,8 +611,24 @@ impl MessageStore for Store {
             .map_err(db_error)
     }
 
-    fn thread(&self, account: &AccountId, id: &str) -> Result<Vec<MessageHeader>> {
-        load_thread(&*self.conn()?, account, id, true)
+    fn thread(
+        &self,
+        account: &AccountId,
+        id: &str,
+        within: Option<MailboxRole>,
+    ) -> Result<Vec<MessageHeader>> {
+        let messages = match within {
+            None => hidden_clause(true, "m"),
+            // The role comes from the enum, never from the caller's text.
+            Some(role) => format!(
+                "AND EXISTS (
+                     SELECT 1 FROM message_mailboxes wm
+                     JOIN mailboxes wb ON wb.account = wm.account AND wb.id = wm.mailbox
+                     WHERE wm.account = m.account AND wm.message = m.id AND wb.role = '{}')",
+                role_to_str(role)
+            ),
+        };
+        load_thread(&*self.conn()?, account, id, &messages)
     }
 
     fn unread_counts(&self, account: &AccountId) -> Result<Vec<(String, usize)>> {
@@ -845,7 +861,7 @@ fn thread_page(
         .map_err(db_error)?;
     let mut threads = Vec::new();
     for (account, id) in keys {
-        let messages = load_thread(conn, &AccountId(account), &id, hide)?;
+        let messages = load_thread(conn, &AccountId(account), &id, &hidden_clause(hide, "m"))?;
         let Some(latest) = messages.last().cloned() else {
             continue;
         };
@@ -1035,20 +1051,19 @@ fn hidden_clause(hide: bool, m: &str) -> String {
     }
 }
 
-/// Messages of a conversation, oldest first. `hide` leaves out trash and spam.
+/// Messages of a conversation, oldest first. `filter` is constant SQL over `m` that narrows them.
 fn load_thread(
     conn: &Connection,
     account: &AccountId,
     id: &str,
-    hide: bool,
+    filter: &str,
 ) -> Result<Vec<MessageHeader>> {
-    let hidden = hidden_clause(hide, "m");
     load(
         conn,
         account,
         &format!(
             "SELECT m.* FROM messages m
-             WHERE m.account = ?1 AND COALESCE(m.thread_id, m.id) = ?2 {hidden}
+             WHERE m.account = ?1 AND COALESCE(m.thread_id, m.id) = ?2 {filter}
              ORDER BY m.date, m.id"
         ),
         params![account.0, id],
@@ -1599,9 +1614,19 @@ mod tests {
         assert_eq!(s.threads(&mb(&a, "INBOX"), 1, 1).unwrap()[0].id, "tb");
         // In the trash view, trashed messages are the point.
         assert_eq!(s.threads(&mb(&a, "TRASH"), 10, 0).unwrap()[0].id, "tc");
-        assert_eq!(ids(s.thread(&a, "ta").unwrap()), ["a1", "a2", "a3"]);
-        assert_eq!(ids(s.thread(&a, "solo").unwrap()), ["solo"]);
-        assert!(s.thread(&a, "nope").unwrap().is_empty());
+        assert_eq!(ids(s.thread(&a, "ta", None).unwrap()), ["a1", "a2", "a3"]);
+        assert_eq!(ids(s.thread(&a, "solo", None).unwrap()), ["solo"]);
+        assert!(s.thread(&a, "nope", None).unwrap().is_empty());
+        // A trashed conversation is only there when looking in the trash.
+        assert!(s.thread(&a, "tc", None).unwrap().is_empty());
+        let trashed = |id| ids(s.thread(&a, id, Some(MailboxRole::Trash)).unwrap());
+        assert_eq!(trashed("tc"), ["c1"]);
+        assert!(trashed("ta").is_empty());
+        assert!(
+            s.thread(&a, "tc", Some(MailboxRole::Junk))
+                .unwrap()
+                .is_empty()
+        );
     }
 
     #[test]
@@ -1681,7 +1706,7 @@ mod tests {
             remove: vec!["INBOX".into()],
         };
         s.apply_change(&key, &change).unwrap();
-        let h = &s.thread(&a, "ta").unwrap()[0];
+        let h = &s.thread(&a, "ta", None).unwrap()[0];
         assert!(h.flags.seen && h.flags.flagged);
         assert_eq!(h.mailboxes, ["STARRED"]);
         // Fields left as `None` stay as they are.
@@ -1693,10 +1718,10 @@ mod tests {
             },
         )
         .unwrap();
-        let h = &s.thread(&a, "ta").unwrap()[0];
+        let h = &s.thread(&a, "ta", None).unwrap()[0];
         assert!(!h.flags.seen && h.flags.flagged);
         s.apply_trash(&key, "TRASH").unwrap();
-        assert_eq!(s.thread(&a, "ta").unwrap().len(), 0);
+        assert_eq!(s.thread(&a, "ta", None).unwrap().len(), 0);
         assert_eq!(
             s.threads(&mb(&a, "TRASH"), 10, 0).unwrap()[0]
                 .latest

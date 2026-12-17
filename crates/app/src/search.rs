@@ -82,8 +82,8 @@ where
 mod tests {
     use super::*;
     use nido_domain::model::{
-        Account, AttachmentInfo, Change, Flags, Mailbox, Message, MessageBody, MessageKey, Scope,
-        StoredMessage, SyncCursor, SyncPage, ThreadSummary, Timestamp,
+        Account, AttachmentInfo, Change, Flags, Mailbox, MailboxRole, Message, MessageBody,
+        MessageKey, Scope, StoredMessage, SyncCursor, SyncPage, ThreadSummary, Timestamp,
     };
 
     fn header(id: &str, date: Option<i64>, seen: bool) -> MessageHeader {
@@ -177,7 +177,12 @@ mod tests {
         ) -> Result<Vec<MessageKey>> {
             unimplemented!()
         }
-        fn thread(&self, _: &AccountId, _: &str) -> Result<Vec<MessageHeader>> {
+        fn thread(
+            &self,
+            _: &AccountId,
+            _: &str,
+            _: Option<MailboxRole>,
+        ) -> Result<Vec<MessageHeader>> {
             unimplemented!()
         }
         fn unread_counts(&self, _: &AccountId) -> Result<Vec<(String, usize)>> {

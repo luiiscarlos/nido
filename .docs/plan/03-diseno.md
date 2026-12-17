@@ -63,7 +63,7 @@ Después, en oscuro: el HTML sin colores propios sigue transparente y el que los
 Lo que le falta a nido para usarse a diario como `nido-electron`. La lógica es propia.
 
 ### Imprescindibles
-1. **Recuperar de la papelera y del spam.** Hoy ninguna acción funciona ahí: `act` pide la conversación a `store.thread`, que excluye esos buzones, y responde que no está en el equipo. Además `Move` solo quita la bandeja de entrada, así que la marca de papelera o spam se quedaría. Incluye «No es spam» y una vista de spam unificada.
+1. **Recuperar de la papelera y del spam.** Hecho: «Devolver a la bandeja de entrada», «No es spam» y vista de spam. Leer y actuar desde esas vistas solo toca los mensajes que están en ellas.
 2. **Sincronizar sola**, al abrir y cada pocos minutos. Hoy solo con el botón. Cubre reanudar una descarga cortada.
 3. **Precarga de cuerpos en la app.** `app::prefetch` existe pero solo lo llama el CLI: sin ella cada correo se descarga al abrirlo y la búsqueda local no ve los cuerpos sin abrir.
 4. **Responder a todos.** No existe en `app::compose`, y la ventana no recibe el Cc del mensaje.
