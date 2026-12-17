@@ -203,7 +203,7 @@ function Accounts({ p, onRemove }: { p: Props; onRemove: (email: string) => void
       </section>
       <div className="flex min-h-0 flex-col">
         <div data-tauri-drag-region className="flex h-[52px] shrink-0 items-center gap-2 px-4">
-          <button className={btn.primary} disabled={p.busy !== null} onClick={p.onAddAccount}>
+          <button className={btn.primary} disabled={p.busy === "login" || p.busy === "remove"} onClick={p.onAddAccount}>
             <Plus size={16} aria-hidden />
             {p.busy === "login" ? "Esperando al navegador…" : "Añadir cuenta"}
           </button>

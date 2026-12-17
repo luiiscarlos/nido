@@ -375,22 +375,11 @@ async fn search(email: &str, query: &str, local_only: bool, always: bool) -> Res
     Ok(())
 }
 
-/// Messages of the last 30 days, up to 1 MiB each, at most 300 per run.
-const PREFETCH_DAYS: i64 = 30;
-const PREFETCH_MAX_SIZE: u64 = 1 << 20;
-const PREFETCH_LIMIT: usize = 300;
-
 async fn prefetch(email: &str) -> Result<()> {
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(0));
-    let r = nido_app::prefetch::prefetch(
+    let r = nido_app::prefetch::prefetch_recent(
         &backend(email)?,
         &open_store()?,
         &nido_gmail::account_id(email),
-        now - PREFETCH_DAYS * 86_400,
-        PREFETCH_MAX_SIZE,
-        PREFETCH_LIMIT,
     )
     .await?;
     println!("{} guardados, {} sin poder guardar.", r.fetched, r.failed);
