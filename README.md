@@ -26,7 +26,7 @@ Para abrir la app, con las credenciales de Google de un cliente OAuth de escrito
 ```sh
 cd ui
 npm ci
-NIDO_GOOGLE_OAUTH=/ruta/a/google-oauth.json npm run tauri -- dev
+GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… npm run tauri -- dev
 ```
 
 Flujo de ramas: `main` ← `develop` ← `feat/<nombre>`. Detalles en `CLAUDE.md`.

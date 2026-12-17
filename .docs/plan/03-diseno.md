@@ -22,7 +22,7 @@ Recrear en nido el diseño propio de Luis de `nido-electron`, solo correo y ajus
 | 2. Lista | hecha (#36) | recuento «N mensajes» |
 | 3. Lector | hecha en parte (#37) | menú «⋯» del mensaje, etiquetas junto al asunto, cuerpo en oscuro, dibujo del nido (lo da Luis) |
 | 4. Barra lateral por cuentas | hecha en parte (#38) | diálogo para elegir **y reordenar** bandejas (hoy solo se ocultan, en Ajustes), «Sincronizado hace X» al pie |
-| 5. Ajustes | en PR (#39) | detalles del bloque A |
+| 5. Ajustes | hecha en parte (#42) | detalles del bloque A |
 | 6. Herramientas | en parte (#42): selección múltiple y spam | bloques D a F |
 | 7. Formato de los correos HTML | sin empezar | bloque G |
 

@@ -2,9 +2,7 @@
 
 Detalle de cada bloque en `plan/03-diseno.md`.
 
-- [~] Diseño 5/6: ajustes · `feat/ui-ajustes-diseno` (PR #39, CI en verde, sin integrar)
-- [~] Diseño 6/6, primera parte: selección múltiple y spam · `feat/ui-herramientas` (PR #42, CI en verde, sin integrar; contiene #39 y #41)
-- [ ] Integrar los PR abiertos (#39 a #42) y probar con Gmail real: spam, lotes de varias conversaciones y que «Archivados» se llena
+- [ ] Probar con Gmail real (lo hace Luis): spam, lotes de varias conversaciones y que «Archivados» se llena
 - [ ] Recuperar de la papelera y del spam: hoy toda acción falla ahí. Con «No es spam» y vista de spam unificada
 - [ ] Sincronizar sola: al abrir (reanuda una descarga cortada) y cada pocos minutos
 - [ ] Parar una descarga en curso: mientras dura no se puede añadir otra cuenta ni pararla
@@ -25,6 +23,10 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 ## Hechas
 
+- [x] Diseño 6/6, primera parte: selección múltiple y spam · `feat/ui-herramientas` (#42)
+- [x] Vista «Archivados» con Gmail · `fix/vista-archivados` (dentro de #42)
+- [x] Diseño 5/6: ajustes · `feat/ui-ajustes-diseno` (dentro de #42)
+- [x] Credenciales de Google solo por `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` (app, CLI e instalador); fuera la variable con la ruta a un JSON y su lectura · `chore/credenciales-google-por-entorno` (#40)
 - [x] Diseño de nido-electron 4/6: barra lateral por cuentas (sin el diálogo de reordenar, ver Diseño B) · `feat/ui-barra-cuentas` (#38)
 - [x] Diseño de nido-electron 3/6: lector (sin «⋯» ni etiquetas, ver Diseño A) · `feat/ui-lector-diseno` (#37)
 - [x] Diseño de nido-electron 2/6: lista · `feat/ui-lista-diseno` (#36)
@@ -33,7 +35,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [x] Diseño 3/3 · `feat/ui-ajustes`: página de Ajustes (cuentas, tema, extracto, bandejas visibles y privacidad)
 - [x] Diseño 2/3 · `feat/ui-correo`: pantalla de correo con Tailwind y el diseño nuevo; shadcn (Radix) para menú, diálogo y tooltips
 - [x] Diseño 1/3 · `feat/ui-tailwind`: Tailwind v4 (sin preflight hasta rehacer las pantallas), tokens de los dos temas y fuentes dentro de la app
-- [x] UI 3 · `feat/ui-sesion`: iniciar sesión con Gmail y sincronizar desde la app (comandos `accounts`, `add_account` y `sync`; credenciales de Google por `NIDO_GOOGLE_OAUTH` en desarrollo o incrustadas al compilar con `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`)
+- [x] UI 3 · `feat/ui-sesion`: iniciar sesión con Gmail y sincronizar desde la app (comandos `accounts`, `add_account` y `sync`; credenciales de Google incrustadas al compilar con `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`)
 - [x] `release.yml`: instaladores de Windows con el CLI de Tauri (sin `tauri-action`) al subir un tag `v*` de `main` (plan 02, bloque C); necesita `client_id`/`client_secret` como secretos de GitHub
 - [x] UI 2 · `feat/ui-lector`: lector (texto; HTML saneado con `ammonia` en iframe aislado) y abrir conversación (cuerpos ya guardados; el HTML sin enlaces ni imágenes; bajar del servidor llega con el login de la UI 3)
 - [x] UI 1 · `feat/ui-lectura`: puente núcleo→UI (comandos de Tauri `views` y `threads`, texto limpio de caracteres de control y bidi) y estructura de tres paneles con los tokens oscuros de la maqueta (barra lateral, lista de conversaciones con fijadas, panel de lectura vacío)

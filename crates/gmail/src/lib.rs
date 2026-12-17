@@ -5,7 +5,6 @@ mod api;
 pub use api::GmailBackend;
 use nido_domain::error::{Error, Result};
 use nido_domain::model::{AccountId, Secret};
-use serde::Deserialize;
 
 pub const PROVIDER: &str = "gmail";
 pub const AUTH_URL: &str = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -21,24 +20,16 @@ pub struct ClientCredentials {
 }
 
 impl ClientCredentials {
-    /// Lee el JSON que descarga Google Cloud para un cliente de «Aplicación de escritorio».
-    pub fn from_json(json: &str) -> Result<Self> {
-        #[derive(Deserialize)]
-        struct File {
-            installed: Installed,
-        }
-        #[derive(Deserialize)]
-        struct Installed {
-            client_id: String,
-            client_secret: String,
-        }
-        // Sin el error original: podría citar el contenido del archivo.
-        let file: File = serde_json::from_str(json).map_err(|_| {
-            Error::Protocol("el JSON de Google no es de una aplicación de escritorio".into())
-        })?;
+    /// Lee el cliente OAuth de escritorio de `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`, las mismas
+    /// variables (y secretos de GitHub) con las que se incrustan en el instalador.
+    pub fn from_env() -> Result<Self> {
+        let var = |name: &str| {
+            std::env::var(name)
+                .map_err(|_| Error::Storage(format!("falta la variable de entorno {name}")))
+        };
         Ok(Self {
-            client_id: file.installed.client_id,
-            client_secret: Secret::new(file.installed.client_secret),
+            client_id: var("GOOGLE_CLIENT_ID")?,
+            client_secret: Secret::new(var("GOOGLE_CLIENT_SECRET")?),
         })
     }
 }
@@ -53,20 +44,4 @@ pub async fn profile_email(access_token: &Secret) -> Result<String> {
         .get(access_token, &["profile"], &[])
         .await?;
     Ok(profile.email_address)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn lee_las_credenciales_de_escritorio() {
-        let json = r#"{"installed":{"client_id":"id","client_secret":"s","auth_uri":"x"}}"#;
-        let c = ClientCredentials::from_json(json).unwrap();
-        assert_eq!(
-            (c.client_id.as_str(), c.client_secret.expose()),
-            ("id", "s")
-        );
-        assert!(ClientCredentials::from_json(r#"{"web":{"client_id":"id"}}"#).is_err());
-    }
 }
