@@ -21,6 +21,8 @@ export interface Open {
 
 interface Props {
   title: string;
+  /** Messages in the view; `null` until they are known. */
+  total: number | null;
   unread: number;
   accounts: string[];
   onAct: (ts: Thread[], action: Action) => void;
@@ -183,6 +185,12 @@ const section = "flex h-7 items-center gap-1.5 px-[18px] pt-1.5 text-[11.5px] fo
 // Rows kept mounted above and below what is visible, so scrolling and tabbing never hit a gap.
 const OVERSCAN = 8;
 
+// A space that does not break keeps the line in place while the count is not known.
+const summary = (total: number | null, unread: number) =>
+  [total !== null && (total === 1 ? "1 mensaje" : `${total.toLocaleString("es")} mensajes`), unread > 0 && `${unread.toLocaleString("es")} sin leer`]
+    .filter(Boolean)
+    .join(" · ") || "\u00a0";
+
 export function ThreadList(props: Props) {
   const { title, open, onOpen, pinned, threads, more, loading, onMore } = props;
   // On a ticked row the menu is for all the ticked ones, with what makes sense for several.
@@ -310,7 +318,7 @@ export function ThreadList(props: Props) {
           )}
         </div>
         <p data-tauri-drag-region className="mt-1 text-xs tabular-nums text-subtle-foreground">
-          {props.query.trim() ? "En todo el correo" : props.unread > 0 ? `${props.unread} sin leer` : "Todo leído"}
+          {props.query.trim() ? "En todo el correo" : summary(props.total, props.unread)}
         </p>
         <form
           role="search"

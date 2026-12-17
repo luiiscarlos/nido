@@ -19,9 +19,9 @@ Recrear en nido el diseño propio de Luis de `nido-electron`, solo correo y ajus
 | Fase | Estado | Falta |
 |---|---|---|
 | 1. Marco | hecha (#35) | — |
-| 2. Lista | hecha (#36) | recuento «N mensajes» |
+| 2. Lista | hecha (#36) | — |
 | 3. Lector | hecha en parte (#37) | dibujo del nido (lo da Luis) |
-| 4. Barra lateral por cuentas | hecha en parte (#38) | diálogo para elegir **y reordenar** bandejas (hoy solo se ocultan, en Ajustes) |
+| 4. Barra lateral por cuentas | hecha (#38, #56) | — |
 | 5. Ajustes | hecha (#42) | — |
 | 6. Herramientas | en parte (#42): selección múltiple y spam | bloques D a F |
 | 7. Formato de los correos HTML | hecha | cambio manual claro/oscuro (después) |
@@ -39,7 +39,7 @@ Hecho. Lo que no se deduce de la referencia:
 Hecho: diálogo con arrastre y flechas, desde «Organizar bandejas» en la barra lateral. El orden se guarda en las preferencias del núcleo (`views.order`). Solo las bandejas de todas las cuentas; la de entrada se mueve, pero no se oculta.
 
 ### C. Recuento de mensajes
-«N mensajes» en la cabecera de la lista, junto al arreglo del contador de no leídos por buzón (los dos tocan `store`).
+Hecho: «N mensajes · N sin leer» en la cabecera de la lista. Los mensajes son los del buzón; «sin leer» cuenta conversaciones, como la barra lateral, y solo si el mensaje sin leer está en ese buzón. La fila sigue resumiendo la conversación entera.
 
 ### D. Etiquetar
 Menú «Etiquetar como» con búsqueda, marcada o parcial. El núcleo ya sabe añadir y quitar buzones.

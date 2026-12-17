@@ -3,7 +3,6 @@
 Detalle de cada bloque en `plan/03-diseno.md`.
 
 - [ ] Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga
-- [ ] Diseño C: recuento «N mensajes» en la cabecera de la lista y contador de no leídos por buzón (`unread_counts` cuenta una conversación en cualquier buzón si algún mensaje suyo está sin leer)
 - [ ] Diseño D: etiquetar
 - [ ] Diseño E: orden y filtros
 - [ ] Diseño F: panel de lectura a la derecha, abajo u oculto
@@ -14,6 +13,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 ## Hechas
 
+- [x] Diseño C: recuento «N mensajes» en la cabecera de la lista y contadores de no leídos solo con lo que hay en cada buzón · `feat/recuento-mensajes`
 - [x] Diseño B: diálogo para elegir y reordenar bandejas · `feat/reordenar-bandejas`
 - [x] Nombre del remitente en los correos que se envían · `feat/nombre-remitente`
 - [x] «Responder» en un mensaje propio va a quienes lo recibieron, y «Sincronizado ahora» ya no se corta · `fix/responder-propio`

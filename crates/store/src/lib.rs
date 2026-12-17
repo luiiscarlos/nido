@@ -453,20 +453,22 @@ impl MessageStore for Store {
         let (from, args, hide) = scope_sql(&conn, scope)?;
         let sql = format!(
             "SELECT COUNT(*) FROM (
-                 SELECT 1 FROM messages m {from} {}
-                 AND EXISTS (
-                     SELECT 1 FROM messages u
-                     WHERE u.account = m.account AND u.seen = 0
-                       AND COALESCE(u.thread_id, u.id) = COALESCE(m.thread_id, m.id) {})
-                 GROUP BY m.account, COALESCE(m.thread_id, m.id))",
-            hidden_clause(hide, "m"),
-            hidden_clause(hide, "u")
+                 SELECT DISTINCT m.account, COALESCE(m.thread_id, m.id)
+                 FROM messages m {from} AND m.seen = 0 {})",
+            hidden_clause(hide, "m")
         );
-        conn.query_row(&sql, rusqlite::params_from_iter(args), |r| {
-            r.get::<_, i64>(0)
-        })
-        .map(|n| n as usize)
-        .map_err(db_error)
+        count(&conn, &sql, args)
+    }
+
+    fn message_count(&self, scope: &Scope) -> Result<usize> {
+        let conn = self.conn()?;
+        let (from, args, hide) = scope_sql(&conn, scope)?;
+        // Distinct: a message may be in two mailboxes of the same role.
+        let sql = format!(
+            "SELECT COUNT(*) FROM (SELECT DISTINCT m.account, m.id FROM messages m {from} {})",
+            hidden_clause(hide, "m")
+        );
+        count(&conn, &sql, args)
     }
 
     fn header(&self, key: &MessageKey) -> Result<Option<MessageHeader>> {
@@ -639,13 +641,10 @@ impl MessageStore for Store {
                 "SELECT mm.mailbox, COUNT(DISTINCT COALESCE(m.thread_id, m.id)) FROM messages m
                  JOIN message_mailboxes mm ON mm.account = m.account AND mm.message = m.id
                  LEFT JOIN mailboxes b ON b.account = mm.account AND b.id = mm.mailbox
-                 WHERE m.account = ?1 AND EXISTS (
-                     SELECT 1 FROM messages u
-                     WHERE u.account = m.account AND u.seen = 0
-                       AND COALESCE(u.thread_id, u.id) = COALESCE(m.thread_id, m.id)
-                       AND (COALESCE(b.role, '') IN ('trash', 'junk') OR 1 {}))
+                 WHERE m.account = ?1 AND m.seen = 0
+                   AND (COALESCE(b.role, '') IN ('trash', 'junk') OR 1 {})
                  GROUP BY mm.mailbox ORDER BY mm.mailbox",
-                hidden_clause(true, "u")
+                hidden_clause(true, "m")
             ))
             .map_err(db_error)?;
         stmt.query_map([&account.0], |r| {
@@ -844,6 +843,14 @@ fn scope_sql(conn: &Connection, scope: &Scope) -> Result<(String, Vec<Value>, bo
         }
         Scope::Smart(SmartMailbox::Starred) => ("WHERE m.flagged = 1".into(), vec![], true),
     })
+}
+
+fn count(conn: &Connection, sql: &str, args: Vec<Value>) -> Result<usize> {
+    conn.query_row(sql, rusqlite::params_from_iter(args), |r| {
+        r.get::<_, i64>(0)
+    })
+    .map(|n| n as usize)
+    .map_err(db_error)
 }
 
 /// One page of conversations of `scope`, newest first, with or without the pinned ones.
@@ -1667,7 +1674,7 @@ mod tests {
     }
 
     #[test]
-    fn a_conversation_is_unread_if_any_message_is_wherever_it_is() {
+    fn an_unread_message_counts_only_in_the_mailboxes_it_is_in() {
         let s = store();
         mailboxes(&s);
         let a = account().id;
@@ -1675,9 +1682,18 @@ mod tests {
         let unread = threaded("d2", "td", 6, &["SENT"], false);
         s.apply_page(&a, &page(vec![read, unread], vec![], "1"))
             .unwrap();
-        let counts = s.unread_counts(&a).unwrap();
-        assert_eq!(counts, [("INBOX".to_string(), 1), ("SENT".to_string(), 1)]);
-        // The list agrees with the counter.
+        assert_eq!(s.unread_counts(&a).unwrap(), [("SENT".to_string(), 1)]);
+        let role = |r| Scope::Smart(SmartMailbox::Role(r));
+        for (scope, n) in [
+            (mb(&a, "INBOX"), 0),
+            (mb(&a, "SENT"), 1),
+            (role(MailboxRole::Inbox), 0),
+            (role(MailboxRole::Sent), 1),
+        ] {
+            assert_eq!(s.unread_count(&scope).unwrap(), n, "{scope:?}");
+            assert_eq!(s.message_count(&scope).unwrap(), 1, "{scope:?}");
+        }
+        // The row sums up the whole conversation, so it still shows as unread.
         assert_eq!(s.threads(&mb(&a, "INBOX"), 10, 0).unwrap()[0].unread, 1);
     }
 
@@ -2053,6 +2069,8 @@ mod tests {
             s.unread_count(&Scope::Smart(SmartMailbox::Unread)).unwrap(),
             0
         );
+        assert_eq!(s.message_count(&inbox).unwrap(), 1);
+        assert_eq!(s.message_count(&mb(&a, "TRASH")).unwrap(), 1);
         // In the trash view the unread message is what counts.
         assert_eq!(s.unread_count(&mb(&a, "TRASH")).unwrap(), 1);
         assert!(

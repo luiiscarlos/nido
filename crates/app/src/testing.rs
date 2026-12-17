@@ -167,6 +167,9 @@ impl MessageStore for Local {
     fn unread_count(&self, _: &Scope) -> Result<usize> {
         unimplemented!()
     }
+    fn message_count(&self, _: &Scope) -> Result<usize> {
+        unimplemented!()
+    }
     fn thread(&self, _: &AccountId, _: &str, _: Option<MailboxRole>) -> Result<Vec<MessageHeader>> {
         unimplemented!()
     }

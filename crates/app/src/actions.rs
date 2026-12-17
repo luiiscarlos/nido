@@ -148,6 +148,9 @@ mod tests {
         fn unread_count(&self, _: &Scope) -> Result<usize> {
             unimplemented!()
         }
+        fn message_count(&self, _: &Scope) -> Result<usize> {
+            unimplemented!()
+        }
         fn header(&self, _: &MessageKey) -> Result<Option<MessageHeader>> {
             unimplemented!()
         }

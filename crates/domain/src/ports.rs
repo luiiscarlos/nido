@@ -159,8 +159,12 @@ pub trait MessageStore {
     /// Fija o desfija una conversación (`ThreadSummary::id`). Es un estado solo local.
     fn set_pinned(&self, account: &AccountId, thread: &str, pinned: bool) -> Result<()>;
 
-    /// Conversaciones del ámbito con algún mensaje sin leer, fijadas incluidas.
+    /// Conversations with an unread message in the scope itself, pinned ones included. An unread
+    /// message of the conversation that is somewhere else does not count.
     fn unread_count(&self, scope: &Scope) -> Result<usize>;
+
+    /// Messages (not conversations) in the scope.
+    fn message_count(&self, scope: &Scope) -> Result<usize>;
 
     /// Cabecera de un mensaje de la copia local.
     fn header(&self, key: &MessageKey) -> Result<Option<MessageHeader>>;
@@ -198,7 +202,7 @@ pub trait MessageStore {
         within: Option<MailboxRole>,
     ) -> Result<Vec<MessageHeader>>;
 
-    /// Conversaciones con algún mensaje sin leer, por buzón de una cuenta. Solo los buzones que tienen alguna.
+    /// The `unread_count` of each mailbox of an account. Only the mailboxes that have any.
     fn unread_counts(&self, account: &AccountId) -> Result<Vec<(String, usize)>>;
 
     /// Aplica un cambio a la copia local, igual que el servidor tras un `modify` correcto. Si el
