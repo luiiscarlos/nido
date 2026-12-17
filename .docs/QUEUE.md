@@ -13,6 +13,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 ## Hechas
 
+- [x] Guardar correo ya no se frena al crecer la base: el índice de búsqueda se busca por número de fila · `fix/guardado-lento`
 - [x] Diseño C: recuento «N mensajes» en la cabecera de la lista y contadores de no leídos solo con lo que hay en cada buzón · `feat/recuento-mensajes`
 - [x] Diseño B: diálogo para elegir y reordenar bandejas · `feat/reordenar-bandejas`
 - [x] Nombre del remitente en los correos que se envían · `feat/nombre-remitente`
