@@ -11,6 +11,12 @@
   ::selection { background: color-mix(in srgb, var(--ring) 35%, transparent); }
   [role=alert] { color: var(--destructive); }
   button:not(:disabled) { cursor: pointer; }
+  .lucide { stroke-width: 1.6; }
+  [role=menu][data-state=open], [role=listbox] { animation: pop-in 120ms var(--ease-nido); }
+  [role=alertdialog][data-state=open] { animation: dialog-in 120ms var(--ease-nido); }
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { animation: none !important; transition: none !important; }
+  }
 }
 
 :root {
@@ -22,13 +28,13 @@
   --muted-foreground: #57534b;
   --subtle-foreground: #6e695f;
   --secondary: #eeedea;
-  --popover: #ffffff;
+  --popover: #fbfaf7;
   --border: #e1dfd8;
   --input: #d6d3ca;
   --primary: #1d1c19;
-  --primary-foreground: #fbfaf7;
-  --ring: #3f678f;
-  --destructive: #b3261e;
+  --primary-foreground: #ffffff;
+  --ring: #1d1c19;
+  --destructive: #c2362c;
 }
 
 [data-theme=dark] {
@@ -40,13 +46,13 @@
   --muted-foreground: #a3a3a3;
   --subtle-foreground: #8a8a8a;
   --secondary: #212121;
-  --popover: #1c1c1c;
+  --popover: #141414;
   --border: #222222;
   --input: #292929;
   --primary: #ececec;
-  --primary-foreground: #141414;
-  --ring: #82a7cc;
-  --destructive: #f07168;
+  --primary-foreground: #0f0f0f;
+  --ring: #ececec;
+  --destructive: #e5544b;
 }
 
 @theme inline {
@@ -66,7 +72,16 @@
   --color-destructive: var(--destructive);
 }
 
+@keyframes pop-in { from { opacity: 0; scale: 0.98; } }
+@keyframes dialog-in { from { opacity: 0; scale: 0.97; } }
+
 @theme static {
+  --ease-nido: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --default-transition-duration: 120ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --shadow-md: 0 6px 16px -6px rgb(0 0 0 / 0.5);
+  --shadow-lg: 0 1px 2px rgb(0 0 0 / 0.18), 0 16px 36px -12px rgb(0 0 0 / 0.55);
+  --shadow-xl: 0 1px 2px rgb(0 0 0 / 0.18), 0 24px 60px -16px rgb(0 0 0 / 0.6);
   --font-sans: "Inter Variable", "Segoe UI", system-ui, sans-serif;
   --font-display: "Bricolage Grotesque Variable", "Segoe UI", system-ui, sans-serif;
 }

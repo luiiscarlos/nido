@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Main window: only our own commands, no plugins or file access",
+  "description": "Main window: our own commands plus moving, minimizing, maximizing and closing itself; no plugins or file access",
   "windows": ["main"],
-  "permissions": ["allow-core-status", "allow-views", "allow-hidden-views", "allow-set-hidden-views", "allow-threads", "allow-thread", "allow-message-body", "allow-act", "allow-move-targets", "allow-search", "allow-open-link", "allow-cancel-login", "allow-send", "allow-save-attachment", "allow-remove-account", "allow-accounts", "allow-add-account", "allow-sync"]
+  "permissions": ["allow-core-status", "allow-views", "allow-hidden-views", "allow-set-hidden-views", "allow-threads", "allow-thread", "allow-message-body", "allow-act", "allow-move-targets", "allow-search", "allow-open-link", "allow-cancel-login", "allow-send", "allow-save-attachment", "allow-remove-account", "allow-accounts", "allow-add-account", "allow-sync", "core:window:allow-start-dragging", "core:window:allow-internal-toggle-maximize", "core:window:allow-minimize", "core:window:allow-toggle-maximize", "core:window:allow-close"]
 }

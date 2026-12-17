@@ -71,7 +71,8 @@ export function Settings(p: Props) {
   const [removing, setRemoving] = useState<string | null>(null);
   const current = tabs.find((t) => t.id === p.tab)!;
   return (
-    <div className="grid h-full grid-cols-[216px_minmax(0,1fr)]">
+    <div className="relative grid h-full grid-cols-[224px_minmax(0,1fr)]">
+      <div data-tauri-drag-region className="absolute left-[224px] right-[120px] top-0 h-7" />
       <nav className="border-r border-border px-2.5 py-2.5" aria-label="Secciones de ajustes">
         <button className={`${btn.ghost} mb-3.5 pl-2.5 text-muted-foreground`} onClick={p.onBack}>
           <ArrowLeft size={16} strokeWidth={1.7} aria-hidden />Correo
@@ -90,7 +91,7 @@ export function Settings(p: Props) {
           ))}
         </div>
       </nav>
-      <main className="min-h-0 overflow-y-auto px-12 pb-12 pt-8">
+      <main className="min-h-0 overflow-y-auto px-10 pb-12 pt-[52px]">
         <div className="max-w-[680px]">
           <h2 className="font-display text-[30px] font-[560] leading-[1.12]">{current.name}</h2>
           <p className="mb-5 mt-2 max-w-[60ch] text-[13px] text-muted-foreground">{current.intro}</p>

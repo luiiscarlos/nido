@@ -13,7 +13,7 @@ export const btn = {
 function Tip({ children }: { children: ReactNode }) {
   return (
     <Tooltip.Portal>
-      <Tooltip.Content sideOffset={6} className="z-50 rounded-lg border border-input bg-popover px-2 py-1 text-xs text-foreground shadow-md">
+      <Tooltip.Content sideOffset={8} className="z-50 max-w-[280px] rounded-lg bg-foreground px-[9px] py-1 text-xs font-medium text-background shadow-md">
         {children}
       </Tooltip.Content>
     </Tooltip.Portal>
@@ -46,7 +46,7 @@ export function Menu({ label, icon, disabled, items }: {
         <Tip>{label}</Tip>
       </Tooltip.Root>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content sideOffset={4} className="z-50 max-h-80 w-52 overflow-y-auto rounded-xl border border-input bg-popover p-1.5 text-foreground shadow-lg">
+        <DropdownMenu.Content sideOffset={4} className="z-50 max-h-80 w-60 overflow-y-auto rounded-xl border border-border bg-popover p-[5px] text-foreground shadow-lg">
           <DropdownMenu.Label className="px-2.5 pb-1.5 pt-1 text-xs text-subtle-foreground">{label}</DropdownMenu.Label>
           {items.map((i) => (
             <DropdownMenu.Item key={i.id} title={i.name} onSelect={i.select} className="flex h-8 cursor-default items-center rounded-lg px-2.5 text-[13px] outline-none data-[highlighted]:bg-accent">
@@ -71,9 +71,9 @@ export function Confirm({ title, children, action, destructive, onConfirm, onClo
   return (
     <AlertDialog.Root open onOpenChange={(open) => !open && onClose()}>
       <AlertDialog.Portal>
-        <AlertDialog.Overlay className="fixed inset-0 z-40 bg-black/55" />
-        <AlertDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[min(440px,calc(100%-32px))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-input bg-popover p-5 shadow-xl">
-          <AlertDialog.Title className="font-display text-xl font-[560] leading-tight">{title}</AlertDialog.Title>
+        <AlertDialog.Overlay className="fixed inset-0 z-40 bg-background/62 backdrop-blur-[2px]" />
+        <AlertDialog.Content className="fixed left-1/2 top-1/2 z-50 w-[min(420px,calc(100%-48px))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-accent bg-popover px-5 pb-4 pt-5 shadow-xl">
+          <AlertDialog.Title className="text-[15px] font-[650] leading-[1.35]">{title}</AlertDialog.Title>
           <AlertDialog.Description asChild>
             <div className="mt-2.5 text-[13px] text-muted-foreground">{children}</div>
           </AlertDialog.Description>
