@@ -63,7 +63,7 @@ Lo que le falta a nido para usarse a diario como `nido-electron`. La lógica es 
 
 ### Imprescindibles
 1. **Recuperar de la papelera y del spam.** Hecho: «Devolver a la bandeja de entrada», «No es spam» y vista de spam. Leer y actuar desde esas vistas solo toca los mensajes que están en ellas.
-2. **Sincronizar sola**, al abrir y cada pocos minutos. Hoy solo con el botón. Cubre reanudar una descarga cortada.
+2. **Sincronizar sola.** Hecho: al abrir (reanuda una descarga cortada) y 5 minutos después de cada una. Si falla lo dice la barra lateral, sin alerta.
 3. **Precarga de cuerpos en la app.** `app::prefetch` existe pero solo lo llama el CLI: sin ella cada correo se descarga al abrirlo y la búsqueda local no ve los cuerpos sin abrir.
 4. **Responder a todos.** No existe en `app::compose`, y la ventana no recibe el Cc del mensaje.
 5. **No perder lo escrito.** Cerrar la ventana con un mensaje a medias lo pierde sin avisar. Se guardan borradores en Gmail (decisión de Luis, 2026-12-17): método nuevo en el puerto, guardar mientras se escribe, y abrir y seguir un borrador desde «Borradores».

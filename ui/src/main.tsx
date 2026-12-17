@@ -15,6 +15,9 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/bricolage-grotesque";
 import "./theme.css";
 
+/** Between one automatic sync and the next. */
+const SYNC_EVERY = 5 * 60_000;
+
 function App() {
   const [views, setViews] = useState<View[]>([]);
   const [groups, setGroups] = useState<AccountBoxes[]>([]);
@@ -27,6 +30,8 @@ function App() {
   const [open, setOpen] = useState<Open | null>(null);
   const [accounts, setAccounts] = useState<string[] | null>(null);
   const [busy, setBusy] = useState<"sync" | "login" | "download" | "remove" | null>(null);
+  // The last sync failed. Said in the sidebar: an automatic one interrupts nobody with an alert.
+  const [syncFailed, setSyncFailed] = useState(false);
   // Bumped after a sync, a sign-in or an action so the sidebar and the list reload.
   const [stamp, setStamp] = useState(0);
   const [draft, setDraft] = useState<Start | null>(null);
@@ -94,12 +99,21 @@ function App() {
       });
   };
 
+  const syncNow = () =>
+    api.sync().then(
+      () => setSyncFailed(false),
+      (e) => {
+        setSyncFailed(true);
+        throw e;
+      },
+    );
+
   const addAccount = () =>
     run("login", async () => {
       await api.addAccount();
       setBusy("download");
       setStamp((n) => n + 1);
-      await api.sync();
+      await syncNow();
     });
 
   // Answers that arrive after the view changed are dropped (`current`), so lists never mix views.
@@ -147,15 +161,40 @@ function App() {
   // Mail is saved page by page while a sync runs: show it as it arrives. Not once the person has
   // loaded more pages, which a reload of the first one would throw away.
   const firstPageOnly = threads.length <= 50;
+  const refresh = useCallback(() => {
+    api.views().then(setViews).catch(() => {});
+    api.accountMailboxes().then(setGroups).catch(() => {});
+    if (firstPageOnly) load(0);
+  }, [firstPageOnly, load]);
   useEffect(() => {
     if (busy !== "sync" && busy !== "download") return;
-    const timer = setInterval(() => {
-      api.views().then(setViews).catch(() => {});
-      api.accountMailboxes().then(setGroups).catch(() => {});
-      if (firstPageOnly) load(0);
-    }, 5000);
+    const timer = setInterval(refresh, 5000);
     return () => clearInterval(timer);
-  }, [busy, firstPageOnly, load]);
+  }, [busy, refresh]);
+
+  // Syncs on opening (which resumes a download cut short) and then every few minutes, while nothing
+  // else is running.
+  // Counted, because `busy` may come and go within one render when a sync fails at once, and then
+  // nothing would schedule the next one.
+  const [rounds, setRounds] = useState(0);
+  const latestRefresh = useRef(refresh);
+  latestRefresh.current = refresh;
+  const hasAccounts = !!accounts?.length;
+  useEffect(() => {
+    if (!hasAccounts || busy) return;
+    const timer = setTimeout(() => {
+      setBusy("sync");
+      syncNow()
+        .catch(() => {})
+        .finally(() => {
+          setBusy(null);
+          setRounds((n) => n + 1);
+          // Not `stamp`: it would repeat the search on screen, which costs quota.
+          latestRefresh.current();
+        });
+    }, rounds ? SYNC_EVERY : 0);
+    return () => clearTimeout(timer);
+  }, [hasAccounts, busy, rounds]);
 
   // The account of the open view was removed: back to the inbox instead of an error.
   useEffect(() => {
@@ -231,7 +270,7 @@ function App() {
         error={error}
         accounts={accounts ?? []}
         busy={busy}
-        onSync={() => run("sync", api.sync)}
+        onSync={() => run("sync", syncNow)}
         onAddAccount={addAccount}
         onCancelLogin={() => void api.cancelLogin()}
         onRemoveAccount={(email) =>
@@ -262,9 +301,10 @@ function App() {
         accounts={groups}
         current={view}
         onSelect={setView}
-        hasAccounts={!!accounts?.length}
+        hasAccounts={hasAccounts}
         busy={busy}
-        onSync={() => run("sync", api.sync)}
+        syncFailed={syncFailed}
+        onSync={() => run("sync", syncNow)}
         onCancelLogin={() => void api.cancelLogin()}
         onSettings={() => setSettings("accounts")}
         onOrganize={() => setSettings("views")}
