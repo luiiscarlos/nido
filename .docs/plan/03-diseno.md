@@ -66,7 +66,7 @@ Lo que le falta a nido para usarse a diario como `nido-electron`. La lógica es 
 2. **Sincronizar sola.** Hecho: al abrir (reanuda una descarga cortada) y 5 minutos después de cada una. Si falla lo dice la barra lateral, sin alerta.
 3. **Precarga de cuerpos en la app.** Hecho: tras sincronizar cada cuenta se guardan los cuerpos de los últimos 30 días (hasta 1 MiB por mensaje y 300 por vez).
 4. **Responder a todos.** No existe en `app::compose`, y la ventana no recibe el Cc del mensaje.
-5. **No perder lo escrito.** Cerrar la ventana con un mensaje a medias lo pierde sin avisar. Se guardan borradores en Gmail (decisión de Luis, 2026-12-17): método nuevo en el puerto, guardar mientras se escribe, y abrir y seguir un borrador desde «Borradores».
+5. **No perder lo escrito.** Cerrar la ventana con un mensaje a medias lo pierde sin avisar. Se guardan borradores en Gmail (decisión de Luis, 2026-12-17): método nuevo en el puerto, guardar mientras se escribe, y abrir y seguir un borrador desde «Borradores». Hecho en `feat/borradores`: tres segundos después de la última tecla; un borrador con formato hecho en otro sitio pasa a solo texto al guardarlo, y se avisa.
 6. **Nombre del remitente.** Los correos salen solo con la dirección.
 
 ### Después

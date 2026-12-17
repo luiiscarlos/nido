@@ -5,7 +5,6 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga
 - [ ] Diseño A: fidelidad (franja, «⋯» del mensaje, etiquetas, pie de la barra lateral, pesos, menú «De»)
 - [ ] Responder a todos
-- [ ] Borradores en Gmail: guardar mientras se escribe, no perder nada al cerrar la ventana y seguir un borrador ya guardado
 - [ ] Nombre del remitente en los correos que se envían
 - [ ] Diseño B: diálogo para elegir y reordenar bandejas (quedó fuera de la fase 4)
 - [ ] Diseño C: recuento «N mensajes» en la cabecera de la lista y contador de no leídos por buzón (`unread_counts` cuenta una conversación en cualquier buzón si algún mensaje suyo está sin leer)
@@ -19,6 +18,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 ## Hechas
 
+- [x] Borradores en Gmail: se guardan al parar de escribir y al cerrar la ventana, y se siguen desde «Borradores» · `feat/borradores`
 - [x] Menú contextual de la lista (sin «Responder a todos» ni «Reenviar como adjunto», que no existen aún) · `feat/menu-contextual`
 - [x] Ajustes de la lista y la franja: acciones centradas al seleccionar, estrella en la fila, desarchivar desde «Archivados», «No es spam» con el icono tachado, paneles proporcionales a la ventana, punto de no leído alineado y «Nido» en Windows · `fix/ajustes-lista`
 - [x] Precarga de cuerpos en la app, tras sincronizar cada cuenta · `feat/precarga-cuerpos`

@@ -303,6 +303,8 @@ pub struct OutgoingMessage {
     pub in_reply_to: Option<String>,
     /// `Message-ID` de todo el hilo, del más antiguo al más reciente.
     pub references: Vec<String>,
+    /// The provider's id of the conversation it answers, to keep it there.
+    pub thread_id: Option<String>,
     pub attachments: Vec<OutgoingAttachment>,
 }
 
@@ -384,6 +386,7 @@ mod tests {
             body: MessageBody::default(),
             in_reply_to: Some("privado".into()),
             references: vec!["privado".into()],
+            thread_id: None,
             attachments: vec![OutgoingAttachment {
                 filename: "privado.txt".into(),
                 content_type: "text/plain".into(),

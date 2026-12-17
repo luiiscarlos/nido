@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { type Draft, type Message, api } from "./api";
 import { Paperclip, X } from "lucide-react";
 import { btn } from "./components/ui";
@@ -6,9 +7,12 @@ import { size } from "./format";
 
 // Gmail takes 25 MB and attachments grow by a third when encoded. Rust checks it again.
 const MAX_FILES = 18 * 1024 * 1024;
+/** Without typing, before the draft is saved. */
+const SAVE_AFTER = 3000;
 
 /** What a new form starts with. */
-export type Start = Pick<Draft, "account" | "mode" | "to" | "subject">;
+export type Start = Pick<Draft, "account" | "mode" | "to" | "subject"> &
+  Partial<Pick<Draft, "cc" | "bcc" | "text">> & { files?: File[]; saved?: string; formatted?: boolean };
 
 const prefixed = (prefix: string, subject: string) =>
   subject.toLowerCase().startsWith(prefix.toLowerCase()) ? subject : `${prefix} ${subject}`;
@@ -27,6 +31,15 @@ export const forwardOf = (account: string, m: Message): Start => ({
   subject: prefixed("Fwd:", m.subject),
 });
 
+/** A draft kept in Gmail, to go on writing it. */
+export const resume = async (account: string, m: Message): Promise<Start> => {
+  const { id, formatted, draft } = await api.openDraft(account, m.id);
+  const files = draft.files.map(
+    (f) => new File([Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0))], f.name, { type: f.contentType }),
+  );
+  return { ...draft, files, saved: id, formatted };
+};
+
 const base64 = (file: File) =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
@@ -42,45 +55,129 @@ const input = "min-w-0 flex-1 bg-transparent outline-none! placeholder:text-subt
 interface Props {
   start: Start;
   accounts: string[];
-  onClose: () => void;
+  /** `drafts`: what is kept in Gmail changed. */
+  onClose: (drafts: boolean) => void;
 }
 
 export function Composer({ start, accounts, onClose }: Props) {
   const [account, setAccount] = useState(start.account);
   const [to, setTo] = useState(start.to);
-  const [cc, setCc] = useState("");
-  const [bcc, setBcc] = useState("");
+  const [cc, setCc] = useState(start.cc ?? "");
+  const [bcc, setBcc] = useState(start.bcc ?? "");
   const [subject, setSubject] = useState(start.subject);
-  const [text, setText] = useState("");
-  const [files, setFiles] = useState<File[]>([]);
+  const [text, setText] = useState(start.text ?? "");
+  const [files, setFiles] = useState<File[]>(start.files ?? []);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [discarding, setDiscarding] = useState(false);
 
-  const send = async () => {
-    setError(null);
-    if (files.reduce((n, f) => n + f.size, 0) > MAX_FILES) {
-      setError("Los adjuntos pasan de 18 MB.");
-      return;
+  const [status, setStatus] = useState("");
+
+  // What the form says now, for the code that runs after a wait, and what Gmail has of it.
+  const fields = [account, to, cc, bcc, subject, text, files] as const;
+  const form = useRef(fields);
+  form.current = fields;
+  const kept = useRef<readonly unknown[]>(fields);
+  const saved = useRef(start.saved ? { id: start.saved, account: start.account } : null);
+  const touched = useRef(false);
+  const closing = useRef(false);
+  const changed = () => form.current.some((value, i) => value !== kept.current[i]);
+
+  const draftOf = async ([account, to, cc, bcc, subject, text, files]: typeof fields): Promise<Draft> => {
+    if (files.reduce((n, f) => n + f.size, 0) > MAX_FILES) throw "los adjuntos pasan de 18 MB";
+    const encoded = files.map(async (f) => ({
+      name: f.name,
+      contentType: f.type || "application/octet-stream",
+      data: await base64(f),
+    }));
+    return { account, mode: start.mode, to, cc, bcc, subject, text, files: await Promise.all(encoded) };
+  };
+
+  // One request at a time: two saves at once would leave two drafts.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const queued = <T,>(job: () => Promise<T>) => {
+    const result = queue.current.then(job);
+    queue.current = result.catch(() => {});
+    return result;
+  };
+  // shortcut: each save uploads everything again, attachments included, until they can go apart.
+  const keep = async () => {
+    if (!changed()) return;
+    setStatus("Guardando borrador…");
+    try {
+      const now = form.current;
+      const before = saved.current;
+      const draft = await draftOf(now);
+      const same = before?.account === draft.account;
+      saved.current = { id: await api.saveDraft(draft, same ? before.id : null), account: draft.account };
+      kept.current = now;
+      touched.current = true;
+      setStatus("Borrador guardado");
+      // Written from another account: the draft moves there.
+      if (before && !same) await api.deleteDraft(before.account, before.id);
+    } catch (e) {
+      setStatus("Borrador sin guardar");
+      throw e;
     }
+  };
+  useEffect(() => {
+    if (!changed()) return;
+    closing.current = false;
+    setStatus("");
+    const timer = setTimeout(() => void queued(keep).catch(() => {}), SAVE_AFTER);
+    return () => clearTimeout(timer);
+  }, fields);
+
+  // Closing the window waits for the draft. If it cannot be saved, closing again leaves anyway.
+  const unsaved = (e: unknown) => `No se ha podido guardar el borrador: ${String(e)}.`;
+  useEffect(() => {
+    const listening = getCurrentWindow().onCloseRequested(async (event) => {
+      if (closing.current) return;
+      closing.current = true;
+      try {
+        await queued(keep);
+      } catch (e) {
+        event.preventDefault();
+        setError(`${unsaved(e)} Si cierras otra vez la ventana, se perderá lo último que has escrito.`);
+      }
+    });
+    return () => void listening.then((stop) => stop());
+  }, []);
+
+  const attempt = async (job: () => Promise<void>, failed = (e: unknown) => String(e)) => {
+    setError(null);
     setSending(true);
     try {
-      const encoded = await Promise.all(
-        files.map(async (f) => ({
-          name: f.name,
-          contentType: f.type || "application/octet-stream",
-          data: await base64(f),
-        })),
-      );
-      await api.send({ account, mode: start.mode, to, cc, bcc, subject, text, files: encoded });
-      onClose();
+      await queued(job);
+      onClose(touched.current);
     } catch (e) {
-      setError(String(e));
+      setError(failed(e));
       setSending(false);
     }
   };
-  const dirty = text.trim() !== "" || files.length > 0;
-  const title = { new: "Mensaje nuevo", reply: "Responder", forward: "Reenviar" }[start.mode.kind];
+  const send = () =>
+    attempt(async () => {
+      // From another account than its draft: this moves it first.
+      if (saved.current && saved.current.account !== account) await keep();
+      if (!(await api.send(await draftOf(form.current), saved.current?.id ?? null))) {
+        saved.current = null;
+        kept.current = []; // nothing of it is kept any more: closing has to save it again
+        throw "El borrador ya no está en Gmail: puede que ya se haya enviado. Mira en Enviados y, si no está, pulsa Enviar otra vez.";
+      }
+      touched.current ||= saved.current !== null;
+      kept.current = form.current;
+    });
+  const leave = () => attempt(keep, unsaved);
+  const discard = () =>
+    attempt(async () => {
+      if (saved.current) {
+        await api.deleteDraft(saved.current.account, saved.current.id);
+        touched.current = true;
+      }
+      kept.current = form.current;
+    });
+  const dirty = saved.current !== null || changed();
+  const title = { new: "Mensaje nuevo", reply: "Responder", forward: "Reenviar", draft: "Borrador" }[start.mode.kind];
 
   return (
     <form className="flex min-h-0 flex-1 flex-col overflow-y-auto px-[46px] pb-6 pt-8" onSubmit={(e) => { e.preventDefault(); void send(); }}>
@@ -99,6 +196,7 @@ export function Composer({ start, accounts, onClose }: Props) {
         <label className={field}><span className={name}>Cco</span><input className={input} value={bcc} onChange={(e) => setBcc(e.target.value)} /></label>
         <label className={field}><span className={name}>Asunto</span><input className={input} value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
         <textarea className="min-h-40 flex-1 resize-none py-[18px] leading-[1.7] placeholder:text-subtle-foreground" aria-label="Mensaje" placeholder="Escribe el mensaje" value={text} onChange={(e) => setText(e.target.value)} autoFocus={!!to} />
+        {start.formatted && <p className="pb-3 text-xs text-muted-foreground">Este borrador tiene formato. Si lo cambias o lo envías desde aquí, se quedará solo el texto.</p>}
         {start.mode.kind === "reply" && <p className="pb-3 text-xs text-muted-foreground">Si el mensaje original tiene texto plano, se cita al enviar.</p>}
         {start.mode.kind === "forward" && <p className="pb-3 text-xs text-muted-foreground">El mensaje original y sus adjuntos se incluyen al enviar.</p>}
         {files.length > 0 && (
@@ -114,7 +212,7 @@ export function Composer({ start, accounts, onClose }: Props) {
         )}
         {error && <p role="alert" className="pb-3 text-[13px]">{error}</p>}
         <div className="flex items-center gap-2 border-t border-border pt-3">
-          <button className={btn.primary} type="submit">{sending ? "Enviando…" : "Enviar"}</button>
+          <button className={btn.primary} type="submit">Enviar</button>
           <label className={`${btn.ghost} cursor-pointer text-muted-foreground focus-within:outline-2 focus-within:outline-ring`}>
             <Paperclip size={16} strokeWidth={1.7} aria-hidden />
             Adjuntar
@@ -128,9 +226,11 @@ export function Composer({ start, accounts, onClose }: Props) {
               }}
             />
           </label>
-          <button className={`${btn.ghost} ml-auto text-muted-foreground`} type="button" onClick={dirty && !discarding ? () => setDiscarding(true) : onClose}>
+          <span role="status" className="ml-auto min-w-0 truncate text-xs text-subtle-foreground">{status}</span>
+          <button className={`${btn.ghost} shrink-0 text-muted-foreground`} type="button" onClick={dirty && !discarding ? () => setDiscarding(true) : () => void discard()}>
             {discarding ? "Se perderá lo escrito. Descartar" : "Descartar"}
           </button>
+          {dirty && <button className={`${btn.ghost} shrink-0 text-muted-foreground`} type="button" onClick={() => void leave()}>Guardar y cerrar</button>}
         </div>
       </fieldset>
     </form>

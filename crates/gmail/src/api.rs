@@ -7,14 +7,14 @@ use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use nido_domain::error::{Error, Result};
 use nido_domain::model::{
-    AccountId, Attachment, AttachmentInfo, Change as MailChange, Flags, Mailbox, MailboxRole,
-    Message, MessageBody, MessageHeader, MessageKey, OutgoingMessage, Secret, StoredMessage,
-    SyncCursor, SyncPage,
+    AccountId, Address, Attachment, AttachmentInfo, Change as MailChange, Flags, Mailbox,
+    MailboxRole, Message, MessageBody, MessageHeader, MessageKey, OutgoingAttachment,
+    OutgoingMessage, Secret, StoredMessage, SyncCursor, SyncPage,
 };
-use nido_domain::ports::{Authenticator, MailBackend, MailSender};
-use nido_mail::build::build_message;
-use nido_mail::mime::{Headers, parse_message};
-use reqwest::{Url, redirect};
+use nido_domain::ports::{Authenticator, MailBackend, MailDrafts, MailSender};
+use nido_mail::build::{build_draft, build_message};
+use nido_mail::mime::{Headers, Parsed, parse_message};
+use reqwest::{Method, Url, redirect};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
@@ -89,7 +89,7 @@ impl Api {
         path: &[&str],
         query: &[(&str, &str)],
     ) -> std::result::Result<T, ApiError> {
-        self.request(token, path, query, None).await
+        self.request(Method::GET, token, path, query, None).await
     }
 
     /// POST con cuerpo JSON. No reintenta los fallos del servidor: el envío pudo haberse hecho.
@@ -99,11 +99,15 @@ impl Api {
         path: &[&str],
         body: &serde_json::Value,
     ) -> std::result::Result<T, ApiError> {
-        self.request(token, path, &[], Some(body)).await
+        self.request(Method::POST, token, path, &[], Some(body))
+            .await
     }
 
+    /// Only a POST is not repeated after a server failure: the other methods leave the same result
+    /// however many times they run.
     async fn request<T: DeserializeOwned>(
         &self,
+        method: Method,
         token: &Secret,
         path: &[&str],
         query: &[(&str, &str)],
@@ -120,13 +124,12 @@ impl Api {
         }
         let mut attempt = 0;
         loop {
+            let request = self.http.request(method.clone(), url.clone());
             let request = match json {
-                Some(body) => self
-                    .http
-                    .post(url.clone())
+                Some(body) => request
                     .header("content-type", "application/json")
                     .body(body.to_string()),
-                None => self.http.get(url.clone()),
+                None => request,
             };
             let response = request
                 .bearer_auth(token.expose())
@@ -135,12 +138,14 @@ impl Api {
                 .map_err(network)?;
             let status = response.status().as_u16();
             let body = response.bytes().await.map_err(network)?;
-            if status == 200 {
+            // A deletion answers 204, with nothing to read.
+            let body = if status == 204 { "null".into() } else { body };
+            if matches!(status, 200 | 204) {
                 // Sin el error original: podría citar el contenido del correo.
                 return serde_json::from_slice(&body)
                     .map_err(|_| Error::Protocol("respuesta de Gmail ilegible".into()).into());
             }
-            let ambiguous = json.is_some() && matches!(status, 500 | 502..=504);
+            let ambiguous = method == Method::POST && matches!(status, 500 | 502..=504);
             if attempt == MAX_RETRIES || ambiguous || !is_temporary(status, &body) {
                 return Err(ApiError::Status(status));
             }
@@ -511,6 +516,24 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
         Ok(())
     }
 
+    /// The whole message, attachments included.
+    async fn raw(&self, key: &MessageKey) -> Result<(MessageMeta, Parsed)> {
+        self.check(key)?;
+        let meta: MessageMeta = self
+            .get(&["messages", &key.id], &[("format", "raw")])
+            .await?;
+        let unreadable = || Error::Protocol("mensaje de Gmail ilegible".into());
+        let encoded = meta.raw.as_deref().ok_or_else(unreadable)?;
+        if encoded.len() > MAX_RAW {
+            return Err(Error::Protocol("mensaje de Gmail demasiado grande".into()));
+        }
+        let raw = URL_SAFE_NO_PAD
+            .decode(encoded.trim_end_matches('='))
+            .map_err(|_| unreadable())?;
+        let parsed = parse_message(&raw).ok_or_else(unreadable)?;
+        Ok((meta, parsed))
+    }
+
     async fn part_text(&self, key: &MessageKey, part: &Payload) -> Result<String> {
         let bytes = self.part_bytes(key, part).await?;
         Ok(nido_mail::mime::decode_text(
@@ -698,19 +721,7 @@ impl<A: Authenticator + Send + Sync> MailBackend for GmailBackend<A> {
     }
 
     async fn fetch_message(&self, key: &MessageKey) -> Result<Message> {
-        self.check(key)?;
-        let meta: MessageMeta = self
-            .get(&["messages", &key.id], &[("format", "raw")])
-            .await?;
-        let unreadable = || Error::Protocol("mensaje de Gmail ilegible".into());
-        let encoded = meta.raw.as_deref().ok_or_else(unreadable)?;
-        if encoded.len() > MAX_RAW {
-            return Err(Error::Protocol("mensaje de Gmail demasiado grande".into()));
-        }
-        let raw = URL_SAFE_NO_PAD
-            .decode(encoded.trim_end_matches('='))
-            .map_err(|_| unreadable())?;
-        let parsed = parse_message(&raw).ok_or_else(unreadable)?;
+        let (meta, parsed) = self.raw(key).await?;
         Ok(Message {
             header: self.header_with(
                 meta.id,
@@ -822,14 +833,149 @@ impl<A: Authenticator + Send + Sync> MailBackend for GmailBackend<A> {
 
 impl<A: Authenticator + Send + Sync> MailSender for GmailBackend<A> {
     async fn send(&self, message: &OutgoingMessage) -> Result<()> {
-        let raw = build_message(message)?;
-        if raw.len() > MAX_SEND {
-            return Err(Error::Protocol("mensaje demasiado grande".into()));
+        self.act(
+            &["messages", "send"],
+            &encoded(message, build_message(message)?)?,
+        )
+        .await
+    }
+}
+
+/// A message as Gmail takes it.
+fn encoded(message: &OutgoingMessage, raw: Vec<u8>) -> Result<serde_json::Value> {
+    if raw.len() > MAX_SEND {
+        return Err(Error::Protocol("mensaje demasiado grande".into()));
+    }
+    let mut body = serde_json::json!({ "raw": URL_SAFE_NO_PAD.encode(raw) });
+    if let Some(thread) = &message.thread_id {
+        body["threadId"] = thread.as_str().into();
+    }
+    Ok(body)
+}
+
+/// Draft ids look like `r-123456`. They come back from the window.
+fn draft_id(id: &str) -> Result<&str> {
+    let valid = (1..=64).contains(&id.len())
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'));
+    valid.then_some(id).ok_or(Error::NotFound)
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct DraftList {
+    #[serde(default)]
+    drafts: Vec<DraftRef>,
+    next_page_token: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct DraftRef {
+    id: String,
+    message: Option<DraftMessage>,
+}
+
+#[derive(Deserialize)]
+struct DraftMessage {
+    id: String,
+}
+
+/// Pages of 500 drafts looked through to find one.
+const MAX_DRAFT_PAGES: usize = 10;
+
+impl<A: Authenticator + Send + Sync> GmailBackend<A> {
+    async fn draft_of(&self, key: &MessageKey) -> Result<String> {
+        let mut page = String::new();
+        for _ in 0..MAX_DRAFT_PAGES {
+            let mut query = vec![("maxResults", "500")];
+            if !page.is_empty() {
+                query.push(("pageToken", &page));
+            }
+            let list: DraftList = self.get(&["drafts"], &query).await?;
+            let found = list
+                .drafts
+                .into_iter()
+                .find(|d| d.message.as_ref().is_some_and(|m| m.id == key.id));
+            if let Some(draft) = found {
+                return Ok(draft.id);
+            }
+            match list.next_page_token {
+                Some(next) => page = next,
+                None => break,
+            }
         }
+        Err(Error::NotFound)
+    }
+}
+
+impl<A: Authenticator + Send + Sync> MailDrafts for GmailBackend<A> {
+    async fn save_draft(&self, id: Option<&str>, message: &OutgoingMessage) -> Result<String> {
+        let body = serde_json::json!({ "message": encoded(message, build_draft(message)?)? });
+        let (method, path) = match id {
+            Some(id) => (Method::PUT, vec!["drafts", draft_id(id)?]),
+            None => (Method::POST, vec!["drafts"]),
+        };
         let token = self.auth.access_token(&self.account).await?;
-        let body = serde_json::json!({ "raw": URL_SAFE_NO_PAD.encode(raw) });
-        let _: serde::de::IgnoredAny = self.api.post(&token, &["messages", "send"], &body).await?;
+        let saved: DraftRef = self
+            .api
+            .request(method, &token, &path, &[], Some(&body))
+            .await?;
+        Ok(saved.id)
+    }
+
+    async fn send_draft(&self, id: &str, message: &OutgoingMessage) -> Result<()> {
+        let body = serde_json::json!({
+            "id": draft_id(id)?,
+            "message": encoded(message, build_message(message)?)?,
+        });
+        self.act(&["drafts", "send"], &body).await
+    }
+
+    async fn delete_draft(&self, id: &str) -> Result<()> {
+        let path = ["drafts", draft_id(id)?];
+        let token = self.auth.access_token(&self.account).await?;
+        let _: serde::de::IgnoredAny = self
+            .api
+            .request(Method::DELETE, &token, &path, &[], None)
+            .await?;
         Ok(())
+    }
+
+    async fn open_draft(&self, key: &MessageKey) -> Result<(String, OutgoingMessage)> {
+        self.check(key)?;
+        let id = self.draft_of(key).await?;
+        let (meta, parsed) = self.raw(key).await?;
+        let h = parsed.headers;
+        let message = OutgoingMessage {
+            from: h.from.unwrap_or(Address {
+                name: None,
+                email: String::new(),
+            }),
+            to: h.to,
+            cc: h.cc,
+            bcc: h.bcc,
+            subject: h.subject.unwrap_or_default(),
+            body: MessageBody {
+                text: Some(parsed.body.text.unwrap_or_default()),
+                html: parsed.body.html.filter(|_| parsed.formatted),
+            },
+            // The message answered is the last one of the thread (RFC 5322 §3.6.4).
+            in_reply_to: h.references.last().cloned(),
+            // A draft that answers nothing is a conversation of its own, which needs no keeping.
+            thread_id: meta.thread_id.filter(|_| !h.references.is_empty()),
+            references: h.references,
+            attachments: parsed
+                .attachments
+                .into_iter()
+                .map(|a| OutgoingAttachment {
+                    filename: a.filename.unwrap_or_else(|| "attachment".into()),
+                    content_type: a.content_type,
+                    data: a.data,
+                })
+                .collect(),
+        };
+        Ok((id, message))
     }
 }
 
@@ -959,6 +1105,7 @@ mod tests {
             },
             in_reply_to: None,
             references: vec![],
+            thread_id: None,
             attachments: vec![],
         };
         backend.send(&m).await.unwrap();
@@ -1203,6 +1350,71 @@ mod tests {
         assert!(matches!(
             backend.fetch_attachment(&key, 1).await,
             Err(Error::NotFound)
+        ));
+    }
+
+    #[tokio::test]
+    async fn a_draft_is_created_replaced_found_sent_and_deleted() {
+        let raw = URL_SAFE_NO_PAD.encode(
+            "From: yo@example.com\r\nTo: ana@example.com\r\nBcc: luis@example.com\r\n\
+             Subject: Plan\r\nReferences: <a@x> <b@x>\r\n\r\nhola",
+        );
+        let (backend, seen) = gmail(move |t| match t {
+            "/drafts" | "/drafts/r-7" => (200, r#"{"id":"r-7","message":{"id":"m8"}}"#.into()),
+            "/drafts/r-9" => (404, String::new()),
+            "/drafts/r-8" => (204, String::new()),
+            t if t.contains("pageToken=p2") => (
+                200,
+                r#"{"drafts":[{"id":"r-7","message":{"id":"m8"}}]}"#.into(),
+            ),
+            t if t.starts_with("/drafts?") => (
+                200,
+                r#"{"drafts":[{"id":"r-1","message":{"id":"m1"}}],"nextPageToken":"p2"}"#.into(),
+            ),
+            t if t.starts_with("/messages/m8?") => (
+                200,
+                format!(r#"{{"id":"m8","threadId":"t8","raw":"{raw}"}}"#),
+            ),
+            _ => (200, "{}".into()),
+        })
+        .await;
+        let key = |id: &str| MessageKey {
+            account: AccountId("gmail:a@example.com".into()),
+            id: id.into(),
+        };
+        let (id, mut draft) = backend.open_draft(&key("m8")).await.unwrap();
+        assert_eq!(id, "r-7");
+        assert_eq!(draft.bcc[0].email, "luis@example.com");
+        assert_eq!(draft.body.text.as_deref(), Some("hola"));
+        assert!(draft.body.html.is_none());
+        assert_eq!(draft.in_reply_to.as_deref(), Some("b@x"));
+        assert_eq!(draft.thread_id.as_deref(), Some("t8"));
+        let gone = backend.open_draft(&key("m9")).await;
+        assert!(matches!(gone, Err(Error::NotFound)));
+
+        // Unfinished: it can be saved, not sent.
+        (draft.to, draft.bcc) = (vec![], vec![]);
+        assert_eq!(backend.save_draft(None, &draft).await.unwrap(), "r-7");
+        assert_eq!(
+            backend.save_draft(Some("r-7"), &draft).await.unwrap(),
+            "r-7"
+        );
+        let gone = backend.save_draft(Some("r-9"), &draft).await;
+        assert!(matches!(gone, Err(Error::NotFound)));
+        assert!(backend.send_draft("r-7", &draft).await.is_err());
+        draft.to = vec![draft.from.clone()];
+        backend.send_draft("r-7", &draft).await.unwrap();
+        backend.delete_draft("r-8").await.unwrap();
+
+        let before = seen.lock().unwrap().len();
+        for bad in ["../x", "", "send?x"] {
+            assert!(backend.delete_draft(bad).await.is_err(), "{bad}");
+        }
+        let seen = seen.lock().unwrap();
+        assert_eq!(seen.len(), before);
+        assert!(seen.iter().any(
+            |t| t.starts_with(r#"/drafts/send{"id":"r-7","message":{"raw":""#)
+                && t.ends_with(r#""threadId":"t8"}}"#)
         ));
     }
 

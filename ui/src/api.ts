@@ -53,6 +53,7 @@ export interface Message {
   subject: string;
   snippet: string;
   unread: boolean;
+  draft: boolean;
   text: string | null;
   /** Sanitised in Rust: safe to show inside a sandboxed frame, nothing else. */
   html: string | null;
@@ -79,7 +80,10 @@ export interface SearchResults {
 export interface Draft {
   /** Id of the account, or its address as the sidebar shows it. */
   account: string;
-  mode: { kind: "new" } | { kind: "reply" | "forward"; id: string };
+  mode:
+    | { kind: "new" }
+    | { kind: "reply" | "forward"; id: string }
+    | { kind: "draft"; inReplyTo: string | null; references: string[]; threadId: string | null };
   to: string;
   cc: string;
   bcc: string;
@@ -89,7 +93,15 @@ export interface Draft {
 }
 
 export const api = {
-  send: (draft: Draft) => invoke<void>("send", { draft }),
+  /** `saved`: id of the draft it finishes. `false`: that draft is gone and nothing was sent. */
+  send: (draft: Draft, saved: string | null) => invoke<boolean>("send", { draft, saved }),
+  /** Returns the id of the draft, which may not be `saved`. */
+  saveDraft: (draft: Draft, saved: string | null) => invoke<string>("save_draft", { draft, saved }),
+  /** For good: it does not go to the trash. */
+  deleteDraft: (account: string, id: string) => invoke<void>("delete_draft", { account, id }),
+  /** The draft the message `id` belongs to. `formatted`: saving it keeps only the text. */
+  openDraft: (account: string, id: string) =>
+    invoke<{ id: string; formatted: boolean; draft: Draft }>("open_draft", { account, id }),
   /** Saves it in Downloads and returns the file name. */
   saveAttachment: (account: string, id: string, index: number) =>
     invoke<string>("save_attachment", { account, id, index }),

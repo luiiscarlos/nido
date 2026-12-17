@@ -297,6 +297,7 @@ pub struct MessageDto {
     pub subject: String,
     pub snippet: String,
     pub unread: bool,
+    pub draft: bool,
     pub text: Option<String>,
     /// Already sanitised (`sanitize_html`): safe to show inside a sandboxed frame.
     pub html: Option<String>,
@@ -326,6 +327,7 @@ pub fn message_dto(h: &MessageHeader, body: Option<&StoredMessage>, images: bool
         subject: printable(h.subject.as_deref().unwrap_or("(sin asunto)")),
         snippet: printable(h.snippet.as_deref().unwrap_or("")),
         unread: !h.flags.seen,
+        draft: h.flags.draft,
         text: body.and_then(|b| b.body.text.as_deref()).map(body_text),
         own_colors: html.as_deref().is_some_and(has_own_colors),
         html,
