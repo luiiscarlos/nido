@@ -12,7 +12,7 @@ export const btn = {
   icon: `${pill} size-8 justify-center text-muted-foreground hover:bg-accent`,
 };
 
-function Tip({ children }: { children: ReactNode }) {
+export function Tip({ children }: { children: ReactNode }) {
   return (
     <Tooltip.Portal>
       <Tooltip.Content sideOffset={8} className="z-50 max-w-[280px] rounded-lg bg-foreground px-[9px] py-1 text-xs font-medium text-background shadow-md">
@@ -58,7 +58,7 @@ export interface MenuItem {
 /** `false` items are left out, and so are the empty groups. */
 type Groups = (MenuItem | false)[][];
 
-const menuBox = "z-50 w-60 overflow-y-auto rounded-xl border border-border bg-popover p-[5px] text-foreground shadow-lg";
+export const menuBox = "z-50 w-60 overflow-y-auto rounded-xl border border-border bg-popover p-[5px] text-foreground shadow-lg";
 
 // What both kinds of menu show inside. A component, so the items are only worked out while it is open.
 function Items({ M, groups, disabled }: {

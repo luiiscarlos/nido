@@ -259,7 +259,7 @@ function App() {
     if (marks.size === 0) return;
     const clear = (e: KeyboardEvent) => {
       // Not when the Esc is closing a menu or a dialog.
-      if (e.key === "Escape" && !(e.target instanceof HTMLInputElement) && !document.querySelector("[role=menu],[role=alertdialog]")) setMarks(new Map());
+      if (e.key === "Escape" && !(e.target instanceof HTMLInputElement) && !document.querySelector("[role=menu],[role=dialog],[role=alertdialog]")) setMarks(new Map());
     };
     window.addEventListener("keydown", clear, true);
     return () => window.removeEventListener("keydown", clear, true);
@@ -448,6 +448,7 @@ function App() {
           <Reader
             open={open}
             boxes={groups.flatMap((g) => g.boxes)}
+            stamp={stamp}
             acting={acting}
             onAct={(action) => open && void act([open], action, open.place)}
             onCompose={compose}
