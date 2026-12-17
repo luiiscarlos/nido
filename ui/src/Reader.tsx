@@ -206,7 +206,7 @@ export function Toolbar({ open, marked, onChanged, onBatch, onClearMarks }: Tool
         <span className="mr-1.5 flex h-7 shrink-0 items-center gap-0.5 rounded-full bg-accent pl-2.5 pr-0.5 text-[13px] font-semibold tabular-nums">
           <span role="status" aria-label={`${marked.length} ${marked.length === 1 ? "seleccionado" : "seleccionados"}`}>
             {marked.length}
-            <span className="@max-[900px]:hidden"> {marked.length === 1 ? "seleccionado" : "seleccionados"}</span>
+            <span className="@max-[760px]:hidden"> {marked.length === 1 ? "seleccionado" : "seleccionados"}</span>
           </span>
           <IconButton label="Borrar selección (Esc)" className={`${btn.icon} size-6!`} onClick={onClearMarks}><X size={14} aria-hidden /></IconButton>
         </span>

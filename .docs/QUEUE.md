@@ -1,6 +1,6 @@
 # Cola de tareas
 - [~] Diseño de nido-electron 5/6: ajustes · `feat/ui-ajustes-diseno`
-- [ ] Diseño de nido-electron 6/6: selección múltiple, orden y filtros, spam y etiquetas, menú contextual, panel de lectura
+- [~] Diseño de nido-electron 6/6: selección múltiple y spam hechos en `feat/ui-herramientas`; faltan orden y filtros, etiquetas, menú contextual y panel de lectura
 - [ ] Primer release: ruleset de tags `v*`, fijar las acciones de la CI a SHA, tope de lectura de las respuestas de Gmail (`Api::request`, ver `SECURITY.md`), avisos de licencias de terceros (incluidas las fuentes, OFL-1.1) y probar `release.yml` con un tag real
 - [ ] Reanudar la descarga al abrir la app: hoy, si se cierra a media descarga, hay que pulsar «Sincronizar»
 - [ ] Parar una descarga en curso: mientras dura no se puede añadir otra cuenta ni pararla
