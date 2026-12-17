@@ -150,8 +150,8 @@ interface ToolbarProps {
   /** Conversations ticked in the list: the actions are for them, not for the open one. */
   marked: Open[];
   onChanged: (next: Open | null) => void;
-  /** After an action on the ticked ones, done or not: reload and clear the selection. */
-  onBatch: () => void;
+  /** After an action on the ticked ones: reload, and drop from the selection the keys (`account/id`) it reached. */
+  onBatch: (done: string[]) => void;
   onClearMarks: () => void;
 }
 
@@ -172,16 +172,20 @@ export function Toolbar({ open, marked, onChanged, onBatch, onClearMarks }: Tool
     if (on.length === 0) return;
     setBusy(true);
     setMessage(null);
+    const done: string[] = [];
     try {
       let synced = true;
-      for (const t of on) synced = (await api.act(t.account, t.id, action)) && synced;
+      for (const t of on) {
+        synced = (await api.act(t.account, t.id, action)) && synced;
+        done.push(`${t.account}/${t.id}`);
+      }
       if (!synced) setMessage("Hecho en Gmail. Se verá aquí tras sincronizar.");
-      if (batch) onBatch();
+      if (batch) onBatch(done);
       else onChanged(synced ? next(open!) : open);
     } catch (e) {
-      setMessage(String(e));
+      setMessage(batch ? `${String(e)} (hecho en ${done.length} de ${on.length}; el resto sigue marcado)` : String(e));
       // It may have been applied to some of them.
-      if (batch) onBatch();
+      if (batch) onBatch(done);
       else onChanged(open);
     } finally {
       setBusy(false);

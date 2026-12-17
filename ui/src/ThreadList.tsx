@@ -267,7 +267,7 @@ export function ThreadList(props: Props) {
                   disabled={visible.length === 0}
                   onChange={() => props.onMarkAll(visible)}
                 />
-                Seleccionar todo
+                {more ? "Seleccionar las cargadas" : "Seleccionar todo"}
               </label>
               <button className="h-7 rounded-full px-2.5 hover:bg-muted hover:text-foreground" onClick={() => props.onSelecting(false)}>Cancelar</button>
             </>

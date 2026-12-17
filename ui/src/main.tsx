@@ -184,14 +184,15 @@ function App() {
   useEffect(() => {
     setSelecting(false);
     setMarks(new Map());
-  }, [view]);
+  }, [view, searching]);
   useEffect(() => {
     if (marks.size === 0) return;
     const clear = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !(e.target instanceof HTMLInputElement)) setMarks(new Map());
+      // Not when the Esc is closing a menu or a dialog.
+      if (e.key === "Escape" && !(e.target instanceof HTMLInputElement) && !document.querySelector("[role=menu],[role=alertdialog]")) setMarks(new Map());
     };
-    window.addEventListener("keydown", clear);
-    return () => window.removeEventListener("keydown", clear);
+    window.addEventListener("keydown", clear, true);
+    return () => window.removeEventListener("keydown", clear, true);
   }, [marks.size]);
   // An action from a row of the list, which may not be the open conversation.
   const [acting, setActing] = useState(false);
@@ -310,9 +311,10 @@ function App() {
             open={draft ? null : open}
             marked={draft ? [] : [...marks.values()].map((t) => ({ account: t.account, id: t.id, message: t.message, pinned: false, starred: t.starred }))}
             onChanged={changed}
-            onBatch={() => {
-              setMarks(new Map());
-              setOpen(null);
+            onBatch={(done) => {
+              // What was not reached stays ticked, to try again.
+              setMarks((m) => new Map([...m].filter(([k]) => !done.includes(k))));
+              setOpen((o) => (o && done.includes(`${o.account}/${o.id}`) ? null : o));
               setStamp((n) => n + 1);
             }}
             onClearMarks={() => setMarks(new Map())}
