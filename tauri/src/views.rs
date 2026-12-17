@@ -227,6 +227,8 @@ pub struct ThreadDto {
     /// Id of the latest message: opens a search result that is not in the local copy.
     pub message: String,
     pub from: String,
+    /// Address of the other side: the first participant who is not the account itself.
+    pub address: String,
     pub subject: String,
     pub snippet: String,
     /// Unix seconds of the latest message.
@@ -253,11 +255,21 @@ pub fn thread_dto(t: &ThreadSummary) -> ThreadDto {
                 .unwrap_or(&a.email),
         )
     });
+    // Account ids are `provider:address`.
+    let account = &t.latest.key.account.0;
+    let own = account.split_once(':').map_or("", |(_, address)| address);
+    let address = t
+        .participants
+        .iter()
+        .find(|a| !a.email.eq_ignore_ascii_case(own))
+        .or(t.latest.from.as_ref())
+        .map_or(String::new(), |a| printable(&a.email));
     ThreadDto {
-        account: t.latest.key.account.0.clone(),
+        account: account.clone(),
         id: t.id.clone(),
         message: t.latest.key.id.clone(),
         from,
+        address,
         subject: printable(t.latest.subject.as_deref().unwrap_or("(sin asunto)")),
         snippet: printable(t.latest.snippet.as_deref().unwrap_or("")),
         date: t.latest.date,
@@ -385,6 +397,20 @@ mod tests {
         };
         assert_eq!(thread_dto(&summary(Some(bare), None)).from, "b@x.com");
         assert_eq!(thread_dto(&summary(None, None)).subject, "(sin asunto)");
+    }
+
+    #[test]
+    fn the_address_is_the_first_participant_who_is_not_the_account() {
+        let who = |email: &str| Address {
+            name: None,
+            email: email.into(),
+        };
+        let mut t = summary(Some(who("me@x.com")), None);
+        t.latest.key.account = AccountId("gmail:me@x.com".into());
+        // Only me: a note to myself.
+        assert_eq!(thread_dto(&t).address, "me@x.com");
+        t.participants = vec![who("Me@x.com"), who("ana@x.com"), who("b@x.com")];
+        assert_eq!(thread_dto(&t).address, "ana@x.com");
     }
 
     #[test]

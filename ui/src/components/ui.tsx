@@ -1,6 +1,7 @@
 // shadcn-style wrappers over Radix, only for the parts with hard keyboard and focus behaviour.
-import { AlertDialog, DropdownMenu, Tooltip } from "radix-ui";
-import type { ComponentProps, ReactNode } from "react";
+import { AlertDialog, ContextMenu, DropdownMenu, Tooltip } from "radix-ui";
+import type { LucideProps } from "lucide-react";
+import { type ComponentProps, type ComponentType, Fragment, type ReactNode } from "react";
 
 const pill = "inline-flex items-center gap-2 rounded-full disabled:pointer-events-none disabled:opacity-45";
 export const btn = {
@@ -56,6 +57,48 @@ export function Menu({ label, icon, disabled, items }: {
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
+  );
+}
+
+export interface MenuItem {
+  label: string;
+  Icon: ComponentType<LucideProps>;
+  select: () => void;
+}
+
+/** The right-click menu of its child. `false` items are left out, and so are the empty groups. */
+export function RightClick({ groups, disabled, children }: {
+  groups: () => (MenuItem | false)[][];
+  disabled: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <ContextMenu.Root>
+      <ContextMenu.Trigger asChild>{children}</ContextMenu.Trigger>
+      <ContextMenu.Portal>
+        <RightClickItems groups={groups} disabled={disabled} />
+      </ContextMenu.Portal>
+    </ContextMenu.Root>
+  );
+}
+
+// Apart, so the items are only worked out while the menu is open.
+function RightClickItems({ groups, disabled }: { groups: () => (MenuItem | false)[][]; disabled: boolean }) {
+  const shown = groups().map((g) => g.filter((i) => i !== false)).filter((g) => g.length > 0);
+  return (
+    <ContextMenu.Content collisionPadding={8} className="z-50 flex max-h-[calc(100vh-16px)] w-60 flex-col gap-px overflow-y-auto rounded-xl border border-border bg-popover p-[5px] text-foreground shadow-lg">
+      {shown.map((group, n) => (
+        <Fragment key={n}>
+          {n > 0 && <ContextMenu.Separator className="mx-1.5 my-1 h-px shrink-0 bg-border" />}
+          {group.map(({ label, Icon, select }, i) => (
+            <ContextMenu.Item key={i} title={label} disabled={disabled} onSelect={select} className="flex h-8 shrink-0 cursor-default items-center gap-2.5 rounded-lg px-2.5 text-[13px] outline-none data-[disabled]:opacity-45 data-[highlighted]:bg-accent">
+              <Icon size={16} aria-hidden className="shrink-0 text-subtle-foreground" />
+              <span className="truncate">{label}</span>
+            </ContextMenu.Item>
+          ))}
+        </Fragment>
+      ))}
+    </ContextMenu.Content>
   );
 }
 

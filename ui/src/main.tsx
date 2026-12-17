@@ -9,7 +9,7 @@ import { PanelLeftOpen, SquarePen } from "lucide-react";
 import { Resizer, WindowControls, useColumns } from "./components/frame";
 import { Reader, Toolbar } from "./Reader";
 import { IconButton, btn } from "./components/ui";
-import { Composer, type Start } from "./Composer";
+import { Composer, type Start, forwardOf, replyTo } from "./Composer";
 import { type Open, ThreadList } from "./ThreadList";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/bricolage-grotesque";
@@ -246,29 +246,46 @@ function App() {
     window.addEventListener("keydown", clear, true);
     return () => window.removeEventListener("keydown", clear, true);
   }, [marks.size]);
-  // An action from a row of the list, which may not be the open conversation.
+  // An action from the list, on conversations that may not be the open one.
   const [acting, setActing] = useState(false);
   // Apart from `error`, which the reload that follows every action clears.
   const [actError, setActError] = useState<string | null>(null);
-  const act = (t: Thread, action: Action) => {
+  const act = async (ts: Thread[], action: Action) => {
     setActing(true);
     setActError(null);
-    api
-      .act(t.account, t.id, action, place)
-      .then(() => {
-        if (action.kind === "read") return;
-        if (action.kind === "star" || action.kind === "unstar") {
-          setOpen((o) => (o?.account === t.account && o.id === t.id ? { ...o, starred: action.kind === "star" } : o));
-          return;
-        }
-        setOpen((o) => (o?.account === t.account && o.id === t.id ? null : o));
-      })
-      .catch((e) => setActError(String(e)))
-      // Reload even after a failure: part of it may have been applied.
-      .finally(() => {
-        setActing(false);
-        setStamp((n) => n + 1);
-      });
+    const done = new Set<string>();
+    try {
+      for (const t of ts) {
+        await api.act(t.account, t.id, action, place);
+        done.add(keyOf(t));
+      }
+    } catch (e) {
+      setActError(ts.length > 1 ? `${String(e)} (hecho en ${done.size} de ${ts.length}; el resto sigue marcado)` : String(e));
+    }
+    const after = (o: Open): Open | null => {
+      switch (action.kind) {
+        case "read": return o;
+        case "star": case "unstar": return { ...o, starred: action.kind === "star" };
+        case "pin": case "unpin": return { ...o, pinned: action.kind === "pin" };
+        default: return null;
+      }
+    };
+    setOpen((o) => (o && done.has(`${o.account}/${o.id}`) ? after(o) : o));
+    // What was not reached stays ticked, to try again.
+    setMarks((m) => new Map([...m].filter(([k]) => !done.has(k))));
+    setActing(false);
+    // Reload even after a failure: part of it may have been applied.
+    setStamp((n) => n + 1);
+  };
+  const answer = async (t: Thread, kind: "reply" | "forward") => {
+    setActError(null);
+    try {
+      // A search result may not be in the local copy.
+      const m = (await api.thread(t.account, t.id, place)).at(-1) ?? (await api.messageBody(t.account, t.message));
+      compose((kind === "reply" ? replyTo : forwardOf)(t.account, m));
+    } catch (e) {
+      setActError(String(e));
+    }
   };
   const changed = (next: Open | null) => {
     setOpen(next);
@@ -337,6 +354,7 @@ function App() {
         unread={searching ? 0 : (selected?.unread ?? 0)}
         accounts={!searching && group ? [group.email] : (accounts ?? [])}
         onAct={act}
+        onAnswer={draft ? null : answer}
         acting={acting}
         place={place}
         archived={archived}
@@ -354,7 +372,7 @@ function App() {
         snippet={appearance.snippet}
         selecting={selecting}
         onSelecting={select}
-        marks={new Set(marks.keys())}
+        marks={marks}
         onMark={mark}
         onMarkAll={markAll}
       />

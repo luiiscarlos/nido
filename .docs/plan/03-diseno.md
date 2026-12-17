@@ -48,7 +48,7 @@ Menú «Etiquetar como» con búsqueda, marcada o parcial. El núcleo ya sabe a�
 
 ### E. Orden, filtros y menú contextual
 - Orden por fecha, tamaño y asunto, con dirección; filtros «No leídos» y «Adjuntos». Necesita consultas nuevas en `store`: no vale ordenar solo las páginas cargadas.
-- Menú contextual de la lista con las acciones que ya existan.
+- Menú contextual de la lista: hecho. Al existir, se le añaden «Responder a todos», «Reenviar como adjunto» y «Etiquetar como».
 
 ### F. Panel de lectura
 Derecha, abajo u oculto, con la fila de 44 de una línea.
