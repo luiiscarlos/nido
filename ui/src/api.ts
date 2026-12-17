@@ -103,7 +103,9 @@ export const api = {
     invoke<Message>("message_body", { account, id, images }),
   accounts: () => invoke<string[]>("accounts"),
   addAccount: () => invoke<string>("add_account"),
-  sync: () => invoke<void>("sync"),
+  /** `false`: stopped with `stopSync`. */
+  sync: () => invoke<boolean>("sync"),
+  stopSync: () => invoke<void>("stop_sync"),
   views: () => invoke<View[]>("views"),
   accountMailboxes: () => invoke<AccountBoxes[]>("account_mailboxes"),
   hiddenViews: () => invoke<string[]>("hidden_views"),

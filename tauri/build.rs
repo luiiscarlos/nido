@@ -15,6 +15,7 @@ fn main() {
             "search",
             "open_link",
             "cancel_login",
+            "stop_sync",
             "send",
             "save_attachment",
             "remove_account",

@@ -49,6 +49,13 @@ pub fn cancel_login() {
     CANCEL.notify_waiters();
 }
 
+static STOP_SYNC: tokio::sync::Notify = tokio::sync::Notify::const_new();
+
+/// Stops the running sync, if any. The pages already saved stay and the next sync goes on from there.
+pub fn stop_sync() {
+    STOP_SYNC.notify_waiters();
+}
+
 /// Holds a flag until dropped.
 struct Busy(&'static AtomicBool);
 impl Busy {
@@ -142,9 +149,18 @@ async fn sync_one(store: &Store, email: &str) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
-/// Syncs every account of the database; one failing does not stop the others.
-pub async fn sync_all(store: &Store) -> Result<(), String> {
+/// Syncs every account of the database. `false`: `stop_sync` cut it short.
+pub async fn sync_all(store: &Store) -> Result<bool, String> {
     let _busy = Busy::take(&SYNCING).ok_or("ya hay una sincronización en curso")?;
+    // Dropping the sync is safe: each page is saved with its cursor in one blocking transaction.
+    tokio::select! {
+        result = sync_each(store) => result.map(|()| true),
+        () = STOP_SYNC.notified() => Ok(false),
+    }
+}
+
+/// One account failing does not stop the others.
+async fn sync_each(store: &Store) -> Result<(), String> {
     let accounts = store.accounts().map_err(|e| e.to_string())?;
     if accounts.is_empty() {
         return Err("no hay cuentas que sincronizar".into());

@@ -323,9 +323,14 @@ async fn add_account(
     session::add_account(&store).await
 }
 
-/// Syncs all the accounts.
 #[tauri::command]
-async fn sync(app: tauri::AppHandle, core: tauri::State<'_, Core>) -> Result<(), String> {
+fn stop_sync() {
+    session::stop_sync();
+}
+
+/// Syncs all the accounts. `false`: stopped with `stop_sync`.
+#[tauri::command]
+async fn sync(app: tauri::AppHandle, core: tauri::State<'_, Core>) -> Result<bool, String> {
     let store = core.store(&app)?;
     session::sync_all(&store).await
 }
@@ -358,7 +363,8 @@ fn main() {
             remove_account,
             accounts,
             add_account,
-            sync
+            sync,
+            stop_sync
         ])
         .run(tauri::generate_context!())
         .expect("error while running nido");
