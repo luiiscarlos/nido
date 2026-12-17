@@ -1,8 +1,8 @@
 import { useRef, useState } from "react";
-import { ArrowLeft, Inbox, type LucideIcon, Plus, RefreshCw, Search, Shield, Sun, User } from "lucide-react";
+import { ArrowLeft, Inbox, LogOut, type LucideIcon, Plus, RefreshCw, Search, Shield, Square, Sun, User } from "lucide-react";
 import { Switch } from "radix-ui";
 import type { View } from "./api";
-import { Confirm, btn } from "./components/ui";
+import { Confirm, IconButton, btn } from "./components/ui";
 import type { Theme } from "./preferences";
 import { fold } from "./ThreadList";
 
@@ -65,8 +65,6 @@ function Toggle({ label, checked, disabled, onChange }: { label: string; checked
     </Switch.Root>
   );
 }
-
-const action = "inline-flex h-[30px] items-center gap-2 rounded-full px-3.5 text-[12.5px] hover:bg-accent disabled:pointer-events-none disabled:opacity-45";
 
 interface Props {
   tab: Tab;
@@ -173,6 +171,9 @@ function Nav({ p }: { p: Props }) {
   );
 }
 
+/** What an account is called until it can be given a name: as in the mail list. */
+const nameOf = (email: string) => email.split("@")[0];
+
 function Accounts({ p, onRemove }: { p: Props; onRemove: (email: string) => void }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const selected = p.accounts.find((a) => a === chosen) ?? p.accounts[0];
@@ -191,10 +192,10 @@ function Accounts({ p, onRemove }: { p: Props; onRemove: (email: string) => void
                 onClick={() => setChosen(a)}
                 className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left hover:bg-muted aria-[current=true]:bg-accent"
               >
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-sm font-medium uppercase" aria-hidden>{a[0]}</span>
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-[13px] uppercase" aria-hidden>{a[0]}</span>
                 <span className="min-w-0">
-                  <span className="block truncate text-[13.5px]">{a}</span>
-                  <span className="block text-xs text-subtle-foreground">Gmail</span>
+                  <span className="block truncate text-[13.5px]">{nameOf(a)}</span>
+                  <span className="block truncate text-xs text-subtle-foreground" title={a}>{a} · Gmail</span>
                 </span>
               </button>
             </li>
@@ -202,33 +203,38 @@ function Accounts({ p, onRemove }: { p: Props; onRemove: (email: string) => void
         </ul>
       </section>
       <div className="flex min-h-0 flex-col">
-        <div data-tauri-drag-region className="flex h-[52px] shrink-0 items-center gap-2 px-4">
-          <button className={btn.primary} disabled={p.busy === "login" || p.busy === "remove"} onClick={p.onAddAccount}>
+        <div data-tauri-drag-region className="flex h-[52px] shrink-0 items-center gap-2 border-b border-border pl-3 pr-[124px]">
+          <button className={`${btn.soft} shrink-0`} disabled={p.busy === "login" || p.busy === "remove"} onClick={p.onAddAccount}>
             <Plus size={16} aria-hidden />
             {p.busy === "login" ? "Esperando al navegador…" : "Añadir cuenta"}
           </button>
           {p.busy === "login" && <button className={btn.ghost} onClick={p.onCancelLogin}>Cancelar</button>}
-          {(p.busy === "sync" || p.busy === "download") && <button className={btn.ghost} onClick={p.onStopSync}>Parar la sincronización</button>}
+          {selected && (
+            <div data-tauri-drag-region role="toolbar" aria-label="Acciones de la cuenta" className="flex flex-1 justify-center gap-0.5">
+              <IconButton label="Sincronizar ahora" disabled={p.busy !== null} onClick={p.onSync}>
+                <RefreshCw size={16} aria-hidden className={p.busy === "sync" || p.busy === "download" ? "motion-safe:animate-spin" : undefined} />
+              </IconButton>
+              {(p.busy === "sync" || p.busy === "download") && (
+                <IconButton label="Parar la sincronización" onClick={p.onStopSync}><Square size={14} aria-hidden /></IconButton>
+              )}
+              <IconButton label="Cerrar sesión" disabled={p.busy !== null} onClick={() => onRemove(selected)}><LogOut size={16} aria-hidden /></IconButton>
+            </div>
+          )}
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-10 pb-12 pt-2.5">
+        <div className="min-h-0 flex-1 overflow-y-auto px-10 pb-12 pt-7">
           <div className="max-w-[800px]">
             {p.error && <p role="alert" className="mb-4 text-[13px]">{p.error}</p>}
             {p.busy === "download" && <p role="status" className="mb-4 text-[13px] text-muted-foreground">Descargando correo… Puedes ir leyendo lo que llega.</p>}
             {selected ? (
               <>
-                <h2 className="font-display text-[30px] font-[560] leading-[1.12] [overflow-wrap:anywhere]">{selected}</h2>
-                <p className="mb-5 mt-1 text-[13px] text-subtle-foreground">Gmail · tu correo se guarda cifrado en este equipo</p>
-                <div className="border-t border-border">
-                  <Row name="Sincronizar ahora" description="Trae lo nuevo de todas las cuentas.">
-                    <button className={action} disabled={p.busy !== null} onClick={p.onSync}>
-                      <RefreshCw size={14} aria-hidden className={p.busy === "sync" ? "motion-safe:animate-spin" : undefined} />
-                      {p.busy === "sync" ? "Sincronizando…" : "Sincronizar"}
-                    </button>
-                  </Row>
-                  <Row name="Cerrar sesión" description="Se borran de este equipo su acceso y el correo descargado. En Gmail no cambia nada.">
-                    <button className={`${action} text-destructive`} disabled={p.busy !== null} onClick={() => onRemove(selected)}>Cerrar sesión</button>
-                  </Row>
+                <div className="flex items-center gap-5">
+                  <span className="grid size-16 shrink-0 place-items-center rounded-full bg-secondary text-[22px] uppercase" aria-hidden>{selected[0]}</span>
+                  <div className="min-w-0">
+                    <h2 className="font-display text-[30px] font-normal leading-[1.1] [overflow-wrap:anywhere]">{nameOf(selected)}</h2>
+                    <p className="mt-1 text-[13px] text-subtle-foreground [overflow-wrap:anywhere]">{selected} · Gmail</p>
+                  </div>
                 </div>
+                <p className="mt-6 text-[13px] text-muted-foreground">Tu correo se guarda cifrado en este equipo.</p>
               </>
             ) : (
               <p className="pt-10 text-center font-display text-[22px] font-light text-muted-foreground">Aún no hay ninguna cuenta</p>

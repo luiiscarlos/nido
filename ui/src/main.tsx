@@ -37,6 +37,7 @@ function App() {
   // How the last sync ended, if not well. Said in the sidebar: an automatic one interrupts nobody
   // with an alert.
   const [syncEnd, setSyncEnd] = useState<"failed" | "stopped" | null>(null);
+  const [syncedAt, setSyncedAt] = useState<number | null>(null);
   // Bumped after a sync, a sign-in or an action so the sidebar and the list reload.
   const [stamp, setStamp] = useState(0);
   const [draft, setDraft] = useState<Start | null>(null);
@@ -110,7 +111,8 @@ function App() {
       .sync()
       .then(
         (finished) => {
-          if (!finished) setSyncEnd("stopped");
+          if (finished) setSyncedAt(Date.now());
+          else setSyncEnd("stopped");
         },
         (e) => {
           setSyncEnd("failed");
@@ -221,7 +223,7 @@ function App() {
   // Selection mode: the conversations ticked in the list.
   const [selecting, setSelecting] = useState(false);
   const [marks, setMarks] = useState<Map<string, Thread>>(new Map());
-  const keyOf = (t: Thread) => `${t.account}/${t.id}`;
+  const keyOf = (t: Pick<Thread, "account" | "id">) => `${t.account}/${t.id}`;
   const mark = (t: Thread) =>
     setMarks((m) => {
       const next = new Map(m);
@@ -251,27 +253,30 @@ function App() {
   const [acting, setActing] = useState(false);
   // Apart from `error`, which the reload that follows every action clears.
   const [actError, setActError] = useState<string | null>(null);
-  const act = async (ts: Thread[], action: Action) => {
+  const act = async (ts: Pick<Thread, "account" | "id">[], action: Action, from = place) => {
     setActing(true);
     setActError(null);
     const done = new Set<string>();
+    // Done in Gmail, but not in the local copy yet: what is open stays as it was.
+    const late = new Set<string>();
     try {
       for (const t of ts) {
-        await api.act(t.account, t.id, action, place);
+        if (!(await api.act(t.account, t.id, action, from))) late.add(keyOf(t));
         done.add(keyOf(t));
       }
+      if (late.size > 0) setActError("Hecho en Gmail. Se verá aquí tras sincronizar.");
     } catch (e) {
       setActError(ts.length > 1 ? `${String(e)} (hecho en ${done.size} de ${ts.length}; el resto sigue marcado)` : String(e));
     }
     const after = (o: Open): Open | null => {
       switch (action.kind) {
-        case "read": return o;
+        case "read": return { ...o, unread: false };
         case "star": case "unstar": return { ...o, starred: action.kind === "star" };
         case "pin": case "unpin": return { ...o, pinned: action.kind === "pin" };
         default: return null;
       }
     };
-    setOpen((o) => (o && done.has(`${o.account}/${o.id}`) ? after(o) : o));
+    setOpen((o) => (o && done.has(keyOf(o)) && !late.has(keyOf(o)) ? after(o) : o));
     // What was not reached stays ticked, to try again.
     setMarks((m) => new Map([...m].filter(([k]) => !done.has(k))));
     setActing(false);
@@ -350,6 +355,7 @@ function App() {
         hasAccounts={hasAccounts}
         busy={busy}
         syncEnd={syncEnd}
+        syncedAt={syncedAt}
         onSync={() => run(() => sync("sync"))}
         onCancelLogin={() => void api.cancelLogin()}
         onStopSync={() => void api.stopSync()}
@@ -390,7 +396,7 @@ function App() {
           )}
           <button
             aria-label="Redactar"
-            className={`${btn.secondary} @max-[660px]:px-[9px]`}
+            className={`${btn.soft} @max-[660px]:px-[9px]`}
             disabled={!accounts?.length || draft !== null}
             onClick={() => compose({ account: accounts?.[0] ?? "", mode: { kind: "new" }, to: "", subject: "" })}
           >
@@ -400,7 +406,8 @@ function App() {
           <Toolbar
             key={open ? `${open.account}/${open.id}` : ""}
             open={draft ? null : open}
-            marked={draft ? [] : [...marks.values()].map((t) => ({ account: t.account, id: t.id, message: t.message, pinned: false, starred: t.starred, place, archived }))}
+            marked={draft ? [] : [...marks.values()].map((t) => ({ account: t.account, id: t.id, message: t.message, pinned: false, starred: t.starred, unread: t.unread > 0, place, archived }))}
+            acting={acting}
             onChanged={changed}
             onBatch={(done) => {
               // What was not reached stays ticked, to try again.
@@ -415,13 +422,21 @@ function App() {
         {accounts?.length === 0 && (
           <div className="flex flex-1 flex-col items-center justify-center gap-5 px-6">
             <p className="text-center font-display text-[22px] font-light text-muted-foreground">Añade una cuenta de Gmail para empezar</p>
-            <button className={btn.primary} onClick={() => setSettings("accounts")}>Ir a Cuentas</button>
+            <button className={btn.soft} onClick={() => setSettings("accounts")}>Ir a Cuentas</button>
           </div>
         )}
         {draft && (
           <Composer start={draft} accounts={accounts ?? []} onClose={closeDraft} />
         )}
-        {!draft && accounts?.length !== 0 && <Reader open={open} onCompose={compose} />}
+        {!draft && accounts?.length !== 0 && (
+          <Reader
+            open={open}
+            boxes={groups.flatMap((g) => g.boxes)}
+            acting={acting}
+            onAct={(action) => open && void act([open], action, open.place)}
+            onCompose={compose}
+          />
+        )}
       </main>
     </div>
     </Tooltip.Provider>

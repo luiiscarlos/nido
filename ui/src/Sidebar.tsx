@@ -1,7 +1,8 @@
-import { useId, useState } from "react";
-import { Archive, ChevronRight, Tag, X, FileText, Flag, Inbox, type LucideIcon, Mail, PanelLeftClose, RefreshCw, Send, Settings, SlidersHorizontal, Square, Star, Trash2, TriangleAlert } from "lucide-react";
+import { useEffect, useId, useState } from "react";
+import { Archive, ChevronRight, Tag, X, FileText, Flag, Inbox, type LucideIcon, Mail, OctagonAlert, PanelLeftClose, RefreshCw, Send, Settings, SlidersHorizontal, Square, Star, Trash2 } from "lucide-react";
 import type { AccountBoxes, View } from "./api";
 import { IconButton } from "./components/ui";
+import { ago } from "./format";
 
 interface Props {
   views: View[];
@@ -13,6 +14,8 @@ interface Props {
   busy: "sync" | "login" | "download" | "remove" | null;
   /** How the last sync ended, if not well. */
   syncEnd: "failed" | "stopped" | null;
+  /** When the last good sync ended, in milliseconds. */
+  syncedAt: number | null;
   onSync: () => void;
   onCancelLogin: () => void;
   onStopSync: () => void;
@@ -22,11 +25,11 @@ interface Props {
 }
 
 const icons: Record<string, LucideIcon> = {
-  unread: Mail, sent: Send, drafts: FileText, archive: Archive, trash: Trash2, spam: TriangleAlert, important: Flag, starred: Star,
+  unread: Mail, sent: Send, drafts: FileText, archive: Archive, trash: Trash2, spam: OctagonAlert, important: Flag, starred: Star,
 };
 // Mailboxes of one account have the same names as the unified views.
 const boxIcons: Record<string, LucideIcon> = {
-  Enviados: Send, Borradores: FileText, Archivados: Archive, Papelera: Trash2, Spam: TriangleAlert,
+  Enviados: Send, Borradores: FileText, Archivados: Archive, Papelera: Trash2, Spam: OctagonAlert,
 };
 
 const row = "flex h-[30px] shrink-0 items-center gap-2 rounded-full px-3 text-left text-muted-foreground hover:bg-muted aria-[current=page]:bg-accent aria-[current=page]:text-foreground";
@@ -68,7 +71,16 @@ const status = { sync: "Sincronizando…", login: "Esperando al navegador…", d
 
 const ended = { failed: "No se pudo sincronizar", stopped: "Sincronización parada" };
 
-export function Sidebar({ views, accounts, current, onSelect, hasAccounts, busy, syncEnd, onSync, onCancelLogin, onStopSync, onSettings, onOrganize, onCollapse }: Props) {
+function Synced({ at }: { at: number }) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => tick((n) => n + 1), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+  return `Sincronizado ${ago(at)}`;
+}
+
+export function Sidebar({ views, accounts, current, onSelect, hasAccounts, busy, syncEnd, syncedAt, onSync, onCancelLogin, onStopSync, onSettings, onOrganize, onCollapse }: Props) {
   const icon = { size: 16, strokeWidth: 1.7, "aria-hidden": true } as const;
   return (
     <nav className="flex min-h-0 flex-col border-r border-border px-2 pt-2.5" aria-label="Bandejas">
@@ -99,7 +111,11 @@ export function Sidebar({ views, accounts, current, onSelect, hasAccounts, busy,
       </div>
       {(hasAccounts || busy !== null) && (
         <div className="flex items-center justify-between gap-1.5 border-t border-border py-2 pl-3 pr-1 text-xs text-subtle-foreground">
-          <span role="status" className="min-w-0 flex-1 truncate">{busy ? status[busy] : syncEnd ? ended[syncEnd] : ""}</span>
+          <span className="min-w-0 flex-1 truncate">
+            <span role="status">{busy ? status[busy] : syncEnd ? ended[syncEnd] : ""}</span>
+            {/* Out of the live region: it changes every minute. */}
+            {!busy && !syncEnd && syncedAt !== null && <Synced at={syncedAt} />}
+          </span>
           {(busy === "sync" || busy === "download") && (
             <IconButton label="Parar la sincronización" onClick={onStopSync}><Square size={12} aria-hidden /></IconButton>
           )}

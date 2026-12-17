@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Archive, ArchiveRestore, Check, Forward, Inbox, type LucideProps, Mail, MailOpen, Pin, PinOff, Reply, Search, ShieldAlert, SquareCheck, SquareMinus, Star, StarOff, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Check, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, Pin, PinOff, Reply, Search, SquareCheck, SquareMinus, Star, StarOff, Trash2 } from "lucide-react";
 import { IconButton, type MenuItem, RightClick, btn } from "./components/ui";
 import type { Action, Place, Thread } from "./api";
 import { shortDate } from "./format";
@@ -10,6 +10,7 @@ export interface Open {
   message: string;
   pinned: boolean;
   starred: boolean;
+  unread: boolean;
   /** Where it was opened from. */
   place: Place;
   /** Opened from the archive: it goes back to the inbox instead of being archived. */
@@ -82,7 +83,7 @@ function Marked({ text, query }: { text: string; query: string }) {
 export const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ς/g, "σ");
 
 /** The spam icon struck through: the two actions are a pair. */
-const NotSpam = (props: LucideProps) => <ShieldAlert {...props}><path d="m3 3 18 18" /></ShieldAlert>;
+const NotSpam = (props: LucideProps) => <OctagonAlert {...props}><path d="m3 3 18 18" /></OctagonAlert>;
 
 /** How a conversation goes back to the inbox from the views it was put away in. */
 export const restore = {
@@ -188,7 +189,7 @@ export function ThreadList(props: Props) {
     const on = ticked ? [...props.marks.values()] : [t];
     const one = on.length === 1;
     const { place, archived, onAnswer } = props;
-    const act = (label: string, Icon: MenuItem["Icon"], action: Action): MenuItem => ({ label, Icon, select: () => props.onAct(on, action) });
+    const act = (label: string, Icon: NonNullable<MenuItem["Icon"]>, action: Action): MenuItem => ({ label, Icon, select: () => props.onAct(on, action) });
     const back = (from: keyof typeof restore) => act(restore[from].label, restore[from].Icon, { kind: "restore" });
     const find = (text: string): MenuItem | false => one && text.trim() !== "" && { label: `Buscar «${text}»`, Icon: Search, select: () => props.onQuery(text.slice(0, 500)) };
     return [
@@ -210,7 +211,7 @@ export function ThreadList(props: Props) {
       ],
       [
         place !== "trash" && act("Mover a la papelera", Trash2, { kind: "trash" }),
-        place === "spam" ? back("spam") : act("Marcar como spam", ShieldAlert, { kind: "spam" }),
+        place === "spam" ? back("spam") : act("Marcar como spam", OctagonAlert, { kind: "spam" }),
       ],
     ];
   };
@@ -231,7 +232,7 @@ export function ThreadList(props: Props) {
       snippet={props.snippet}
       selected={open?.account === t.account && open.id === t.id}
       onOpen={() =>
-        props.selecting ? props.onMark(t) : onOpen({ account: t.account, id: t.id, message: t.message, pinned: pinned.includes(t), starred: t.starred, place: props.place, archived: props.archived })
+        props.selecting ? props.onMark(t) : onOpen({ account: t.account, id: t.id, message: t.message, pinned: pinned.includes(t), starred: t.starred, unread: t.unread > 0, place: props.place, archived: props.archived })
       }
     />
   );

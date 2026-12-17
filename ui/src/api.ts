@@ -54,6 +54,8 @@ export interface Message {
   snippet: string;
   unread: boolean;
   draft: boolean;
+  /** Ids of its mailboxes, as in `AccountBoxes`. Some are not listed there (internal to Gmail). */
+  mailboxes: string[];
   text: string | null;
   /** Sanitised in Rust: safe to show inside a sandboxed frame, nothing else. */
   html: string | null;
