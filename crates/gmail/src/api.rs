@@ -27,6 +27,8 @@ const FLAG_LABELS: [&str; 2] = ["UNREAD", "STARRED"];
 /// Esperas de 1, 2, 4… segundos: suman 63, lo que tarda en renovarse la cuota por minuto.
 /// Tope del mensaje en base64; Gmail admite unos 35 MB.
 const MAX_RAW: usize = 64 << 20;
+/// Most read of a response: a whole message plus room for its JSON.
+const MAX_RESPONSE: usize = MAX_RAW + (1 << 20);
 /// Tope de Gmail para un mensaje enviado.
 const MAX_SEND: usize = 25 << 20;
 const MAX_RETRIES: u32 = 6;
@@ -131,15 +133,24 @@ impl Api {
                     .body(body.to_string()),
                 None => request,
             };
-            let response = request
+            let mut response = request
                 .bearer_auth(token.expose())
                 .send()
                 .await
                 .map_err(network)?;
             let status = response.status().as_u16();
-            let body = response.bytes().await.map_err(network)?;
+            let mut body = Vec::new();
+            while let Some(chunk) = response.chunk().await.map_err(network)? {
+                if body.len() + chunk.len() > MAX_RESPONSE {
+                    let large = Error::Protocol("respuesta de Gmail demasiado grande".into());
+                    return Err(large.into());
+                }
+                body.extend_from_slice(&chunk);
+            }
             // A deletion answers 204, with nothing to read.
-            let body = if status == 204 { "null".into() } else { body };
+            if status == 204 {
+                body = b"null".to_vec();
+            }
             if matches!(status, 200 | 204) {
                 // Sin el error original: podría citar el contenido del correo.
                 return serde_json::from_slice(&body)
@@ -1434,6 +1445,13 @@ mod tests {
             |t| t.starts_with(r#"/drafts/send{"id":"r-7","message":{"raw":""#)
                 && t.ends_with(r#""threadId":"t8"}}"#)
         ));
+    }
+
+    #[tokio::test]
+    async fn a_response_past_the_limit_is_not_read() {
+        let (backend, _) = gmail(|_| (200, " ".repeat(MAX_RESPONSE + 1))).await;
+        let result = backend.list_mailboxes().await;
+        assert!(matches!(result, Err(Error::Protocol(_))));
     }
 
     #[tokio::test]
