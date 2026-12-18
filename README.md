@@ -26,7 +26,9 @@ Para abrir la app, con las credenciales de Google de un cliente OAuth de escrito
 ```sh
 cd ui
 npm ci
-GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… npm run tauri -- dev
+GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… npm run tauri -- dev --config tauri/tauri.dev.conf.json
 ```
+
+`tauri.dev.conf.json` da a desarrollo sus propios datos (`app.nido.dev`), aparte de los de la app instalada.
 
 Flujo de ramas: `main` ← `develop` ← `feat/<nombre>`. Detalles en `CLAUDE.md`.

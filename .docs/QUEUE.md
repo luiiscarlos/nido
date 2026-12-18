@@ -3,7 +3,8 @@
 Detalle de cada bloque en `plan/03-diseno.md`.
 
 - [ ] Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga
-- [ ] Primer release: fijar las acciones de la CI a SHA, tope de lectura de las respuestas de Gmail (`Api::request`, ver `SECURITY.md`), avisos de licencias de terceros (incluidas las fuentes, OFL-1.1) y probar `release.yml` con un tag real
+- [~] Primer release (`v0.1.0`, solo para Luis): fijar las acciones de la CI a SHA, tope de lectura de las respuestas de Gmail, datos de desarrollo aparte (`app.nido.dev`) y probar `release.yml` con un tag real
+- [ ] Antes de la primera release para otras personas: avisos de licencias de terceros (incluidas las fuentes, OFL-1.1)
 - [ ] i18n: que la UI traduzca por variante de `Error` (no por su texto) y pasar a inglés los textos de `Error`
 
 ## Hechas
