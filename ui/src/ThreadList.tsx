@@ -1,0 +1,446 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Archive, ArchiveRestore, Check, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, Paperclip, Pin, PinOff, Reply, ReplyAll, Search, SquareCheck, SquareMinus, Star, StarOff, Tag, Trash2 } from "lucide-react";
+import { IconButton, type MenuItem, RightClick, btn } from "./components/ui";
+import type { Action, Filed, Filters, Place, Sort, Thread } from "./api";
+import { LabelsAt } from "./LabelMenu";
+import { ListTools, active } from "./ListTools";
+import { fold, shortDate } from "./format";
+
+export type Answer = "reply" | "replyAll" | "forward" | "forwardAttached";
+
+export interface Open {
+  account: string;
+  id: string;
+  message: string;
+  pinned: boolean;
+  starred: boolean;
+  unread: boolean;
+  /** Where it was opened from. */
+  place: Place;
+  filed: Filed;
+}
+
+interface Props {
+  title: string;
+  /** Messages in the view; `null` until they are known. */
+  total: number | null;
+  unread: number;
+  accounts: string[];
+  onAct: (ts: Thread[], action: Action) => void;
+  /** Starts an answer to the latest message; `null` while another one is being written. */
+  onAnswer: ((t: Thread, kind: Answer) => void) | null;
+  acting: boolean;
+  place: Place;
+  open: Open | null;
+  onOpen: (t: Open) => void;
+  pinned: Thread[];
+  threads: Thread[];
+  more: boolean;
+  loading: boolean;
+  onMore: () => void;
+  query: string;
+  onQuery: (q: string) => void;
+  onSubmit: () => void;
+  notice: string | null;
+  snippet: boolean;
+  /** The list has the whole width: one line per conversation. */
+  wide: boolean;
+  /** Ctrl K: the list has to be on screen. */
+  onSearch: () => void;
+  /** `null` until it is known. */
+  sort: Sort | null;
+  onSort: (sort: Sort) => void;
+  filters: Filters;
+  onFilters: (filters: Filters) => void;
+  /** Selection mode: a tick box on every row, and the toolbar acts on the ticked ones. */
+  selecting: boolean;
+  onSelecting: (on: boolean) => void;
+  /** The ticked conversations, by key (`account/id`). */
+  marks: Map<string, Thread>;
+  onMark: (t: Thread) => void;
+  onMarkAll: (visible: Thread[]) => void;
+}
+
+/** `text` with the words of the search marked, ignoring case and accents. */
+function Marked({ text, query }: { text: string; query: string }) {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return text;
+  // Folding can change the length: keep where each folded character came from.
+  let folded = "";
+  const from: number[] = [];
+  let at = 0;
+  for (const char of text) {
+    const f = fold(char);
+    folded += f;
+    for (let i = 0; i < f.length; i++) from.push(at);
+    at += char.length;
+  }
+  from.push(text.length);
+  const ranges: [number, number][] = [];
+  for (const word of words)
+    for (let i = folded.indexOf(word); i >= 0; i = folded.indexOf(word, i + word.length))
+      ranges.push([from[i], from[i + word.length]]);
+  ranges.sort((a, b) => a[0] - b[0]);
+  const out: React.ReactNode[] = [];
+  let done = 0;
+  for (const [start, end] of ranges) {
+    if (end <= done) continue;
+    out.push(text.slice(done, Math.max(start, done)));
+    out.push(<mark key={end} className="rounded-[3px] bg-foreground/18 text-inherit">{text.slice(Math.max(start, done), end)}</mark>);
+    done = end;
+  }
+  out.push(text.slice(done));
+  return out;
+}
+
+/** The spam icon struck through: the two actions are a pair. */
+const NotSpam = (props: LucideProps) => <OctagonAlert {...props}><path d="m3 3 18 18" /></OctagonAlert>;
+
+/** How a conversation goes back to the inbox from the views it was put away in. */
+export const restore = {
+  trash: { label: "Devolver a la bandeja de entrada", Icon: Inbox },
+  spam: { label: "No es spam", Icon: NotSpam },
+  archive: { label: "Devolver a la bandeja de entrada", Icon: ArchiveRestore },
+};
+
+/** What can be done with them: with any in the inbox, archive; if all are archived, bring back. */
+export const filing = (on: { filed: Filed }[]) =>
+  on.some((t) => t.filed === "inbox") ? "archive" : on.length > 0 && on.every((t) => t.filed === "archive") ? "restore" : null;
+
+interface RowProps {
+  t: Thread;
+  selected: boolean;
+  pinned: boolean;
+  snippet: boolean;
+  wide: boolean;
+  query: string;
+  /** Which account it belongs to, when there is more than one. */
+  origin: string | null;
+  acting: boolean;
+  place: Place;
+  selecting: boolean;
+  marked: boolean;
+  onAct: (action: Action) => void;
+  onOpen: () => void;
+  menu: () => (MenuItem | false)[][];
+}
+
+function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, place, selecting, marked, onAct, onOpen }: RowProps) {
+  const unread = t.unread > 0;
+  const meta = selected ? "text-muted-foreground" : "text-subtle-foreground";
+  const icon = { size: 16, "aria-hidden": true } as const;
+  const action = "size-7! h-[26px]!";
+  const to = filing([t]);
+  const back = place ? restore[place] : to === "restore" ? restore.archive : null;
+  const subject = unread ? "font-[660] text-foreground" : "text-foreground dark:text-muted-foreground";
+  const end = (
+    <>
+      {origin && <span className={`truncate text-[13px] ${wide ? "max-w-32 shrink-0" : "min-w-0"} ${meta}`}>{origin}</span>}
+      {pinned && <Pin size={12} aria-label="Fijada" className={`shrink-0 self-center ${meta}`} />}
+      <time className={`shrink-0 text-[13px] tabular-nums ${meta}`}>{shortDate(t.date)}</time>
+    </>
+  );
+  return (
+    <RightClick groups={menu} disabled={acting}>
+    <li className="group relative data-[state=open]:bg-muted">
+      <button
+        aria-current={!selecting && selected ? true : undefined}
+        role={selecting ? "checkbox" : undefined}
+        aria-checked={selecting ? marked : undefined}
+        onClick={onOpen}
+        className={`relative flex w-full border-b border-border pr-[18px] text-left group-hover:bg-muted aria-[current]:bg-accent ${marked ? "bg-accent" : ""} ${wide ? "h-11 items-center gap-3 pl-[68px]" : `flex-col pl-[43px] pt-[11px] ${snippet ? "h-[104px]" : "h-[69px]"}`}`}
+      >
+        {selecting && (
+          <span aria-hidden className={`absolute left-[17px] ${wide ? "top-3.5" : "top-[16px]"} grid size-4 place-items-center rounded-[5px] border ${marked ? "border-primary bg-primary text-primary-foreground" : "border-subtle-foreground"}`}>
+            {marked && <Check size={12} strokeWidth={2.4} />}
+          </span>
+        )}
+        {unread && !selecting && (
+          <span role="img" aria-label="No leída" className={`absolute left-[21px] ${wide ? "top-[18px]" : "top-[19px]"} size-[7px] rounded-full bg-primary`} />
+        )}
+        {wide ? (
+          <>
+            <span className="flex w-[200px] shrink-0 items-baseline gap-2">
+              <span className="min-w-0 truncate font-[660]"><Marked text={t.from} query={query} /></span>
+              {t.messages > 1 && <span className={`text-xs tabular-nums ${meta}`}>{t.messages}</span>}
+            </span>
+            <span className="flex min-w-0 flex-1 items-baseline gap-2">
+              <span className={`max-w-[60%] shrink-0 truncate ${subject}`}><Marked text={t.subject} query={query} /></span>
+              {snippet && t.snippet && <span className={`min-w-0 truncate text-[13px] ${meta}`}>— <Marked text={t.snippet} query={query} /></span>}
+            </span>
+            {end}
+          </>
+        ) : (
+        <>
+        <span className="flex w-full items-baseline gap-2 leading-6">
+          <span className="min-w-[35%] flex-1 truncate font-[660]"><Marked text={t.from} query={query} /></span>
+          {t.messages > 1 && <span className={`text-xs tabular-nums ${meta}`}>{t.messages}</span>}
+          {end}
+        </span>
+        <span className={`block w-full truncate leading-[21px] ${subject}`}><Marked text={t.subject} query={query} /></span>
+        {snippet && <span className={`line-clamp-2 text-[13px] leading-[18px] ${meta}`}><Marked text={t.snippet} query={query} /></span>}
+        </>
+        )}
+      </button>
+      {/* Beside the subject, in the column of marks. */}
+      <button
+        type="button"
+        aria-label={t.starred ? "Quitar estrella" : "Destacar"}
+        title={t.starred ? "Quitar estrella" : "Destacar"}
+        disabled={acting || selecting}
+        onClick={() => onAct({ kind: t.starred ? "unstar" : "star" })}
+        className={`absolute ${wide ? "left-9 top-2.5" : "left-[13px] top-[34px]"} grid size-6 place-items-center rounded-full text-muted-foreground hover:bg-accent ${t.starred ? "" : selecting ? "hidden" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100"}`}
+      >
+        <Star size={14} aria-hidden className={t.starred ? "fill-current" : undefined} />
+      </button>
+      {!selecting && <div className="pointer-events-none absolute right-3 top-1/2 flex -translate-y-1/2 gap-0.5 rounded-full border border-border bg-background p-[3px] opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
+        {back ? (
+          <IconButton label={back.label} className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "restore" })}><back.Icon {...icon} /></IconButton>
+        ) : to && (
+          <IconButton label="Archivar" className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "archive" })}><Archive {...icon} /></IconButton>
+        )}
+        {place !== "trash" && <IconButton label="Mover a la papelera" className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "trash" })}><Trash2 {...icon} /></IconButton>}
+        {unread ? (
+          <IconButton label="Marcar como leído" className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "read" })}><MailOpen {...icon} /></IconButton>
+        ) : (
+          <IconButton label="Marcar como no leído" className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "unread" })}><Mail {...icon} /></IconButton>
+        )}
+      </div>}
+    </li>
+    </RightClick>
+  );
+}
+
+// Account ids are `provider:address`.
+const address = (account: string) => account.slice(account.indexOf(":") + 1);
+
+const SECTION_HEIGHT = 28;
+const section = "flex h-7 items-center gap-1.5 px-[18px] pt-1.5 text-[11.5px] font-semibold text-muted-foreground";
+// Rows kept mounted above and below what is visible, so scrolling and tabbing never hit a gap.
+const OVERSCAN = 8;
+
+// A space that does not break keeps the line in place while the count is not known.
+const summary = (total: number | null, unread: number, filters: string[]) =>
+  [total !== null && (total === 1 ? "1 mensaje" : `${total.toLocaleString("es")} mensajes`), ...(filters.length > 0 ? filters : [unread > 0 && `${unread.toLocaleString("es")} sin leer`])]
+    .filter(Boolean)
+    .join(" · ") || "\u00a0";
+
+export function ThreadList(props: Props) {
+  const { title, open, onOpen, pinned, threads, more, loading, onMore } = props;
+  // Where the right-click menu was opened, and what is being labelled from it.
+  const pointer = useRef({ x: 0, y: 0 });
+  const [labelling, setLabelling] = useState<{ on: Thread[]; x: number; y: number } | null>(null);
+  // On a ticked row the menu is for all the ticked ones, with what makes sense for several.
+  const menu = (t: Thread) => () => {
+    const ticked = props.marks.has(`${t.account}/${t.id}`);
+    const on = ticked ? [...props.marks.values()] : [t];
+    const one = on.length === 1;
+    const { place, onAnswer } = props;
+    const to = filing(on);
+    const act = (label: string, Icon: NonNullable<MenuItem["Icon"]>, action: Action): MenuItem => ({ label, Icon, select: () => props.onAct(on, action) });
+    const back = (from: keyof typeof restore) => act(restore[from].label, restore[from].Icon, { kind: "restore" });
+    const find = (text: string): MenuItem | false => one && text.trim() !== "" && { label: `Buscar «${text}»`, Icon: Search, select: () => props.onQuery(text.slice(0, 500)) };
+    return [
+      [
+        ticked
+          ? { label: "Deseleccionar", Icon: SquareMinus, select: () => on.forEach(props.onMark) }
+          : { label: "Seleccionar", Icon: SquareCheck, select: () => { props.onSelecting(true); props.onMark(t); } },
+      ],
+      [find(t.address), t.subject !== "(sin asunto)" && find(t.subject)],
+      [
+        one && onAnswer !== null && { label: "Responder", Icon: Reply, select: () => onAnswer(t, "reply") },
+        one && onAnswer !== null && t.replyAll && { label: "Responder a todos", Icon: ReplyAll, select: () => onAnswer(t, "replyAll") },
+        one && onAnswer !== null && { label: "Reenviar", Icon: Forward, select: () => onAnswer(t, "forward") },
+        one && onAnswer !== null && { label: "Reenviar como adjunto", Icon: Paperclip, select: () => onAnswer(t, "forwardAttached") },
+      ],
+      [
+        place === "trash" ? back("trash") : place !== "spam" && (to === "restore" ? back("archive") : to === "archive" && act("Archivar", Archive, { kind: "archive" })),
+        on.every((x) => x.unread === 0) ? act("Marcar como no leído", Mail, { kind: "unread" }) : act("Marcar como leído", MailOpen, { kind: "read" }),
+        on.every((x) => x.starred) ? act("Quitar estrella", StarOff, { kind: "unstar" }) : act("Destacar", Star, { kind: "star" }),
+        one && !place && (pinned.includes(t) ? act("Desfijar", PinOff, { kind: "unpin" }) : act("Fijar arriba", Pin, { kind: "pin" })),
+        // Each account has its own labels. After the menu closes, or it would take the focus back.
+        on.every((x) => x.account === t.account) && { label: "Etiquetar como…", Icon: Tag, select: () => setTimeout(() => setLabelling({ on, ...pointer.current })) },
+      ],
+      [
+        place !== "trash" && act("Mover a la papelera", Trash2, { kind: "trash" }),
+        place === "spam" ? back("spam") : act("Marcar como spam", OctagonAlert, { kind: "spam" }),
+      ],
+    ];
+  };
+  const row = (t: Thread) => (
+    <Row
+      key={`${t.account}/${t.id}`}
+      t={t}
+      pinned={pinned.includes(t)}
+      query={props.query}
+      origin={props.accounts.length > 1 ? address(t.account).split("@")[0] : null}
+      acting={props.acting}
+      place={props.place}
+      selecting={props.selecting}
+      marked={props.marks.has(`${t.account}/${t.id}`)}
+      menu={menu(t)}
+      onAct={(action) => props.onAct([t], action)}
+      snippet={props.snippet}
+      wide={props.wide}
+      selected={open?.account === t.account && open.id === t.id}
+      onOpen={() =>
+        props.selecting ? props.onMark(t) : onOpen({ account: t.account, id: t.id, message: t.message, pinned: pinned.includes(t), starred: t.starred, unread: t.unread > 0, place: props.place, filed: t.filed })
+      }
+    />
+  );
+  // Only the rows near the viewport are in the DOM. Every height is known, so no measuring.
+  const scroller = useRef<HTMLDivElement>(null);
+  const [scrollTop, setScrollTop] = useState(0);
+  const [viewport, setViewport] = useState(0);
+  const saved = useRef(0);
+  useLayoutEffect(() => {
+    const el = scroller.current!;
+    const observer = new ResizeObserver(() => {
+      // Hidden behind the settings: keep what was measured, and put the scroll back on return.
+      if (el.clientHeight === 0) return;
+      setViewport(el.clientHeight);
+      el.scrollTop = saved.current;
+      setScrollTop(el.scrollTop);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const items: (Thread | "pinned" | "rest")[] = [
+    ...(pinned.length > 0 ? (["pinned", ...pinned] as const) : []),
+    ...(pinned.length > 0 && threads.length > 0 ? (["rest"] as const) : []),
+    ...threads,
+  ];
+  const rowHeight = props.wide ? 44 : props.snippet ? 104 : 69;
+  let first = -1;
+  let last = -1;
+  let above = 0;
+  let below = 0;
+  let y = 0;
+  for (const [i, item] of items.entries()) {
+    const h = typeof item === "string" ? SECTION_HEIGHT : rowHeight;
+    if (y + h < scrollTop - OVERSCAN * rowHeight) above += h;
+    else if (y > scrollTop + viewport + OVERSCAN * rowHeight) below += h;
+    else {
+      if (first < 0) first = i;
+      last = i;
+    }
+    y += h;
+  }
+  const empty = !loading && pinned.length === 0 && threads.length === 0;
+  const visible = [...pinned, ...threads];
+  const some = visible.some((t) => props.marks.has(`${t.account}/${t.id}`));
+  const all = visible.length > 0 && visible.every((t) => props.marks.has(`${t.account}/${t.id}`));
+  const search = useRef<HTMLInputElement>(null);
+  const onSearch = useRef(props.onSearch);
+  onSearch.current = props.onSearch;
+  useEffect(() => {
+    const focus = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== "k" || !(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      onSearch.current();
+      // Once the list is back, if it was not on screen.
+      setTimeout(() => search.current?.focus());
+    };
+    window.addEventListener("keydown", focus);
+    return () => window.removeEventListener("keydown", focus);
+  }, []);
+  return (
+    <section className={`flex min-h-0 min-w-0 flex-col ${props.wide ? "" : "border-r border-border"}`} aria-label={title}>
+      <header data-tauri-drag-region className="border-b border-border px-[18px] pb-3 pt-[18px]">
+        <div data-tauri-drag-region className="flex items-baseline gap-3">
+          {/* The more unread mail there is, the heavier the title. */}
+          <h1
+            data-tauri-drag-region
+            className="min-w-0 flex-1 truncate font-display text-2xl leading-7 tracking-[-0.02em] transition-[font-weight] duration-[400ms]"
+            style={{ fontWeight: Math.round(300 + 450 * (1 - Math.exp(-props.unread / 30))) }}
+          >
+            {title}
+          </h1>
+          {props.accounts.length > 0 && (
+            <span className="min-w-0 max-w-[45%] truncate text-xs text-muted-foreground">
+              {props.accounts.length > 1 ? "Todas las cuentas" : props.accounts[0]}
+            </span>
+          )}
+        </div>
+        <p data-tauri-drag-region className="mt-1 text-xs tabular-nums text-subtle-foreground">
+          {props.query.trim() ? "En todo el correo" : summary(props.total, props.unread, active(props.filters))}
+        </p>
+        <form
+          role="search"
+          className="group/search mt-3 flex h-[34px] max-w-[460px] items-center gap-3 rounded-full border border-transparent bg-muted px-3 text-subtle-foreground focus-within:border-accent"
+          onSubmit={(e) => { e.preventDefault(); props.onSubmit(); }}
+        >
+          <Search size={16} strokeWidth={1.7} aria-hidden />
+          <input
+            ref={search}
+            type="search"
+            aria-label="Buscar en todo el correo"
+            placeholder="Buscar en todo el correo"
+            maxLength={500}
+            value={props.query}
+            onChange={(e) => props.onQuery(e.target.value)}
+            className="min-w-0 flex-1 text-foreground outline-none! placeholder:text-subtle-foreground"
+          />
+          <kbd className="rounded border border-accent px-1.5 font-sans text-[11px] group-focus-within/search:hidden">Ctrl K</kbd>
+        </form>
+        <div className="mt-2 flex h-7 items-center justify-between text-[13px] text-muted-foreground">
+          {props.selecting ? (
+            <>
+              <label className="flex items-center gap-2 pl-0.5">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-primary"
+                  checked={all}
+                  ref={(el) => { if (el) el.indeterminate = some && !all; }}
+                  disabled={visible.length === 0}
+                  onChange={() => props.onMarkAll(visible)}
+                />
+                {more ? "Seleccionar las cargadas" : "Seleccionar todo"}
+              </label>
+              <button className="h-7 rounded-full px-2.5 hover:bg-muted hover:text-foreground" onClick={() => props.onSelecting(false)}>Cancelar</button>
+            </>
+          ) : (
+            <button className="h-7 rounded-full px-2.5 hover:bg-muted hover:text-foreground disabled:opacity-45" disabled={visible.length === 0} onClick={() => props.onSelecting(true)}>Seleccionar</button>
+          )}
+          {/* Results come by date, from the server too. */}
+          {!props.selecting && !props.query.trim() && <ListTools sort={props.sort} filters={props.filters} onSort={props.onSort} onFilters={props.onFilters} />}
+        </div>
+        {props.notice && <p role="status" className="mt-2 text-xs text-muted-foreground">{props.notice}</p>}
+      </header>
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]" onContextMenuCapture={(e) => { pointer.current = { x: e.clientX, y: e.clientY }; }} onScroll={(e) => {
+        if (e.currentTarget.clientHeight === 0) return;
+        saved.current = e.currentTarget.scrollTop;
+        setScrollTop(saved.current);
+      }}>
+        <ul style={{ paddingTop: above, paddingBottom: below }}>
+          {(first < 0 ? [] : items.slice(first, last + 1)).map((item) =>
+            item === "pinned" ? (
+              <li key="pinned" className={section}><Pin size={12} aria-hidden />Fijadas</li>
+            ) : item === "rest" ? (
+              <li key="rest" className={section}>Resto</li>
+            ) : (
+              row(item)
+            ),
+          )}
+        </ul>
+        {empty && <p className="m-6 text-center text-muted-foreground">No hay conversaciones.</p>}
+        {more && (
+          <div className="flex justify-center p-3">
+            <button className={btn.secondary} disabled={loading} onClick={onMore}>Cargar más</button>
+          </div>
+        )}
+      </div>
+      {labelling && (
+        <LabelsAt
+          x={labelling.x}
+          y={labelling.y}
+          account={labelling.on[0].account}
+          ids={labelling.on.map((t) => t.id)}
+          place={props.place}
+          onPick={(mailbox, on) => props.onAct(labelling.on, { kind: "label", mailbox, on })}
+          onClose={() => setLabelling(null)}
+        />
+      )}
+    </section>
+  );
+}

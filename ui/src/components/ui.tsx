@@ -1,0 +1,190 @@
+// shadcn-style wrappers over Radix, only for the parts with hard keyboard and focus behaviour.
+import { AlertDialog, ContextMenu, DropdownMenu, Switch, Tooltip } from "radix-ui";
+import { Check, type LucideProps } from "lucide-react";
+import { type ComponentProps, type ComponentType, Fragment, type ReactNode, useState } from "react";
+
+const pill = "inline-flex items-center gap-2 rounded-full disabled:pointer-events-none disabled:opacity-45";
+export const btn = {
+  ghost: `${pill} h-8 px-3.5 text-[13px] hover:bg-accent`,
+  secondary: `${pill} h-8 px-4 text-[13px] font-medium bg-secondary hover:bg-accent`,
+  primary: `${pill} h-8 px-5 text-[13px] font-medium bg-primary text-primary-foreground hover:opacity-90`,
+  soft: `${pill} h-8 px-4 text-[13px] font-medium bg-primary/6 text-primary hover:bg-primary/14`,
+  icon: `${pill} size-8 justify-center text-muted-foreground hover:bg-accent`,
+};
+
+export function Tip({ children }: { children: ReactNode }) {
+  return (
+    <Tooltip.Portal>
+      <Tooltip.Content sideOffset={8} className="z-50 max-w-[280px] rounded-lg bg-foreground px-[9px] py-1 text-xs font-medium text-background shadow-md">
+        {children}
+      </Tooltip.Content>
+    </Tooltip.Portal>
+  );
+}
+
+export function IconButton({ label, ...props }: { label: string } & ComponentProps<"button">) {
+  return (
+    <Tooltip.Root>
+      <Tooltip.Trigger asChild>
+        <button type="button" aria-label={label} className={btn.icon} {...props} />
+      </Tooltip.Trigger>
+      <Tip>{label}</Tip>
+    </Tooltip.Root>
+  );
+}
+
+export function Toggle({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange?: (on: boolean) => void }) {
+  return (
+    <Switch.Root
+      aria-label={label}
+      checked={checked}
+      disabled={disabled}
+      onCheckedChange={onChange}
+      className="flex h-5 w-[34px] shrink-0 items-center rounded-full bg-accent p-[3px] transition-colors duration-200 data-[state=checked]:bg-primary disabled:opacity-45 motion-reduce:transition-none"
+    >
+      <Switch.Thumb className="block size-3.5 rounded-full bg-muted-foreground transition-transform duration-200 data-[state=checked]:translate-x-3.5 data-[state=checked]:bg-primary-foreground motion-reduce:transition-none" />
+    </Switch.Root>
+  );
+}
+
+export interface MenuItem {
+  label: string;
+  Icon?: ComponentType<LucideProps>;
+  /** Set when the item is one of several to choose from. */
+  checked?: boolean;
+  select: () => void;
+}
+
+/** `false` items are left out, and so are the empty groups. */
+type Groups = (MenuItem | false)[][];
+
+export const menuBox = "z-50 w-60 overflow-y-auto rounded-xl border border-border bg-popover p-[5px] text-foreground shadow-lg";
+
+// What both kinds of menu show inside. A component, so the items are only worked out while it is open.
+function Items({ M, groups, disabled }: {
+  M: Pick<typeof DropdownMenu, "Item" | "CheckboxItem" | "Separator">;
+  groups: () => Groups;
+  disabled?: boolean;
+}) {
+  const shown = groups().map((g) => g.filter((i) => i !== false)).filter((g) => g.length > 0);
+  return shown.map((group, n) => (
+    <Fragment key={n}>
+      {n > 0 && <M.Separator className="mx-1.5 my-1 h-px shrink-0 bg-border" />}
+      {group.map(({ label, Icon, checked, select }, i) => {
+        const props = {
+          title: label,
+          disabled,
+          onSelect: select,
+          className: "mb-px flex h-8 cursor-default items-center gap-2.5 rounded-lg px-2.5 text-[13px] outline-none last:mb-0 data-[disabled]:opacity-45 data-[highlighted]:bg-accent",
+          children: (
+            <>
+              {Icon && <Icon size={16} aria-hidden className="shrink-0 text-subtle-foreground" />}
+              <span className="min-w-0 flex-1 truncate">{label}</span>
+              {checked && <Check size={14} aria-hidden className="shrink-0" />}
+            </>
+          ),
+        };
+        return checked === undefined ? <M.Item key={i} {...props} /> : <M.CheckboxItem key={i} checked={checked} {...props} />;
+      })}
+    </Fragment>
+  ));
+}
+
+/** A button that opens a menu. `heading`: the label is also written on top of the items. */
+export function Menu({ label, icon, disabled, heading, groups, className = btn.icon, align = "center" }: {
+  label: string;
+  icon: ReactNode;
+  disabled?: boolean;
+  heading?: boolean;
+  groups: Groups;
+  className?: string;
+  align?: "start" | "center" | "end";
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <DropdownMenu.Root open={open} onOpenChange={setOpen}>
+      <Tooltip.Root>
+        <Tooltip.Trigger asChild>
+          <DropdownMenu.Trigger className={className} aria-label={label} disabled={disabled}>{icon}</DropdownMenu.Trigger>
+        </Tooltip.Trigger>
+        {!open && <Tip>{label}</Tip>}
+      </Tooltip.Root>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content align={align} sideOffset={4} collisionPadding={8} className={`${menuBox} max-h-80`}>
+          {heading && <DropdownMenu.Label className="px-2.5 pb-1.5 pt-1 text-xs text-subtle-foreground">{label}</DropdownMenu.Label>}
+          <Items M={DropdownMenu} groups={() => groups} />
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  );
+}
+
+/** The right-click menu of its child. */
+export function RightClick({ groups, disabled, children }: {
+  groups: () => Groups;
+  disabled: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <ContextMenu.Root>
+      <ContextMenu.Trigger asChild>{children}</ContextMenu.Trigger>
+      <ContextMenu.Portal>
+        <ContextMenu.Content collisionPadding={8} className={`${menuBox} max-h-[calc(100vh-16px)]`}>
+          <Items M={ContextMenu} groups={groups} disabled={disabled} />
+        </ContextMenu.Content>
+      </ContextMenu.Portal>
+    </ContextMenu.Root>
+  );
+}
+
+/** A dialog that a click outside does not close; Escape does. */
+export function Modal({ title, description, className, children, onClose }: {
+  title: string;
+  description: ReactNode;
+  /** Its width. */
+  className: string;
+  children: ReactNode;
+  onClose: () => void;
+}) {
+  // Radix only gives the focus back to a trigger of its own.
+  const [before] = useState(() => document.activeElement);
+  return (
+    <AlertDialog.Root open onOpenChange={(open) => !open && onClose()}>
+      <AlertDialog.Portal>
+        <AlertDialog.Overlay className="fixed inset-0 z-40 bg-background/62 backdrop-blur-[2px]" />
+        <AlertDialog.Content
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            if (before instanceof HTMLElement) before.focus();
+          }}
+          className={`fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-accent bg-popover px-5 pb-4 pt-5 shadow-xl ${className}`}
+        >
+          <AlertDialog.Title className="text-[15px] font-[650] leading-[1.35]">{title}</AlertDialog.Title>
+          <AlertDialog.Description asChild>
+            <div className="mt-2.5 text-[13px] text-muted-foreground">{description}</div>
+          </AlertDialog.Description>
+          {children}
+        </AlertDialog.Content>
+      </AlertDialog.Portal>
+    </AlertDialog.Root>
+  );
+}
+
+export function Confirm({ title, children, action, destructive, onConfirm, onClose }: {
+  title: string;
+  destructive?: boolean;
+  children: ReactNode;
+  action: string;
+  /** The dialog stays open: the caller closes it once the action succeeded. */
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Modal title={title} description={children} className="w-[min(420px,calc(100%-48px))]" onClose={onClose}>
+      <div className="mt-5 flex justify-end gap-2">
+        <AlertDialog.Cancel className={btn.ghost}>Cancelar</AlertDialog.Cancel>
+        <button type="button" className={`${btn.primary} ${destructive ? "bg-destructive!" : ""}`} onClick={onConfirm}>{action}</button>
+      </div>
+    </Modal>
+  );
+}

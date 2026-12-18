@@ -1,13 +1,21 @@
 [package]
 name = "nido-cli"
-description = "CLI de pruebas del núcleo de nido"
+description = "Test CLI for the nido core"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+publish.workspace = true
 
 [[bin]]
 name = "nido"
 path = "src/main.rs"
+
+[dependencies]
+nido-app = { path = "../app" }
+nido-auth = { path = "../auth" }
+nido-domain = { path = "../domain" }
+nido-gmail = { path = "../gmail" }
+nido-store = { path = "../store" }
+tokio = { version = "1", features = ["macros", "rt"] }
 
 [lints]
 workspace = true

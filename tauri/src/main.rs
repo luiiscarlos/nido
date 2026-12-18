@@ -1,0 +1,533 @@
+// No console window on Windows in release builds.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod actions;
+mod compose;
+mod session;
+mod views;
+
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+
+use nido_app::text::printable;
+use nido_domain::model::{AccountId, Listing, MessageKey};
+use nido_domain::ports::{MessageStore, Preferences};
+use nido_store::Store;
+use serde::Serialize;
+use tauri::Manager;
+use views::{
+    AccountBoxes, MessageDto, PAGE, Place, Sort, ThreadsPage, ViewDto, account_boxes, hideable,
+    message_dto, ordered, place_of, prune_sorts, sort_of, thread_dtos, view_scope,
+};
+
+/// Local database; `NIDO_DB` overrides it (same variable as the CLI).
+const DB_ENV: &str = "NIDO_DB";
+
+/// The database, opened the first time a command needs it (it asks the keyring for the key).
+#[derive(Default)]
+struct Core(Mutex<Option<Arc<Store>>>);
+
+impl Core {
+    fn store(&self, app: &tauri::AppHandle) -> Result<Arc<Store>, String> {
+        // A panic elsewhere must not leave every command failing: the slot is only ever `None` or a
+        // ready store.
+        let mut slot = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(store) = &*slot {
+            return Ok(store.clone());
+        }
+        let path: PathBuf = match std::env::var_os(DB_ENV) {
+            Some(path) => path.into(),
+            None => {
+                let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+                std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+                dir.join("nido.db")
+            }
+        };
+        let key = nido_auth::secrets::database_key().map_err(|e| e.to_string())?;
+        let store = Arc::new(Store::open(&path, &key).map_err(|e| e.to_string())?);
+        *slot = Some(store.clone());
+        Ok(store)
+    }
+}
+
+#[derive(Serialize)]
+struct CoreStatus {
+    version: &'static str,
+    accounts: usize,
+}
+
+// Commands are `async` so opening the database and asking the keyring never block the window.
+// The error text has no personal data (see `Error`).
+#[tauri::command(async)]
+fn core_status(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<CoreStatus, String> {
+    let accounts = core.store(&app)?.accounts().map_err(|e| e.to_string())?;
+    Ok(CoreStatus {
+        version: env!("CARGO_PKG_VERSION"),
+        accounts: accounts.len(),
+    })
+}
+
+const VIEW_ORDER: &str = "views.order";
+
+/// The sidebar views with their unread counts, in the order the person chose.
+#[tauri::command(async)]
+fn views(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<Vec<ViewDto>, String> {
+    let store = core.store(&app)?;
+    let saved = store
+        .preference(VIEW_ORDER)
+        .map_err(|e| e.to_string())?
+        .unwrap_or_default();
+    ordered(saved.split(','))
+        .into_iter()
+        .map(|(rank, (id, name, scope))| {
+            let unread = store.unread_count(scope).map_err(|e| e.to_string())?;
+            Ok(ViewDto {
+                id,
+                name,
+                unread,
+                place: place_of(scope),
+                rank,
+            })
+        })
+        .collect()
+}
+
+#[tauri::command(async)]
+fn set_view_order(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    ids: Vec<String>,
+) -> Result<(), String> {
+    let order = ordered(ids.iter().map(String::as_str));
+    let order: Vec<_> = order.iter().map(|(_, (id, ..))| *id).collect();
+    core.store(&app)?
+        .set_preference(VIEW_ORDER, &order.join(","))
+        .map_err(|e| e.to_string())
+}
+
+/// The mailboxes of each account, for the sidebar groups.
+#[tauri::command(async)]
+fn account_mailboxes(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+) -> Result<Vec<AccountBoxes>, String> {
+    account_boxes(&*core.store(&app)?)
+}
+
+const HIDDEN_VIEWS: &str = "views.hidden";
+
+/// The views the person took out of the sidebar.
+#[tauri::command(async)]
+fn hidden_views(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+) -> Result<Vec<&'static str>, String> {
+    let saved = core
+        .store(&app)?
+        .preference(HIDDEN_VIEWS)
+        .map_err(|e| e.to_string())?
+        .unwrap_or_default();
+    Ok(hideable(saved.split(',')))
+}
+
+#[tauri::command(async)]
+fn set_hidden_views(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    ids: Vec<String>,
+) -> Result<(), String> {
+    let value = hideable(ids.iter().map(String::as_str)).join(",");
+    core.store(&app)?
+        .set_preference(HIDDEN_VIEWS, &value)
+        .map_err(|e| e.to_string())
+}
+
+/// A page of conversations of a view, in the order kept for it; the pinned ones come only with the
+/// first page.
+#[tauri::command(async)]
+fn threads(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    view: String,
+    offset: usize,
+    unread: bool,
+    attachments: bool,
+) -> Result<ThreadsPage, String> {
+    let store = core.store(&app)?;
+    let scope = &view_scope(&*store, &view)?;
+    let sort = sort_of(&*store, &view)?;
+    let listing = &Listing {
+        by: sort.by.into(),
+        reversed: sort.reversed,
+        unread,
+        attachments,
+    };
+    let pinned = if offset == 0 {
+        store
+            .pinned_threads(scope, listing)
+            .map_err(|e| e.to_string())?
+    } else {
+        vec![]
+    };
+    let threads = store
+        .threads(scope, listing, PAGE, offset)
+        .map_err(|e| e.to_string())?;
+    Ok(ThreadsPage {
+        total: store
+            .message_count(scope, listing)
+            .map_err(|e| e.to_string())?,
+        sort,
+        pinned: thread_dtos(&*store, &pinned)?,
+        more: threads.len() == PAGE,
+        threads: thread_dtos(&*store, &threads)?,
+    })
+}
+
+/// Keeps the order of a view.
+#[tauri::command(async)]
+fn set_sort(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    view: String,
+    sort: Sort,
+) -> Result<(), String> {
+    views::set_sort(&*core.store(&app)?, view, sort)
+}
+
+/// Ids come from the window: not empty, bounded and without control characters.
+fn plain_id(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 320 && !id.chars().any(char::is_control)
+}
+
+/// The messages of a conversation, oldest first, with the bodies kept locally. Nothing is fetched:
+/// a message whose body is not kept shows its header and extract (downloading needs a session).
+#[tauri::command(async)]
+fn thread(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    id: String,
+    place: Option<Place>,
+) -> Result<Vec<MessageDto>, String> {
+    if !plain_id(&account) || !plain_id(&id) {
+        return Err("conversación no válida".into());
+    }
+    let store = core.store(&app)?;
+    let headers = store
+        .thread(&AccountId(account), &id, place.map(Place::role))
+        .map_err(|e| e.to_string())?;
+    headers
+        .iter()
+        .map(|h| {
+            let body = store.body(&h.key).map_err(|e| e.to_string())?;
+            Ok(message_dto(h, body.as_ref(), false))
+        })
+        .collect()
+}
+
+/// One message with its body: the kept copy or, the first time, downloaded without attachments.
+#[tauri::command]
+async fn message_body(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    account: String,
+    id: String,
+    images: bool,
+) -> Result<MessageDto, String> {
+    if !plain_id(&account) || !plain_id(&id) {
+        return Err("mensaje no válido".into());
+    }
+    let store = core.store(&app)?;
+    let backend = session::backend_of(&store, &account)?;
+    let key = MessageKey {
+        account: AccountId(account),
+        id,
+    };
+    let message = nido_app::read::read_message(&backend, &*store, &key)
+        .await
+        .map_err(|e| e.to_string())?;
+    // The local header has the current flags; a message only known to the server has its own.
+    let local = store.header(&key).map_err(|e| e.to_string())?;
+    Ok(message_dto(
+        local.as_ref().unwrap_or(&message.header),
+        Some(&message),
+        images,
+    ))
+}
+
+#[tauri::command]
+async fn act(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    account: String,
+    id: String,
+    action: actions::Action,
+    place: Option<Place>,
+) -> Result<bool, String> {
+    if !plain_id(&account) || !plain_id(&id) {
+        return Err("conversación no válida".into());
+    }
+    let store = core.store(&app)?;
+    actions::act(&store, account, &id, action, place).await
+}
+
+#[tauri::command(async)]
+fn move_targets(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+) -> Result<Vec<actions::MailboxDto>, String> {
+    actions::move_targets(&*core.store(&app)?, account)
+}
+
+/// The person's labels, with how many of the conversations `ids` carry each one.
+#[tauri::command(async)]
+fn thread_labels(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    ids: Vec<String>,
+    place: Option<Place>,
+) -> Result<Vec<actions::LabelDto>, String> {
+    if !plain_id(&account) || !ids.iter().all(|id| plain_id(id)) {
+        return Err("conversación no válida".into());
+    }
+    actions::thread_labels(&*core.store(&app)?, account, &ids, place)
+}
+
+#[tauri::command]
+async fn search(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    query: String,
+    remote: bool,
+) -> Result<actions::SearchDto, String> {
+    let store = core.store(&app)?;
+    actions::search(&store, &query, remote).await
+}
+
+/// Only web and mail addresses without embedded credentials leave the app.
+fn openable(url: &str) -> Option<tauri::Url> {
+    let url = tauri::Url::parse(url).ok()?;
+    let allowed = matches!(url.scheme(), "http" | "https" | "mailto");
+    (allowed && url.username().is_empty() && url.password().is_none()).then_some(url)
+}
+
+/// Opens a link of a message in the system browser. The window asks the person first.
+#[tauri::command(async)]
+fn open_link(url: String) -> Result<(), String> {
+    let url = openable(&url).ok_or("ese enlace no se puede abrir")?;
+    tauri_plugin_opener::open_url(url.as_str(), None::<&str>)
+        .map_err(|_| "no se pudo abrir el enlace".into())
+}
+
+#[tauri::command]
+async fn send(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    draft: compose::Draft,
+    saved: Option<String>,
+) -> Result<bool, String> {
+    let store = core.store(&app)?;
+    compose::send(&store, draft, saved.as_deref()).await
+}
+
+#[tauri::command]
+async fn save_draft(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    draft: compose::Draft,
+    saved: Option<String>,
+) -> Result<String, String> {
+    let store = core.store(&app)?;
+    compose::save_draft(&store, draft, saved.as_deref()).await
+}
+
+#[tauri::command]
+async fn delete_draft(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    account: String,
+    id: String,
+) -> Result<(), String> {
+    let store = core.store(&app)?;
+    compose::delete_draft(&store, &account, &id).await
+}
+
+/// The draft a message belongs to, to go on writing it. `id` is the one of the message.
+#[tauri::command]
+async fn open_draft(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    account: String,
+    id: String,
+) -> Result<compose::OpenDraft, String> {
+    if !plain_id(&account) || !plain_id(&id) {
+        return Err("mensaje no válido".into());
+    }
+    let store = core.store(&app)?;
+    let key = MessageKey {
+        account: AccountId(account),
+        id,
+    };
+    compose::open_draft(&store, &key).await
+}
+
+/// Saves an attachment in the Downloads folder and returns the file name.
+#[tauri::command]
+async fn save_attachment(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    account: String,
+    id: String,
+    index: usize,
+) -> Result<String, String> {
+    if !plain_id(&account) || !plain_id(&id) {
+        return Err("mensaje no válido".into());
+    }
+    let store = core.store(&app)?;
+    let dir = app
+        .path()
+        .download_dir()
+        .map_err(|_| "no se encuentra la carpeta de Descargas")?;
+    let key = MessageKey {
+        account: AccountId(account),
+        id,
+    };
+    compose::save_attachment(&store, &key, index, &dir).await
+}
+
+#[tauri::command(async)]
+fn remove_account(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    email: String,
+) -> Result<(), String> {
+    let store = core.store(&app)?;
+    session::remove_account(&store, &email)?;
+    prune_sorts(&*store)
+}
+
+#[tauri::command]
+fn cancel_login() {
+    session::cancel_login();
+}
+
+/// The addresses of the connected accounts.
+#[tauri::command(async)]
+fn accounts(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<Vec<String>, String> {
+    let accounts = core.store(&app)?.accounts().map_err(|e| e.to_string())?;
+    Ok(accounts.iter().map(|a| printable(&a.email)).collect())
+}
+
+/// The name that goes with the address on what an account sends; empty if it has none.
+#[tauri::command(async)]
+fn sender_name(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+) -> Result<String, String> {
+    compose::sender_name(&*core.store(&app)?, &account)
+}
+
+/// Returns the name as it was kept.
+#[tauri::command(async)]
+fn set_sender_name(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    name: String,
+) -> Result<String, String> {
+    compose::set_sender_name(&*core.store(&app)?, &account, &name)
+}
+
+/// Signs in with Gmail (opens the system browser). The window calls `sync` afterwards.
+#[tauri::command]
+async fn add_account(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+) -> Result<String, String> {
+    let store = core.store(&app)?;
+    session::add_account(&store).await
+}
+
+#[tauri::command]
+fn stop_sync() {
+    session::stop_sync();
+}
+
+/// Syncs all the accounts. `false`: stopped with `stop_sync`.
+#[tauri::command]
+async fn sync(app: tauri::AppHandle, core: tauri::State<'_, Core>) -> Result<bool, String> {
+    let store = core.store(&app)?;
+    session::sync_all(&store).await
+}
+
+fn main() {
+    tauri::Builder::default()
+        // A second process would race to create the database key: focus the first window instead.
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.set_focus();
+            }
+        }))
+        .manage(Core::default())
+        .invoke_handler(tauri::generate_handler![
+            core_status,
+            views,
+            set_view_order,
+            account_mailboxes,
+            hidden_views,
+            set_hidden_views,
+            threads,
+            thread,
+            set_sort,
+            message_body,
+            act,
+            move_targets,
+            thread_labels,
+            search,
+            open_link,
+            cancel_login,
+            send,
+            save_draft,
+            delete_draft,
+            open_draft,
+            save_attachment,
+            remove_account,
+            accounts,
+            sender_name,
+            set_sender_name,
+            add_account,
+            sync,
+            stop_sync
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running nido");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{openable, plain_id};
+
+    #[test]
+    fn only_web_and_mail_links_are_opened() {
+        assert!(openable("https://example.com/a").is_some());
+        assert!(openable("mailto:a@example.com").is_some());
+        for bad in [
+            "file:///c:/x",
+            "javascript:alert(1)",
+            "ms-msdt:x",
+            "https://bank.com@evil.com",
+            "nope",
+        ] {
+            assert!(openable(bad).is_none(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn only_plain_bounded_ids_reach_the_store() {
+        assert!(plain_id("a@b.com") && plain_id("18c3f0a9b2d4e5f6"));
+        assert!(!plain_id("") && !plain_id("a\nb") && !plain_id(&"x".repeat(321)));
+    }
+}

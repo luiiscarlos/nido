@@ -1,0 +1,92 @@
+/* Design tokens. Names follow shadcn so its components take this palette as is. */
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+@layer base {
+  html, body, #root { height: 100%; overflow: hidden; }
+  body { @apply bg-background font-sans text-sm text-foreground antialiased; }
+  /* An app, not a page: nothing bounces past its end and only mail and fields can be selected. */
+  /* Not on everything: a text cut with … counts as a scroller and would swallow the wheel. */
+  html, .overflow-y-auto { overscroll-behavior: none; }
+  body { user-select: none; }
+  article, input, textarea { user-select: text; }
+  * { scrollbar-width: thin; scrollbar-color: var(--accent) transparent; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+  ::selection { background: color-mix(in srgb, var(--ring) 35%, transparent); }
+  [role=alert] { color: var(--destructive); }
+  button:not(:disabled) { cursor: pointer; }
+  .lucide { stroke-width: 1.6; }
+  [role=menu][data-state=open], [role=listbox] { animation: pop-in 120ms var(--ease-nido); }
+  [role=alertdialog][data-state=open] { animation: dialog-in 120ms var(--ease-nido); }
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after { animation: none !important; transition: none !important; }
+  }
+}
+
+:root {
+  color-scheme: light;
+  --background: #fbfaf7;
+  --foreground: #1d1c19;
+  --accent: #e3e1da;
+  --muted: #efede8;
+  --muted-foreground: #57534b;
+  --subtle-foreground: #6e695f;
+  --secondary: #eeedea;
+  --popover: #fbfaf7;
+  --border: #e1dfd8;
+  --input: #d6d3ca;
+  --primary: #1d1c19;
+  --primary-foreground: #ffffff;
+  --ring: #1d1c19;
+  --destructive: #c2362c;
+}
+
+[data-theme=dark] {
+  color-scheme: dark;
+  --background: #141414;
+  --foreground: #ececec;
+  --accent: #292929;
+  --muted: #1e1e1e;
+  --muted-foreground: #a3a3a3;
+  --subtle-foreground: #8a8a8a;
+  --secondary: #212121;
+  --popover: #141414;
+  --border: #222222;
+  --input: #292929;
+  --primary: #ececec;
+  --primary-foreground: #0f0f0f;
+  --ring: #ececec;
+  --destructive: #e5544b;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-accent: var(--accent);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-secondary: var(--secondary);
+  --color-popover: var(--popover);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+}
+
+@keyframes pop-in { from { opacity: 0; scale: 0.98; } }
+@keyframes dialog-in { from { opacity: 0; scale: 0.97; } }
+
+@theme static {
+  --ease-nido: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --default-transition-duration: 120ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --shadow-md: 0 6px 16px -6px rgb(0 0 0 / 0.5);
+  --shadow-lg: 0 1px 2px rgb(0 0 0 / 0.18), 0 16px 36px -12px rgb(0 0 0 / 0.55);
+  --shadow-xl: 0 1px 2px rgb(0 0 0 / 0.18), 0 24px 60px -16px rgb(0 0 0 / 0.6);
+  --font-sans: "Inter Variable", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Segoe UI", system-ui, sans-serif;
+}

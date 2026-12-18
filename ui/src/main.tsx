@@ -1,0 +1,548 @@
+import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { type AccountBoxes, type Action, type Filters, type SearchResults, type Sort, type Thread, type UnifiedView, api } from "./api";
+import { Sidebar } from "./Sidebar";
+import { Settings, type Tab } from "./Settings";
+import { useAppearance } from "./preferences";
+import { Tooltip } from "radix-ui";
+import { ArrowLeft, PanelLeftOpen, SquarePen } from "lucide-react";
+import { Resizer, WindowControls, useColumns } from "./components/frame";
+import { Organize } from "./Organize";
+import { Reader, Toolbar } from "./Reader";
+import { IconButton, btn } from "./components/ui";
+import { Composer, type Start, forwardAttachedOf, forwardOf, replyAllTo, replyTo, resume } from "./Composer";
+import { type Answer, type Open, ThreadList } from "./ThreadList";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/bricolage-grotesque";
+import "./theme.css";
+import logo from "./nido.svg";
+
+/** From the start of one sync to the next automatic one. */
+const SYNC_EVERY = 5 * 60_000;
+
+const NO_FILTERS: Filters = { unread: false, attachments: false };
+
+function App() {
+  const [views, setViews] = useState<UnifiedView[]>([]);
+  const [groups, setGroups] = useState<AccountBoxes[]>([]);
+  const [view, setView] = useState("inbox");
+  const [pinned, setPinned] = useState<Thread[]>([]);
+  const [threads, setThreads] = useState<Thread[]>([]);
+  const [total, setTotal] = useState<number | null>(null);
+  const [more, setMore] = useState(false);
+  const [sort, setSort] = useState<Sort | null>(null);
+  const [filters, setFilters] = useState(NO_FILTERS);
+  // Bumped when the order of the view has been kept, to ask for the list again.
+  const [sorted, setSorted] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<Open | null>(null);
+  const [accounts, setAccounts] = useState<string[] | null>(null);
+  const [task, setTask] = useState<"login" | "remove" | null>(null);
+  // The syncs running: an account added meanwhile downloads in one of its own ("download").
+  const [syncs, setSyncs] = useState<("sync" | "download")[]>([]);
+  const syncing = syncs.length > 0;
+  const busy = task ?? (syncs.includes("download") ? "download" : syncing ? "sync" : null);
+  // How the last sync ended, if not well. Said in the sidebar: an automatic one interrupts nobody
+  // with an alert.
+  const [syncEnd, setSyncEnd] = useState<"failed" | "stopped" | null>(null);
+  const [syncedAt, setSyncedAt] = useState<number | null>(null);
+  // Bumped after a sync, a sign-in or an action so the sidebar and the list reload.
+  const [stamp, setStamp] = useState(0);
+  const [draft, setDraft] = useState<Start | null>(null);
+  // The settings section on screen, or `null` while the mail is.
+  const [settings, setSettings] = useState<Tab | null>(null);
+  const appearance = useAppearance();
+  const columns = useColumns();
+  const [hidden, setHidden] = useState<string[]>([]);
+  useEffect(() => {
+    api.hiddenViews().then((ids) => setHidden(ids ?? [])).catch((e) => setError(String(e)));
+  }, []);
+  // Shown at once, so a second switch builds on the first; saved in order, so the last one wins.
+  const saving = useRef(Promise.resolve());
+  const hide = (ids: string[]) => {
+    setHidden(ids);
+    setView((v) => (ids.includes(v) ? "inbox" : v));
+    saving.current = saving.current
+      .then(() => api.setHiddenViews(ids))
+      .catch((e) => setError(String(e)));
+  };
+  const [organizing, setOrganizing] = useState(false);
+  const organize = (order: string[], off: string[]) => {
+    setOrganizing(false);
+    hide(off);
+    setViews((vs) => [...vs].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)));
+    saving.current = saving.current
+      .then(() => api.setViewOrder(order))
+      .catch((e) => setError(String(e)))
+      // What was kept, if it failed or a reload that started before brought the old order.
+      .then(() => api.views().then(setViews, () => {}));
+  };
+  // A form in progress is never replaced by another one.
+  const compose = (start: Start) => setDraft((current) => current ?? start);
+  const [query, setQuery] = useState("");
+  const [found, setFound] = useState<SearchResults | null>(null);
+  // Only the answer to the latest search is shown.
+  const searchId = useRef(0);
+  const find = useCallback((q: string, remote: boolean) => {
+    const id = ++searchId.current;
+    api
+      .search(q, remote)
+      .then((r) => id === searchId.current && setFound(r))
+      .catch((e) => id === searchId.current && setError(String(e)));
+  }, []);
+  const searching = query.trim() !== "";
+  // Local results while typing; the server (which costs quota) only after a pause or on Enter.
+  useEffect(() => {
+    if (!searching) {
+      searchId.current++;
+      setFound(null);
+      return;
+    }
+    const local = setTimeout(() => find(query, false), 150);
+    const remote = query.trim().length >= 3 ? setTimeout(() => find(query, true), 900) : undefined;
+    return () => {
+      clearTimeout(local);
+      clearTimeout(remote);
+    };
+  }, [query, searching, find, stamp]);
+
+  useEffect(() => {
+    api.views().then(setViews).catch((e) => setError(String(e)));
+    api.accountMailboxes().then(setGroups).catch((e) => setError(String(e)));
+    api.accounts().then(setAccounts).catch((e) => setError(String(e)));
+  }, [stamp]);
+
+  const run = (action: () => Promise<unknown>) => {
+    setError(null);
+    return action()
+      .catch((e) => setError(String(e)))
+      // Reload even after a failure: part of it may have been saved.
+      .finally(() => setStamp((n) => n + 1));
+  };
+
+  // Syncs started: each one puts off the next automatic one.
+  const [rounds, setRounds] = useState(0);
+  const sync = (kind: "sync" | "download") => {
+    setSyncs((s) => [...s, kind]);
+    setRounds((n) => n + 1);
+    setSyncEnd(null);
+    return api
+      .sync()
+      .then(
+        (finished) => {
+          if (finished) setSyncedAt(Date.now());
+          else setSyncEnd("stopped");
+        },
+        (e) => {
+          setSyncEnd("failed");
+          throw e;
+        },
+      )
+      .finally(() => setSyncs((s) => s.filter((_, i) => i !== s.indexOf(kind))));
+  };
+
+  const addAccount = () =>
+    run(async () => {
+      setTask("login");
+      try {
+        await api.addAccount();
+      } finally {
+        setTask(null);
+      }
+      // Nothing awaited since `setTask(null)`: with the first account, the automatic sync would
+      // start in between.
+      setStamp((n) => n + 1);
+      await sync("download");
+    });
+
+  // Answers that arrive after the view, its order or its filters changed are dropped (`current`
+  // counts the lists), so they never mix.
+  const current = useRef(0);
+  const load = useCallback(
+    (offset: number) => {
+      const requested = current.current;
+      setLoading(true);
+      api
+        .threads(view, offset, filters)
+        .then((page) => {
+          if (current.current !== requested) return;
+          setError(null);
+          setPinned((p) => (offset === 0 ? page.pinned : p));
+          // Mail that arrives between pages shifts them: keep each conversation once.
+          setThreads((t) => {
+            const base = offset === 0 ? [] : t;
+            const seen = new Set(base.map((x) => `${x.account}/${x.id}`));
+            return [...base, ...page.threads.filter((x) => !seen.has(`${x.account}/${x.id}`))];
+          });
+          setTotal(page.total);
+          setSort(page.sort);
+          setMore(page.more);
+        })
+        .catch((e) => {
+          if (current.current !== requested) return;
+          setError(String(e));
+          setMore(false);
+        })
+        .finally(() => {
+          if (current.current === requested) setLoading(false);
+        });
+    },
+    [view, filters, sorted],
+  );
+
+  useEffect(() => {
+    current.current++;
+    setPinned([]);
+    setThreads([]);
+    setTotal(null);
+    setMore(false);
+  }, [load]);
+  useEffect(() => {
+    setOpen(null);
+    setSort(null);
+    setFilters(NO_FILTERS);
+  }, [view]);
+  const order = (next: Sort) => {
+    setSort(next);
+    setActError(null);
+    saving.current = saving.current
+      .then(() => api.setSort(view, next))
+      .catch((e) => setActError(String(e)))
+      .then(() => setSorted((n) => n + 1));
+  };
+  // A reload after an action keeps the open conversation.
+  useEffect(() => load(0), [load, stamp]);
+
+  // Mail is saved page by page while a sync runs: show it as it arrives. Not once the person has
+  // loaded more pages, which a reload of the first one would throw away.
+  const firstPageOnly = threads.length <= 50;
+  const refresh = useCallback(() => {
+    api.views().then(setViews).catch(() => {});
+    api.accountMailboxes().then(setGroups).catch(() => {});
+    if (firstPageOnly) load(0);
+  }, [firstPageOnly, load]);
+  useEffect(() => {
+    if (!syncing) return;
+    const timer = setInterval(refresh, 5000);
+    return () => clearInterval(timer);
+  }, [syncing, refresh]);
+
+  // Syncs on opening (which resumes a download cut short) and then every few minutes, even while a
+  // long download runs: the accounts still syncing are skipped. Not after the person stopped one,
+  // until they sync by hand or reopen the app.
+  const latestRefresh = useRef(refresh);
+  latestRefresh.current = refresh;
+  const hasAccounts = !!accounts?.length;
+  const stopped = syncEnd === "stopped";
+  useEffect(() => {
+    if (!hasAccounts || task || stopped) return;
+    const timer = setTimeout(() => {
+      sync("sync")
+        .catch(() => {})
+        // Not `stamp`: it would repeat the search on screen, which costs quota.
+        .finally(() => latestRefresh.current());
+    }, rounds ? SYNC_EVERY : 0);
+    return () => clearTimeout(timer);
+  }, [hasAccounts, task, stopped, rounds]);
+
+  // The account of the open view was removed: back to the inbox instead of an error.
+  useEffect(() => {
+    if (view.startsWith("mb:") && accounts && !groups.some((g) => g.boxes.some((b) => b.id === view))) setView("inbox");
+  }, [view, groups, accounts]);
+  // A mailbox of one account (`mb:` views) is listed under its account.
+  const group = groups.find((g) => g.boxes.some((b) => b.id === view));
+  const selected = views.find((v) => v.id === view) ?? group?.boxes.find((b) => b.id === view);
+  const title = selected?.name ?? "";
+  const place = searching ? null : (selected?.place ?? null);
+  // Selection mode: the conversations ticked in the list.
+  const [selecting, setSelecting] = useState(false);
+  const [marks, setMarks] = useState<Map<string, Thread>>(new Map());
+  const keyOf = (t: Pick<Thread, "account" | "id">) => `${t.account}/${t.id}`;
+  const mark = (t: Thread) =>
+    setMarks((m) => {
+      const next = new Map(m);
+      if (!next.delete(keyOf(t))) next.set(keyOf(t), t);
+      return next;
+    });
+  const markAll = (list: Thread[]) =>
+    setMarks((m) => (list.every((t) => m.has(keyOf(t))) ? new Map() : new Map(list.map((t) => [keyOf(t), t]))));
+  const select = (on: boolean) => {
+    setSelecting(on);
+    if (!on) setMarks(new Map());
+  };
+  useEffect(() => {
+    setSelecting(false);
+    setMarks(new Map());
+  }, [view, searching, filters]);
+  useEffect(() => {
+    if (marks.size === 0) return;
+    const clear = (e: KeyboardEvent) => {
+      // Not when the Esc is closing a menu or a dialog.
+      if (e.key === "Escape" && !(e.target instanceof HTMLInputElement) && !document.querySelector("[role=menu],[role=dialog],[role=alertdialog]")) setMarks(new Map());
+    };
+    window.addEventListener("keydown", clear, true);
+    return () => window.removeEventListener("keydown", clear, true);
+  }, [marks.size]);
+  // An action from the list, on conversations that may not be the open one.
+  const [acting, setActing] = useState(false);
+  // Apart from `error`, which the reload that follows every action clears.
+  const [actError, setActError] = useState<string | null>(null);
+  const act = async (ts: Pick<Thread, "account" | "id">[], action: Action, from = place) => {
+    setActing(true);
+    setActError(null);
+    const done = new Set<string>();
+    // Done in Gmail, but not in the local copy yet: what is open stays as it was.
+    const late = new Set<string>();
+    try {
+      for (const t of ts) {
+        if (!(await api.act(t.account, t.id, action, from))) late.add(keyOf(t));
+        done.add(keyOf(t));
+      }
+      if (late.size > 0) setActError("Hecho en Gmail. Se verá aquí tras sincronizar.");
+    } catch (e) {
+      setActError(ts.length > 1 ? `${String(e)} (hecho en ${done.size} de ${ts.length}; el resto sigue marcado)` : String(e));
+    }
+    const after = (o: Open): Open | null => {
+      switch (action.kind) {
+        case "read": return { ...o, unread: false };
+        case "star": case "unstar": return { ...o, starred: action.kind === "star" };
+        case "label": return o;
+        case "pin": case "unpin": return { ...o, pinned: action.kind === "pin" };
+        default: return null;
+      }
+    };
+    setOpen((o) => (o && done.has(keyOf(o)) && !late.has(keyOf(o)) ? after(o) : o));
+    // What was not reached stays ticked, to try again.
+    setMarks((m) => new Map([...m].filter(([k]) => !done.has(k))));
+    setActing(false);
+    // Reload even after a failure: part of it may have been applied.
+    setStamp((n) => n + 1);
+  };
+  const answer = async (t: Thread, kind: Answer) => {
+    setActError(null);
+    try {
+      // A search result may not be in the local copy.
+      const m = (await api.thread(t.account, t.id, place)).at(-1) ?? (await api.messageBody(t.account, t.message));
+      compose(m.draft ? await resume(t.account, m) : { reply: replyTo, replyAll: replyAllTo, forward: forwardOf, forwardAttached: forwardAttachedOf }[kind](t.account, m));
+    } catch (e) {
+      setActError(String(e));
+    }
+  };
+  const closeDraft = (drafts: boolean) => {
+    // The message shown is a version of the draft that no longer exists.
+    if (draft?.saved && drafts) setOpen(null);
+    setDraft(null);
+    if (drafts) void sync("sync").catch(() => {}).finally(() => setStamp((n) => n + 1));
+  };
+  const changed = (next: Open | null) => {
+    setOpen(next);
+    setStamp((n) => n + 1);
+  };
+
+  const { pane } = appearance;
+  const noAccounts = accounts?.length === 0;
+  // Without a pane of its own, what is read or written takes the place of the list.
+  const covering = pane === "hidden" && (open !== null || draft !== null || noAccounts);
+  const reader = useRef<HTMLElement>(null);
+  const opener = useRef<Element | null>(null);
+  // What had the focus is no longer on screen. A form takes it by itself.
+  useEffect(() => {
+    if (pane !== "hidden") return;
+    if (!covering) {
+      if (opener.current instanceof HTMLElement) opener.current.focus();
+      opener.current = null;
+    } else if (open && !draft) reader.current?.focus();
+  }, [covering, draft === null]);
+  const uncover = () => {
+    if (pane !== "hidden" || settings || draft) return;
+    opener.current = null; // the focus goes elsewhere
+    setOpen(null);
+  };
+
+  return (
+    <Tooltip.Provider delayDuration={450}>
+    <WindowControls />
+    {settings && (
+      <Settings
+        tab={settings}
+        onTab={setSettings}
+        onBack={() => setSettings(null)}
+        error={error}
+        accounts={accounts ?? []}
+        busy={busy}
+        onSync={() => run(() => sync("sync"))}
+        onAddAccount={addAccount}
+        onCancelLogin={() => void api.cancelLogin()}
+        onStopSync={() => void api.stopSync()}
+        onRemoveAccount={(email) =>
+          run(async () => {
+            setTask("remove");
+            try {
+              await api.removeAccount(email);
+              setOpen(null);
+            } finally {
+              setTask(null);
+            }
+          })
+        }
+        theme={appearance.theme}
+        onTheme={appearance.setTheme}
+        pane={pane}
+        onPane={appearance.setPane}
+        snippet={appearance.snippet}
+        onSnippet={appearance.setSnippet}
+        views={views}
+        hidden={hidden}
+        onHidden={hide}
+      />
+    )}
+    {/* Stays mounted behind the settings: a message being written is not lost. */}
+    <div
+      data-pane={pane}
+      className={settings ? "hidden" : "group/mail relative grid h-full"}
+      // The same elements in every layout, only placed elsewhere: a message being written is kept.
+      style={{
+        gridTemplateColumns: `${columns.sidebar.width}px ${pane === "right" ? `${columns.list.width}px ` : ""}minmax(0,1fr)`,
+        gridTemplateRows: `auto ${pane === "bottom" ? `${columns.rows.width}px ` : ""}minmax(0,1fr)`,
+      }}
+    >
+      {!columns.collapsed && <Resizer label="Ancho de la barra lateral" left={columns.sidebar.width} column={columns.sidebar} />}
+      {pane === "right" && <Resizer label="Ancho de la lista" left={columns.sidebar.width + columns.list.width} column={columns.list} />}
+      <div className="row-span-full grid min-h-0 grid-cols-[minmax(0,1fr)]">
+      {!columns.collapsed && <Sidebar
+        onCollapse={columns.toggle}
+        views={views.filter((v) => !hidden.includes(v.id))}
+        accounts={groups}
+        current={view}
+        onSelect={(v) => {
+          setView(v);
+          uncover();
+        }}
+        hasAccounts={hasAccounts}
+        busy={busy}
+        syncEnd={syncEnd}
+        syncedAt={syncedAt}
+        onSync={() => run(() => sync("sync"))}
+        onCancelLogin={() => void api.cancelLogin()}
+        onStopSync={() => void api.stopSync()}
+        onSettings={() => setSettings("accounts")}
+        onOrganize={() => setOrganizing(true)}
+      />}
+      </div>
+      <div className={covering ? "hidden" : `grid min-h-0 grid-cols-[minmax(0,1fr)] ${pane === "right" ? "col-start-2 row-span-full" : "col-start-2 row-start-2"}`}>
+      <ThreadList
+        title={searching ? "Búsqueda" : title}
+        total={total}
+        unread={searching ? 0 : (selected?.unread ?? 0)}
+        accounts={!searching && group ? [group.email] : (accounts ?? [])}
+        onAct={act}
+        onAnswer={draft ? null : answer}
+        acting={acting}
+        place={place}
+        open={open}
+        onOpen={(o) => {
+          opener.current = document.activeElement;
+          setOpen(o);
+        }}
+        wide={pane !== "right"}
+        onSearch={uncover}
+        pinned={searching ? [] : pinned}
+        threads={searching ? (found?.threads ?? []) : threads}
+        more={!searching && more}
+        loading={searching ? found === null : loading}
+        onMore={() => load(threads.length)}
+        query={query}
+        onQuery={setQuery}
+        onSubmit={() => searching && find(query, true)}
+        notice={searching ? (found?.notice ?? null) : filters.attachments ? "De los correos cuyo contenido ya está en este equipo: los recientes y los que has abierto." : null}
+        sort={sort}
+        onSort={order}
+        filters={filters}
+        onFilters={setFilters}
+        snippet={appearance.snippet}
+        selecting={selecting}
+        onSelecting={select}
+        marks={marks}
+        onMark={mark}
+        onMarkAll={markAll}
+      />
+      </div>
+      <div className={`row-start-1 min-w-0 ${pane === "right" ? "col-start-3" : "col-start-2"}`}>
+        <div data-tauri-drag-region className="@container relative flex h-[52px] shrink-0 items-center gap-1 border-b border-border pl-3 pr-[124px]">
+          {columns.collapsed && (
+            <IconButton label="Mostrar la barra lateral (Ctrl B)" onClick={columns.toggle}><PanelLeftOpen size={16} aria-hidden /></IconButton>
+          )}
+          {covering && open && !draft && (
+            <IconButton label="Volver a la lista" onClick={() => setOpen(null)}><ArrowLeft size={16} aria-hidden /></IconButton>
+          )}
+          <button
+            aria-label="Redactar"
+            className={`${btn.soft} @max-[660px]:px-[9px]`}
+            disabled={!accounts?.length || draft !== null}
+            onClick={() => compose({ account: accounts?.[0] ?? "", mode: { kind: "new" }, to: "", subject: "" })}
+          >
+            <SquarePen size={16} aria-hidden />
+            <span className="@max-[660px]:hidden">Redactar</span>
+          </button>
+          <Toolbar
+            key={open ? `${open.account}/${open.id}` : ""}
+            open={draft ? null : open}
+            marked={draft ? [] : [...marks.values()].map((t) => ({ account: t.account, id: t.id, message: t.message, pinned: false, starred: t.starred, unread: t.unread > 0, place, filed: t.filed }))}
+            acting={acting}
+            onChanged={changed}
+            onBatch={(done) => {
+              // What was not reached stays ticked, to try again.
+              setMarks((m) => new Map([...m].filter(([k]) => !done.includes(k))));
+              setOpen((o) => (o && done.includes(`${o.account}/${o.id}`) ? null : o));
+              setStamp((n) => n + 1);
+            }}
+            onClearMarks={() => setMarks(new Map())}
+          />
+        </div>
+        {(actError ?? error) && <p role="alert" className="px-6 py-3 text-[13px]">{actError ?? error}</p>}
+      </div>
+      <main
+        ref={reader}
+        tabIndex={-1}
+        className={pane === "hidden" && !covering ? "hidden" : `relative flex min-h-0 min-w-0 flex-col outline-none! ${pane === "right" ? "col-start-3 row-start-2" : pane === "bottom" ? "col-start-2 row-start-3 border-t border-border" : "col-start-2 row-start-2"}`}
+      >
+        {pane === "bottom" && <Resizer label="Alto de la lista" column={columns.rows} />}
+        {noAccounts && (
+          <div className="flex min-h-0 flex-1 flex-col items-center justify-center-safe gap-5 overflow-y-auto px-6 py-3 [&>*]:shrink-0">
+            <img src={logo} alt="" className="size-20" />
+            <div className="text-center font-display font-light">
+              <p className="text-[30px] leading-[1.12] tracking-[-0.02em]">Nido</p>
+              <p className="mt-1.5 text-[22px] text-muted-foreground">Añade una cuenta de Gmail para empezar</p>
+            </div>
+            <button className={btn.soft} onClick={() => setSettings("accounts")}>Ir a Cuentas</button>
+          </div>
+        )}
+        {draft && (
+          <Composer start={draft} accounts={accounts ?? []} onClose={closeDraft} />
+        )}
+        {!draft && accounts?.length !== 0 && (
+          <Reader
+            open={open}
+            boxes={groups.flatMap((g) => g.boxes)}
+            stamp={stamp}
+            acting={acting}
+            onAct={(action) => open && void act([open], action, open.place)}
+            onCompose={compose}
+          />
+        )}
+      </main>
+    </div>
+    {organizing && views.length > 0 && <Organize views={views} hidden={hidden} onSave={organize} onClose={() => setOrganizing(false)} />}
+    </Tooltip.Provider>
+  );
+}
+
+// Never the menu of the browser. Last in line, so nido's own menus open as usual.
+window.addEventListener("contextmenu", (e) => e.preventDefault());
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);

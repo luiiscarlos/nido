@@ -1,0 +1,98 @@
+name: Release
+
+# A tag `v*` on a commit of `main` builds the Windows installer and leaves a DRAFT release for review.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - name: The tag must be on main
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
+            || { echo "Tag $GITHUB_REF_NAME is not on main"; exit 1; }
+      - name: The tag must match the app version
+        id: version
+        run: |
+          version=$(python3 -c "import json; print(json.load(open('tauri/tauri.conf.json'))['version'])")
+          [ "$GITHUB_REF_NAME" = "v$version" ] \
+            || { echo "Tag $GITHUB_REF_NAME does not match version $version in tauri.conf.json"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  ci:
+    needs: verify
+    uses: ./.github/workflows/ci.yml
+
+  # Builds with a read-only token: dependency scripts (`npm ci`, `build.rs`) never see write access.
+  build:
+    needs: [verify, ci]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      # Read-only cache: a cache written by another branch can be used, but this build writes none.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: false
+      - run: npm ci
+        working-directory: ui
+      # Only this step sees the Google client; it ends up embedded in the installer (extractable,
+      # Google accepts that for desktop clients).
+      - name: Build the installer
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: node ui/node_modules/@tauri-apps/cli/tauri.js build
+      - name: Checksums
+        shell: bash
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          mkdir out
+          cp "target/release/bundle/nsis/Nido_${VERSION}_x64-setup.exe" out/
+          cd out
+          sha256sum *.exe > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: installer
+          path: out/
+          if-no-files-found: error
+
+  # Only this job can write, and it runs no project code: it publishes what `build` produced.
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: installer
+          path: out
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "$GITHUB_REF_NAME" \
+            --notes "Unsigned installer: Windows SmartScreen will warn. SHA256SUMS.txt only detects a corrupt download, it does not prove who built it." \
+            out/*

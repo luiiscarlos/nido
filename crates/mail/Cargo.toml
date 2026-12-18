@@ -1,9 +1,15 @@
 [package]
 name = "nido-mail"
-description = "Adaptador de correo: IMAP (async-imap), SMTP (lettre) y MIME (mail-parser)"
+description = "Mail format shared by providers (MIME) and, if a generic provider arrives, IMAP and SMTP"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Solo el constructor de mensajes: sin su SMTP ni TLS.
+lettre = { version = "0.11", default-features = false, features = ["builder"] }
+mail-parser = "1.0"
+nido-domain = { path = "../domain" }
 
 [lints]
 workspace = true

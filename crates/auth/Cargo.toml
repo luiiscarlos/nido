@@ -1,9 +1,20 @@
 [package]
 name = "nido-auth"
-description = "Adaptador de autenticación: OAuth genérico (PKCE + redirección local) y credenciales en keyring"
+description = "Authentication adapter: generic OAuth (PKCE + local redirect) and credentials in the keyring"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+publish.workspace = true
+
+[dependencies]
+nido-domain = { path = "../domain" }
+getrandom = "0.4"
+keyring = "4.2"
+oauth2 = { version = "5.0", default-features = false }
+reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
+tokio = { version = "1", features = ["io-util", "net", "sync", "time"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt"] }
 
 [lints]
 workspace = true

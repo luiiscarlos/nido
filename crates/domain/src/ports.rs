@@ -1,1 +1,399 @@
-//! ports
+//! Puertos: lo que el núcleo necesita del mundo exterior. Los implementan los adaptadores.
+//!
+//! No asumen ningún protocolo: cada proveedor los implementa con su API nativa.
+//!
+//! **Provisionales**: se afinan en las fases 3 a 5, cuando se vea cómo responde Gmail de verdad.
+//!
+//! Los métodos asíncronos devuelven `impl Future + Send` para poder usarse con `tokio::spawn`.
+//! Los casos de uso de `app` son genéricos sobre estos traits (sin `dyn`).
+
+use crate::error::{Error, Result};
+use crate::model::{
+    Account, AccountId, Attachment, AttachmentInfo, Change, Listing, Mailbox, MailboxRole, Message,
+    MessageBody, MessageHeader, MessageKey, OutgoingMessage, Scope, Secret, StoredMessage,
+    SyncCursor, SyncPage, ThreadSummary, Timestamp,
+};
+
+/// Entrega un access token válido para una cuenta, renovándolo si hace falta.
+pub trait Authenticator {
+    fn access_token(&self, account: &AccountId) -> impl Future<Output = Result<Secret>> + Send;
+}
+
+/// Guarda el material secreto de larga duración (refresh token) fuera de la base de datos.
+pub trait TokenStore {
+    fn load(&self, account: &AccountId) -> Result<Option<Secret>>;
+    fn save(&self, account: &AccountId, token: &Secret) -> Result<()>;
+    fn delete(&self, account: &AccountId) -> Result<()>;
+}
+
+/// Lectura y modificación del buzón remoto de **una** cuenta.
+pub trait MailBackend {
+    fn list_mailboxes(&self) -> impl Future<Output = Result<Vec<Mailbox>>> + Send;
+
+    /// Cambios desde `cursor`, en páginas acotadas. `None` empieza de cero.
+    /// Devuelve `Error::CursorExpired` si el servidor ya no acepta el cursor: al empezar de cero,
+    /// `removed` no incluye lo borrado antes, así que quien llama debe quitar lo que no reaparezca.
+    fn sync(&self, cursor: Option<&SyncCursor>) -> impl Future<Output = Result<SyncPage>> + Send;
+
+    fn fetch_message(&self, key: &MessageKey) -> impl Future<Output = Result<Message>> + Send;
+
+    /// The message as it was received, as a file to attach to another one. Without its hidden
+    /// recipients: what the person sent has them.
+    fn fetch_original(&self, key: &MessageKey) -> impl Future<Output = Result<Attachment>> + Send;
+
+    /// The message as it is read: body and attachment list, without their contents. Providers
+    /// that can leave the attachments on the server override this.
+    fn fetch_body(&self, key: &MessageKey) -> impl Future<Output = Result<StoredMessage>> + Send
+    where
+        Self: Sync,
+    {
+        async move {
+            let message = self.fetch_message(key).await?;
+            Ok(StoredMessage {
+                attachments: message.attachments.iter().map(Into::into).collect(),
+                header: message.header,
+                body: message.body,
+            })
+        }
+    }
+
+    /// Attachment number `index`, numbered as in the list `fetch_body` returns.
+    fn fetch_attachment(
+        &self,
+        key: &MessageKey,
+        index: usize,
+    ) -> impl Future<Output = Result<Attachment>> + Send
+    where
+        Self: Sync,
+    {
+        async move {
+            let message = self.fetch_message(key).await?;
+            message
+                .attachments
+                .into_iter()
+                .nth(index)
+                .ok_or(Error::NotFound)
+        }
+    }
+
+    fn modify(&self, key: &MessageKey, change: &Change) -> impl Future<Output = Result<()>> + Send;
+
+    /// Borrar es mover a la papelera: el mensaje se puede recuperar.
+    fn trash(&self, key: &MessageKey) -> impl Future<Output = Result<()>> + Send;
+
+    /// Busca en el servidor, también en los cuerpos y adjuntos que no se guardan en local. La
+    /// consulta usa la sintaxis del proveedor (se pasa tal cual). Como mucho `limit` resultados,
+    /// de más reciente a más antiguo.
+    fn search(
+        &self,
+        query: &str,
+        limit: usize,
+    ) -> impl Future<Output = Result<Vec<MessageHeader>>> + Send;
+}
+
+pub trait MailSender {
+    fn send(&self, message: &OutgoingMessage) -> impl Future<Output = Result<()>> + Send;
+}
+
+/// Drafts kept by the provider, so they can also be finished elsewhere. Each has an opaque id that
+/// does not change, unlike the id of its message, which may with every save.
+pub trait MailDrafts {
+    /// Creates a draft, or replaces the one with that id. Returns its id. The message may have no
+    /// recipients yet. `NotFound`: there is no such draft any more (sent or deleted elsewhere).
+    fn save_draft(
+        &self,
+        id: Option<&str>,
+        message: &OutgoingMessage,
+    ) -> impl Future<Output = Result<String>> + Send;
+
+    /// Sends `message` as the final version of a draft, which stops existing. `NotFound` as above:
+    /// nothing was sent.
+    fn send_draft(
+        &self,
+        id: &str,
+        message: &OutgoingMessage,
+    ) -> impl Future<Output = Result<()>> + Send;
+
+    /// Deletes it for good: a draft does not go through the trash.
+    fn delete_draft(&self, id: &str) -> impl Future<Output = Result<()>> + Send;
+
+    /// The draft a message belongs to, with its id. `body.html` is only there if the draft has
+    /// formatting; `body.text` always is.
+    fn open_draft(
+        &self,
+        key: &MessageKey,
+    ) -> impl Future<Output = Result<(String, OutgoingMessage)>> + Send;
+}
+
+/// Copia local de cuentas, buzones y cabeceras. Síncrono, como SQLite: bloquea el hilo de quien
+/// lo llama, así que los casos de uso asíncronos lo invocan con `spawn_blocking` (o equivalente).
+pub trait MessageStore {
+    fn save_account(&self, account: &Account) -> Result<()>;
+    fn accounts(&self) -> Result<Vec<Account>>;
+
+    /// Sustituye la lista de buzones de la cuenta.
+    fn save_mailboxes(&self, account: &AccountId, mailboxes: &[Mailbox]) -> Result<()>;
+    fn mailboxes(&self, account: &AccountId) -> Result<Vec<Mailbox>>;
+
+    /// Aplica cambios, borrados y cursor de una página en una sola transacción: un corte no
+    /// deja la copia a medias. Falla si algún mensaje es de otra cuenta.
+    fn apply_page(&self, account: &AccountId, page: &SyncPage) -> Result<()>;
+    /// Cursor de la última página aplicada; `None` si aún no se ha sincronizado.
+    fn cursor(&self, account: &AccountId) -> Result<Option<SyncCursor>>;
+    /// Ids de todos los mensajes de la cuenta; sirve para quitar los que ya no existen.
+    fn message_ids(&self, account: &AccountId) -> Result<Vec<String>>;
+
+    /// Cabeceras de un buzón, de la más reciente a la más antigua. `limit` y `offset` paginan.
+    fn headers(
+        &self,
+        account: &AccountId,
+        mailbox: &str,
+        limit: usize,
+        offset: usize,
+    ) -> Result<Vec<MessageHeader>>;
+
+    /// Conversaciones con algún mensaje del ámbito que pase los filtros de `listing`, en su orden
+    /// (por fecha: la del más reciente de esos mensajes), sin las fijadas (ver `pinned_threads`). Cada resumen cuenta toda la conversación, sin papelera ni spam
+    /// (salvo al mirar la papelera o el spam). `limit` y `offset` paginan.
+    fn threads(
+        &self,
+        scope: &Scope,
+        listing: &Listing,
+        limit: usize,
+        offset: usize,
+    ) -> Result<Vec<ThreadSummary>>;
+
+    /// Las conversaciones fijadas del ámbito, para mostrarlas aparte, arriba.
+    fn pinned_threads(&self, scope: &Scope, listing: &Listing) -> Result<Vec<ThreadSummary>>;
+
+    /// Fija o desfija una conversación (`ThreadSummary::id`). Es un estado solo local.
+    fn set_pinned(&self, account: &AccountId, thread: &str, pinned: bool) -> Result<()>;
+
+    /// Conversations with an unread message in the scope itself, pinned ones included. An unread
+    /// message of the conversation that is somewhere else does not count.
+    fn unread_count(&self, scope: &Scope) -> Result<usize>;
+
+    /// Messages (not conversations) in the scope that pass the filters.
+    fn message_count(&self, scope: &Scope, listing: &Listing) -> Result<usize>;
+
+    /// Cabecera de un mensaje de la copia local.
+    fn header(&self, key: &MessageKey) -> Result<Option<MessageHeader>>;
+
+    /// Cuerpo guardado de un mensaje, con sus adjuntos sin contenido. `None` si no se ha guardado.
+    fn body(&self, key: &MessageKey) -> Result<Option<StoredMessage>>;
+
+    /// Guarda el cuerpo y la lista de adjuntos de un mensaje que ya está en la copia local, y los
+    /// indexa para la búsqueda. Devuelve si lo guardó: no lo hace (sin error) si el cuerpo es demasiado
+    /// grande, que se pedirá al servidor cada vez, o si el mensaje no está en la copia local.
+    fn save_body(
+        &self,
+        key: &MessageKey,
+        body: &MessageBody,
+        attachments: &[AttachmentInfo],
+    ) -> Result<bool>;
+
+    /// Mensajes sin cuerpo guardado, desde `since` (segundos Unix), de hasta `max_size` bytes,
+    /// más recientes primero y sin papelera ni spam. Los de tamaño desconocido no salen.
+    fn uncached(
+        &self,
+        account: &AccountId,
+        since: Timestamp,
+        max_size: u64,
+        limit: usize,
+    ) -> Result<Vec<MessageKey>>;
+
+    /// Mensajes de una conversación (su `ThreadSummary::id`), del más antiguo al más reciente.
+    /// Without `within`, the trash and spam are left out; with it, only the messages in the
+    /// mailbox of that role (what its view shows of the conversation).
+    fn thread(
+        &self,
+        account: &AccountId,
+        id: &str,
+        within: Option<MailboxRole>,
+    ) -> Result<Vec<MessageHeader>>;
+
+    /// The `unread_count` of each mailbox of an account. Only the mailboxes that have any.
+    fn unread_counts(&self, account: &AccountId) -> Result<Vec<(String, usize)>>;
+
+    /// Aplica un cambio a la copia local, igual que el servidor tras un `modify` correcto. Si el
+    /// mensaje no está en local no hace nada: llegará con la siguiente sincronización.
+    fn apply_change(&self, key: &MessageKey, change: &Change) -> Result<()>;
+
+    /// Deja el mensaje solo en el buzón de la papelera, igual que tras `trash`.
+    fn apply_trash(&self, key: &MessageKey, trash_mailbox: &str) -> Result<()>;
+
+    /// Busca en la copia local, sin red: palabras sueltas (cada una por prefijo, sin distinguir
+    /// mayúsculas ni acentos) en asunto, remitente y destinatarios. Deja fuera la papelera y el
+    /// spam. De más reciente a más antiguo, como mucho `limit`.
+    fn search(&self, account: &AccountId, query: &str, limit: usize) -> Result<Vec<MessageHeader>>;
+}
+
+/// Preferencias locales de la persona (orden y visibilidad de las bandejas, por ejemplo): pares
+/// clave-valor de texto que solo interpreta quien las guarda. Nunca guardar secretos aquí.
+pub trait Preferences {
+    fn preference(&self, key: &str) -> Result<Option<String>>;
+    /// Falla si la clave no es válida (1 a 64 caracteres: letras, cifras, `.`, `_` o `-`) o el
+    /// valor pasa de 64 KiB.
+    fn set_preference(&self, key: &str, value: &str) -> Result<()>;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::error::Error;
+    use crate::model::{Flags, MailboxRole, MessageBody};
+    use std::collections::BTreeMap;
+    use std::pin::pin;
+    use std::task::{Context, Poll, Waker};
+
+    /// Ejecutor mínimo para futuros que ya están listos; evita depender de tokio en `domain`.
+    fn block_on<F: Future>(f: F) -> F::Output {
+        let mut f = pin!(f);
+        let mut cx = Context::from_waker(Waker::noop());
+        match f.as_mut().poll(&mut cx) {
+            Poll::Ready(v) => v,
+            Poll::Pending => panic!("el futuro de prueba debería estar listo"),
+        }
+    }
+
+    fn assert_send<T: Send>(_: &T) {}
+
+    /// Entrega los mensajes de uno en uno; el cursor es la posición. Al final borra el primero.
+    struct FakeBackend {
+        headers: Vec<MessageHeader>,
+    }
+
+    fn header(id: &str, seen: bool) -> MessageHeader {
+        MessageHeader {
+            thread_id: None,
+            snippet: None,
+            size: None,
+            key: MessageKey {
+                account: AccountId("a".into()),
+                id: id.into(),
+            },
+            mailboxes: vec!["INBOX".into()],
+            message_id: None,
+            references: vec![],
+            subject: None,
+            from: None,
+            to: vec![],
+            cc: vec![],
+            date: None,
+            flags: Flags {
+                seen,
+                ..Flags::default()
+            },
+        }
+    }
+
+    impl MailBackend for FakeBackend {
+        async fn list_mailboxes(&self) -> Result<Vec<Mailbox>> {
+            Ok(vec![Mailbox {
+                id: "INBOX".into(),
+                name: "INBOX".into(),
+                role: Some(MailboxRole::Inbox),
+            }])
+        }
+        async fn sync(&self, cursor: Option<&SyncCursor>) -> Result<SyncPage> {
+            let pos = match cursor {
+                None => 0,
+                Some(c) => c.0.parse::<usize>().map_err(|_| Error::CursorExpired)?,
+            };
+            let has_more = pos < self.headers.len();
+            Ok(SyncPage {
+                changed: self.headers.get(pos).cloned().into_iter().collect(),
+                removed: if has_more {
+                    vec![]
+                } else {
+                    self.headers
+                        .first()
+                        .map(|h| h.key.clone())
+                        .into_iter()
+                        .collect()
+                },
+                cursor: SyncCursor((pos + 1).to_string()),
+                has_more,
+            })
+        }
+        async fn fetch_original(&self, _: &MessageKey) -> Result<Attachment> {
+            unimplemented!()
+        }
+        async fn fetch_message(&self, key: &MessageKey) -> Result<Message> {
+            let header = self
+                .headers
+                .iter()
+                .find(|h| &h.key == key)
+                .cloned()
+                .ok_or(Error::NotFound)?;
+            Ok(Message {
+                header,
+                body: MessageBody::default(),
+                attachments: vec![],
+            })
+        }
+        async fn modify(&self, _: &MessageKey, _: &Change) -> Result<()> {
+            Err(Error::Unsupported("modify"))
+        }
+        async fn trash(&self, _: &MessageKey) -> Result<()> {
+            Err(Error::Unsupported("trash"))
+        }
+        async fn search(&self, _: &str, _: usize) -> Result<Vec<MessageHeader>> {
+            Err(Error::Unsupported("search"))
+        }
+    }
+
+    /// Un caso de uso genérico sobre el puerto, como los de `app`.
+    async fn unread<B: MailBackend>(backend: &B) -> Result<usize> {
+        let mut local = BTreeMap::new();
+        let mut cursor = None;
+        loop {
+            let page = backend.sync(cursor.as_ref()).await?;
+            for h in page.changed {
+                local.insert(h.key.id.clone(), h);
+            }
+            for key in page.removed {
+                local.remove(&key.id);
+            }
+            if !page.has_more {
+                return Ok(local.values().filter(|h| !h.flags.seen).count());
+            }
+            cursor = Some(page.cursor);
+        }
+    }
+
+    #[test]
+    fn el_puerto_se_usa_de_forma_generica() {
+        let backend = FakeBackend {
+            headers: vec![header("a", false), header("b", false), header("c", true)],
+        };
+        // «a» se borra en la última página y «c» está leído.
+        assert_eq!(block_on(unread(&backend)).unwrap(), 1);
+    }
+
+    #[test]
+    fn los_futuros_de_los_puertos_son_send() {
+        let backend = FakeBackend { headers: vec![] };
+        assert_send(&backend.list_mailboxes());
+        assert_send(&unread(&backend));
+    }
+
+    #[test]
+    fn errores_distinguibles() {
+        let backend = FakeBackend { headers: vec![] };
+        let key = header("a", false).key;
+        assert!(matches!(
+            block_on(backend.fetch_message(&key)),
+            Err(Error::NotFound)
+        ));
+        assert!(matches!(
+            block_on(backend.modify(&key, &Change::default())),
+            Err(Error::Unsupported(_))
+        ));
+        let caducado = SyncCursor("otro".into());
+        assert!(matches!(
+            block_on(backend.sync(Some(&caducado))),
+            Err(Error::CursorExpired)
+        ));
+    }
+}

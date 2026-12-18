@@ -1,27 +1,31 @@
 # Plan 02 · Hoja de ruta tras el núcleo
 
-Orden propuesto. Cada bloque se convierte en su propio plan detallado cuando le toque.
+Orden propuesto. Cada bloque se convierte en su propio plan detallado cuando le toque. Estado (2026-12-17): B y C hechos, salvo probar `release.yml` con un tag; D en curso, en `plan/03-diseno.md`; el resto sin empezar.
 
-## A. Google Cloud (en paralelo a la fase 1 del plan 01)
-Proyecto, pantalla de consentimiento «Externo», cliente OAuth de tipo escritorio, scope `https://mail.google.com/`. En modo «Testing» el refresh token caduca a los 7 días: para uso personal, publicar la app sin verificar. El `client_id`/`secret` van a `.local/` y a secretos de GitHub, nunca al repo.
+## A. Google Cloud (bloquea la fase 2 del plan 01)
+Proyecto, pantalla de consentimiento «Externo», Gmail API activada, cliente OAuth de tipo escritorio, scope `https://www.googleapis.com/auth/gmail.modify` (leer, enviar y modificar, sin borrado permanente). En modo «Testing» el refresh token caduca a los 7 días: para uso personal, publicar la app sin verificar. El `client_id`/`secret` van a `.local/` y a secretos de GitHub, nunca al repo.
+
+**Condiciona la venta:** `gmail.modify` es un scope restringido, igual que el acceso por IMAP. Sin verificar, la app muestra un aviso y admite 100 usuarios nuevos en total. Verificarla exige dominio propio, página de inicio, política de privacidad y un vídeo del flujo. La evaluación de seguridad anual se pide a las apps que acceden a los datos desde o a través de un servidor de terceros; nido no tiene servidor, pero la página de Google no aclara el caso de escritorio. Hay que confirmarlo antes de invertir en planes de pago. Fuentes: [verificación](https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification), [límite de usuarios](https://support.google.com/cloud/answer/7454865).
 
 ## B. Cierre del núcleo
 Estabilizar los puertos de `domain` y los casos de uso de `app`, documentar, cobertura de tests razonable, `nido` CLI usable de extremo a extremo.
 
 ## C. Tauri y release
-- Crear `src-tauri/` como capa fina de entrada, igual que `cli`: ensambla los crates sin lógica propia (comandos Tauri, sin lógica).
+- Crear `tauri/` como capa fina de entrada, igual que `cli`: ensambla los crates sin lógica propia (comandos Tauri, sin lógica).
 - Comprobar WebView2.
-- Workflow `release.yml`: se dispara al subir un tag `v*`; verifica que el tag cuelga de `main`, ejecuta todos los tests y construye los instaladores de Windows con `tauri-action`. El instalador llevará el `client_id`/`secret` incrustado (extraíble; asumido por Google en apps de escritorio). Sin firma de código: aparecerá SmartScreen.
-- Hasta que exista `src-tauri/`, no hay release.
+- Workflow `release.yml`: se dispara al subir un tag `v*`; verifica que el tag cuelga de `main`, ejecuta todos los tests y construye el instalador de Windows con el CLI de Tauri (sin `tauri-action`, para no depender de una acción de terceros) en un job sin permiso de escritura, y otro job lo publica como release en borrador. El instalador lleva el `client_id`/`secret` incrustado desde los secretos `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` (extraíble; asumido por Google en apps de escritorio). Sin firma de código: aparecerá SmartScreen.
 
 ## D. UI
-Decidir framework (React + TS + Vite frente a Svelte) con una comparación como la del plan 01. Lista de mensajes virtualizada, lector con HTML saneado (`ammonia`, iframe aislado, imágenes remotas bloqueadas), editor de texto, ajustes de cuenta. Las skills de `.claude/skills/` se revisan en este punto.
+**Framework decidido (2026-12-16): React + TypeScript + Vite**, con el ecosistema ya resuelto (lista virtual, editor, componentes accesibles) por encima del menor tamaño de Svelte. El diseño está especificado fuera del repo (artefacto de Luis, solo diseño); los componentes se reescriben, sin copiar código de `nido-electron` (GPL, ver `CLAUDE.md`). Lista de mensajes virtualizada, lector con HTML saneado (`ammonia`, iframe aislado, imágenes remotas bloqueadas), editor de texto, ajustes de cuenta. Las skills de `.claude/skills/` se revisan en este punto.
 
 ## E. Segundo proveedor
-Outlook/Microsoft 365 con OAuth: es la prueba de que el núcleo es de verdad genérico. Si obliga a tocar `domain` o `app` para añadir el proveedor (debería bastar un crate nuevo), hay un fallo de diseño que corregir.
+Outlook/Microsoft 365 con Microsoft Graph, en un crate `outlook/`: es la prueba de que el núcleo es de verdad genérico. Si obliga a tocar `domain` o `app` para añadir el proveedor (debería bastar un crate nuevo), hay un fallo de diseño que corregir. Comprobar antes: el id de un mensaje puede cambiar al moverlo de carpeta (Graph ofrece ids inmutables), el cursor debe cubrir carpetas que se crean o se borran, y el refresh token de Microsoft puede no caber en el almacén de Windows, que limita el tamaño de cada credencial.
 
 ## F. Funciones avanzadas
-IDLE (avisos en tiempo real), cola de envío sin conexión, múltiples cuentas, hilos de conversación, notificaciones. Opcional: backend de Gmail API.
+Cola de envío sin conexión y avisos del servidor en tiempo real (la sincronización periódica y el aviso de correo nuevo van en `plan/03`). Multicuenta e hilos ya están hechos. Opcional: adaptador IMAP/SMTP genérico para el resto de proveedores.
 
 ## G. Distribución
 Linux (AppImage/deb), firma de código en Windows, actualizaciones automáticas. macOS solo si hay firma y notarización.
+
+## H. Cuenta nido (idea a futuro, sin planificar)
+Cuenta creada desde la web de nido (`www`, fuera de este repo) a la que se conecta la app. Antes de diseñarla hará falta un plan propio. Límite acordado con Luis: el servidor guarda registro, plan, pagos y ajustes, **nunca los correos ni el acceso a Gmail**. Con ellos en un servidor, Google exige una evaluación de seguridad anual (bloque A) y un solo ataque expondría a todos los usuarios.
