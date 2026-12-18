@@ -15,6 +15,7 @@ import { type Answer, type Open, ThreadList } from "./ThreadList";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/bricolage-grotesque";
 import "./theme.css";
+import logo from "./nido.svg";
 
 /** From the start of one sync to the next automatic one. */
 const SYNC_EVERY = 5 * 60_000;
@@ -508,8 +509,12 @@ function App() {
       >
         {pane === "bottom" && <Resizer label="Alto de la lista" column={columns.rows} />}
         {noAccounts && (
-          <div className="flex flex-1 flex-col items-center justify-center gap-5 px-6">
-            <p className="text-center font-display text-[22px] font-light text-muted-foreground">Añade una cuenta de Gmail para empezar</p>
+          <div className="flex min-h-0 flex-1 flex-col items-center justify-center-safe gap-5 overflow-y-auto px-6 py-3 [&>*]:shrink-0">
+            <img src={logo} alt="" className="size-20" />
+            <div className="text-center font-display font-light">
+              <p className="text-[30px] leading-[1.12] tracking-[-0.02em]">Nido</p>
+              <p className="mt-1.5 text-[22px] text-muted-foreground">Añade una cuenta de Gmail para empezar</p>
+            </div>
             <button className={btn.soft} onClick={() => setSettings("accounts")}>Ir a Cuentas</button>
           </div>
         )}
