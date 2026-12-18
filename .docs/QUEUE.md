@@ -8,7 +8,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 ## Hechas
 
-- [x] Marca: el pájaro de origami de nido-electron en el favicon, la pantalla sin cuentas, la app y el instalador · `feat/marca`
+- [x] Marca: el pájaro de origami de nido-electron en el favicon, la pantalla sin cuentas, la app y el instalador · `feat/marca` (#66)
 - [x] «Archivar» solo se ofrece si la conversación está en la bandeja, y «Devolver a la bandeja de entrada» si está archivada, en cualquier vista · `fix/archivar-archivadas` (#65)
 - [x] En papelera y spam, la fila de una conversación se resume solo con los mensajes que están allí · `fix/fila-papelera` (#64)
 - [x] Ventana estática: sin rebote al desplazar de más, texto seleccionable solo dentro de un correo y en los campos, y nunca el menú del navegador · `fix/ventana-estatica` (#63)
