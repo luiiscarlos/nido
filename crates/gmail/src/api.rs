@@ -27,7 +27,7 @@ const FLAG_LABELS: [&str; 2] = ["UNREAD", "STARRED"];
 /// Esperas de 1, 2, 4… segundos: suman 63, lo que tarda en renovarse la cuota por minuto.
 /// Tope del mensaje en base64; Gmail admite unos 35 MB.
 const MAX_RAW: usize = 64 << 20;
-/// Most read of a response: a whole message plus room for its JSON.
+/// Largest response read: a whole message plus room for its JSON.
 const MAX_RESPONSE: usize = MAX_RAW + (1 << 20);
 /// Tope de Gmail para un mensaje enviado.
 const MAX_SEND: usize = 25 << 20;
