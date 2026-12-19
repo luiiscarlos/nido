@@ -506,6 +506,8 @@ function App() {
         onLanguage={setLanguage}
         theme={appearance.theme}
         onTheme={appearance.setTheme}
+        clock={appearance.clock}
+        onClock={appearance.setClock}
         pane={pane}
         onPane={appearance.setPane}
         snippet={appearance.snippet}
