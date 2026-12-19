@@ -88,13 +88,10 @@ fn words(token: &str) -> Vec<(usize, &str)> {
     let apostrophe = |c| matches!(c, '\'' | '’');
     let mut at = 0;
     let mut found = vec![];
-    for piece in token.split_inclusive(|c: char| !c.is_alphanumeric() && !apostrophe(c)) {
-        let word = piece.trim_matches(|c: char| !c.is_alphanumeric());
+    for piece in token.split_inclusive(|c: char| !is_letter(c) && !apostrophe(c)) {
+        let word = piece.trim_matches(|c: char| !is_letter(c));
         if !word.is_empty() {
-            let before = piece.len()
-                - piece
-                    .trim_start_matches(|c: char| !c.is_alphanumeric())
-                    .len();
+            let before = piece.len() - piece.trim_start_matches(|c: char| !is_letter(c)).len();
             found.push((at + before, word));
         }
         at += piece.len();
@@ -102,9 +99,20 @@ fn words(token: &str) -> Vec<(usize, &str)> {
     found
 }
 
+fn is_letter(c: char) -> bool {
+    c.is_alphanumeric() || is_loose_accent(c)
+}
+
+/// Text pasted from a Mac can have its accents apart from the letters. No dictionary has those
+/// words: they are left alone, whole.
+fn is_loose_accent(c: char) -> bool {
+    matches!(c, '\u{300}'..='\u{36f}')
+}
+
 fn is_checked(word: &str) -> bool {
     (2..=MAX_WORD).contains(&word.chars().count())
         && !word.contains(char::is_numeric)
+        && !word.contains(is_loose_accent)
         && word.contains(char::is_lowercase)
 }
 
@@ -157,8 +165,7 @@ mod tests {
 
     #[test]
     fn leaves_alone_what_is_not_prose() {
-        let text =
-            "> citaa\nhttps://ejemplo.com/mal www.mal.com a@mal.com (informee.pdf) v2mal IVA x";
+        let text = "> citaa\nhttps://ejemplo.com/mal www.mal.com a@mal.com (informee.pdf) v2mal IVA x reunio\u{301}n";
         assert_eq!(marked(text, &Kept::default()), [""; 0]);
         // The end of a sentence is not a domain.
         assert_eq!(
