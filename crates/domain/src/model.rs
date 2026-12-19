@@ -354,7 +354,7 @@ pub struct Delivery {
 pub enum Held {
     /// The provider does not take the message.
     Rejected,
-    /// Its draft was deleted or sent from elsewhere.
+    /// Its draft is gone: deleted or sent from elsewhere, or sent by us if it was `tried`.
     DraftGone,
 }
 

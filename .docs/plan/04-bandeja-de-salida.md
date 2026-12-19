@@ -15,8 +15,7 @@ Todo envío pasa por un borrador de Gmail, con lo que ya existe (`save_draft` y 
 3. Se apunta «intentado» y se envía ese borrador. Gmail lo borra al enviarlo.
 4. Si la respuesta se pierde, se reintenta el mismo borrador:
    - sigue ahí: no había salido, y se envía;
-   - ya no está y constaba «intentado»: salió, y se quita de la cola;
-   - ya no está y no constaba: lo borraron o enviaron desde otro sitio. No se envía y se avisa.
+   - ya no está: pudo salir, o lo borraron desde otro sitio. Nunca se da por enviado: se aparta y decide la persona, mirando en Enviados. Si constaba «intentado», el aviso dice que puede que saliera.
 
 **Por comprobar con Gmail real antes de construir encima:** que reenviar un borrador ya enviado responde 404.
 
@@ -33,7 +32,7 @@ Se reintenta al volver la red, al abrir la app y con cada sincronización (5 min
 ## En la ventana
 - «Enviar» funciona como ahora si hay red. Si no la hay, el redactor se cierra y avisa de que saldrá al volver la conexión.
 - «Bandeja de salida» aparece en la barra lateral solo si hay algo dentro, con el número.
-- Cada mensaje muestra para quién es y por qué espera, con «Enviar ahora», «Editar» y «Descartar». Con un envío «intentado» sin resolver, editar y descartar se bloquean hasta saber si salió.
+- Cada mensaje muestra para quién es y por qué espera, con «Enviar ahora», «Editar» y «Descartar». Con un envío «intentado» sin resolver, editar y descartar se bloquean hasta saber si salió. Nunca dos entregas a la vez por cuenta: lo garantiza la ventana, con la misma reserva que la sincronización.
 - Al cerrar la app o quitar una cuenta con mensajes esperando, se avisa.
 
 ## Fuera

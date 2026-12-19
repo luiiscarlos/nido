@@ -8,8 +8,9 @@ use nido_domain::ports::{MailDrafts, Outbox};
 /// the rest has to wait (no connection, signed out): try again later. Never two at once for the
 /// same account: both could take the same message.
 ///
-/// A message goes out from a draft, which the provider deletes as it sends it. If an answer is
-/// lost, trying again either sends the draft or finds it gone, and then it had been sent.
+/// A message goes out from a draft, which the provider deletes as it sends it, so trying again
+/// after a lost answer cannot send it twice. If the draft is gone it is held: it may have been
+/// sent, or deleted elsewhere, and only the person can tell.
 pub async fn deliver<B, S>(backend: &B, store: &S, account: &AccountId) -> Result<usize>
 where
     B: MailDrafts + Sync,
@@ -38,12 +39,7 @@ where
         // Written down before asking: if the app closes now, the next try knows.
         let tried = std::mem::replace(&mut delivery.tried, true);
         store.set_delivery(item.id, &delivery)?;
-        let failure = match backend.send_draft(&draft, &item.message).await {
-            Ok(()) => None,
-            Err(Error::NotFound) if tried => None,
-            Err(e) => Some(e),
-        };
-        let Some(e) = failure else {
+        let Err(e) = backend.send_draft(&draft, &item.message).await else {
             store.dequeue(item.id)?;
             sent += 1;
             continue;
@@ -232,25 +228,42 @@ mod tests {
 
     #[tokio::test]
     async fn a_lost_answer_never_sends_it_twice() {
-        // Lost when making the draft (one is left over), when sending, and when the sending never
-        // got there.
-        for (faults, drafts_left) in [
-            (vec![Some(Fault::AnswerLost)], 1),
-            (vec![None, Some(Fault::AnswerLost)], 0),
-            (vec![None, Some(Fault::Offline)], 0),
+        // Lost when making the draft (one is left over), when the sending never got there, and when
+        // it did: then it may have been sent, and it is held.
+        for (faults, drafts_left, held) in [
+            (vec![Some(Fault::AnswerLost)], 1, false),
+            (vec![None, Some(Fault::Offline)], 0, false),
+            (vec![None, Some(Fault::AnswerLost)], 0, true),
             (
                 vec![None, Some(Fault::AnswerLost), Some(Fault::SignedOut)],
                 0,
+                true,
             ),
         ] {
             let server = Server::failing(&faults);
             let local = Local::with(&["one"], None);
-            while !local.left().is_empty() {
-                let _ = deliver(&server, &local, &account()).await;
-            }
+            while deliver(&server, &local, &account()).await.is_err() {}
             assert_eq!(server.sent(), ["one"]);
             assert_eq!(server.drafts.lock().unwrap().len(), drafts_left);
+            let expected = Delivery {
+                draft: Some("d1".into()),
+                tried: true,
+                held: Some(Held::DraftGone),
+            };
+            let left: Vec<_> = local.left().into_iter().map(|(_, d)| d).collect();
+            assert_eq!(left, if held { vec![expected] } else { vec![] });
         }
+    }
+
+    #[tokio::test]
+    async fn a_draft_deleted_after_a_failed_try_is_not_taken_for_sent() {
+        let server = Server::failing(&[None, Some(Fault::Offline)]);
+        let local = Local::with(&["one"], None);
+        assert!(deliver(&server, &local, &account()).await.is_err());
+        server.drafts.lock().unwrap().clear();
+        assert_eq!(deliver(&server, &local, &account()).await.unwrap(), 0);
+        assert!(server.sent().is_empty());
+        assert_eq!(local.left()[0].1.held, Some(Held::DraftGone));
     }
 
     #[tokio::test]

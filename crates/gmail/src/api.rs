@@ -58,10 +58,6 @@ impl From<ApiError> for Error {
                 "Gmail denied access (403); check that the Gmail API is enabled".into(),
             ),
             ApiError::Status(404) => Error::NotFound,
-            // Worth another try later, as if there were no connection.
-            ApiError::Status(s @ (429 | 500..)) => {
-                Error::Network(format!("Gmail answered HTTP {s}"))
-            }
             ApiError::Status(s) => Error::Protocol(format!("Gmail answered HTTP {s}")),
         }
     }
@@ -167,6 +163,15 @@ impl Api {
             tokio::time::sleep(self.retry_delay * 2u32.pow(attempt)).await;
             attempt += 1;
         }
+    }
+}
+
+/// For what is sent or saved: a failure of Gmail itself is worth another try later, as if there
+/// were no connection.
+fn outage(e: ApiError) -> Error {
+    match e {
+        ApiError::Status(s @ (429 | 500..)) => Error::Network(format!("Gmail answered HTTP {s}")),
+        e => e.into(),
     }
 }
 
@@ -527,7 +532,7 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
 
     async fn act(&self, path: &[&str], body: &serde_json::Value) -> Result<()> {
         let token = self.auth.access_token(&self.account).await?;
-        let _: serde::de::IgnoredAny = self.api.post(&token, path, body).await?;
+        let _: serde::de::IgnoredAny = self.api.post(&token, path, body).await.map_err(outage)?;
         Ok(())
     }
 
@@ -946,7 +951,8 @@ impl<A: Authenticator + Send + Sync> MailDrafts for GmailBackend<A> {
         let saved: DraftRef = self
             .api
             .request(method, &token, &path, &[], Some(&body))
-            .await?;
+            .await
+            .map_err(outage)?;
         Ok(saved.id)
     }
 
