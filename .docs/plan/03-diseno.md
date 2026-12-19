@@ -38,7 +38,7 @@ Hecho. Lo que no se deduce de la referencia:
 Hecho: diálogo con arrastre y flechas, desde «Organizar bandejas» en el menú «···» de la cabecera de la lista. El orden se guarda en las preferencias del núcleo (`views.order`). Solo las bandejas de todas las cuentas; la de entrada se mueve, pero no se oculta.
 
 ### C. Recuento de mensajes
-Hecho: «N mensajes · N sin leer» en la cabecera de la lista. Los mensajes son los del buzón; «sin leer» cuenta conversaciones, como la barra lateral, y solo si el mensaje sin leer está en ese buzón. La fila sigue resumiendo la conversación entera.
+Hecho: «N mensajes, N sin leer» en la cabecera de la lista. Los mensajes son los del buzón; «sin leer» cuenta conversaciones, como la barra lateral, y solo si el mensaje sin leer está en ese buzón. La fila sigue resumiendo la conversación entera.
 
 ### D. Etiquetar
 Hecho: «Etiquetar como» en la franja, con búsqueda por inicio de palabra. Una conversación lleva la etiqueta si la lleva alguno de sus mensajes; al ponerla va a todos menos a los borradores, que en Gmail no la admiten. Con conversaciones de varias cuentas queda desactivado, como «Mover a». Fuera: «Crear “nombre”» (el núcleo no sabe crear etiquetas) y el menú contextual (bloque E).

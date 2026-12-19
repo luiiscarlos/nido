@@ -233,7 +233,7 @@ const OVERSCAN = 8;
 const summary = (total: number | null, unread: number, filters: string[]) =>
   [total !== null && (total === 1 ? tr("1 mensaje") : tr("{n} mensajes", { n: number(total) })), ...(filters.length > 0 ? filters : [unread > 0 && tr("{n} sin leer", { n: number(unread) })])]
     .filter(Boolean)
-    .join(" · ") || "\u00a0";
+    .join(", ") || "\u00a0";
 
 export function ThreadList(props: Props) {
   const { title, open, onOpen, pinned, threads, more, loading, onMore } = props;
