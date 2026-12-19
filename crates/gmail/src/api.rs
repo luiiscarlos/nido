@@ -58,6 +58,10 @@ impl From<ApiError> for Error {
                 "Gmail denied access (403); check that the Gmail API is enabled".into(),
             ),
             ApiError::Status(404) => Error::NotFound,
+            // Worth another try later, as if there were no connection.
+            ApiError::Status(s @ (429 | 500..)) => {
+                Error::Network(format!("Gmail answered HTTP {s}"))
+            }
             ApiError::Status(s) => Error::Protocol(format!("Gmail answered HTTP {s}")),
         }
     }
