@@ -139,7 +139,6 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
   const unread = t.unread > 0;
   const meta = selected ? "text-muted-foreground" : "text-subtle-foreground";
   const icon = { size: 16, "aria-hidden": true } as const;
-  const action = `${btn.icon} h-7!`;
   const to = filing([t]);
   const back = place ? restore[place] : to === "restore" ? restore.archive : null;
   const subject = unread ? "font-[660] text-foreground" : "text-foreground dark:text-muted-foreground";
@@ -203,17 +202,17 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
       >
         <Star size={14} aria-hidden className={t.starred ? "fill-current" : undefined} />
       </button>
-      {!selecting && <div className={`${btn.group} bg-secondary! pointer-events-none absolute bottom-2 right-3 opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100`}>
+      {!selecting && <div className={`${btn.group} bg-secondary! pointer-events-none absolute ${wide ? "bottom-1.5" : "bottom-2"} right-3 opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100`}>
         {back ? (
-          <IconButton label={tr(back.label)} className={action} disabled={acting} onClick={() => onAct({ kind: "restore" })}><back.Icon {...icon} /></IconButton>
+          <IconButton label={tr(back.label)} disabled={acting} onClick={() => onAct({ kind: "restore" })}><back.Icon {...icon} /></IconButton>
         ) : to && (
-          <IconButton label={tr("Archivar")} className={action} disabled={acting} onClick={() => onAct({ kind: "archive" })}><Archive {...icon} /></IconButton>
+          <IconButton label={tr("Archivar")} disabled={acting} onClick={() => onAct({ kind: "archive" })}><Archive {...icon} /></IconButton>
         )}
-        {place !== "trash" && <IconButton label={tr("Mover a la papelera")} className={action} disabled={acting} onClick={() => onAct({ kind: "trash" })}><Trash2 {...icon} /></IconButton>}
+        {place !== "trash" && <IconButton label={tr("Mover a la papelera")} disabled={acting} onClick={() => onAct({ kind: "trash" })}><Trash2 {...icon} /></IconButton>}
         {unread ? (
-          <IconButton label={tr("Marcar como leído")} className={action} disabled={acting} onClick={() => onAct({ kind: "read" })}><MailOpen {...icon} /></IconButton>
+          <IconButton label={tr("Marcar como leído")} disabled={acting} onClick={() => onAct({ kind: "read" })}><MailOpen {...icon} /></IconButton>
         ) : (
-          <IconButton label={tr("Marcar como no leído")} className={action} disabled={acting} onClick={() => onAct({ kind: "unread" })}><Mail {...icon} /></IconButton>
+          <IconButton label={tr("Marcar como no leído")} disabled={acting} onClick={() => onAct({ kind: "unread" })}><Mail {...icon} /></IconButton>
         )}
       </div>}
     </li>
