@@ -91,6 +91,7 @@ mod tests {
         let marks = [
             "Err(\"",
             "ok_or(\"",
+            "ok_or_else(|| \"",
             "=> \"",
             "|_| \"",
             "Failure::from(\"",
