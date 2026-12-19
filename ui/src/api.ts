@@ -134,6 +134,8 @@ export interface Draft {
   bcc: string;
   subject: string;
   text: string;
+  /** What was written with its formatting; Rust sanitises it on the way in and out. `null`: only text. */
+  html: string | null;
   files: { name: string; contentType: string; data: string }[];
 }
 
@@ -165,7 +167,7 @@ export type Sent =
   | { kind: "waiting"; why: string | null }
   | { kind: "rejected"; draft: string | null };
 
-/** A draft for the form. `id`: its draft in Gmail. `formatted`: saving it keeps only the text. */
+/** A draft for the form. `id`: its draft in Gmail. `formatted`: it has formatting that saving it from here loses. */
 export interface OpenDraft<Id> {
   id: Id;
   formatted: boolean;

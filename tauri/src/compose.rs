@@ -66,6 +66,8 @@ pub struct Draft {
     bcc: String,
     subject: String,
     text: String,
+    /// What was written with its formatting, if it has any.
+    html: Option<String>,
     files: Vec<File>,
 }
 
@@ -151,8 +153,9 @@ async fn outgoing(
         account: account.id.clone(),
         id,
     };
+    let text = draft.text;
     let mut message = match draft.mode {
-        Mode::New => written(from, draft.text),
+        Mode::New => written(from, text.clone()),
         Mode::Reply { id } => {
             // A reply quotes the text: the original attachments are not needed.
             let original = nido_app::read::read_message(&backend, store, &key(id)).await?;
@@ -161,12 +164,12 @@ async fn outgoing(
                 body: original.body,
                 attachments: vec![],
             };
-            nido_app::compose::reply(&original, from, &draft.text, language)?
+            nido_app::compose::reply(&original, from, &text, language)?
         }
         Mode::Forward { id } => {
             let original = backend.fetch_message(&key(id)).await?;
             // The recipients are set below.
-            nido_app::compose::forward(&original, from.clone(), from, &draft.text, language)
+            nido_app::compose::forward(&original, from.clone(), from, &text, language)
         }
         Mode::ForwardAttached { id } => {
             let original = backend.fetch_original(&key(id)).await?;
@@ -176,7 +179,7 @@ async fn outgoing(
                     content_type: original.content_type,
                     data: original.data,
                 }],
-                ..written(from, draft.text)
+                ..written(from, text.clone())
             }
         }
         Mode::Draft {
@@ -187,9 +190,13 @@ async fn outgoing(
             in_reply_to,
             references,
             thread_id,
-            ..written(from, draft.text)
+            ..written(from, text.clone())
         },
     };
+    let full = message.body.text.as_deref().unwrap_or_default();
+    message.body.html = draft
+        .html
+        .and_then(|html| nido_app::format::to_send(&html, &text, full));
     // What the person sees in the form is what is sent.
     (message.to, message.cc, message.bcc) = (to, cc, bcc);
     message.subject = draft.subject;
@@ -273,7 +280,7 @@ fn account_of(store: &Store, account: &str) -> Result<Account, Failure> {
 pub struct OpenDraft {
     /// `None`: it is not in Gmail yet.
     id: Option<String>,
-    /// It has formatting, which saving it from here would lose.
+    /// It has formatting that nido cannot edit, which saving it from here would lose.
     formatted: bool,
     draft: Draft,
 }
@@ -297,9 +304,10 @@ pub fn as_form(id: Option<String>, account: String, m: OutgoingMessage) -> OpenD
         let emails: Vec<_> = all.iter().map(|a| a.email.as_str()).collect();
         emails.join(", ")
     };
+    let written = m.body.html.as_deref().map(nido_app::format::editable);
     OpenDraft {
         id,
-        formatted: m.body.html.is_some(),
+        formatted: written.as_ref().is_some_and(|w| w.lossy),
         draft: Draft {
             account,
             mode: Mode::Draft {
@@ -312,6 +320,7 @@ pub fn as_form(id: Option<String>, account: String, m: OutgoingMessage) -> OpenD
             bcc: list(&m.bcc),
             subject: m.subject,
             text: m.body.text.unwrap_or_default().replace("\r\n", "\n"),
+            html: written.and_then(|w| w.html),
             files: m
                 .attachments
                 .into_iter()

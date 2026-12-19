@@ -4,6 +4,7 @@ import { t } from "./i18n";
 import { api } from "./api";
 import { fill, rangeOf, read, select, selected } from "./editable";
 import { RightClick } from "./components/ui";
+import { FormatBar } from "./FormatBar";
 
 /** Without typing, before the text is checked. */
 const CHECK_AFTER = 300;
@@ -29,10 +30,12 @@ const bare = (typed: string) => typed.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, "").toL
 
 const shared = "w-full whitespace-pre-wrap py-[18px] leading-[1.7] [overflow-wrap:break-word]";
 
-/** Where the message is written. The element keeps the text: `value` is only what it starts with. */
-export function MessageField({ value, onChange, disabled, autoFocus, spelling, correcting, onError }: {
+/** Where the message is written. The element keeps the text: `value` and `html` are only what it starts with. */
+export function MessageField({ value, html, onChange, disabled, autoFocus, spelling, correcting, onError }: {
   value: string;
-  onChange: (text: string) => void;
+  /** Already sanitised. `null`: without formatting. */
+  html: string | null;
+  onChange: (text: string, html: string) => void;
   disabled: boolean;
   autoFocus: boolean;
   /** The code of the dictionary. `null`: not checked. */
@@ -43,11 +46,9 @@ export function MessageField({ value, onChange, disabled, autoFocus, spelling, c
   const field = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const root = field.current!;
-    fill(root, value);
+    fill(root, value, html);
     if (autoFocus) root.focus();
     const before = (e: InputEvent) => {
-      // shortcut: plain text only, until the message can be sent with formatting.
-      if (e.inputType.startsWith("format")) return e.preventDefault();
       if (!e.dataTransfer && !/^insertFrom(Paste|Drop)/.test(e.inputType)) return;
       // What comes from elsewhere brings styles and images of its own: only its text goes in.
       e.preventDefault();
@@ -164,6 +165,8 @@ export function MessageField({ value, onChange, disabled, autoFocus, spelling, c
   useEffect(() => () => void CSS.highlights?.delete("spelling"), []);
 
   return (
+    <>
+    <FormatBar field={field} disabled={disabled} />
     <div className="relative flex min-h-40 flex-1">
       {value === "" && <p aria-hidden className={`${shared} pointer-events-none absolute inset-0 text-subtle-foreground`}>{t("Escribe el mensaje")}</p>}
       <RightClick
@@ -196,13 +199,13 @@ export function MessageField({ value, onChange, disabled, autoFocus, spelling, c
           aria-disabled={disabled}
           contentEditable={!disabled}
           tabIndex={0}
-          className={`${shared} relative select-text overflow-y-auto outline-none!`}
+          className={`${shared} written relative select-text overflow-y-auto outline-none!`}
           onInput={(e) => {
             const root = e.currentTarget;
             const { text } = read(root);
             const caret = selected(root)?.[1] ?? text.length;
             setTyping(caret);
-            onChange(text);
+            onChange(text, root.innerHTML);
             const { inputType } = e.nativeEvent as InputEvent;
             if (inputType === "historyUndo") undone(root, text);
             else if (correcting && ["insertText", "insertParagraph", "insertLineBreak"].includes(inputType)) void correct(text, caret);
@@ -211,9 +214,13 @@ export function MessageField({ value, onChange, disabled, autoFocus, spelling, c
           onCompositionEnd={() => { composing.current = false; }}
           onSelect={(e) => selected(e.currentTarget)?.[0] !== typing && setTyping(null)}
           onBlur={() => setTyping(null)}
+          // A link here is text: following it would take the window away, even while it is being sent.
+          onClick={(e) => e.preventDefault()}
+          onAuxClick={(e) => e.preventDefault()}
           onContextMenu={open}
         />
       </RightClick>
     </div>
+    </>
   );
 }

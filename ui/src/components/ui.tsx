@@ -106,13 +106,15 @@ function Items({ M, groups, headings, keepOpen, disabled }: {
  * A button that opens a menu. `heading`: the label is also written on top of the items. `headings`:
  * one on top of each group, in order. `keepOpen`: choosing does not close it.
  */
-export function Menu({ label, icon, disabled, heading, headings, keepOpen, groups, className = btn.icon, align = "center" }: {
+export function Menu({ label, icon, disabled, heading, headings, keepOpen, onClosed, groups, className = btn.icon, align = "center" }: {
   label: string;
   icon: ReactNode;
   disabled?: boolean;
   heading?: boolean;
   headings?: string[];
   keepOpen?: boolean;
+  /** As in `RightClick`. */
+  onClosed?: (e: Event) => void;
   groups: Groups;
   className?: string;
   align?: "start" | "center" | "end";
@@ -127,7 +129,7 @@ export function Menu({ label, icon, disabled, heading, headings, keepOpen, group
         {!open && <Tip>{label}</Tip>}
       </Tooltip.Root>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align={align} sideOffset={4} collisionPadding={8} className={`${menuBox} max-h-80`}>
+        <DropdownMenu.Content onCloseAutoFocus={onClosed} align={align} sideOffset={4} collisionPadding={8} className={`${menuBox} max-h-80`}>
           {heading && <DropdownMenu.Label className="px-2.5 pb-1.5 pt-1 text-xs text-subtle-foreground">{label}</DropdownMenu.Label>}
           <Items M={DropdownMenu} groups={() => groups} headings={headings} keepOpen={keepOpen} />
         </DropdownMenu.Content>

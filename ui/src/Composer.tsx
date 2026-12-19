@@ -6,6 +6,7 @@ import { ChevronDown, Paperclip, X } from "lucide-react";
 import { Menu, btn } from "./components/ui";
 import { size } from "./format";
 import { MessageField } from "./MessageField";
+import { textOf } from "./editable";
 
 // Gmail takes 25 MB and attachments grow by a third when encoded. Rust checks it again.
 const MAX_FILES = 18 * 1024 * 1024;
@@ -14,7 +15,7 @@ const SAVE_AFTER = 3000;
 
 /** What a new form starts with. */
 export type Start = Pick<Draft, "account" | "mode" | "to" | "subject"> &
-  Partial<Pick<Draft, "cc" | "bcc" | "text">> & { files?: File[]; saved?: string; formatted?: boolean; /** Its message in the outbox. */ queued?: number };
+  Partial<Pick<Draft, "cc" | "bcc" | "text" | "html">> & { files?: File[]; saved?: string; formatted?: boolean; /** Its message in the outbox. */ queued?: number };
 
 const prefixed = (prefix: string, subject: string) =>
   subject.toLowerCase().startsWith(prefix.toLowerCase()) ? subject : `${prefix} ${subject}`.trim();
@@ -49,7 +50,9 @@ const startOf = ({ id, formatted, draft }: OpenDraft<string | null>): Start => {
   const files = draft.files.map(
     (f) => new File([Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0))], f.name, { type: f.contentType }),
   );
-  return { ...draft, files, saved: id ?? undefined, formatted };
+  // The text as the field will have it: it is what is checked and compared.
+  const text = draft.html ? textOf(draft.html) : draft.text;
+  return { ...draft, text, files, saved: id ?? undefined, formatted };
 };
 
 const base64 = (file: File) =>
@@ -86,6 +89,7 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
   const [bcc, setBcc] = useState(start.bcc ?? "");
   const [subject, setSubject] = useState(start.subject);
   const [text, setText] = useState(start.text ?? "");
+  const [html, setHtml] = useState(start.html ?? null);
   const [files, setFiles] = useState<File[]>(start.files ?? []);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -94,7 +98,7 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
   const [status, setStatus] = useState("");
 
   // What the form says now, for the code that runs after a wait, and what Gmail has of it.
-  const fields = [account, to, cc, bcc, subject, text, files] as const;
+  const fields = [account, to, cc, bcc, subject, text, files, html] as const;
   const form = useRef(fields);
   form.current = fields;
   // What comes from the outbox is not there: it is saved at once and becomes an ordinary draft.
@@ -111,14 +115,14 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
   const closing = useRef(false);
   const changed = () => form.current.some((value, i) => value !== kept.current[i]);
 
-  const draftOf = async ([account, to, cc, bcc, subject, text, files]: typeof fields): Promise<Draft> => {
+  const draftOf = async ([account, to, cc, bcc, subject, text, files, html]: typeof fields): Promise<Draft> => {
     if (files.reduce((n, f) => n + f.size, 0) > MAX_FILES) throw t("los adjuntos pasan de 18 MB");
     const encoded = files.map(async (f) => ({
       name: f.name,
       contentType: f.type || "application/octet-stream",
       data: await base64(f),
     }));
-    return { account, mode: start.mode, to, cc, bcc, subject, text, files: await Promise.all(encoded) };
+    return { account, mode: start.mode, to, cc, bcc, subject, text, html, files: await Promise.all(encoded) };
   };
 
   // One request at a time: two saves at once would leave two drafts.
@@ -243,8 +247,8 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
         <label className={field}><span className={name}>{t("Cc")}</span><input className={input} value={cc} onChange={(e) => setCc(e.target.value)} /></label>
         <label className={field}><span className={name}>{t("Cco")}</span><input className={input} value={bcc} onChange={(e) => setBcc(e.target.value)} /></label>
         <label className={field}><span className={name}>{t("Asunto")}</span><input className={input} value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
-        <MessageField value={text} onChange={setText} disabled={sending} autoFocus={!!to} spelling={spelling} correcting={correcting} onError={setError} />
-        {start.formatted && <p className="pb-3 text-xs text-muted-foreground">{t("Este borrador tiene formato. Si lo cambias o lo envías desde aquí, se quedará solo el texto.")}</p>}
+        <MessageField value={text} html={start.html ?? null} onChange={(text, html) => { setText(text); setHtml(html); }} disabled={sending} autoFocus={!!to} spelling={spelling} correcting={correcting} onError={setError} />
+        {start.formatted && <p className="pb-3 text-xs text-muted-foreground">{t("Este borrador tiene formato que nido no puede editar, como tablas, colores o imágenes. Si lo cambias o lo envías desde aquí, se perderá.")}</p>}
         {start.mode.kind === "reply" && <p className="pb-3 text-xs text-muted-foreground">{t("Si el mensaje original tiene texto plano, se cita al enviar.")}</p>}
         {start.mode.kind === "forward" && <p className="pb-3 text-xs text-muted-foreground">{t("El mensaje original y sus adjuntos se incluyen al enviar.")}</p>}
         {start.mode.kind === "forwardAttached" && <p className="pb-3 text-xs text-muted-foreground">{t("El mensaje original se adjunta entero al enviar, con sus datos técnicos y sin los destinatarios en copia oculta.")}</p>}
