@@ -31,11 +31,28 @@ const MISSED: [&str; 18] = [
 /// The tags that do not start a line.
 const INLINE: [&str; 8] = ["", "a", "b", "em", "font", "i", "strong", "u"];
 
-/// What `quotable` writes with the tags of `TAGS`. The ones it does not name become a block.
-const REWRITTEN: [&str; 28] = [
-    "address", "article", "caption", "center", "dd", "dl", "dt", "figure", "footer", "h1", "h2",
-    "h3", "h4", "h5", "h6", "header", "hr", "main", "pre", "section", "span", "table", "tbody",
-    "td", "tfoot", "th", "thead", "tr",
+/// Blocks that `quotable` writes as a `div`. Of any other tag it keeps only what is inside.
+const BLOCKS: [&str; 20] = [
+    "address",
+    "article",
+    "aside",
+    "caption",
+    "center",
+    "dd",
+    "details",
+    "dl",
+    "dt",
+    "figcaption",
+    "figure",
+    "footer",
+    "header",
+    "hgroup",
+    "main",
+    "nav",
+    "pre",
+    "section",
+    "summary",
+    "tr",
 ];
 
 const QUOTE: &str = "margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex";
@@ -194,7 +211,8 @@ pub fn lines(text: &str) -> String {
 pub fn quotable(html: &str) -> String {
     let mut builder = ammonia::Builder::default();
     builder
-        .tags(TAGS.into_iter().chain(REWRITTEN).collect())
+        // With the ones it knows by default, so that each can say that it is hidden.
+        .add_tags(TAGS.into_iter().chain(BLOCKS))
         .add_clean_content_tags(["title"])
         .generic_attributes(HashSet::from(["style"]))
         .tag_attributes(HashMap::from([
@@ -224,7 +242,7 @@ pub fn quotable(html: &str) -> String {
         let closes = name.starts_with('/');
         let name = name.trim_start_matches('/');
         let unseen = hidden > 0 || tag.contains(HIDDEN);
-        if unseen && !matches!(name, "br" | "hr") {
+        if unseen && !matches!(name, "area" | "br" | "col" | "hr" | "img" | "wbr") {
             hidden = if closes { hidden - 1 } else { hidden + 1 };
         }
         if hidden > 0 {
@@ -233,15 +251,15 @@ pub fn quotable(html: &str) -> String {
         let instead = match (name, closes) {
             // The one that closes what is hidden: the text after it is seen.
             _ if unseen => "",
-            ("" | "span" | "table" | "tbody" | "td" | "tfoot" | "th" | "thead", _) => "",
             ("h1" | "h2" | "h3" | "h4" | "h5" | "h6", false) => "<div><b>",
             ("h1" | "h2" | "h3" | "h4" | "h5" | "h6", true) => "</b></div>",
             ("hr", _) => "<div><br></div>",
-            (name, false) if REWRITTEN.contains(&name) => "<div>",
-            (name, true) if REWRITTEN.contains(&name) => "</div>",
-            _ => &format!("<{tag}>"),
+            (name, false) if BLOCKS.contains(&name) => "<div>",
+            (name, true) if BLOCKS.contains(&name) => "</div>",
+            (name, _) if TAGS.contains(&name) => &format!("<{tag}>"),
+            _ => "",
         };
-        if name == "pre" {
+        if name == "pre" && !unseen {
             pre = if closes {
                 pre.saturating_sub(1)
             } else {
@@ -485,6 +503,14 @@ mod tests {
             (
                 "<table>\n<tr><td>a</td> <td>b</td></tr>\n<tr><td><div>c</div></td></tr></table>",
                 "<div>a b</div><div><div>c</div></div>",
+            ),
+            (
+                "<small style='display:none'>x<img><wbr>y</small><small>a</small><nav style='display:none'>z</nav>b",
+                "ab",
+            ),
+            (
+                "<pre>a<pre style='display:none'>x</pre>\nb\nc</pre>",
+                "<div>a<br>b<br>c</div>",
             ),
             ("<h1 class=x>T</h1>z", "<div><b>T</b></div>z"),
             ("<pre>a\n  b</pre>", "<div>a<br>  b</div>"),
