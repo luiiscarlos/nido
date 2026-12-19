@@ -358,7 +358,7 @@ pub async fn save_attachment(
 
 #[cfg(test)]
 mod tests {
-    use super::{Mode, addresses, plain_name};
+    use super::{Mode, addresses, as_form, plain_name, written};
     use nido_domain::model::Address;
 
     #[test]
@@ -368,6 +368,26 @@ mod tests {
         assert_eq!(serde_json::to_string(&mode).unwrap(), json);
         let json = r#"{"kind":"forwardAttached","id":"m1"}"#;
         assert!(serde_json::from_str::<Mode>(json).is_ok());
+    }
+
+    #[test]
+    fn a_draft_reaches_the_window_clean_and_says_what_it_loses() {
+        let open = |html: &str| {
+            let from = Address {
+                name: None,
+                email: "a@x.com".into(),
+            };
+            let mut m = written(from, "x".into());
+            m.body.html = Some(html.into());
+            let form = as_form(None, "a".into(), m);
+            (form.draft.html, form.formatted)
+        };
+        assert_eq!(open("<div>x</div>"), (None, false));
+        assert_eq!(
+            open("<b onclick=evil()>x</b><script>evil()</script>"),
+            (Some("<b>x</b>".into()), false)
+        );
+        assert_eq!(open("<img src=https://t.example/p.gif>x"), (None, true));
     }
 
     #[test]

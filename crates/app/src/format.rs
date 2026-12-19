@@ -28,8 +28,7 @@ const MISSED: [&str; 18] = [
     "sub", "sup", "table", "tt",
 ];
 
-const QUOTE: &str =
-    r#"<blockquote style="margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex">"#;
+const QUOTE: &str = "margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex";
 
 /// A draft that nido can go on writing.
 pub struct Editable {
@@ -143,7 +142,12 @@ fn has_format(html: &str) -> bool {
 pub fn to_send(html: &str, written: &str, text: &str) -> Option<String> {
     let html = editable(html).html?;
     // What marks a quote in most clients; opening it again takes the style off.
-    let html = html.replace("<blockquote>", QUOTE);
+    let html = html
+        .replace("<blockquote>", &format!(r#"<blockquote style="{QUOTE}">"#))
+        .replace(
+            r#"<blockquote style="text-align"#,
+            &format!(r#"<blockquote style="{QUOTE};text-align"#),
+        );
     let quote: String = text
         .strip_prefix(written)
         .unwrap_or_default()
@@ -267,6 +271,29 @@ mod tests {
             let sent = to_send(html, "", "").unwrap_or_default().to_lowercase();
             assert!(!sent.contains("evil"), "{html} -> {sent}");
         }
+    }
+
+    #[test]
+    fn quotes_go_out_marked_even_when_aligned() {
+        for html in [
+            "<blockquote>x</blockquote>",
+            r#"<blockquote style="text-align:center">x</blockquote>"#,
+        ] {
+            let sent = to_send(html, "", "").unwrap();
+            assert!(sent.contains("border-left"), "{sent}");
+            assert_eq!(kept(&sent), format!("<div>{html}</div>"));
+        }
+    }
+
+    /// `to_send` replaces text in clean HTML: it relies on `<` being escaped in attributes too.
+    #[test]
+    fn a_quote_inside_an_address_stays_inside_it() {
+        let html = r#"<a href="https://a.example/<blockquote><img src=x>">x</a>"#;
+        let sent = to_send(html, "", "").unwrap();
+        assert!(
+            !sent.contains("<img") && !sent.contains("<blockquote"),
+            "{sent}"
+        );
     }
 
     #[test]
