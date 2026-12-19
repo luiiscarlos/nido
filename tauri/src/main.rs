@@ -4,6 +4,7 @@
 mod actions;
 mod compose;
 mod failure;
+mod navigation;
 mod outbox;
 mod session;
 mod spelling;
@@ -534,6 +535,7 @@ fn main() {
                 let _ = window.set_focus();
             }
         }))
+        .plugin(navigation::guard())
         .manage(Core::default())
         .manage(spelling::Speller::default())
         .invoke_handler(tauri::generate_handler![
