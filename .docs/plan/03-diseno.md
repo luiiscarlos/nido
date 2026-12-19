@@ -45,6 +45,7 @@ Hecho: «Etiquetar como» en la franja, con búsqueda por inicio de palabra. Una
 
 ### E. Orden, filtros y menú contextual
 Hecho. Lo que no se deduce de la referencia:
+- Filtro, orden y sentido van en un solo menú, a la izquierda de «···», que no se cierra al elegir (decisión de Luis, 2026-12-19).
 - Orden por fecha, tamaño (el del mensaje más grande) y asunto (sin «Re:», mayúsculas ni acentos), cada uno con sus dos direcciones. Se recuerda por vista en las preferencias del núcleo (`list.sorts`).
 - Filtros «No leídos» y «Adjuntos»: consultas en `store`, no fichas en el buscador. Se quitan al cambiar de vista.
 - «Adjuntos» solo conoce los correos cuyo cuerpo está guardado (los recientes y los abiertos): Gmail no dice en las cabeceras si los hay. La lista lo avisa.

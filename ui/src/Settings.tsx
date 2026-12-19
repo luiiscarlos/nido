@@ -179,7 +179,7 @@ function Nav({ p }: { p: Props }) {
           <ArrowLeft size={16} strokeWidth={1.6} aria-hidden />{t("Correo")}
         </button>
       </div>
-      <label className="mx-0.5 mb-1.5 flex h-[34px] shrink-0 items-center gap-2 rounded-full border border-input px-3 text-muted-foreground focus-within:text-foreground">
+      <label className="mx-0.5 mb-1.5 flex h-[34px] shrink-0 items-center gap-2 rounded-full bg-primary/6 px-3 text-muted-foreground focus-within:bg-primary/14 focus-within:text-foreground">
         <Search size={15} strokeWidth={1.6} aria-hidden />
         <input
           type="search"
