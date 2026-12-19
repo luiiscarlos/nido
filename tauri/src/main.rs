@@ -511,11 +511,19 @@ fn stop_sync() {
     session::stop_sync();
 }
 
-/// Syncs all the accounts. `false`: stopped with `stop_sync`.
+/// Syncs all the accounts. `connected` hears when the server answers. `false`: stopped with `stop_sync`.
 #[tauri::command]
-async fn sync(app: tauri::AppHandle, core: tauri::State<'_, Core>) -> Result<bool, Failure> {
+async fn sync(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    connected: tauri::ipc::Channel<()>,
+) -> Result<bool, Failure> {
     let store = core.store(&app)?;
-    session::sync_all(&store).await
+    session::sync_all(&store, move || {
+        // The window may be gone: nobody to tell.
+        let _ = connected.send(());
+    })
+    .await
 }
 
 fn main() {

@@ -37,6 +37,7 @@ interface Props {
   onExpand: () => void;
   hasAccounts: boolean;
   busy: Busy;
+  connected: boolean;
   syncEnd: "failed" | "stopped" | null;
   syncedAt: number | null;
   onSync: () => void;
@@ -400,7 +401,7 @@ export function ThreadList(props: Props) {
           />
           </div>
         </div>
-        <SyncStatus busy={props.busy} syncEnd={props.syncEnd} syncedAt={props.syncedAt}>
+        <SyncStatus busy={props.busy} connected={props.connected} syncEnd={props.syncEnd} syncedAt={props.syncedAt}>
           {props.query.trim() ? tr("En todo el correo") : summary(props.total, props.unread, active(props.filters))}
         </SyncStatus>
         <form
