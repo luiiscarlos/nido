@@ -8,6 +8,8 @@ use nido_domain::ports::{Preferences, SpellChecker};
 const OWN_WORDS: &str = "spelling.words";
 /// Longest word that is checked or kept, in characters: past it, it is not one.
 const MAX_WORD: usize = 50;
+/// Longest text that is corrected at once, in bytes.
+const MAX_TYPED: usize = 200;
 const MAX_SUGGESTIONS: usize = 5;
 
 /// Where each misspelled word starts and ends, in UTF-16 units (how the window counts).
@@ -58,6 +60,10 @@ pub fn corrected(
     own: &impl Preferences,
     typed: &str,
 ) -> Result<Option<String>> {
+    // Suggestions are slow: a pasted wall of text would keep the dictionary busy for long.
+    if typed.len() > MAX_TYPED {
+        return Ok(None);
+    }
     let units: Vec<u16> = typed.encode_utf16().collect();
     let mut fixed = String::new();
     let mut at = 0;
@@ -287,6 +293,7 @@ mod tests {
         ] {
             assert_eq!(fix(typed, offers), None, "{typed}");
         }
+        assert_eq!(fix(&"qeu-".repeat(MAX_TYPED), &["que"]), None);
         let own = Kept::default();
         add_word(&own, "reunion").unwrap();
         assert_eq!(
