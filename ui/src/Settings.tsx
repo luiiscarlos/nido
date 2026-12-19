@@ -150,7 +150,7 @@ function Nav({ p }: { p: Props }) {
   };
   const byName = tabs.filter((x) => matches(t(x.name), q));
   const byItem = tabs.flatMap((x) => x.items.filter((i) => matches(t(i), q)).map((i) => ({ tab: x, item: i })));
-  const rowClass = "flex min-h-[33px] w-full items-center gap-2.5 rounded-[10px] px-2.5 text-left text-[13.5px] text-muted-foreground hover:bg-muted aria-[current=page]:bg-accent aria-[current=page]:text-foreground";
+  const rowClass = "flex min-h-[33px] w-full items-center gap-2.5 rounded-[10px] px-2.5 text-left text-[13.5px] text-muted-foreground hover:bg-accent/50 aria-[current=page]:bg-accent aria-[current=page]:text-foreground";
   // Arrows, Home and End move through the pages and open them, as in the mail list.
   const keys = (e: React.KeyboardEvent) => {
     if (q) return;
@@ -164,13 +164,13 @@ function Nav({ p }: { p: Props }) {
     nav.current?.querySelectorAll<HTMLElement>("button")[next]?.focus();
   };
   return (
-    <nav className="flex min-h-0 flex-col border-r border-border px-2 pb-3" aria-label={t("Secciones de ajustes")}>
+    <nav className="flex min-h-0 flex-col border-r border-border bg-sidebar px-2 pb-3" aria-label={t("Secciones de ajustes")}>
       <div data-tauri-drag-region className="flex h-[52px] shrink-0 items-end pb-1.5">
         <button className={`${btn.ghost} pl-2.5 text-muted-foreground`} onClick={p.onBack}>
           <ArrowLeft size={16} strokeWidth={1.6} aria-hidden />{t("Correo")}
         </button>
       </div>
-      <label className="mx-0.5 mb-1.5 flex h-[34px] shrink-0 items-center gap-2 rounded-full bg-muted px-3 text-muted-foreground focus-within:text-foreground">
+      <label className="mx-0.5 mb-1.5 flex h-[34px] shrink-0 items-center gap-2 rounded-full border border-input px-3 text-muted-foreground focus-within:text-foreground">
         <Search size={15} strokeWidth={1.6} aria-hidden />
         <input
           type="search"
@@ -279,7 +279,7 @@ function SenderName({ account }: { account: string }) {
         }}
         onBlur={save}
         onKeyDown={(e) => e.key === "Enter" && save()}
-        className="mt-1.5 h-[34px] w-full rounded-full bg-muted px-3.5 text-[13px] disabled:opacity-45"
+        className="mt-1.5 h-[34px] w-full rounded-full border border-input px-3.5 text-[13px] disabled:opacity-45"
       />
       <p id="sender-name-hint" className="mt-1.5 text-xs leading-[1.45] text-subtle-foreground">
         {t("Lo verá quien reciba tus correos, junto a tu dirección. Si lo dejas vacío, solo verá la dirección.")}
@@ -318,7 +318,7 @@ function Accounts({ p, onRemove }: { p: Props; onRemove: (email: string) => void
         </ul>
       </section>
       <div className="flex min-h-0 flex-col">
-        <div data-tauri-drag-region className="flex h-[52px] shrink-0 items-center gap-2 border-b border-border pl-3 pr-[124px]">
+        <div data-tauri-drag-region className="flex h-[52px] shrink-0 items-center gap-2 border-b border-border bg-header pl-3 pr-[124px]">
           <button className={`${btn.soft} shrink-0`} disabled={p.busy === "login" || p.busy === "remove"} onClick={p.onAddAccount}>
             <Plus size={16} aria-hidden />
             {p.busy === "login" ? t("Esperando al navegador…") : t("Añadir cuenta")}

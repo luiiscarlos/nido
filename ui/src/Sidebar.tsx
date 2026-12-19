@@ -30,7 +30,7 @@ export const icons: Record<string, LucideIcon> = {
   unread: Mail, sent: Send, drafts: FileText, archive: Archive, trash: Trash2, spam: OctagonAlert, important: Flag, starred: Star,
 };
 
-const row = "flex h-[30px] shrink-0 items-center gap-2 rounded-full px-3 text-left text-muted-foreground hover:bg-muted aria-[current=page]:bg-accent aria-[current=page]:text-foreground";
+const row = "flex h-[30px] shrink-0 items-center gap-2 rounded-full px-3 text-left text-muted-foreground hover:bg-accent/50 aria-[current=page]:bg-accent aria-[current=page]:text-foreground";
 
 function Group({ account, current, onSelect }: { account: AccountBoxes; current: string; onSelect: (id: string) => void }) {
   const key = `sidebarFold:${account.email}`;
@@ -43,7 +43,7 @@ function Group({ account, current, onSelect }: { account: AccountBoxes; current:
   const icon = { size: 16, strokeWidth: 1.7, "aria-hidden": true } as const;
   return (
     <div className="shrink-0">
-      <button className="flex h-[28px] w-full items-center gap-1.5 rounded-full px-3 text-left text-xs font-medium text-subtle-foreground hover:bg-muted" aria-expanded={!folded} aria-controls={region} onClick={toggle} title={account.email}>
+      <button className="flex h-[28px] w-full items-center gap-1.5 rounded-full px-3 text-left text-xs font-medium text-subtle-foreground hover:bg-accent/50" aria-expanded={!folded} aria-controls={region} onClick={toggle} title={account.email}>
         <ChevronRight size={12} aria-hidden className={`shrink-0 transition-transform duration-200 motion-reduce:transition-none ${folded ? "" : "rotate-90"}`} />
         <span className="min-w-0 flex-1 truncate">{account.email}</span>
       </button>
@@ -81,7 +81,7 @@ function Synced({ at }: { at: number }) {
 export function Sidebar({ views, accounts, outbox, current, onSelect, hasAccounts, busy, syncEnd, syncedAt, onSync, onCancelLogin, onStopSync, onCollapse }: Props) {
   const icon = { size: 16, strokeWidth: 1.7, "aria-hidden": true } as const;
   return (
-    <nav className="flex min-h-0 flex-col border-r border-border px-2 pt-2.5" aria-label={t("Bandejas")}>
+    <nav className="flex min-h-0 flex-col border-r border-border bg-sidebar px-2 pt-2.5" aria-label={t("Bandejas")}>
       <div data-tauri-drag-region className="flex h-[42px] shrink-0 justify-end">
         <IconButton label={t("Ocultar la barra lateral (Ctrl B)")} className={btn.round} onClick={onCollapse}><PanelLeftClose {...icon} /></IconButton>
       </div>
