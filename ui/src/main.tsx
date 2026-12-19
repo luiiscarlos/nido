@@ -5,7 +5,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { type AccountBoxes, type Action, type Filters, type SearchResults, type Sort, type Thread, type UnifiedView, type Waiting, api } from "./api";
 import { Sidebar } from "./Sidebar";
 import { Settings, type Tab } from "./Settings";
-import { useAppearance } from "./preferences";
+import { useAppearance, useWriting } from "./preferences";
 import { Tooltip } from "radix-ui";
 import { ArrowLeft, SquarePen } from "lucide-react";
 import { Resizer, WindowControls, slide, useColumns } from "./components/frame";
@@ -73,6 +73,7 @@ function App() {
   // The settings section on screen, or `null` while the mail is.
   const [settings, setSettings] = useState<Tab | null>(null);
   const appearance = useAppearance();
+  const proofing = useWriting();
   const spoken = useLanguage();
   const columns = useColumns();
   const [hidden, setHidden] = useState<string[]>([]);
@@ -456,6 +457,7 @@ function App() {
     {settings && (
       <Settings
         tab={settings}
+        writing={proofing}
         onTab={setSettings}
         onBack={() => setSettings(null)}
         error={error}
@@ -628,7 +630,7 @@ function App() {
           </div>
         )}
         {draft && (
-          <Composer start={draft} accounts={accounts ?? []} onClose={closeDraft} onLeave={mayLeave} onUnqueued={loadOutbox} />
+          <Composer start={draft} accounts={accounts ?? []} onClose={closeDraft} onLeave={mayLeave} onUnqueued={loadOutbox} spelling={proofing.dictionary} />
         )}
         {!draft && accounts?.length !== 0 && (
           <Reader

@@ -256,6 +256,13 @@ pub trait Preferences {
     fn set_preference(&self, key: &str, value: &str) -> Result<()>;
 }
 
+/// Spell checking in one language.
+pub trait SpellChecker {
+    fn knows(&self, word: &str) -> bool;
+    /// The best first; empty if it finds nothing close.
+    fn suggest(&self, word: &str) -> Vec<String>;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

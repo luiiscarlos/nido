@@ -57,6 +57,7 @@ export interface MenuItem {
   Icon?: ComponentType<LucideProps>;
   /** Set when the item is one of several to choose from. */
   checked?: boolean;
+  disabled?: boolean;
   select: () => void;
 }
 
@@ -75,10 +76,10 @@ function Items({ M, groups, disabled }: {
   return shown.map((group, n) => (
     <Fragment key={n}>
       {n > 0 && <M.Separator className="mx-1.5 my-1 h-px shrink-0 bg-border" />}
-      {group.map(({ label, Icon, checked, select }, i) => {
+      {group.map(({ label, Icon, checked, disabled: off, select }, i) => {
         const props = {
           title: label,
-          disabled,
+          disabled: disabled || off,
           onSelect: select,
           className: "mb-px flex h-8 cursor-default items-center gap-2.5 rounded-lg px-2.5 text-[13px] outline-none last:mb-0 data-[disabled]:opacity-45 data-[highlighted]:bg-accent",
           children: (
@@ -125,16 +126,18 @@ export function Menu({ label, icon, disabled, heading, groups, className = btn.i
 }
 
 /** The right-click menu of its child. */
-export function RightClick({ groups, disabled, children }: {
+export function RightClick({ groups, disabled, onClosed, children }: {
   groups: () => Groups;
   disabled: boolean;
+  /** The focus is about to go back to where it was; `preventDefault` leaves it where this puts it. */
+  onClosed?: (e: Event) => void;
   children: ReactNode;
 }) {
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger asChild>{children}</ContextMenu.Trigger>
       <ContextMenu.Portal>
-        <ContextMenu.Content collisionPadding={8} className={`${menuBox} max-h-[calc(100vh-16px)]`}>
+        <ContextMenu.Content collisionPadding={8} onCloseAutoFocus={onClosed} className={`${menuBox} max-h-[calc(100vh-16px)]`}>
           <Items M={ContextMenu} groups={groups} disabled={disabled} />
         </ContextMenu.Content>
       </ContextMenu.Portal>

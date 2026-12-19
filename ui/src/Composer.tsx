@@ -1,10 +1,11 @@
-import { t } from "./i18n";
+import { type Language, t } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { type Draft, type Message, type OpenDraft, api } from "./api";
 import { ChevronDown, Paperclip, X } from "lucide-react";
 import { Menu, btn } from "./components/ui";
 import { size } from "./format";
+import { MessageField } from "./MessageField";
 
 // Gmail takes 25 MB and attachments grow by a third when encoded. Rust checks it again.
 const MAX_FILES = 18 * 1024 * 1024;
@@ -72,9 +73,11 @@ interface Props {
   onLeave: () => boolean;
   /** Its message left the outbox. */
   onUnqueued: () => Promise<void>;
+  /** The language the message is checked in. `null`: it is not. */
+  spelling: Language | null;
 }
 
-export function Composer({ start, accounts, onClose, onLeave, onUnqueued }: Props) {
+export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelling }: Props) {
   const [account, setAccount] = useState(start.account);
   const [to, setTo] = useState(start.to);
   const [cc, setCc] = useState(start.cc ?? "");
@@ -219,7 +222,7 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued }: Prop
   const title = t(({ new: "Mensaje nuevo", reply: "Responder", forward: "Reenviar", forwardAttached: "Reenviar como adjunto", draft: "Borrador" } as const)[start.mode.kind]);
 
   return (
-    <form className="flex min-h-0 flex-1 flex-col overflow-y-auto px-[46px] pb-6 pt-8 group-data-[pane=hidden]/mail:px-[max(46px,calc((100%-800px)/2))]" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+    <form spellCheck={false} className="flex min-h-0 flex-1 flex-col overflow-y-auto px-[46px] pb-6 pt-8 group-data-[pane=hidden]/mail:px-[max(46px,calc((100%-800px)/2))]" onSubmit={(e) => { e.preventDefault(); void send(); }}>
       <h2 className="mb-[18px] font-display text-[30px] font-light leading-[1.12] tracking-[-0.02em]">{title}</h2>
       <fieldset disabled={sending} className="flex min-h-0 min-w-0 flex-1 flex-col">
         {start.mode.kind === "new" && accounts.length > 1 && (
@@ -238,7 +241,7 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued }: Prop
         <label className={field}><span className={name}>{t("Cc")}</span><input className={input} value={cc} onChange={(e) => setCc(e.target.value)} /></label>
         <label className={field}><span className={name}>{t("Cco")}</span><input className={input} value={bcc} onChange={(e) => setBcc(e.target.value)} /></label>
         <label className={field}><span className={name}>{t("Asunto")}</span><input className={input} value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
-        <textarea className="min-h-40 flex-1 resize-none py-[18px] leading-[1.7] placeholder:text-subtle-foreground" aria-label={t("Mensaje")} placeholder={t("Escribe el mensaje")} value={text} onChange={(e) => setText(e.target.value)} autoFocus={!!to} />
+        <MessageField value={text} onChange={setText} autoFocus={!!to} spelling={spelling} onError={setError} />
         {start.formatted && <p className="pb-3 text-xs text-muted-foreground">{t("Este borrador tiene formato. Si lo cambias o lo envías desde aquí, se quedará solo el texto.")}</p>}
         {start.mode.kind === "reply" && <p className="pb-3 text-xs text-muted-foreground">{t("Si el mensaje original tiene texto plano, se cita al enviar.")}</p>}
         {start.mode.kind === "forward" && <p className="pb-3 text-xs text-muted-foreground">{t("El mensaje original y sus adjuntos se incluyen al enviar.")}</p>}

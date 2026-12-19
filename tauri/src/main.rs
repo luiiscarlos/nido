@@ -6,6 +6,7 @@ mod compose;
 mod failure;
 mod outbox;
 mod session;
+mod spelling;
 mod views;
 
 use std::path::PathBuf;
@@ -526,6 +527,7 @@ fn main() {
             }
         }))
         .manage(Core::default())
+        .manage(spelling::Speller::default())
         .invoke_handler(tauri::generate_handler![
             core_status,
             views,
@@ -559,7 +561,10 @@ fn main() {
             deliver_outbox,
             release_queued,
             edit_queued,
-            discard_queued
+            discard_queued,
+            spelling::check_spelling,
+            spelling::suggest_spelling,
+            spelling::add_word
         ])
         .run(tauri::generate_context!())
         .expect("error while running nido");

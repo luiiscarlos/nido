@@ -1,0 +1,187 @@
+//! Which words of a text are misspelled, and the words the person taught nido.
+
+use std::collections::HashSet;
+
+use nido_domain::error::Result;
+use nido_domain::ports::{Preferences, SpellChecker};
+
+const OWN_WORDS: &str = "spelling.words";
+/// Longest word that is checked or kept, in characters: past it, it is not one.
+const MAX_WORD: usize = 50;
+const MAX_SUGGESTIONS: usize = 5;
+
+/// Where each misspelled word starts and ends, in UTF-16 units (how the window counts).
+/// Left alone: what is quoted (`>`), links, addresses, file names, anything with digits and
+/// whole words in capitals.
+pub fn misspelled(
+    checker: &impl SpellChecker,
+    own: &impl Preferences,
+    text: &str,
+) -> Result<Vec<(usize, usize)>> {
+    let own = own_words(own)?;
+    let mut found = vec![];
+    let mut at = 0;
+    for line in text.split_inclusive('\n') {
+        let quoted = line.starts_with('>');
+        for token in line.split_inclusive(char::is_whitespace) {
+            if !quoted && !is_address(token) {
+                for (start, word) in words(token) {
+                    if is_checked(word)
+                        && !own.contains(&word.to_lowercase())
+                        && !checker.knows(word)
+                    {
+                        let start = at + utf16(&token[..start]);
+                        found.push((start, start + utf16(word)));
+                    }
+                }
+            }
+            at += utf16(token);
+        }
+    }
+    Ok(found)
+}
+
+/// The best first.
+pub fn suggestions(checker: &impl SpellChecker, word: &str) -> Vec<String> {
+    if !is_checked(word) {
+        return vec![];
+    }
+    let mut found = checker.suggest(word);
+    found.truncate(MAX_SUGGESTIONS);
+    found
+}
+
+/// From now on the word is right, in any language. What is not a word is ignored.
+pub fn add_word(own: &impl Preferences, word: &str) -> Result<()> {
+    let whole = matches!(words(word).as_slice(), [(0, only)] if *only == word);
+    let word = word.to_lowercase();
+    let mut all = own_words(own)?;
+    if !whole || !is_checked(&word) || !all.insert(word) {
+        return Ok(());
+    }
+    let mut all: Vec<_> = all.into_iter().collect();
+    all.sort();
+    own.set_preference(OWN_WORDS, &all.join("\n"))
+}
+
+fn own_words(own: &impl Preferences) -> Result<HashSet<String>> {
+    let saved = own.preference(OWN_WORDS)?.unwrap_or_default();
+    Ok(saved.lines().map(str::to_owned).collect())
+}
+
+fn utf16(s: &str) -> usize {
+    s.encode_utf16().count()
+}
+
+/// Links, mail addresses, domains and file names: a dot or an at sign between letters.
+fn is_address(token: &str) -> bool {
+    let inner = token.trim_matches(|c: char| !c.is_alphanumeric());
+    inner.contains("://")
+        || inner.contains('@')
+        || inner.split('.').collect::<Vec<_>>().windows(2).any(|w| {
+            w[0].ends_with(char::is_alphanumeric) && w[1].starts_with(char::is_alphanumeric)
+        })
+}
+
+/// The words of a token and the byte where each starts. An apostrophe between letters is part of it.
+fn words(token: &str) -> Vec<(usize, &str)> {
+    let apostrophe = |c| matches!(c, '\'' | '’');
+    let mut at = 0;
+    let mut found = vec![];
+    for piece in token.split_inclusive(|c: char| !c.is_alphanumeric() && !apostrophe(c)) {
+        let word = piece.trim_matches(|c: char| !c.is_alphanumeric());
+        if !word.is_empty() {
+            let before = piece.len()
+                - piece
+                    .trim_start_matches(|c: char| !c.is_alphanumeric())
+                    .len();
+            found.push((at + before, word));
+        }
+        at += piece.len();
+    }
+    found
+}
+
+fn is_checked(word: &str) -> bool {
+    (2..=MAX_WORD).contains(&word.chars().count())
+        && !word.contains(char::is_numeric)
+        && word.contains(char::is_lowercase)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::RefCell;
+
+    /// Only knows these words.
+    struct Known(&'static [&'static str]);
+    impl SpellChecker for Known {
+        fn knows(&self, word: &str) -> bool {
+            self.0.contains(&word)
+        }
+        fn suggest(&self, _: &str) -> Vec<String> {
+            (0..9).map(|n| n.to_string()).collect()
+        }
+    }
+
+    #[derive(Default)]
+    struct Kept(RefCell<Option<String>>);
+    impl Preferences for Kept {
+        fn preference(&self, _: &str) -> Result<Option<String>> {
+            Ok(self.0.borrow().clone())
+        }
+        fn set_preference(&self, _: &str, value: &str) -> Result<()> {
+            *self.0.borrow_mut() = Some(value.into());
+            Ok(())
+        }
+    }
+
+    fn marked(text: &str, own: &Kept) -> Vec<String> {
+        let units: Vec<u16> = text.encode_utf16().collect();
+        misspelled(&Known(&["hola", "don't"]), own, text)
+            .unwrap()
+            .into_iter()
+            .map(|(from, to)| String::from_utf16(&units[from..to]).unwrap())
+            .collect()
+    }
+
+    #[test]
+    fn marks_the_words_where_the_window_counts_them() {
+        let own = Kept::default();
+        assert_eq!(
+            marked("hola 👋🏽 ¿qeu? «tal»\r\nhola-mal 'fin'", &own),
+            ["qeu", "tal", "mal", "fin"]
+        );
+        assert_eq!(marked("don't", &own), [""; 0]);
+    }
+
+    #[test]
+    fn leaves_alone_what_is_not_prose() {
+        let text =
+            "> citaa\nhttps://ejemplo.com/mal www.mal.com a@mal.com (informee.pdf) v2mal IVA x";
+        assert_eq!(marked(text, &Kept::default()), [""; 0]);
+        // The end of a sentence is not a domain.
+        assert_eq!(
+            marked("hola mal. hola mal...", &Kept::default()),
+            ["mal", "mal"]
+        );
+    }
+
+    #[test]
+    fn a_word_added_is_right_from_then_on_in_any_case() {
+        let own = Kept::default();
+        add_word(&own, "Nido").unwrap();
+        add_word(&own, "zeta").unwrap();
+        for bad in ["dos palabras", "a\nb", "", "\n"] {
+            add_word(&own, bad).unwrap();
+        }
+        assert_eq!(own.0.borrow().as_deref(), Some("nido\nzeta"));
+        assert_eq!(marked("nido Nido zeta mal", &own), ["mal"]);
+    }
+
+    #[test]
+    fn a_few_suggestions_and_none_for_what_is_not_checked() {
+        assert_eq!(suggestions(&Known(&[]), "qeu").len(), MAX_SUGGESTIONS);
+        assert!(suggestions(&Known(&[]), &"a".repeat(MAX_WORD + 1)).is_empty());
+    }
+}
