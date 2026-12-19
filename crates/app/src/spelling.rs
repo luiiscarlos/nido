@@ -74,19 +74,20 @@ pub fn corrected(
 }
 
 /// What the person surely meant: the only word that differs just in its accents or, if there is
-/// none, the best suggestion when it only has two letters in another order. Names are left alone:
-/// «Martin» may be right.
+/// none, the best suggestion when it only has two letters in another order. Nothing that
+/// starts with a capital: it may be a name, and «Martin» may be right.
 fn safe_fix(checker: &impl SpellChecker, word: &str) -> Option<String> {
+    if word.starts_with(char::is_uppercase) {
+        return None;
+    }
     let found = checker.suggest(word);
     let plain = without_accents(word);
     let mut accents = found.iter().filter(|s| without_accents(s) == plain);
-    let right = match (accents.next(), accents.next()) {
-        (Some(only), None) => only,
-        (None, _) => found.first().filter(|s| is_swap(word, s))?,
-        _ => return None,
-    };
-    let name = word.starts_with(char::is_uppercase) && !checker.knows(&right.to_lowercase());
-    (!name).then(|| right.clone())
+    match (accents.next(), accents.next()) {
+        (Some(only), None) => Some(only.clone()),
+        (None, _) => found.first().filter(|s| is_swap(word, s)).cloned(),
+        _ => None,
+    }
 }
 
 /// shortcut: only the accents of western languages, add the rest with their dictionaries.
@@ -99,13 +100,6 @@ fn without_accents(word: &str) -> String {
         'ú' | 'ù' | 'û' | 'ü' => 'u',
         'ñ' => 'n',
         'ç' => 'c',
-        'Á' | 'À' | 'Â' | 'Ä' | 'Ã' | 'Å' => 'A',
-        'É' | 'È' | 'Ê' | 'Ë' => 'E',
-        'Í' | 'Ì' | 'Î' | 'Ï' => 'I',
-        'Ó' | 'Ò' | 'Ô' | 'Ö' | 'Õ' => 'O',
-        'Ú' | 'Ù' | 'Û' | 'Ü' => 'U',
-        'Ñ' => 'N',
-        'Ç' => 'C',
         _ => c,
     };
     word.chars().map(plain).collect()
@@ -113,8 +107,8 @@ fn without_accents(word: &str) -> String {
 
 /// Two letters in a row that changed places, and nothing else.
 fn is_swap(a: &str, b: &str) -> bool {
-    let mut a: Vec<char> = a.to_lowercase().chars().collect();
-    let b: Vec<char> = b.to_lowercase().chars().collect();
+    let mut a: Vec<char> = a.chars().collect();
+    let b: Vec<char> = b.chars().collect();
     let Some(at) = a.iter().zip(&b).position(|(x, y)| x != y) else {
         return false;
     };
@@ -279,7 +273,6 @@ mod tests {
             ("«tambien»,", &["cambien", "también"], "«también»,"),
             ("qeu", &["que", "qu"], "que"),
             ("👋qeu-qeu", &["que"], "👋que-que"),
-            ("Despues", &["Después", "después"], "Después"),
         ] {
             assert_eq!(fix(typed, offers).as_deref(), Some(right), "{typed}");
         }
@@ -287,7 +280,7 @@ mod tests {
             ("envio", &["envío", "envió"][..]),
             ("tenmos", &["tenemos"]),
             ("thier", &["tier", "their"]),
-            ("Martin", &["Martín"]),
+            ("Martin", &["Martín", "martín"]),
             ("reunion.com", &["reunión"]),
             ("email", &[]),
             ("reunión", &["reunión"]),

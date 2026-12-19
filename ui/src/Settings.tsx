@@ -417,7 +417,7 @@ export function Settings(p: Props) {
                 <Row name={t("Revisar la ortografía")} description={t("Subraya las faltas del mensaje. El clic derecho sobre una palabra da sugerencias. El texto no sale de tu equipo.")}>
                   <Toggle label={t("Revisar la ortografía")} checked={p.writing.spelling} onChange={p.writing.setSpelling} />
                 </Row>
-                <Row name={t("Corregir al escribir")} description={t("Cambia solo las faltas claras, como «reunion» o «qeu», al terminar la palabra. Ctrl Z lo deshace.")}>
+                <Row name={t("Corregir al escribir")} description={t("Cambia solo las faltas claras, como «reunion» o «qeu», al terminar la palabra. No toca lo que empieza por mayúscula, que puede ser un nombre. Ctrl Z lo deshace.")}>
                   <Toggle label={t("Corregir al escribir")} checked={p.writing.correcting} disabled={!p.writing.spelling} onChange={p.writing.setCorrecting} />
                 </Row>
                 <Row

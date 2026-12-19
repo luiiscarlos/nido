@@ -225,7 +225,7 @@ export const en = {
   "Revisar la ortografía": "Check spelling",
   "Subraya las faltas del mensaje. El clic derecho sobre una palabra da sugerencias. El texto no sale de tu equipo.": "Underlines the misspelled words of the message. Right-click one for suggestions. The text never leaves your computer.",
   "Corregir al escribir": "Correct while typing",
-  "Cambia solo las faltas claras, como «reunion» o «qeu», al terminar la palabra. Ctrl Z lo deshace.": "Changes only the clear mistakes, like “teh” or “taht”, when you finish the word. Ctrl Z undoes it.",
+  "Cambia solo las faltas claras, como «reunion» o «qeu», al terminar la palabra. No toca lo que empieza por mayúscula, que puede ser un nombre. Ctrl Z lo deshace.": "Changes only the clear mistakes, like “teh” or “taht”, when you finish the word. Leaves alone anything with a capital, as it may be a name. Ctrl Z undoes it.",
   "Idioma de los mensajes": "Language of your messages",
   "Aparte del idioma de la app. Sistema: el de tu equipo.": "Separate from the app language. System: the one of your computer.",
   "Nido aún no tiene el diccionario del idioma de tu equipo, así que no revisa nada. Elige otro.": "Nido does not have the dictionary of your computer's language yet, so nothing is checked. Choose another.",
