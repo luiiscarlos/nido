@@ -5,11 +5,12 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga
 - [~] Primer release (`v0.1.0`, solo para Luis): fijar las acciones de la CI a SHA, tope de lectura de las respuestas de Gmail, datos de desarrollo aparte (`app.nido.dev`) y probar `release.yml` con un tag real
 - [ ] Antes de la primera release para otras personas: avisos de licencias de terceros (incluidas las fuentes, OFL-1.1)
-- [~] Corrector en el redactor: subrayar las faltas y que la persona elija la sugerencia; cambiar palabras solo al escribir es una opción de Ajustes, apagada por defecto (decisión de Luis, 2026-12-19). El idioma se elige en Ajustes, aparte del de la app: por defecto el del sistema, con más idiomas para descargar y uno principal. Antes, plan corto: el menú del navegador está bloqueado (#63) y los diccionarios no pueden ser GPL. En tres bloques (`plan/05-corrector.md`): hecho el 1 (subrayado, menú y ajustes, en español e inglés); siguiente, «Corregir al escribir»
+- [~] Corrector en el redactor: subrayar las faltas y que la persona elija la sugerencia; cambiar palabras solo al escribir es una opción de Ajustes, apagada por defecto (decisión de Luis, 2026-12-19). El idioma se elige en Ajustes, aparte del de la app: por defecto el del sistema, con más idiomas para descargar y uno principal. Antes, plan corto: el menú del navegador está bloqueado (#63) y los diccionarios no pueden ser GPL. En tres bloques (`plan/05-corrector.md`): hechos el 1 (subrayado, menú y ajustes, en español e inglés · #75) y el 2 («Corregir al escribir» · `feat/corregir-al-escribir`); siguiente, descargar más idiomas
 - [ ] Cuándo marcar un correo como leído, a elegir en Ajustes: al abrirlo, tras un tiempo abierto (por ejemplo, 2 minutos) o solo a mano (petición de Luis, 2026-12-19). Los tiempos y el valor por defecto, por decidir
 
 ## Hechas
 
+- [x] El mensaje del redactor ya no se rodea de un recuadro pegado al texto al escribir · `feat/corregir-al-escribir`
 - [x] Idioma de la app: español e inglés, a elegir en Ajustes; por defecto el del sistema, o inglés si es otro · `feat/idioma`
 - [x] Botones de plegar, opciones y acciones con el mismo estilo: los de la franja de acciones, agrupados en una sola pastilla por cada separador, pero independientes · `feat/botones-agrupados` (#73)
 - [x] Bandeja de salida: enviar sin conexión, en dos bloques (`plan/04-bandeja-de-salida.md`) · `feat/bandeja-salida` (#70) y `feat/bandeja-salida-ventana` (#72)
