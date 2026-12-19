@@ -152,13 +152,13 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
   );
   return (
     <RightClick groups={menu} disabled={acting}>
-    <li className="group relative data-[state=open]:bg-muted">
+    <li className="group relative">
       <button
         aria-current={!selecting && selected ? true : undefined}
         role={selecting ? "checkbox" : undefined}
         aria-checked={selecting ? marked : undefined}
         onClick={onOpen}
-        className={`relative flex w-full pr-[18px] text-left after:absolute after:bottom-0 after:right-[18px] after:h-px after:bg-border aria-[current]:bg-accent ${marked ? "bg-accent" : "group-hover:bg-muted/45"} ${wide ? "h-11 items-center gap-3 pl-[68px] after:left-[68px]" : `flex-col pl-[43px] after:left-[43px] pt-[11px] ${snippet ? "h-[104px]" : "h-[69px]"}`}`}
+        className={`relative isolate flex w-full pr-[18px] text-left before:absolute before:inset-x-2 before:inset-y-1 before:-z-10 before:rounded-xl after:absolute after:bottom-0 after:right-[18px] after:h-px after:bg-border group-data-[state=open]:before:bg-muted aria-[current]:before:bg-accent ${marked ? "before:bg-accent" : "group-hover:before:bg-muted/45"} ${wide ? "h-11 items-center gap-3 pl-[68px] after:left-[68px]" : `flex-col pl-[43px] after:left-[43px] pt-[11px] ${snippet ? "h-[104px]" : "h-[69px]"}`}`}
       >
         {selecting && (
           <span aria-hidden className={`absolute left-[17px] ${wide ? "top-3.5" : "top-[16px]"} grid size-4 place-items-center rounded-[5px] border ${marked ? "border-primary bg-primary text-primary-foreground" : "border-subtle-foreground"}`}>
