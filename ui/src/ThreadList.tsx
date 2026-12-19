@@ -367,7 +367,7 @@ export function ThreadList(props: Props) {
           {/* The more unread mail there is, the heavier the title. */}
           <h1
             data-tauri-drag-region
-            className="min-w-0 flex-1 truncate font-display text-2xl leading-7 tracking-[-0.02em] transition-[font-weight] duration-[400ms]"
+            className="min-w-0 flex-1 truncate font-display text-xl leading-7 tracking-[-0.02em] transition-[font-weight] duration-[400ms]"
             style={{ fontWeight: Math.round(300 + 450 * (1 - Math.exp(-props.unread / 30))) }}
           >
             {title}
