@@ -3,29 +3,41 @@
 Subraya las faltas al escribir y la persona elige la sugerencia. Estado (2026-12-19): plan; sin empezar.
 
 ## Qué corrector
-El que trae Windows (`ISpellChecker`), con la crate `windows`, que ya está en `Cargo.lock` a través de Tauri.
+Va dentro de nido y es igual en Windows y en Linux (decisión de Luis, 2026-12-19: no depender del sistema).
 
-- El texto no sale del equipo: no hay servicio en la nube.
-- Sin diccionarios en el repo ni licencias que revisar.
-- Admite elegir idioma desde nido, sea cual sea el de Windows.
-- **Probado (2026-12-19):** español e inglés disponibles; 22 ms en arrancar, menos de 80 ms para un párrafo con sus sugerencias y 290 ms para 55 000 caracteres.
+- **Motor:** `spellbook`, en Rust puro, del editor Helix. MPL-2.0, ya permitida en `deny.toml`. Lee diccionarios Hunspell, los de LibreOffice. No usa código C ni `unsafe` nuestro.
+- **El texto no sale del equipo.**
+- **Probado (2026-12-19):** carga en menos de 20 ms y revisa miles de palabras en pocos milisegundos. Las sugerencias tardan de 2 a 50 ms por palabra, así que se piden solo al abrir el menú.
 
-Descartado: el corrector de la vista web, que no deja elegir el idioma y cuyas sugerencias van en el menú del navegador (bloqueado, #63); y los diccionarios de Hunspell, casi todos con GPL o licencia mixta, que habría que descargar, guardar y actualizar.
+Descartados: el corrector de Windows (solo Windows) y el de la vista web (no deja elegir el idioma y sus sugerencias van en el menú del navegador, bloqueado en #63).
+
+## Diccionarios
+Solo con licencia permisiva. Con varias a elegir, se toma la MPL.
+
+| | Idiomas |
+|---|---|
+| Dentro de nido (unos 0,4 MB en total) | Español (MPL), inglés de EE. UU. (MIT y BSD) |
+| Para descargar | Inglés británico, francés, portugués, neerlandés, polaco, danés, rumano, griego, ruso, turco |
+| Fuera, por GPL o LGPL | Alemán, italiano, catalán, gallego, euskera, sueco, noruego, checo, ucraniano |
+
+La licencia es la que declara cada paquete: antes de incluir uno se comprueba en sus propios archivos. La del español y la del inglés ya están vistas; sus avisos van con la app.
+
+Las descargas salen de una lista fija dentro de nido, con versión y SHA-256 de cada archivo. Nido rechaza lo que no coincida.
 
 ## En la ventana
-- **Redactor:** faltas con subrayado ondulado en el mensaje y no en las direcciones ni el asunto. Clic derecho o Mayús F10 sobre la palabra: hasta 5 sugerencias, «Omitir» (en este mensaje) y «Añadir al diccionario» (el de Windows, vale para otras apps). En una palabra repetida, «Quitar la repetida».
-- Se revisa al parar de escribir, solo los párrafos que cambian. La palabra a medio escribir no se marca. Ni enlaces, ni direcciones, ni el texto citado.
-- **Ajustes > Redacción** (página nueva): «Revisar la ortografía» (encendido), «Idioma» (por defecto el del sistema) y «Corregir al escribir» (apagado).
-- **Más idiomas:** botón que abre los ajustes de idioma de Windows, donde se descargan. Al volver a nido aparecen en la lista.
+- **Redactor:** faltas con subrayado ondulado en el mensaje, no en las direcciones ni el asunto. Clic derecho o Mayús F10 sobre la palabra: hasta 5 sugerencias, «Omitir» (en este mensaje) y «Añadir al diccionario» (el de nido, en la base cifrada).
+- Se revisa al parar de escribir. No se marcan la palabra a medio escribir, los enlaces, las direcciones ni el texto citado.
+- **Ajustes > Redacción** (página nueva): «Revisar la ortografía» (encendido), «Idioma» (el del sistema por defecto, aparte del de la app) y «Corregir al escribir» (apagado).
 
 ## Corregir al escribir
-Windows no dice qué faltas son seguras de cambiar. Regla propuesta: solo cuando hay una única sugerencia, al terminar la palabra, y Ctrl Z lo deshace. Aun así se equivoca: «envio» da solo «envió», y no «envío». Por eso va apagado.
+Solo lo muy seguro: cuando hay una única sugerencia y cambia solo las tildes o dos letras de sitio («reunion», «tambien»), al terminar la palabra. Ctrl Z lo deshace. «envio» no se toca: puede ser «envío» o «envió».
 
 ## Arquitectura
-- Puerto `SpellChecker` en `domain`: idiomas, revisar (posiciones y sugerencias), añadir palabra.
-- Crate nuevo `crates/spell` con la implementación de Windows. Necesita `unsafe` (API de Windows), aislado ahí.
-- Linux: sin corrector de momento; los ajustes no aparecen.
+- Puerto `SpellChecker` en `domain`: revisar y sugerir.
+- Crate nuevo `crates/spell`: motor y diccionarios incluidos.
+- Las palabras propias, en `store`.
 
 ## Bloques
-1. **Corrector:** crate, subrayado, menú y ajustes de encendido e idioma.
-2. **Corregir al escribir:** la opción apagada por defecto.
+1. **Corrector:** crate, español e inglés, subrayado, menú y ajustes.
+2. **Corregir al escribir.**
+3. **Más idiomas:** descargarlos y quitarlos desde Ajustes.
