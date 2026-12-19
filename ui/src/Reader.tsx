@@ -214,11 +214,10 @@ export function Toolbar({ open, marked, acting, onChanged, onBatch, onClearMarks
   const allStarred = on.length > 0 && on.every((t) => t.starred);
   const icon = { size: 16, strokeWidth: 1.6, "aria-hidden": true } as const;
   const close = () => null;
-  const divider = <span className="mx-0.5 h-6 w-px bg-border" aria-hidden />;
   return (
     <div data-tauri-drag-region className="relative flex h-full min-w-0 flex-1">
     {/* Scrolls sideways when the window is too narrow for every action, instead of overlapping. */}
-    <div data-tauri-drag-region className={`flex h-full min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0 ${batch ? "px-2" : "justify-center"}`} role="toolbar" aria-label="Acciones de la conversación">
+    <div data-tauri-drag-region className={`flex h-full min-w-0 flex-1 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0 ${batch ? "px-2" : "justify-center"}`} role="toolbar" aria-label="Acciones de la conversación">
       {batch && (
         // In the flow, not over the buttons; the word goes first when the window is narrow. It grows
         // as much as the gap at the end, which keeps the buttons centred while there is room.
@@ -232,6 +231,7 @@ export function Toolbar({ open, marked, acting, onChanged, onBatch, onClearMarks
         </span>
         </span>
       )}
+      <div className={btn.group}>
       {back ? (
         <IconButton label={back.label} disabled={off} onClick={() => run({ kind: "restore" }, close)}><back.Icon {...icon} /></IconButton>
       ) : (
@@ -239,7 +239,8 @@ export function Toolbar({ open, marked, acting, onChanged, onBatch, onClearMarks
       )}
       {place !== "spam" && <IconButton label="Marcar como spam" disabled={off} onClick={() => run({ kind: "spam" }, close)}><OctagonAlert {...icon} /></IconButton>}
       {place !== "trash" && <IconButton label="Mover a la papelera" disabled={off} onClick={() => run({ kind: "trash" }, close)}><Trash2 {...icon} /></IconButton>}
-      {divider}
+      </div>
+      <div className={btn.group}>
       {allStarred ? (
         <IconButton label="Quitar estrella" disabled={off} onClick={() => run({ kind: "unstar" }, (o) => ({ ...o, starred: false }))}><StarOff {...icon} /></IconButton>
       ) : (
@@ -250,7 +251,8 @@ export function Toolbar({ open, marked, acting, onChanged, onBatch, onClearMarks
       ) : (
         <IconButton label="Marcar como leído" disabled={off} onClick={() => run({ kind: "read" }, (o) => ({ ...o, unread: false }))}><MailOpen {...icon} /></IconButton>
       )}
-      {divider}
+      </div>
+      <div className={btn.group}>
       <Menu
         label="Mover a"
         icon={<FolderInput {...icon} />}
@@ -265,6 +267,7 @@ export function Toolbar({ open, marked, acting, onChanged, onBatch, onClearMarks
         disabled={off}
         onPick={(mailbox, add) => run({ kind: "label", mailbox, on: add }, (o) => o)}
       />
+      </div>
       {batch && <span data-tauri-drag-region className="flex-1 basis-0" aria-hidden />}
     </div>
       {message && (

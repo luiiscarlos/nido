@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { Archive, ChevronRight, ClockArrowUp, Tag, X, FileText, Flag, Inbox, Info, type LucideIcon, Mail, OctagonAlert, PanelLeftClose, RefreshCw, Send, Square, Star, Trash2 } from "lucide-react";
 import type { AccountBoxes, View } from "./api";
-import { IconButton } from "./components/ui";
+import { IconButton, btn } from "./components/ui";
 import { ago } from "./format";
 
 interface Props {
@@ -86,7 +86,7 @@ export function Sidebar({ views, accounts, outbox, current, onSelect, hasAccount
   return (
     <nav className="flex min-h-0 flex-col border-r border-border px-2 pt-2.5" aria-label="Bandejas">
       <div data-tauri-drag-region className="flex h-[42px] shrink-0 justify-end">
-        <IconButton label="Ocultar la barra lateral (Ctrl B)" onClick={onCollapse}><PanelLeftClose {...icon} /></IconButton>
+        <IconButton label="Ocultar la barra lateral (Ctrl B)" className={btn.round} onClick={onCollapse}><PanelLeftClose {...icon} /></IconButton>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto">
         {views.map((v) => {
@@ -116,13 +116,10 @@ export function Sidebar({ views, accounts, outbox, current, onSelect, hasAccount
       </div>
       {/* Only with the dev server: a build leaves it out. */}
       {import.meta.env.DEV && (
-        <div className="mx-1 mb-2 mt-1 flex shrink-0 gap-2.5 rounded-xl bg-muted px-3 py-2.5 text-xs">
-          <Info size={14} aria-hidden className="mt-px shrink-0 text-subtle-foreground" />
-          <div className="min-w-0">
-            <p className="font-medium">Modo desarrollo</p>
-            <p className="mt-0.5 text-muted-foreground">No es la app instalada.</p>
-          </div>
-        </div>
+        <p className="mx-1 mb-2 mt-1 flex shrink-0 items-center gap-2.5 rounded-xl bg-muted px-3 py-2.5 text-xs font-medium">
+          <Info size={14} aria-hidden className="shrink-0 text-subtle-foreground" />
+          Modo desarrollo
+        </p>
       )}
       {(hasAccounts || busy !== null) && (
         <div className="flex items-center justify-between gap-1.5 border-t border-border py-2 pl-3 pr-1 text-xs text-subtle-foreground">

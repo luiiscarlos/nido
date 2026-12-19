@@ -360,9 +360,9 @@ export function ThreadList(props: Props) {
           {/* Always here: it slides in and out, and coming back from the settings does not replay it. */}
           <div
             inert={!props.collapsed}
-            className={`-ml-2 shrink-0 overflow-hidden transition-[width,opacity] ${slide} ${props.collapsed ? "w-11" : "w-2 opacity-0"}`}
+            className={`shrink-0 overflow-hidden transition-[width,opacity] ${slide} ${props.collapsed ? "w-[42px]" : "w-0 opacity-0"}`}
           >
-            <IconButton label="Mostrar la barra lateral (Ctrl B)" onClick={props.onExpand}><PanelLeftOpen size={16} aria-hidden /></IconButton>
+            <IconButton label="Mostrar la barra lateral (Ctrl B)" className={btn.round} onClick={props.onExpand}><PanelLeftOpen size={16} aria-hidden /></IconButton>
           </div>
           {/* The more unread mail there is, the heavier the title. */}
           <h1
@@ -376,7 +376,7 @@ export function ThreadList(props: Props) {
             label="Opciones"
             icon={<Ellipsis size={16} aria-hidden />}
             align="end"
-            className={`${btn.icon} -mr-2 ml-2 shrink-0`}
+            className={`${btn.round} ml-2 shrink-0`}
             groups={[[
               { label: "Ajustes", Icon: Settings, select: props.onSettings },
               { label: "Organizar bandejas", Icon: SlidersHorizontal, select: props.onOrganize },

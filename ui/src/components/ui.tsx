@@ -10,6 +10,10 @@ export const btn = {
   primary: `${pill} h-8 px-5 text-[13px] font-medium bg-primary text-primary-foreground hover:opacity-90`,
   soft: `${pill} h-8 px-4 text-[13px] font-medium bg-primary/6 text-primary hover:bg-primary/14`,
   icon: `${pill} size-8 justify-center text-muted-foreground hover:bg-accent`,
+  /** On a background of its own, like `soft`. */
+  round: `${pill} size-8 justify-center text-muted-foreground bg-primary/6 hover:bg-primary/14`,
+  /** Around several `icon`: they share one background, and each is still a button. */
+  group: "flex shrink-0 overflow-hidden rounded-full bg-primary/6 [&>button]:w-9 [&>button]:rounded-none [&>button]:hover:bg-primary/10",
 };
 
 export function Tip({ children }: { children: ReactNode }) {

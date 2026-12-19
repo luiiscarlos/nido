@@ -5,15 +5,15 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga
 - [~] Primer release (`v0.1.0`, solo para Luis): fijar las acciones de la CI a SHA, tope de lectura de las respuestas de Gmail, datos de desarrollo aparte (`app.nido.dev`) y probar `release.yml` con un tag real
 - [ ] Antes de la primera release para otras personas: avisos de licencias de terceros (incluidas las fuentes, OFL-1.1)
-- [~] Bandeja de salida: enviar sin conexión, en dos bloques (`plan/04-bandeja-de-salida.md`)
 - [ ] Idioma de la app: traducir toda la interfaz (botones, menús, Ajustes, nombres de bandejas, cita de las respuestas, página de inicio de sesión, fechas) y elegirlo en Ajustes. Español e inglés de momento; por defecto el del sistema, o inglés si es otro (decisión de Luis, 2026-12-19)
 - [ ] Corrector en el redactor: subrayar las faltas y que la persona elija la sugerencia; cambiar palabras solo al escribir es una opción de Ajustes, apagada por defecto (decisión de Luis, 2026-12-19). El idioma se elige en Ajustes, aparte del de la app: por defecto el del sistema, con más idiomas para descargar y uno principal. Antes, plan corto: el menú del navegador está bloqueado (#63) y los diccionarios no pueden ser GPL
-- [ ] Botones de plegar, opciones y acciones con el mismo estilo: los de la franja de acciones, agrupados en una sola pastilla por cada separador, pero independientes
 
 ## Hechas
 
-- [x] Aviso de «Modo desarrollo» en la barra lateral, justo encima de la sincronización, solo al arrancar la app en desarrollo · `feat/cabecera-lista`
-- [x] Cabecera de la lista: menú «···» con Ajustes y Organizar bandejas en lugar del nombre de la cuenta, y el botón de plegar a la derecha de la barra lateral, que al plegarla pasa a la izquierda del título con una animación · `feat/cabecera-lista`
+- [x] Botones de plegar, opciones y acciones con el mismo estilo: los de la franja de acciones, agrupados en una sola pastilla por cada separador, pero independientes · `feat/botones-agrupados`
+- [x] Bandeja de salida: enviar sin conexión, en dos bloques (`plan/04-bandeja-de-salida.md`) · `feat/bandeja-salida` (#70) y `feat/bandeja-salida-ventana`
+- [x] Aviso de «Modo desarrollo» en la barra lateral, justo encima de la sincronización, solo al arrancar la app en desarrollo · `feat/cabecera-lista` (#71)
+- [x] Cabecera de la lista: menú «···» con Ajustes y Organizar bandejas en lugar del nombre de la cuenta, y el botón de plegar a la derecha de la barra lateral, que al plegarla pasa a la izquierda del título con una animación · `feat/cabecera-lista` (#71)
 - [x] Errores traducibles: la ventana recibe los errores como código y los traduce en `ui/src/errors.ts`; los textos de `Error` pasan a inglés · `feat/errores-traducibles` (#69)
 - [x] Marca: el pájaro de origami de nido-electron en el favicon, la pantalla sin cuentas, la app y el instalador · `feat/marca` (#66)
 - [x] «Archivar» solo se ofrece si la conversación está en la bandeja, y «Devolver a la bandeja de entrada» si está archivada, en cualquier vista · `fix/archivar-archivadas` (#65)
