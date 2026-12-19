@@ -13,8 +13,9 @@ use crate::Dictionary;
 
 /// A fixed version: what is there cannot change, and each file is checked against its hash anyway.
 const BASE_URL: &str = "https://raw.githubusercontent.com/wooorm/dictionaries/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries";
-/// Without receiving anything.
+/// Without receiving anything, and for a whole file.
 const TIMEOUT: Duration = Duration::from_secs(30);
+const WHOLE_TIMEOUT: Duration = Duration::from_secs(600);
 
 /// Inside nido.
 const BUNDLED: [(&str, &str, &str); 2] = [
@@ -176,6 +177,7 @@ impl Library {
             .redirect(redirect::Policy::none())
             .connect_timeout(TIMEOUT)
             .read_timeout(TIMEOUT)
+            .timeout(WHOLE_TIMEOUT)
             .build()
             .map_err(|_| Error::Network("cannot set up the HTTPS client".into()))?;
         Ok(Self {
