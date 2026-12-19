@@ -50,7 +50,7 @@ pub fn reply(original: &Message, from: Address, text: &str) -> Result<OutgoingMe
     let sender = h
         .from
         .as_ref()
-        .ok_or_else(|| Error::Protocol("el mensaje no tiene remitente".into()))?;
+        .ok_or_else(|| Error::Protocol("the message has no sender".into()))?;
     let to = reply_to(h, &from.email);
     let mut m = outgoing(
         from,

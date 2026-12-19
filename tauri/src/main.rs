@@ -3,12 +3,14 @@
 
 mod actions;
 mod compose;
+mod failure;
 mod session;
 mod views;
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+use failure::Failure;
 use nido_app::text::printable;
 use nido_domain::model::{AccountId, Listing, MessageKey};
 use nido_domain::ports::{MessageStore, Preferences};
@@ -28,7 +30,7 @@ const DB_ENV: &str = "NIDO_DB";
 struct Core(Mutex<Option<Arc<Store>>>);
 
 impl Core {
-    fn store(&self, app: &tauri::AppHandle) -> Result<Arc<Store>, String> {
+    fn store(&self, app: &tauri::AppHandle) -> Result<Arc<Store>, Failure> {
         // A panic elsewhere must not leave every command failing: the slot is only ever `None` or a
         // ready store.
         let mut slot = self.0.lock().unwrap_or_else(|e| e.into_inner());
@@ -38,13 +40,13 @@ impl Core {
         let path: PathBuf = match std::env::var_os(DB_ENV) {
             Some(path) => path.into(),
             None => {
-                let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
-                std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+                let dir = app.path().app_data_dir().map_err(Failure::storage)?;
+                std::fs::create_dir_all(&dir).map_err(Failure::storage)?;
                 dir.join("nido.db")
             }
         };
-        let key = nido_auth::secrets::database_key().map_err(|e| e.to_string())?;
-        let store = Arc::new(Store::open(&path, &key).map_err(|e| e.to_string())?);
+        let key = nido_auth::secrets::database_key()?;
+        let store = Arc::new(Store::open(&path, &key)?);
         *slot = Some(store.clone());
         Ok(store)
     }
@@ -59,8 +61,8 @@ struct CoreStatus {
 // Commands are `async` so opening the database and asking the keyring never block the window.
 // The error text has no personal data (see `Error`).
 #[tauri::command(async)]
-fn core_status(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<CoreStatus, String> {
-    let accounts = core.store(&app)?.accounts().map_err(|e| e.to_string())?;
+fn core_status(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<CoreStatus, Failure> {
+    let accounts = core.store(&app)?.accounts()?;
     Ok(CoreStatus {
         version: env!("CARGO_PKG_VERSION"),
         accounts: accounts.len(),
@@ -71,16 +73,13 @@ const VIEW_ORDER: &str = "views.order";
 
 /// The sidebar views with their unread counts, in the order the person chose.
 #[tauri::command(async)]
-fn views(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<Vec<ViewDto>, String> {
+fn views(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<Vec<ViewDto>, Failure> {
     let store = core.store(&app)?;
-    let saved = store
-        .preference(VIEW_ORDER)
-        .map_err(|e| e.to_string())?
-        .unwrap_or_default();
+    let saved = store.preference(VIEW_ORDER)?.unwrap_or_default();
     ordered(saved.split(','))
         .into_iter()
         .map(|(rank, (id, name, scope))| {
-            let unread = store.unread_count(scope).map_err(|e| e.to_string())?;
+            let unread = store.unread_count(scope)?;
             Ok(ViewDto {
                 id,
                 name,
@@ -97,12 +96,12 @@ fn set_view_order(
     app: tauri::AppHandle,
     core: tauri::State<Core>,
     ids: Vec<String>,
-) -> Result<(), String> {
+) -> Result<(), Failure> {
     let order = ordered(ids.iter().map(String::as_str));
     let order: Vec<_> = order.iter().map(|(_, (id, ..))| *id).collect();
     core.store(&app)?
         .set_preference(VIEW_ORDER, &order.join(","))
-        .map_err(|e| e.to_string())
+        .map_err(Failure::from)
 }
 
 /// The mailboxes of each account, for the sidebar groups.
@@ -110,7 +109,7 @@ fn set_view_order(
 fn account_mailboxes(
     app: tauri::AppHandle,
     core: tauri::State<Core>,
-) -> Result<Vec<AccountBoxes>, String> {
+) -> Result<Vec<AccountBoxes>, Failure> {
     account_boxes(&*core.store(&app)?)
 }
 
@@ -121,11 +120,10 @@ const HIDDEN_VIEWS: &str = "views.hidden";
 fn hidden_views(
     app: tauri::AppHandle,
     core: tauri::State<Core>,
-) -> Result<Vec<&'static str>, String> {
+) -> Result<Vec<&'static str>, Failure> {
     let saved = core
         .store(&app)?
-        .preference(HIDDEN_VIEWS)
-        .map_err(|e| e.to_string())?
+        .preference(HIDDEN_VIEWS)?
         .unwrap_or_default();
     Ok(hideable(saved.split(',')))
 }
@@ -135,11 +133,11 @@ fn set_hidden_views(
     app: tauri::AppHandle,
     core: tauri::State<Core>,
     ids: Vec<String>,
-) -> Result<(), String> {
+) -> Result<(), Failure> {
     let value = hideable(ids.iter().map(String::as_str)).join(",");
     core.store(&app)?
         .set_preference(HIDDEN_VIEWS, &value)
-        .map_err(|e| e.to_string())
+        .map_err(Failure::from)
 }
 
 /// A page of conversations of a view, in the order kept for it; the pinned ones come only with the
@@ -152,7 +150,7 @@ fn threads(
     offset: usize,
     unread: bool,
     attachments: bool,
-) -> Result<ThreadsPage, String> {
+) -> Result<ThreadsPage, Failure> {
     let store = core.store(&app)?;
     let scope = &view_scope(&*store, &view)?;
     let sort = sort_of(&*store, &view)?;
@@ -163,19 +161,13 @@ fn threads(
         attachments,
     };
     let pinned = if offset == 0 {
-        store
-            .pinned_threads(scope, listing)
-            .map_err(|e| e.to_string())?
+        store.pinned_threads(scope, listing)?
     } else {
         vec![]
     };
-    let threads = store
-        .threads(scope, listing, PAGE, offset)
-        .map_err(|e| e.to_string())?;
+    let threads = store.threads(scope, listing, PAGE, offset)?;
     Ok(ThreadsPage {
-        total: store
-            .message_count(scope, listing)
-            .map_err(|e| e.to_string())?,
+        total: store.message_count(scope, listing)?,
         sort,
         pinned: thread_dtos(&*store, &pinned)?,
         more: threads.len() == PAGE,
@@ -190,7 +182,7 @@ fn set_sort(
     core: tauri::State<Core>,
     view: String,
     sort: Sort,
-) -> Result<(), String> {
+) -> Result<(), Failure> {
     views::set_sort(&*core.store(&app)?, view, sort)
 }
 
@@ -208,18 +200,16 @@ fn thread(
     account: String,
     id: String,
     place: Option<Place>,
-) -> Result<Vec<MessageDto>, String> {
+) -> Result<Vec<MessageDto>, Failure> {
     if !plain_id(&account) || !plain_id(&id) {
-        return Err("conversación no válida".into());
+        return Err("badConversation".into());
     }
     let store = core.store(&app)?;
-    let headers = store
-        .thread(&AccountId(account), &id, place.map(Place::role))
-        .map_err(|e| e.to_string())?;
+    let headers = store.thread(&AccountId(account), &id, place.map(Place::role))?;
     headers
         .iter()
         .map(|h| {
-            let body = store.body(&h.key).map_err(|e| e.to_string())?;
+            let body = store.body(&h.key)?;
             Ok(message_dto(h, body.as_ref(), false))
         })
         .collect()
@@ -233,9 +223,9 @@ async fn message_body(
     account: String,
     id: String,
     images: bool,
-) -> Result<MessageDto, String> {
+) -> Result<MessageDto, Failure> {
     if !plain_id(&account) || !plain_id(&id) {
-        return Err("mensaje no válido".into());
+        return Err("badMessage".into());
     }
     let store = core.store(&app)?;
     let backend = session::backend_of(&store, &account)?;
@@ -243,11 +233,9 @@ async fn message_body(
         account: AccountId(account),
         id,
     };
-    let message = nido_app::read::read_message(&backend, &*store, &key)
-        .await
-        .map_err(|e| e.to_string())?;
+    let message = nido_app::read::read_message(&backend, &*store, &key).await?;
     // The local header has the current flags; a message only known to the server has its own.
-    let local = store.header(&key).map_err(|e| e.to_string())?;
+    let local = store.header(&key)?;
     Ok(message_dto(
         local.as_ref().unwrap_or(&message.header),
         Some(&message),
@@ -263,9 +251,9 @@ async fn act(
     id: String,
     action: actions::Action,
     place: Option<Place>,
-) -> Result<bool, String> {
+) -> Result<bool, Failure> {
     if !plain_id(&account) || !plain_id(&id) {
-        return Err("conversación no válida".into());
+        return Err("badConversation".into());
     }
     let store = core.store(&app)?;
     actions::act(&store, account, &id, action, place).await
@@ -276,7 +264,7 @@ fn move_targets(
     app: tauri::AppHandle,
     core: tauri::State<Core>,
     account: String,
-) -> Result<Vec<actions::MailboxDto>, String> {
+) -> Result<Vec<actions::MailboxDto>, Failure> {
     actions::move_targets(&*core.store(&app)?, account)
 }
 
@@ -288,9 +276,9 @@ fn thread_labels(
     account: String,
     ids: Vec<String>,
     place: Option<Place>,
-) -> Result<Vec<actions::LabelDto>, String> {
+) -> Result<Vec<actions::LabelDto>, Failure> {
     if !plain_id(&account) || !ids.iter().all(|id| plain_id(id)) {
-        return Err("conversación no válida".into());
+        return Err("badConversation".into());
     }
     actions::thread_labels(&*core.store(&app)?, account, &ids, place)
 }
@@ -301,7 +289,7 @@ async fn search(
     core: tauri::State<'_, Core>,
     query: String,
     remote: bool,
-) -> Result<actions::SearchDto, String> {
+) -> Result<actions::SearchDto, Failure> {
     let store = core.store(&app)?;
     actions::search(&store, &query, remote).await
 }
@@ -315,10 +303,9 @@ fn openable(url: &str) -> Option<tauri::Url> {
 
 /// Opens a link of a message in the system browser. The window asks the person first.
 #[tauri::command(async)]
-fn open_link(url: String) -> Result<(), String> {
-    let url = openable(&url).ok_or("ese enlace no se puede abrir")?;
-    tauri_plugin_opener::open_url(url.as_str(), None::<&str>)
-        .map_err(|_| "no se pudo abrir el enlace".into())
+fn open_link(url: String) -> Result<(), Failure> {
+    let url = openable(&url).ok_or("badLink")?;
+    tauri_plugin_opener::open_url(url.as_str(), None::<&str>).map_err(|_| "linkNotOpened".into())
 }
 
 #[tauri::command]
@@ -327,7 +314,7 @@ async fn send(
     core: tauri::State<'_, Core>,
     draft: compose::Draft,
     saved: Option<String>,
-) -> Result<bool, String> {
+) -> Result<bool, Failure> {
     let store = core.store(&app)?;
     compose::send(&store, draft, saved.as_deref()).await
 }
@@ -338,7 +325,7 @@ async fn save_draft(
     core: tauri::State<'_, Core>,
     draft: compose::Draft,
     saved: Option<String>,
-) -> Result<String, String> {
+) -> Result<String, Failure> {
     let store = core.store(&app)?;
     compose::save_draft(&store, draft, saved.as_deref()).await
 }
@@ -349,7 +336,7 @@ async fn delete_draft(
     core: tauri::State<'_, Core>,
     account: String,
     id: String,
-) -> Result<(), String> {
+) -> Result<(), Failure> {
     let store = core.store(&app)?;
     compose::delete_draft(&store, &account, &id).await
 }
@@ -361,9 +348,9 @@ async fn open_draft(
     core: tauri::State<'_, Core>,
     account: String,
     id: String,
-) -> Result<compose::OpenDraft, String> {
+) -> Result<compose::OpenDraft, Failure> {
     if !plain_id(&account) || !plain_id(&id) {
-        return Err("mensaje no válido".into());
+        return Err("badMessage".into());
     }
     let store = core.store(&app)?;
     let key = MessageKey {
@@ -381,15 +368,12 @@ async fn save_attachment(
     account: String,
     id: String,
     index: usize,
-) -> Result<String, String> {
+) -> Result<String, Failure> {
     if !plain_id(&account) || !plain_id(&id) {
-        return Err("mensaje no válido".into());
+        return Err("badMessage".into());
     }
     let store = core.store(&app)?;
-    let dir = app
-        .path()
-        .download_dir()
-        .map_err(|_| "no se encuentra la carpeta de Descargas")?;
+    let dir = app.path().download_dir().map_err(|_| "noDownloads")?;
     let key = MessageKey {
         account: AccountId(account),
         id,
@@ -402,7 +386,7 @@ fn remove_account(
     app: tauri::AppHandle,
     core: tauri::State<Core>,
     email: String,
-) -> Result<(), String> {
+) -> Result<(), Failure> {
     let store = core.store(&app)?;
     session::remove_account(&store, &email)?;
     prune_sorts(&*store)
@@ -415,8 +399,8 @@ fn cancel_login() {
 
 /// The addresses of the connected accounts.
 #[tauri::command(async)]
-fn accounts(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<Vec<String>, String> {
-    let accounts = core.store(&app)?.accounts().map_err(|e| e.to_string())?;
+fn accounts(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<Vec<String>, Failure> {
+    let accounts = core.store(&app)?.accounts()?;
     Ok(accounts.iter().map(|a| printable(&a.email)).collect())
 }
 
@@ -426,7 +410,7 @@ fn sender_name(
     app: tauri::AppHandle,
     core: tauri::State<Core>,
     account: String,
-) -> Result<String, String> {
+) -> Result<String, Failure> {
     compose::sender_name(&*core.store(&app)?, &account)
 }
 
@@ -437,7 +421,7 @@ fn set_sender_name(
     core: tauri::State<Core>,
     account: String,
     name: String,
-) -> Result<String, String> {
+) -> Result<String, Failure> {
     compose::set_sender_name(&*core.store(&app)?, &account, &name)
 }
 
@@ -446,7 +430,7 @@ fn set_sender_name(
 async fn add_account(
     app: tauri::AppHandle,
     core: tauri::State<'_, Core>,
-) -> Result<String, String> {
+) -> Result<String, Failure> {
     let store = core.store(&app)?;
     session::add_account(&store).await
 }
@@ -458,7 +442,7 @@ fn stop_sync() {
 
 /// Syncs all the accounts. `false`: stopped with `stop_sync`.
 #[tauri::command]
-async fn sync(app: tauri::AppHandle, core: tauri::State<'_, Core>) -> Result<bool, String> {
+async fn sync(app: tauri::AppHandle, core: tauri::State<'_, Core>) -> Result<bool, Failure> {
     let store = core.store(&app)?;
     session::sync_all(&store).await
 }

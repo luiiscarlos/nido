@@ -4,24 +4,24 @@
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("credenciales inválidas o caducadas")]
+    #[error("invalid or expired credentials")]
     InvalidCredentials,
-    #[error("no hay sesión guardada para esta cuenta; ejecuta `nido login`")]
+    #[error("no saved session for this account; run `nido login`")]
     NoSession,
-    #[error("inicio de sesión cancelado, sin permisos o sin respuesta a tiempo")]
+    #[error("sign-in cancelled, refused or not answered in time")]
     LoginNotCompleted,
-    #[error("sin conexión o servidor inaccesible: {0}")]
+    #[error("offline or server unreachable: {0}")]
     Network(String),
-    #[error("petición o respuesta no válida: {0}")]
+    #[error("invalid request or response: {0}")]
     Protocol(String),
     /// El servidor ya no acepta el cursor: hay que sincronizar desde cero.
-    #[error("el punto de sincronización ha caducado")]
+    #[error("the sync cursor has expired")]
     CursorExpired,
-    #[error("no encontrado")]
+    #[error("not found")]
     NotFound,
-    #[error("error de almacenamiento: {0}")]
+    #[error("storage error: {0}")]
     Storage(String),
-    #[error("operación no soportada por este proveedor: {0}")]
+    #[error("not supported by this provider: {0}")]
     Unsupported(&'static str),
 }
 

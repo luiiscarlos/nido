@@ -17,10 +17,10 @@ fn entry(account: &AccountId) -> Result<Entry> {
 fn storage_error(e: KeyringError) -> Error {
     Error::Storage(
         match e {
-            KeyringError::NoStorageAccess(_) => "almacén de credenciales bloqueado o sin acceso",
-            KeyringError::NoDefaultStore => "no hay almacén de credenciales en este sistema",
-            KeyringError::TooLong(..) => "el token no cabe en el almacén de credenciales",
-            _ => "fallo del almacén de credenciales",
+            KeyringError::NoStorageAccess(_) => "credential store locked or not accessible",
+            KeyringError::NoDefaultStore => "no credential store on this system",
+            KeyringError::TooLong(..) => "the token does not fit in the credential store",
+            _ => "credential store failure",
         }
         .into(),
     )
@@ -37,7 +37,7 @@ pub fn database_key() -> Result<Secret> {
     }
     let mut bytes = [0u8; 32];
     getrandom::fill(&mut bytes)
-        .map_err(|_| Error::Storage("sin fuente de aleatoriedad del sistema".into()))?;
+        .map_err(|_| Error::Storage("no system randomness source".into()))?;
     let key: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
     entry.set_password(&key).map_err(storage_error)?;
     // Si otro proceso creó la suya a la vez, vale la que haya quedado guardada.

@@ -11,7 +11,7 @@ use nido_domain::model::Attachment;
 const MAX_TRIES: usize = 100;
 
 fn failed() -> Error {
-    Error::Storage("no se puede guardar el adjunto".into())
+    Error::Storage("cannot save the attachment".into())
 }
 
 /// Extension for an attachment that came without a name, from its media type (the common ones).
