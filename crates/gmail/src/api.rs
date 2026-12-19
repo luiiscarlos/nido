@@ -1142,7 +1142,8 @@ mod tests {
         };
         backend.send(&m).await.unwrap();
         *status.lock().unwrap() = 503;
-        assert!(backend.send(&m).await.is_err());
+        // To be tried later; a read that fails the same way is only about that message.
+        assert!(matches!(backend.send(&m).await, Err(Error::Network(_))));
         let seen = seen.lock().unwrap();
         assert_eq!(seen.len(), 2, "{seen:?}");
         let raw = seen[0]

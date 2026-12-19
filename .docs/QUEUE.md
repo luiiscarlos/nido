@@ -5,11 +5,12 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga
 - [~] Primer release (`v0.1.0`, solo para Luis): fijar las acciones de la CI a SHA, tope de lectura de las respuestas de Gmail, datos de desarrollo aparte (`app.nido.dev`) y probar `release.yml` con un tag real
 - [ ] Antes de la primera release para otras personas: avisos de licencias de terceros (incluidas las fuentes, OFL-1.1)
+- [ ] Antes de la primera release para otras personas: i18n completa (textos de la interfaz, nombres de bandejas, cita de las respuestas, página de inicio de sesión, fechas y elegir idioma)
 - [~] Bandeja de salida: enviar sin conexión, en dos bloques (`plan/04-bandeja-de-salida.md`)
 
 ## Hechas
 
-- [x] i18n: la ventana recibe los errores como código y los traduce en `ui/src/errors.ts`; los textos de `Error` pasan a inglés · `feat/errores-traducibles`
+- [x] Errores traducibles: la ventana recibe los errores como código y los traduce en `ui/src/errors.ts`; los textos de `Error` pasan a inglés · `feat/errores-traducibles` (#69)
 - [x] Marca: el pájaro de origami de nido-electron en el favicon, la pantalla sin cuentas, la app y el instalador · `feat/marca` (#66)
 - [x] «Archivar» solo se ofrece si la conversación está en la bandeja, y «Devolver a la bandeja de entrada» si está archivada, en cualquier vista · `fix/archivar-archivadas` (#65)
 - [x] En papelera y spam, la fila de una conversación se resume solo con los mensajes que están allí · `fix/fila-papelera` (#64)
