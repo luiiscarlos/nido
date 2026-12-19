@@ -175,7 +175,7 @@ export function MessageField({ value, onChange, autoFocus, spelling, correcting,
       >
         <textarea
           ref={field}
-          className={`${shared} relative resize-none bg-transparent placeholder:text-subtle-foreground`}
+          className={`${shared} relative resize-none bg-transparent outline-none! placeholder:text-subtle-foreground`}
           aria-label={t("Mensaje")}
           placeholder={t("Escribe el mensaje")}
           value={value}
