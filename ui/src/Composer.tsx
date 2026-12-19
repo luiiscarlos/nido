@@ -69,9 +69,11 @@ interface Props {
   onClose: (drafts: boolean, waiting?: { why: string | null }) => void;
   /** Nothing to save any more. Returns whether the window may close. */
   onLeave: () => boolean;
+  /** Its message left the outbox. */
+  onUnqueued: () => Promise<void>;
 }
 
-export function Composer({ start, accounts, onClose, onLeave }: Props) {
+export function Composer({ start, accounts, onClose, onLeave, onUnqueued }: Props) {
   const [account, setAccount] = useState(start.account);
   const [to, setTo] = useState(start.to);
   const [cc, setCc] = useState(start.cc ?? "");
@@ -96,6 +98,7 @@ export function Composer({ start, accounts, onClose, onLeave }: Props) {
     if (queuedId.current === null) return;
     await api.discardQueued(queuedId.current, false);
     queuedId.current = null;
+    await onUnqueued().catch(() => {});
   };
   const saved = useRef(start.saved ? { id: start.saved, account: start.account } : null);
   const touched = useRef(false);

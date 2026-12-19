@@ -40,6 +40,8 @@ const MAX_SNIPPET: usize = 200;
 
 pub(crate) enum ApiError {
     Status(u16),
+    /// Done, but the answer makes no sense.
+    Unreadable,
     Other(Error),
 }
 
@@ -53,6 +55,7 @@ impl From<ApiError> for Error {
     fn from(e: ApiError) -> Self {
         match e {
             ApiError::Other(e) => e,
+            ApiError::Unreadable => Error::Protocol("unreadable Gmail response".into()),
             ApiError::Status(401) => Error::InvalidCredentials,
             ApiError::Status(403) => Error::Protocol(
                 "Gmail denied access (403); check that the Gmail API is enabled".into(),
@@ -153,8 +156,7 @@ impl Api {
             }
             if matches!(status, 200 | 204) {
                 // Sin el error original: podría citar el contenido del correo.
-                return serde_json::from_slice(&body)
-                    .map_err(|_| Error::Protocol("unreadable Gmail response".into()).into());
+                return serde_json::from_slice(&body).map_err(|_| ApiError::Unreadable);
             }
             let ambiguous = method == Method::POST && matches!(status, 500 | 502..=504);
             if attempt == MAX_RETRIES || ambiguous || !is_temporary(status, &body) {
@@ -532,8 +534,11 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
 
     async fn act(&self, path: &[&str], body: &serde_json::Value) -> Result<()> {
         let token = self.auth.access_token(&self.account).await?;
-        let _: serde::de::IgnoredAny = self.api.post(&token, path, body).await.map_err(outage)?;
-        Ok(())
+        match self.api.post(&token, path, body).await {
+            // Gmail has done it and nothing of the answer is needed.
+            Ok(serde::de::IgnoredAny) | Err(ApiError::Unreadable) => Ok(()),
+            Err(e) => Err(outage(e)),
+        }
     }
 
     /// The whole message, attachments included.
@@ -1144,6 +1149,9 @@ mod tests {
         *status.lock().unwrap() = 503;
         // To be tried later; a read that fails the same way is only about that message.
         assert!(matches!(backend.send(&m).await, Err(Error::Network(_))));
+        // Done, whatever the answer says: taken for a refusal, it would be sent again.
+        let (garbled, _) = gmail(|_| (200, "<html>".into())).await;
+        garbled.send(&m).await.unwrap();
         let seen = seen.lock().unwrap();
         assert_eq!(seen.len(), 2, "{seen:?}");
         let raw = seen[0]

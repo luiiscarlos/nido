@@ -178,7 +178,9 @@ pub async fn discard(store: &Store, id: i64, draft: bool) -> Result<(), Failure>
     store.dequeue(id)?;
     if let (true, Some(draft)) = (draft, item.delivery.draft) {
         // Best effort: what matters is that it is not sent.
-        let _ = backend_of(store, &account)?.delete_draft(&draft).await;
+        if let Ok(backend) = backend_of(store, &account) {
+            let _ = backend.delete_draft(&draft).await;
+        }
     }
     Ok(())
 }

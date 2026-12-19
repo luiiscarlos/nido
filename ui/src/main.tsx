@@ -53,6 +53,13 @@ function App() {
   const [stamp, setStamp] = useState(0);
   const [draft, setDraft] = useState<Start | null>(null);
   const [outbox, setOutbox] = useState<Waiting[]>([]);
+  // Asked from several places: only the latest answer counts.
+  const outboxId = useRef(0);
+  const loadOutbox = useCallback(async () => {
+    const id = ++outboxId.current;
+    const items = await api.outbox();
+    if (id === outboxId.current) setOutbox(items ?? []);
+  }, []);
   // Why the mail of each account goes on waiting.
   const [reasons, setReasons] = useState<Record<string, string>>({});
   // Said for a while: nothing to do about it.
@@ -123,7 +130,7 @@ function App() {
     api.views().then(setViews).catch((e) => setError(String(e)));
     api.accountMailboxes().then(setGroups).catch((e) => setError(String(e)));
     api.accounts().then(setAccounts).catch((e) => setError(String(e)));
-    api.outbox().then((o) => setOutbox(o ?? [])).catch((e) => setError(String(e)));
+    loadOutbox().catch((e) => setError(String(e)));
   }, [stamp]);
 
   const run = (action: () => Promise<unknown>) => {
@@ -269,7 +276,7 @@ function App() {
       // The sent mail comes with a sync.
       if (sent > 0) void sync("sync").catch(() => {}).finally(() => setStamp((n) => n + 1));
     } finally {
-      setOutbox(await api.outbox());
+      await loadOutbox();
     }
   };
   const latestDeliver = useRef(deliver);
@@ -414,7 +421,7 @@ function App() {
     if (draft?.saved && drafts) setOpen(null);
     setDraft(null);
     if (drafts) void sync("sync").catch(() => {}).finally(() => setStamp((n) => n + 1));
-    api.outbox().then((o) => setOutbox(o ?? [])).catch((e) => setError(String(e)));
+    loadOutbox().catch((e) => setError(String(e)));
   };
   const changed = (next: Open | null) => {
     setOpen(next);
@@ -617,7 +624,7 @@ function App() {
           </div>
         )}
         {draft && (
-          <Composer start={draft} accounts={accounts ?? []} onClose={closeDraft} onLeave={mayLeave} />
+          <Composer start={draft} accounts={accounts ?? []} onClose={closeDraft} onLeave={mayLeave} onUnqueued={loadOutbox} />
         )}
         {!draft && accounts?.length !== 0 && (
           <Reader
