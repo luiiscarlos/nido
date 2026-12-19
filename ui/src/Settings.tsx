@@ -1,10 +1,10 @@
 import { type LanguageChoice, type Text, t, viewName } from "./i18n";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Inbox, LogOut, type LucideIcon, PenLine, Plus, RefreshCw, Search, Shield, Square, Sun, User } from "lucide-react";
+import { ArrowLeft, ChevronDown, Inbox, LogOut, type LucideIcon, PenLine, Plus, RefreshCw, Search, Shield, Square, Sun, Trash2, User } from "lucide-react";
 import { type View, type Waiting, api } from "./api";
-import { Confirm, IconButton, Toggle, btn } from "./components/ui";
-import { type Pane, type Theme, type useWriting, dictionaryOf } from "./preferences";
-import { fold } from "./format";
+import { Confirm, IconButton, Menu, Toggle, btn } from "./components/ui";
+import { type Pane, type Theme, type useWriting } from "./preferences";
+import { fold, size } from "./format";
 
 export type Tab = "accounts" | "appearance" | "views" | "writing" | "privacy";
 
@@ -88,6 +88,19 @@ function Row({ name, description, children }: { name: string; description?: stri
     </div>
   );
 }
+
+/** Each in its own language, to find it from any other. */
+const nameOfLanguage = (code: string) => {
+  const name = new Intl.DisplayNames([code], { type: "language", languageDisplay: "standard" }).of(code) ?? code;
+  return name.charAt(0).toLocaleUpperCase(code) + name.slice(1);
+};
+
+const about = ({ dictionaries, chosen }: Props["writing"]) =>
+  dictionaries.length === 0 || chosen?.ready
+    ? t("Aparte del idioma de la app. Un idioma nuevo se descarga al elegirlo.")
+    : chosen
+      ? t("El diccionario de este idioma no está en tu equipo, así que no se revisa nada.")
+      : t("Nido no tiene el diccionario del idioma de tu equipo, así que no revisa nada. Elige otro.");
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -355,6 +368,7 @@ export function Settings(p: Props) {
   const unsent = p.outbox.filter((w) => w.account === removing).length;
   // A ref, not state: two clicks in the same frame both see the old state.
   const removingNow = useRef(false);
+  const downloaded = p.writing.dictionaries.filter((d) => d.ready && d.size !== null);
   const current = tabs.find((t) => t.id === p.tab)!;
   return (
     <div className="relative grid h-full grid-cols-[224px_minmax(0,1fr)]">
@@ -413,6 +427,7 @@ export function Settings(p: Props) {
               </>
             )}
             {p.tab === "writing" && (
+              <>
               <Section title={t("Ortografía")}>
                 <Row name={t("Revisar la ortografía")} description={t("Subraya las faltas del mensaje. El clic derecho sobre una palabra da sugerencias. El texto no sale de tu equipo.")}>
                   <Toggle label={t("Revisar la ortografía")} checked={p.writing.spelling} onChange={p.writing.setSpelling} />
@@ -420,15 +435,44 @@ export function Settings(p: Props) {
                 <Row name={t("Corregir al escribir")} description={t("Cambia solo las faltas claras, como «reunion» o «qeu», al terminar la palabra. No toca lo que empieza por mayúscula, que puede ser un nombre. Ctrl Z lo deshace.")}>
                   <Toggle label={t("Corregir al escribir")} checked={p.writing.correcting} disabled={!p.writing.spelling} onChange={p.writing.setCorrecting} />
                 </Row>
-                <Row
-                  name={t("Idioma de los mensajes")}
-                  description={dictionaryOf(p.writing.language) ? t("Aparte del idioma de la app. Sistema: el de tu equipo.") : t("Nido aún no tiene el diccionario del idioma de tu equipo, así que no revisa nada. Elige otro.")}
-                >
-                  <Radios label={t("Idioma de los mensajes")} options={languages()} value={p.writing.language} onChange={p.writing.setLanguage} className="h-7 rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground">
-                    {(o) => o.name}
-                  </Radios>
+                <Row name={t("Idioma de los mensajes")} description={about(p.writing)}>
+                  {p.writing.downloading ? (
+                    <span role="status" className="shrink-0 text-[12.5px] text-muted-foreground">{t("Descargando…")}</span>
+                  ) : (
+                    <>
+                      {p.writing.chosen?.ready === false && <button className={`${btn.soft} shrink-0`} onClick={() => void p.writing.choose(p.writing.language)}>{t("Descargar")}</button>}
+                      <Menu
+                        label={t("Idioma de los mensajes")}
+                        align="end"
+                        className="flex h-[30px] shrink-0 items-center gap-1.5 rounded-full pl-3 pr-2.5 text-[12.5px] hover:bg-muted"
+                        icon={<>{p.writing.language === "system" ? t("Sistema") : nameOfLanguage(p.writing.language)}<ChevronDown size={12} aria-hidden className="shrink-0 opacity-70" /></>}
+                        groups={[
+                          [{ label: t("Sistema"), checked: p.writing.language === "system", select: () => void p.writing.choose("system") }],
+                          p.writing.dictionaries.map((d) => ({
+                            label: d.ready || d.size === null ? nameOfLanguage(d.code) : `${nameOfLanguage(d.code)} · ${size(d.size)}`,
+                            checked: p.writing.language === d.code,
+                            select: () => void p.writing.choose(d.code),
+                          })),
+                        ]}
+                      />
+                    </>
+                  )}
                 </Row>
+                {p.writing.error && <p role="alert" className="pt-2 text-[13px]">{p.writing.error}</p>}
               </Section>
+              {downloaded.length > 0 && (
+                <Section title={t("Diccionarios descargados")}>
+                  {downloaded.map((d) => {
+                    const used = d.code === p.writing.chosen?.code;
+                    return (
+                      <Row key={d.code} name={nameOfLanguage(d.code)} description={used ? `${t("En uso")} · ${size(d.size!)}` : size(d.size!)}>
+                        <IconButton label={t("Quitar {name}", { name: nameOfLanguage(d.code) })} disabled={used || p.writing.downloading} onClick={() => void p.writing.remove(d.code)}><Trash2 size={16} aria-hidden /></IconButton>
+                      </Row>
+                    );
+                  })}
+                </Section>
+              )}
+              </>
             )}
             {p.tab === "views" && (
               <Section title={t("Barra lateral")}>

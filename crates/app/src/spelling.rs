@@ -96,16 +96,28 @@ fn safe_fix(checker: &impl SpellChecker, word: &str) -> Option<String> {
     }
 }
 
-/// shortcut: only the accents of western languages, add the rest with their dictionaries.
+/// Only the letters of the languages that have a dictionary.
 fn without_accents(word: &str) -> String {
     let plain = |c| match c {
-        'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' => 'a',
-        'é' | 'è' | 'ê' | 'ë' => 'e',
+        'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' | 'ą' | 'ă' => 'a',
+        'é' | 'è' | 'ê' | 'ë' | 'ę' => 'e',
         'í' | 'ì' | 'î' | 'ï' => 'i',
         'ó' | 'ò' | 'ô' | 'ö' | 'õ' => 'o',
         'ú' | 'ù' | 'û' | 'ü' => 'u',
-        'ñ' => 'n',
-        'ç' => 'c',
+        'ñ' | 'ń' => 'n',
+        'ç' | 'ć' => 'c',
+        'ł' => 'l',
+        'ś' | 'ș' => 's',
+        'ț' => 't',
+        'ź' | 'ż' => 'z',
+        'ά' => 'α',
+        'έ' => 'ε',
+        'ή' => 'η',
+        'ί' | 'ϊ' | 'ΐ' => 'ι',
+        'ό' => 'ο',
+        'ύ' | 'ϋ' | 'ΰ' => 'υ',
+        'ώ' => 'ω',
+        'ё' => 'е',
         _ => c,
     };
     word.chars().map(plain).collect()

@@ -9,14 +9,14 @@ export type LanguageChoice = "system" | Language;
 export type Text = keyof typeof en;
 
 const KEY = "language";
-export const readLanguage = (key: string): LanguageChoice => {
-  const saved = localStorage.getItem(key);
+const read = (): LanguageChoice => {
+  const saved = localStorage.getItem(KEY);
   return saved === "es" || saved === "en" ? saved : "system";
 };
 const resolve = (choice: LanguageChoice): Language =>
   choice !== "system" ? choice : /^es\b/i.test(navigator.language) ? "es" : "en";
 
-let choice = readLanguage(KEY);
+let choice = read();
 let current = resolve(choice);
 document.documentElement.lang = current;
 const listeners = new Set<() => void>();

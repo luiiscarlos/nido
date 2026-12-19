@@ -565,7 +565,10 @@ fn main() {
             spelling::check_spelling,
             spelling::suggest_spelling,
             spelling::correct_spelling,
-            spelling::add_word
+            spelling::add_word,
+            spelling::dictionaries,
+            spelling::download_dictionary,
+            spelling::remove_dictionary
         ])
         .run(tauri::generate_context!())
         .expect("error while running nido");

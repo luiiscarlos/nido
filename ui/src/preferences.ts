@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { type Language, type LanguageChoice, readLanguage } from "./i18n";
+import { type Dictionary, api } from "./api";
 
 export type Theme = "system" | "dark" | "light";
 
@@ -47,16 +47,52 @@ export function useAppearance() {
 export function useWriting() {
   const [spelling, setSpelling] = useState(() => localStorage.getItem("spelling") !== "off");
   const [correcting, setCorrecting] = useState(() => localStorage.getItem("correct-typing") === "on");
-  const [language, setLanguage] = useState(() => readLanguage("writing-language"));
+  /** The code of a dictionary, or `system`. */
+  const [language, setLanguage] = useState(() => localStorage.getItem("writing-language") ?? "system");
   useEffect(() => localStorage.setItem("spelling", spelling ? "on" : "off"), [spelling]);
   useEffect(() => localStorage.setItem("correct-typing", correcting ? "on" : "off"), [correcting]);
   useEffect(() => localStorage.setItem("writing-language", language), [language]);
-  return { spelling, setSpelling, correcting, setCorrecting, language, setLanguage, dictionary: spelling ? dictionaryOf(language) : null };
+
+  const [dictionaries, setDictionaries] = useState<Dictionary[]>([]);
+  const [downloading, setDownloading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const attempt = async (job: () => Promise<void>) => {
+    setError(null);
+    try {
+      await job();
+    } catch (e) {
+      setError(String(e));
+    }
+    await api.dictionaries().then(setDictionaries, (e) => setError(String(e)));
+  };
+  useEffect(() => void attempt(async () => {}), []);
+  const of = (choice: string) => dictionaries.find((d) => d.code === (choice === "system" ? systemCode(dictionaries) : choice));
+  /** Downloads its dictionary if it is not here yet. Until then, the one before goes on. */
+  const choose = async (choice: string) => {
+    const wanted = of(choice);
+    if (!wanted || wanted.ready) return setLanguage(choice);
+    setDownloading(true);
+    await attempt(async () => {
+      await api.downloadDictionary(wanted.code);
+      setLanguage(choice);
+    });
+    setDownloading(false);
+  };
+  const remove = (code: string) => attempt(() => api.removeDictionary(code));
+
+  const chosen = of(language);
+  return {
+    spelling, setSpelling, correcting, setCorrecting, language, choose, dictionaries, remove, downloading, error,
+    /** The one of the chosen language. Nido may not have it, or not yet. */
+    chosen,
+    /** The one to check with. `null`: nothing is checked. */
+    dictionary: spelling && chosen?.ready ? chosen.code : null,
+  };
 }
 
-/** `null`: nido does not have the one of the system, and another would mark everything. */
-export const dictionaryOf = (choice: LanguageChoice): Language | null => {
-  if (choice !== "system") return choice;
-  const system = navigator.language.slice(0, 2).toLowerCase();
-  return system === "es" || system === "en" ? system : null;
+/** The one of the region if there is one; if not, any of the same language. */
+const systemCode = (dictionaries: Dictionary[]) => {
+  const system = navigator.language.toLowerCase();
+  const plain = (code: string) => code.toLowerCase().split("-")[0];
+  return (dictionaries.find((d) => d.code.toLowerCase() === system) ?? dictionaries.find((d) => plain(d.code) === plain(system)))?.code;
 };
