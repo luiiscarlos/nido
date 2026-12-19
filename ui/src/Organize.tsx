@@ -1,4 +1,5 @@
 import { GripVertical } from "lucide-react";
+import { AlertDialog } from "radix-ui";
 import { useRef, useState } from "react";
 import type { UnifiedView } from "./api";
 import { icons } from "./Sidebar";
@@ -90,7 +91,8 @@ export function Organize({ views, hidden, onSave, onClose }: {
         >
           Restablecer
         </button>
-        <button type="button" className={btn.ghost} onClick={onClose}>Cancelar</button>
+        {/* Takes the focus as the dialog opens. */}
+        <AlertDialog.Cancel className={btn.ghost}>Cancelar</AlertDialog.Cancel>
         <button type="button" className={btn.primary} onClick={() => onSave(rows.map((v) => v.id), off)}>Guardar</button>
       </div>
     </Modal>

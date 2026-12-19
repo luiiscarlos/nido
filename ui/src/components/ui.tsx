@@ -147,7 +147,12 @@ export function Modal({ title, description, className, children, onClose }: {
   onClose: () => void;
 }) {
   // Radix only gives the focus back to a trigger of its own.
-  const [before] = useState(() => document.activeElement);
+  const [before] = useState(() => {
+    const focused = document.activeElement;
+    // An item of a menu goes away with it: back to the button that opened the menu, which labels it.
+    const menu = focused?.closest("[role=menu]")?.getAttribute("aria-labelledby");
+    return (menu && document.getElementById(menu)) || focused;
+  });
   return (
     <AlertDialog.Root open onOpenChange={(open) => !open && onClose()}>
       <AlertDialog.Portal>

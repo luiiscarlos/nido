@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Archive, ArchiveRestore, Check, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, Paperclip, Pin, PinOff, Reply, ReplyAll, Search, SquareCheck, SquareMinus, Star, StarOff, Tag, Trash2 } from "lucide-react";
-import { IconButton, type MenuItem, RightClick, btn } from "./components/ui";
+import { Archive, ArchiveRestore, Check, Ellipsis, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, PanelLeftOpen, Paperclip, Pin, PinOff, Reply, ReplyAll, Search, Settings, SlidersHorizontal, SquareCheck, SquareMinus, Star, StarOff, Tag, Trash2 } from "lucide-react";
+import { IconButton, Menu, type MenuItem, RightClick, btn } from "./components/ui";
 import type { Action, Filed, Filters, Place, Sort, Thread } from "./api";
 import { LabelsAt } from "./LabelMenu";
 import { ListTools, active } from "./ListTools";
@@ -25,7 +25,13 @@ interface Props {
   /** Messages in the view; `null` until they are known. */
   total: number | null;
   unread: number;
-  accounts: string[];
+  /** The rows come from more than one account, so each says which. */
+  severalAccounts: boolean;
+  /** The sidebar is hidden: the button that brings it back goes here. */
+  collapsed: boolean;
+  onExpand: () => void;
+  onSettings: () => void;
+  onOrganize: () => void;
   onAct: (ts: Thread[], action: Action) => void;
   /** Starts an answer to the latest message; `null` while another one is being written. */
   onAnswer: ((t: Thread, kind: Answer) => void) | null;
@@ -273,7 +279,7 @@ export function ThreadList(props: Props) {
       t={t}
       pinned={pinned.includes(t)}
       query={props.query}
-      origin={props.accounts.length > 1 ? address(t.account).split("@")[0] : null}
+      origin={props.severalAccounts ? address(t.account).split("@")[0] : null}
       acting={props.acting}
       place={props.place}
       selecting={props.selecting}
@@ -347,7 +353,14 @@ export function ThreadList(props: Props) {
   return (
     <section className={`flex min-h-0 min-w-0 flex-col ${props.wide ? "" : "border-r border-border"}`} aria-label={title}>
       <header data-tauri-drag-region className="border-b border-border px-[18px] pb-3 pt-[18px]">
-        <div data-tauri-drag-region className="flex items-baseline gap-3">
+        <div data-tauri-drag-region className="flex h-7 items-center">
+          {/* Always here: it slides in and out, and coming back from the settings does not replay it. */}
+          <div
+            inert={!props.collapsed}
+            className={`-ml-2 shrink-0 overflow-hidden transition-[width,opacity,translate] duration-200 ${props.collapsed ? "w-11" : "w-2 -translate-x-2 opacity-0"}`}
+          >
+            <IconButton label="Mostrar la barra lateral (Ctrl B)" onClick={props.onExpand}><PanelLeftOpen size={16} aria-hidden /></IconButton>
+          </div>
           {/* The more unread mail there is, the heavier the title. */}
           <h1
             data-tauri-drag-region
@@ -356,11 +369,16 @@ export function ThreadList(props: Props) {
           >
             {title}
           </h1>
-          {props.accounts.length > 0 && (
-            <span className="min-w-0 max-w-[45%] truncate text-xs text-muted-foreground">
-              {props.accounts.length > 1 ? "Todas las cuentas" : props.accounts[0]}
-            </span>
-          )}
+          <Menu
+            label="Opciones"
+            icon={<Ellipsis size={16} aria-hidden />}
+            align="end"
+            className={`${btn.icon} -mr-2 ml-2 shrink-0`}
+            groups={[[
+              { label: "Ajustes", Icon: Settings, select: props.onSettings },
+              { label: "Organizar bandejas", Icon: SlidersHorizontal, select: props.onOrganize },
+            ]]}
+          />
         </div>
         <p data-tauri-drag-region className="mt-1 text-xs tabular-nums text-subtle-foreground">
           {props.query.trim() ? "En todo el correo" : summary(props.total, props.unread, active(props.filters))}

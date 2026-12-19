@@ -5,7 +5,7 @@ import { Sidebar } from "./Sidebar";
 import { Settings, type Tab } from "./Settings";
 import { useAppearance } from "./preferences";
 import { Tooltip } from "radix-ui";
-import { ArrowLeft, PanelLeftOpen, SquarePen } from "lucide-react";
+import { ArrowLeft, SquarePen } from "lucide-react";
 import { Resizer, WindowControls, useColumns } from "./components/frame";
 import { Organize } from "./Organize";
 import { Reader, Toolbar } from "./Reader";
@@ -426,8 +426,6 @@ function App() {
         onSync={() => run(() => sync("sync"))}
         onCancelLogin={() => void api.cancelLogin()}
         onStopSync={() => void api.stopSync()}
-        onSettings={() => setSettings("accounts")}
-        onOrganize={() => setOrganizing(true)}
       />}
       </div>
       <div className={covering ? "hidden" : `grid min-h-0 grid-cols-[minmax(0,1fr)] ${pane === "right" ? "col-start-2 row-span-full" : "col-start-2 row-start-2"}`}>
@@ -435,7 +433,11 @@ function App() {
         title={searching ? "Búsqueda" : title}
         total={total}
         unread={searching ? 0 : (selected?.unread ?? 0)}
-        accounts={!searching && group ? [group.email] : (accounts ?? [])}
+        severalAccounts={(searching || !group) && (accounts?.length ?? 0) > 1}
+        collapsed={columns.collapsed}
+        onExpand={columns.toggle}
+        onSettings={() => setSettings("accounts")}
+        onOrganize={() => setOrganizing(true)}
         onAct={act}
         onAnswer={draft ? null : answer}
         acting={acting}
@@ -470,9 +472,6 @@ function App() {
       </div>
       <div className={`row-start-1 min-w-0 ${pane === "right" ? "col-start-3" : "col-start-2"}`}>
         <div data-tauri-drag-region className="@container relative flex h-[52px] shrink-0 items-center gap-1 border-b border-border pl-3 pr-[124px]">
-          {columns.collapsed && (
-            <IconButton label="Mostrar la barra lateral (Ctrl B)" onClick={columns.toggle}><PanelLeftOpen size={16} aria-hidden /></IconButton>
-          )}
           {covering && open && !draft && (
             <IconButton label="Volver a la lista" onClick={() => setOpen(null)}><ArrowLeft size={16} aria-hidden /></IconButton>
           )}
