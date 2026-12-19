@@ -1,6 +1,6 @@
 # 04 · Bandeja de salida (envío sin conexión)
 
-Pulsar «Enviar» sin red guarda el mensaje en este equipo y sale solo al volver la conexión. Estado (2026-12-19): propuesto, sin código.
+Pulsar «Enviar» sin red guarda el mensaje en este equipo y sale solo al volver la conexión. Estado (2026-12-19): bloque 1 hecho; falta el bloque 2.
 
 ## Lo que no puede pasar
 1. **Enviar dos veces.** Si la respuesta de Gmail se pierde, no se sabe si el correo salió.
@@ -17,7 +17,7 @@ Todo envío pasa por un borrador de Gmail, con lo que ya existe (`save_draft` y 
    - sigue ahí: no había salido, y se envía;
    - ya no está: pudo salir, o lo borraron desde otro sitio. Nunca se da por enviado: se aparta y decide la persona, mirando en Enviados. Si constaba «intentado», el aviso dice que puede que saliera.
 
-**Por comprobar con Gmail real antes de construir encima:** que reenviar un borrador ya enviado responde 404.
+**Comprobado con Gmail real (2026-12-19):** enviar o guardar otra vez un borrador ya enviado responde 404, tanto al momento como 15 segundos después, y solo hay un correo.
 
 ## Qué hace cada fallo
 
