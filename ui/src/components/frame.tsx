@@ -35,11 +35,26 @@ function saved(key: string, fallback: number) {
   return n > 1 ? n / window.innerWidth : n;
 }
 
+/** Everything that moves with the sidebar, so that it moves as one. */
+export const slide = "duration-[260ms] ease-drawer";
+const SLIDE = 300;
+
 /** Column widths, and the height of the list over the reader, in pixels: a fraction of the window, so they grow and shrink with it, within what fits. */
 export function useColumns() {
   const [sidebar, setSidebar] = useState(() => saved("sidebarWidth", sidebarRange.initial));
   const [list, setList] = useState(() => saved("listWidth", listRange.initial));
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem("sidebar") === "closed");
+  // Only while the sidebar comes or goes: dragging an edge or resizing the window is not animated.
+  const [sliding, setSliding] = useState(false);
+  const toggle = useCallback(() => {
+    setCollapsed((c) => !c);
+    setSliding(true);
+  }, []);
+  useEffect(() => {
+    if (!sliding) return;
+    const timer = setTimeout(() => setSliding(false), SLIDE);
+    return () => clearTimeout(timer);
+  }, [sliding, collapsed]);
   const [width, setWidth] = useState(window.innerWidth);
   const [height, setHeight] = useState(() => saved("listHeight", heightRange.initial));
   const [room, setRoom] = useState(window.innerHeight - BAR);
@@ -52,7 +67,7 @@ export function useColumns() {
       if (e.key.toLowerCase() !== "b" || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.repeat) return;
       if (e.target instanceof Element && e.target.closest("input, textarea, [contenteditable]")) return;
       e.preventDefault();
-      setCollapsed((c) => !c);
+      toggle();
     };
     window.addEventListener("resize", resize);
     window.addEventListener("keydown", key);
@@ -69,13 +84,15 @@ export function useColumns() {
   }, [sidebar, list, height, collapsed]);
 
   const sidebarMax = Math.min(Math.round(sidebarRange.max * width), width - listRange.min - READER_MIN);
-  const s = collapsed ? 0 : clamp(sidebar * width, sidebarRange.min, sidebarMax);
+  const shown = clamp(sidebar * width, sidebarRange.min, sidebarMax);
+  const s = collapsed ? 0 : shown;
   const listMax = Math.min(Math.round(listRange.max * width), width - s - READER_MIN);
   const heightMax = room - heightRange.reader;
   return {
     collapsed,
-    toggle: useCallback(() => setCollapsed((c) => !c), []),
-    sidebar: { width: s, min: sidebarRange.min, max: sidebarMax, set: (n: number) => setSidebar(n / width) },
+    toggle,
+    sliding,
+    sidebar: { width: s, /** Also while it is hidden. */ shown, min: sidebarRange.min, max: sidebarMax, set: (n: number) => setSidebar(n / width) },
     list: { width: clamp(list * width, listRange.min, listMax), min: listRange.min, max: listMax, set: (n: number) => setList(n / width) },
     rows: { width: clamp(height * room, heightRange.min, heightMax), min: heightRange.min, max: heightMax, set: (n: number) => setHeight(n / room) },
   };

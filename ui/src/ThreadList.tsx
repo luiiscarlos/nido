@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Archive, ArchiveRestore, Check, Ellipsis, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, PanelLeftOpen, Paperclip, Pin, PinOff, Reply, ReplyAll, Search, Settings, SlidersHorizontal, SquareCheck, SquareMinus, Star, StarOff, Tag, Trash2 } from "lucide-react";
 import { IconButton, Menu, type MenuItem, RightClick, btn } from "./components/ui";
 import type { Action, Filed, Filters, Place, Sort, Thread } from "./api";
+import { slide } from "./components/frame";
 import { LabelsAt } from "./LabelMenu";
 import { ListTools, active } from "./ListTools";
 import { fold, shortDate } from "./format";
@@ -352,12 +353,12 @@ export function ThreadList(props: Props) {
   }, []);
   return (
     <section className={`flex min-h-0 min-w-0 flex-col ${props.wide ? "" : "border-r border-border"}`} aria-label={title}>
-      <header data-tauri-drag-region className="border-b border-border px-[18px] pb-3 pt-[18px]">
+      <header data-tauri-drag-region className="border-b border-border px-[18px] pb-3 pt-3">
         <div data-tauri-drag-region className="flex h-7 items-center">
           {/* Always here: it slides in and out, and coming back from the settings does not replay it. */}
           <div
             inert={!props.collapsed}
-            className={`-ml-2 shrink-0 overflow-hidden transition-[width,opacity,translate] duration-200 ${props.collapsed ? "w-11" : "w-2 -translate-x-2 opacity-0"}`}
+            className={`-ml-2 shrink-0 overflow-hidden transition-[width,opacity] ${slide} ${props.collapsed ? "w-11" : "w-2 opacity-0"}`}
           >
             <IconButton label="Mostrar la barra lateral (Ctrl B)" onClick={props.onExpand}><PanelLeftOpen size={16} aria-hidden /></IconButton>
           </div>
