@@ -1,6 +1,6 @@
 # 05 · Corrector en el redactor
 
-Subraya las faltas al escribir y la persona elige la sugerencia. Estado (2026-12-19): plan; sin empezar.
+Subraya las faltas al escribir y la persona elige la sugerencia. Estado (2026-12-19): bloque 1 hecho (`feat/corrector`); faltan el 2 y el 3.
 
 ## Qué corrector
 Va dentro de nido y es igual en Windows y en Linux (decisión de Luis, 2026-12-19: no depender del sistema).
@@ -24,9 +24,14 @@ La licencia es la que declara cada paquete: antes de incluir uno se comprueba en
 
 Las descargas salen de una lista fija dentro de nido, con versión y SHA-256 de cada archivo. Nido rechaza lo que no coincida.
 
+Cuándo se descarga y se carga cada uno (decisión de Luis, 2026-12-19):
+- Nada se descarga por adelantado: un idioma se descarga al elegirlo en Ajustes.
+- En memoria solo está el que se usa. Los demás descargados se quedan en el disco.
+- Al volver a uno ya descargado, se carga sin descargarlo otra vez.
+
 ## En la ventana
 - **Redactor:** faltas con subrayado ondulado en el mensaje, no en las direcciones ni el asunto. Clic derecho o Mayús F10 sobre la palabra: hasta 5 sugerencias, «Omitir» (en este mensaje) y «Añadir al diccionario» (el de nido, en la base cifrada).
-- Se revisa al parar de escribir. No se marcan la palabra a medio escribir, los enlaces, las direcciones ni el texto citado.
+- Se revisa al parar de escribir. No se marcan la palabra a medio escribir, los enlaces, las direcciones, el texto citado, las siglas ni lo que lleva cifras.
 - **Ajustes > Redacción** (página nueva): «Revisar la ortografía» (encendido), «Idioma» (el del sistema por defecto, aparte del de la app) y «Corregir al escribir» (apagado).
 
 ## Corregir al escribir
@@ -38,6 +43,6 @@ Solo lo muy seguro: cuando hay una única sugerencia y cambia solo las tildes o 
 - Las palabras propias, en `store`.
 
 ## Bloques
-1. **Corrector:** crate, español e inglés, subrayado, menú y ajustes.
+1. **Corrector (hecho):** crate, español e inglés, subrayado, menú y ajustes.
 2. **Corregir al escribir.**
-3. **Más idiomas:** descargarlos y quitarlos desde Ajustes.
+3. **Más idiomas:** descargarlos al elegirlos y quitarlos desde Ajustes.
