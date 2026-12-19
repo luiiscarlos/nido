@@ -1,0 +1,50 @@
+# 04 · Bandeja de salida (envío sin conexión)
+
+Pulsar «Enviar» sin red guarda el mensaje en este equipo y sale solo al volver la conexión. Estado (2026-12-19): propuesto, sin código.
+
+## Lo que no puede pasar
+1. **Enviar dos veces.** Si la respuesta de Gmail se pierde, no se sabe si el correo salió.
+2. **Perder un mensaje**, aunque se cierre la app o falle a medias.
+3. **Dar por enviado algo que no salió.**
+
+## Cómo se evita el envío doble
+Todo envío pasa por un borrador de Gmail, con lo que ya existe (`save_draft` y `send_draft`):
+
+1. El mensaje se guarda en la base local.
+2. Se crea su borrador en Gmail y se apunta el id. Si esto falla a medias, como mucho sobra un borrador; no sale ningún correo.
+3. Se apunta «intentado» y se envía ese borrador. Gmail lo borra al enviarlo.
+4. Si la respuesta se pierde, se reintenta el mismo borrador:
+   - sigue ahí: no había salido, y se envía;
+   - ya no está y constaba «intentado»: salió, y se quita de la cola;
+   - ya no está y no constaba: lo borraron o enviaron desde otro sitio. No se envía y se avisa.
+
+**Por comprobar con Gmail real antes de construir encima:** que reenviar un borrador ya enviado responde 404.
+
+## Qué hace cada fallo
+
+| Fallo | Resultado |
+|---|---|
+| Sin red, o Gmail con error 5xx | Espera y se reintenta |
+| Sesión caducada | Espera; avisa de que hay que iniciar sesión |
+| Gmail rechaza el mensaje | No se reintenta; avisa y se puede editar |
+
+Se reintenta al volver la red, al abrir la app y con cada sincronización (5 minutos). Un mensaje cada vez por cuenta.
+
+## En la ventana
+- «Enviar» funciona como ahora si hay red. Si no la hay, el redactor se cierra y avisa de que saldrá al volver la conexión.
+- «Bandeja de salida» aparece en la barra lateral solo si hay algo dentro, con el número.
+- Cada mensaje muestra para quién es y por qué espera, con «Enviar ahora», «Editar» y «Descartar». Con un envío «intentado» sin resolver, editar y descartar se bloquean hasta saber si salió.
+- Al cerrar la app o quitar una cuenta con mensajes esperando, se avisa.
+
+## Fuera
+- Enviar con la app cerrada.
+- Reenviar sin red: hace falta descargar el original con sus adjuntos. Escribir y responder a correos ya descargados sí funciona.
+- Guardar borradores sin red y deshacer envío. La cola deja hecho parte del camino.
+
+## Datos
+Migración `0008`: tabla `outbox` en la base cifrada, con el mensaje entero (incluidos `Bcc` y adjuntos). Se borra al enviarse, y con la cuenta. Nada de su contenido en errores ni logs.
+
+## Bloques
+Un PR cada uno.
+1. **Núcleo:** tabla, puerto `Outbox` en `domain` y caso de uso en `app`. Tests: sin red, respuesta perdida, 5xx, borrador borrado fuera, cierre entre pasos.
+2. **Ventana:** redactor, bandeja de salida y avisos. Simulador y prueba en la app real con la red cortada.
