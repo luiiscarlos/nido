@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Inbox, LogOut, type LucideIcon, Plus, RefreshCw, Search, Shield, Square, Sun, User } from "lucide-react";
-import { type View, api } from "./api";
+import { type View, type Waiting, api } from "./api";
 import { Confirm, IconButton, Toggle, btn } from "./components/ui";
 import type { Pane, Theme } from "./preferences";
 import { fold } from "./format";
@@ -102,6 +102,8 @@ interface Props {
   onStopSync: () => void;
   /** Resolves when the removal is over, failed or not (the error is in `error`). */
   onRemoveAccount: (email: string) => Promise<unknown>;
+  /** The mail waiting to be sent. */
+  outbox: Waiting[];
   theme: Theme;
   onTheme: (theme: Theme) => void;
   pane: Pane;
@@ -338,6 +340,7 @@ function Accounts({ p, onRemove }: { p: Props; onRemove: (email: string) => void
 export function Settings(p: Props) {
   // The account whose removal is waiting for confirmation.
   const [removing, setRemoving] = useState<string | null>(null);
+  const unsent = p.outbox.filter((w) => w.account === removing).length;
   // A ref, not state: two clicks in the same frame both see the old state.
   const removingNow = useRef(false);
   const current = tabs.find((t) => t.id === p.tab)!;
@@ -434,6 +437,7 @@ export function Settings(p: Props) {
         >
           <span className="text-foreground [overflow-wrap:anywhere]">{removing}</span>
           <p className="mt-1.5">Se borran de este equipo su acceso y el correo descargado. En Gmail no cambia nada.</p>
+          {unsent > 0 && <p className="mt-1.5 text-foreground">{unsent === 1 ? "Se perderá 1 mensaje que está" : `Se perderán ${unsent} mensajes que están`} en la bandeja de salida sin enviar.</p>}
         </Confirm>
       )}
     </div>

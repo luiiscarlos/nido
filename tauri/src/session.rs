@@ -13,6 +13,7 @@ use nido_store::Store;
 use tokio::task::JoinSet;
 
 use crate::failure::Failure;
+use crate::outbox::DELIVERING;
 
 /// The client embedded at build time (from the `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`
 /// variables, or the secrets of the same name in CI; extractable, Google accepts that for desktop
@@ -128,6 +129,8 @@ pub fn remove_account(store: &Store, shown: &str) -> Result<(), Failure> {
         .ok_or("unknownAccount")?;
     // A running sync would write the account back.
     let _claim = Claim::take(&mut claimed(), &account.id).ok_or("syncRunning")?;
+    // Nor while its mail is going out.
+    let _sending = DELIVERING.try_lock().map_err(|_| "sendingNow")?;
     KeyringTokenStore.delete(&account.id)?;
     store.remove_account(&account.id).map_err(Failure::from)
 }

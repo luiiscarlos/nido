@@ -1,6 +1,7 @@
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { type AccountBoxes, type Action, type Filters, type SearchResults, type Sort, type Thread, type UnifiedView, api } from "./api";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { type AccountBoxes, type Action, type Filters, type SearchResults, type Sort, type Thread, type UnifiedView, type Waiting, api } from "./api";
 import { Sidebar } from "./Sidebar";
 import { Settings, type Tab } from "./Settings";
 import { useAppearance } from "./preferences";
@@ -8,9 +9,10 @@ import { Tooltip } from "radix-ui";
 import { ArrowLeft, SquarePen } from "lucide-react";
 import { Resizer, WindowControls, slide, useColumns } from "./components/frame";
 import { Organize } from "./Organize";
+import { Outbox } from "./Outbox";
 import { Reader, Toolbar } from "./Reader";
-import { IconButton, btn } from "./components/ui";
-import { Composer, type Start, forwardAttachedOf, forwardOf, replyAllTo, replyTo, resume } from "./Composer";
+import { Confirm, IconButton, btn } from "./components/ui";
+import { Composer, type Start, forwardAttachedOf, forwardOf, replyAllTo, replyTo, resume, rewrite } from "./Composer";
 import { type Answer, type Open, ThreadList } from "./ThreadList";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/bricolage-grotesque";
@@ -50,6 +52,16 @@ function App() {
   // Bumped after a sync, a sign-in or an action so the sidebar and the list reload.
   const [stamp, setStamp] = useState(0);
   const [draft, setDraft] = useState<Start | null>(null);
+  const [outbox, setOutbox] = useState<Waiting[]>([]);
+  // Why the mail of each account goes on waiting.
+  const [reasons, setReasons] = useState<Record<string, string>>({});
+  // Said for a while: nothing to do about it.
+  const [note, setNote] = useState<string | null>(null);
+  useEffect(() => {
+    if (!note) return;
+    const timer = setTimeout(() => setNote(null), 10_000);
+    return () => clearTimeout(timer);
+  }, [note]);
   // The settings section on screen, or `null` while the mail is.
   const [settings, setSettings] = useState<Tab | null>(null);
   const appearance = useAppearance();
@@ -111,6 +123,7 @@ function App() {
     api.views().then(setViews).catch((e) => setError(String(e)));
     api.accountMailboxes().then(setGroups).catch((e) => setError(String(e)));
     api.accounts().then(setAccounts).catch((e) => setError(String(e)));
+    api.outbox().then((o) => setOutbox(o ?? [])).catch((e) => setError(String(e)));
   }, [stamp]);
 
   const run = (action: () => Promise<unknown>) => {
@@ -161,6 +174,7 @@ function App() {
   const current = useRef(0);
   const load = useCallback(
     (offset: number) => {
+      if (view === "outbox") return setLoading(false);
       const requested = current.current;
       setLoading(true);
       api
@@ -246,6 +260,71 @@ function App() {
     return () => clearTimeout(timer);
   }, [hasAccounts, task, stopped, rounds]);
 
+  // Sends what waits: on opening, when the connection comes back and every few minutes, also if the
+  // person stopped the sync.
+  const deliver = async () => {
+    try {
+      const { sent, waiting } = await api.deliverOutbox();
+      setReasons(waiting);
+      // The sent mail comes with a sync.
+      if (sent > 0) void sync("sync").catch(() => {}).finally(() => setStamp((n) => n + 1));
+    } finally {
+      setOutbox(await api.outbox());
+    }
+  };
+  const latestDeliver = useRef(deliver);
+  latestDeliver.current = deliver;
+  const waiting = outbox.some((w) => w.held === null);
+  useEffect(() => {
+    if (!waiting) return;
+    const go = () => void latestDeliver.current().catch(() => {});
+    go();
+    // The system says it is online a little before it can reach anything.
+    let soon: ReturnType<typeof setTimeout>;
+    const online = () => { clearTimeout(soon); soon = setTimeout(go, 3000); };
+    const timer = setInterval(go, SYNC_EVERY);
+    window.addEventListener("online", online);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(soon);
+      window.removeEventListener("online", online);
+    };
+  }, [waiting]);
+  const [handling, setHandling] = useState(false);
+  const handle = async (job: () => Promise<unknown>) => {
+    setHandling(true);
+    setActError(null);
+    try {
+      await job();
+    } catch (e) {
+      setActError(String(e));
+    }
+    setHandling(false);
+    setStamp((n) => n + 1);
+  };
+  useEffect(() => {
+    if (view === "outbox" && outbox.length === 0) setView("inbox");
+  }, [view, outbox.length]);
+
+  // Closing with mail waiting: it does not go out until nido is opened again.
+  const [leaving, setLeaving] = useState(false);
+  const mayLeave = () => {
+    if (outbox.length > 0) setLeaving(true);
+    return outbox.length === 0;
+  };
+  const latestLeave = useRef(mayLeave);
+  latestLeave.current = mayLeave;
+  // With a form open it is the form who hears it, once the draft is saved: each listener that does
+  // not stop the window closes it.
+  const writing = draft !== null;
+  useEffect(() => {
+    if (writing) return;
+    const listening = getCurrentWindow().onCloseRequested((event) => {
+      if (!latestLeave.current()) event.preventDefault();
+    });
+    return () => void listening.then((stop) => stop());
+  }, [writing]);
+
   // The account of the open view was removed: back to the inbox instead of an error.
   useEffect(() => {
     if (view.startsWith("mb:") && accounts && !groups.some((g) => g.boxes.some((b) => b.id === view))) setView("inbox");
@@ -253,7 +332,7 @@ function App() {
   // A mailbox of one account (`mb:` views) is listed under its account.
   const group = groups.find((g) => g.boxes.some((b) => b.id === view));
   const selected = views.find((v) => v.id === view) ?? group?.boxes.find((b) => b.id === view);
-  const title = selected?.name ?? "";
+  const title = view === "outbox" ? "Bandeja de salida" : (selected?.name ?? "");
   const place = searching ? null : (selected?.place ?? null);
   // Selection mode: the conversations ticked in the list.
   const [selecting, setSelecting] = useState(false);
@@ -329,11 +408,13 @@ function App() {
       setActError(String(e));
     }
   };
-  const closeDraft = (drafts: boolean) => {
+  const closeDraft = (drafts: boolean, queued?: { why: string | null }) => {
+    if (queued) setNote(`El mensaje espera en la bandeja de salida${queued.why ? `: ${queued.why}` : ""}.`);
     // The message shown is a version of the draft that no longer exists.
     if (draft?.saved && drafts) setOpen(null);
     setDraft(null);
     if (drafts) void sync("sync").catch(() => {}).finally(() => setStamp((n) => n + 1));
+    api.outbox().then((o) => setOutbox(o ?? [])).catch((e) => setError(String(e)));
   };
   const changed = (next: Open | null) => {
     setOpen(next);
@@ -386,6 +467,7 @@ function App() {
             }
           })
         }
+        outbox={outbox}
         theme={appearance.theme}
         onTheme={appearance.setTheme}
         pane={pane}
@@ -416,6 +498,7 @@ function App() {
         onCollapse={columns.toggle}
         views={views.filter((v) => !hidden.includes(v.id))}
         accounts={groups}
+        outbox={outbox.length}
         current={view}
         onSelect={(v) => {
           setView(v);
@@ -434,7 +517,19 @@ function App() {
       <div className={covering ? "hidden" : `grid min-h-0 grid-cols-[minmax(0,1fr)] ${pane === "right" ? "col-start-2 row-span-full" : "col-start-2 row-start-2"}`}>
       <ThreadList
         title={searching ? "Búsqueda" : title}
-        total={total}
+        total={view === "outbox" && !searching ? outbox.length : total}
+        instead={view === "outbox" && !searching && (
+          <Outbox
+            items={outbox}
+            reasons={reasons}
+            editing={draft?.queued ?? null}
+            writing={writing}
+            busy={handling}
+            onSend={(id) => void handle(async () => { await api.releaseQueued(id); await deliver(); })}
+            onEdit={(id) => void handle(async () => compose(await rewrite(id)))}
+            onDiscard={(id) => void handle(() => api.discardQueued(id, true))}
+          />
+        )}
         unread={searching ? 0 : (selected?.unread ?? 0)}
         severalAccounts={(searching || !group) && (accounts?.length ?? 0) > 1}
         collapsed={columns.collapsed}
@@ -502,6 +597,7 @@ function App() {
             onClearMarks={() => setMarks(new Map())}
           />
         </div>
+        {note && <p role="status" className="px-6 py-3 text-[13px] text-muted-foreground">{note}</p>}
         {(actError ?? error) && <p role="alert" className="px-6 py-3 text-[13px]">{actError ?? error}</p>}
       </div>
       <main
@@ -521,7 +617,7 @@ function App() {
           </div>
         )}
         {draft && (
-          <Composer start={draft} accounts={accounts ?? []} onClose={closeDraft} />
+          <Composer start={draft} accounts={accounts ?? []} onClose={closeDraft} onLeave={mayLeave} />
         )}
         {!draft && accounts?.length !== 0 && (
           <Reader
@@ -535,6 +631,11 @@ function App() {
         )}
       </main>
     </div>
+    {leaving && (
+      <Confirm title={outbox.length === 1 ? "Hay 1 mensaje sin enviar" : `Hay ${outbox.length} mensajes sin enviar`} action="Cerrar nido" onConfirm={() => void getCurrentWindow().destroy()} onClose={() => setLeaving(false)}>
+        Se {outbox.length === 1 ? "queda guardado" : "quedan guardados"} en la bandeja de salida. Con nido cerrado no se envía nada.
+      </Confirm>
+    )}
     {organizing && views.length > 0 && <Organize views={views} hidden={hidden} onSave={organize} onClose={() => setOrganizing(false)} />}
     </Tooltip.Provider>
   );

@@ -4,6 +4,7 @@
 mod actions;
 mod compose;
 mod failure;
+mod outbox;
 mod session;
 mod views;
 
@@ -314,9 +315,60 @@ async fn send(
     core: tauri::State<'_, Core>,
     draft: compose::Draft,
     saved: Option<String>,
-) -> Result<bool, Failure> {
+    replaces: Option<i64>,
+) -> Result<outbox::Fate, Failure> {
     let store = core.store(&app)?;
-    compose::send(&store, draft, saved.as_deref()).await
+    compose::send(&store, draft, saved.as_deref(), replaces).await
+}
+
+/// The mail waiting to be sent.
+#[tauri::command(async)]
+fn outbox(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+) -> Result<Vec<outbox::WaitingDto>, Failure> {
+    outbox::list(&*core.store(&app)?)
+}
+
+#[tauri::command]
+async fn deliver_outbox(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+) -> Result<outbox::Delivered, Failure> {
+    let store = core.store(&app)?;
+    outbox::deliver(&store).await
+}
+
+/// The window calls `deliver_outbox` afterwards.
+#[tauri::command]
+async fn release_queued(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    id: i64,
+) -> Result<(), Failure> {
+    let store = core.store(&app)?;
+    outbox::release(&store, id).await
+}
+
+#[tauri::command]
+async fn edit_queued(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    id: i64,
+) -> Result<compose::OpenDraft, Failure> {
+    let store = core.store(&app)?;
+    outbox::edit(&store, id).await
+}
+
+#[tauri::command]
+async fn discard_queued(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    id: i64,
+    draft: bool,
+) -> Result<(), Failure> {
+    let store = core.store(&app)?;
+    outbox::discard(&store, id, draft).await
 }
 
 #[tauri::command]
@@ -484,7 +536,12 @@ fn main() {
             set_sender_name,
             add_account,
             sync,
-            stop_sync
+            stop_sync,
+            outbox,
+            deliver_outbox,
+            release_queued,
+            edit_queued,
+            discard_queued
         ])
         .run(tauri::generate_context!())
         .expect("error while running nido");

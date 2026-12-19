@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import { Archive, ChevronRight, Tag, X, FileText, Flag, Inbox, Info, type LucideIcon, Mail, OctagonAlert, PanelLeftClose, RefreshCw, Send, Square, Star, Trash2 } from "lucide-react";
+import { Archive, ChevronRight, ClockArrowUp, Tag, X, FileText, Flag, Inbox, Info, type LucideIcon, Mail, OctagonAlert, PanelLeftClose, RefreshCw, Send, Square, Star, Trash2 } from "lucide-react";
 import type { AccountBoxes, View } from "./api";
 import { IconButton } from "./components/ui";
 import { ago } from "./format";
@@ -7,6 +7,8 @@ import { ago } from "./format";
 interface Props {
   views: View[];
   accounts: AccountBoxes[];
+  /** How many messages wait to be sent. */
+  outbox: number;
   current: string;
   onSelect: (id: string) => void;
   hasAccounts: boolean;
@@ -79,7 +81,7 @@ function Synced({ at }: { at: number }) {
   return `Sincronizado ${ago(at)}`;
 }
 
-export function Sidebar({ views, accounts, current, onSelect, hasAccounts, busy, syncEnd, syncedAt, onSync, onCancelLogin, onStopSync, onCollapse }: Props) {
+export function Sidebar({ views, accounts, outbox, current, onSelect, hasAccounts, busy, syncEnd, syncedAt, onSync, onCancelLogin, onStopSync, onCollapse }: Props) {
   const icon = { size: 16, strokeWidth: 1.7, "aria-hidden": true } as const;
   return (
     <nav className="flex min-h-0 flex-col border-r border-border px-2 pt-2.5" aria-label="Bandejas">
@@ -103,6 +105,13 @@ export function Sidebar({ views, accounts, current, onSelect, hasAccounts, busy,
             </button>
           );
         })}
+        {outbox > 0 && (
+          <button title="Bandeja de salida" className={row} aria-current={current === "outbox" ? "page" : undefined} onClick={() => onSelect("outbox")}>
+            <ClockArrowUp {...icon} className="shrink-0" />
+            <span className="min-w-0 flex-1 truncate">Bandeja de salida</span>
+            <span className="text-xs tabular-nums text-subtle-foreground">{outbox}</span>
+          </button>
+        )}
         {accounts.map((a) => <Group key={a.email} account={a} current={current} onSelect={onSelect} />)}
       </div>
       {/* Only with the dev server: a build leaves it out. */}

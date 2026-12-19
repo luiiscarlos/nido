@@ -8,6 +8,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [~] Bandeja de salida: enviar sin conexión, en dos bloques (`plan/04-bandeja-de-salida.md`)
 - [ ] Idioma de la app: traducir toda la interfaz (botones, menús, Ajustes, nombres de bandejas, cita de las respuestas, página de inicio de sesión, fechas) y elegirlo en Ajustes. Español e inglés de momento; por defecto el del sistema, o inglés si es otro (decisión de Luis, 2026-12-19)
 - [ ] Corrector en el redactor: subrayar las faltas y que la persona elija la sugerencia; cambiar palabras solo al escribir es una opción de Ajustes, apagada por defecto (decisión de Luis, 2026-12-19). El idioma se elige en Ajustes, aparte del de la app: por defecto el del sistema, con más idiomas para descargar y uno principal. Antes, plan corto: el menú del navegador está bloqueado (#63) y los diccionarios no pueden ser GPL
+- [ ] Botones de plegar, opciones y acciones con el mismo estilo: los de la franja de acciones, agrupados en una sola pastilla por cada separador, pero independientes
 
 ## Hechas
 

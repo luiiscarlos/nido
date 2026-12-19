@@ -2,10 +2,10 @@
 
 use nido_domain::error::Result;
 use nido_domain::model::{
-    AccountId, Delivery, Held, MessageBody, OutgoingAttachment, OutgoingMessage, Queued,
+    AccountId, Delivery, Held, MessageBody, OutgoingAttachment, OutgoingMessage, Queued, Waiting,
 };
 use nido_domain::ports::Outbox;
-use rusqlite::{OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::{Value, json};
 
 use crate::{Store, address_from_json, address_json, corrupt, db_error};
@@ -14,11 +14,12 @@ fn held_str(held: Held) -> &'static str {
     match held {
         Held::Rejected => "rejected",
         Held::DraftGone => "draft_gone",
+        Held::Editing => "editing",
     }
 }
 
 fn held_from(text: &str) -> Result<Held> {
-    [Held::Rejected, Held::DraftGone]
+    [Held::Rejected, Held::DraftGone, Held::Editing]
         .into_iter()
         .find(|h| held_str(*h) == text)
         .ok_or_else(corrupt)
@@ -69,6 +70,68 @@ fn message_from(v: &Value, attachments: Vec<OutgoingAttachment>) -> Option<Outgo
     })
 }
 
+const COLUMNS: &str = "id, account, message, draft, tried, held";
+
+/// A row of `COLUMNS`, with the message still as JSON.
+struct Row {
+    id: i64,
+    account: String,
+    message: String,
+    draft: Option<String>,
+    tried: bool,
+    held: Option<String>,
+}
+
+impl Row {
+    fn read(r: &rusqlite::Row) -> rusqlite::Result<Self> {
+        Ok(Self {
+            id: r.get(0)?,
+            account: r.get(1)?,
+            message: r.get(2)?,
+            draft: r.get(3)?,
+            tried: r.get(4)?,
+            held: r.get(5)?,
+        })
+    }
+
+    fn message(&self, attachments: Vec<OutgoingAttachment>) -> Result<OutgoingMessage> {
+        let message = serde_json::from_str(&self.message).map_err(|_| corrupt())?;
+        message_from(&message, attachments).ok_or_else(corrupt)
+    }
+
+    fn delivery(&self) -> Result<Delivery> {
+        Ok(Delivery {
+            draft: self.draft.clone(),
+            tried: self.tried,
+            held: self.held.as_deref().map(held_from).transpose()?,
+        })
+    }
+
+    fn whole(self, conn: &Connection) -> Result<Queued> {
+        let attachments = conn
+            .prepare(
+                "SELECT filename, content_type, data FROM outbox_files
+                 WHERE item = ?1 ORDER BY position",
+            )
+            .and_then(|mut s| {
+                s.query_map([self.id], |r| {
+                    Ok(OutgoingAttachment {
+                        filename: r.get(0)?,
+                        content_type: r.get(1)?,
+                        data: r.get(2)?,
+                    })
+                })?
+                .collect()
+            })
+            .map_err(db_error)?;
+        Ok(Queued {
+            id: self.id,
+            message: self.message(attachments)?,
+            delivery: self.delivery()?,
+        })
+    }
+}
+
 impl Outbox for Store {
     fn enqueue(
         &self,
@@ -104,52 +167,51 @@ impl Outbox for Store {
 
     fn next_queued(&self, account: &AccountId, after: i64) -> Result<Option<Queued>> {
         let conn = self.conn()?;
-        let row = conn
-            .query_row(
-                "SELECT id, message, draft, tried, held FROM outbox
-                 WHERE account = ?1 AND id > ?2 AND held IS NULL ORDER BY id LIMIT 1",
-                params![account.0, after],
-                |r| {
-                    Ok((
-                        r.get::<_, i64>(0)?,
-                        r.get::<_, String>(1)?,
-                        r.get(2)?,
-                        r.get(3)?,
-                        r.get::<_, Option<String>>(4)?,
-                    ))
-                },
-            )
-            .optional()
+        conn.query_row(
+            &format!(
+                "SELECT {COLUMNS} FROM outbox
+                 WHERE account = ?1 AND id > ?2 AND held IS NULL ORDER BY id LIMIT 1"
+            ),
+            params![account.0, after],
+            Row::read,
+        )
+        .optional()
+        .map_err(db_error)?
+        .map(|row| row.whole(&conn))
+        .transpose()
+    }
+
+    fn queued(&self, id: i64) -> Result<Option<Queued>> {
+        let conn = self.conn()?;
+        conn.query_row(
+            &format!("SELECT {COLUMNS} FROM outbox WHERE id = ?1"),
+            [id],
+            Row::read,
+        )
+        .optional()
+        .map_err(db_error)?
+        .map(|row| row.whole(&conn))
+        .transpose()
+    }
+
+    fn waiting(&self) -> Result<Vec<Waiting>> {
+        let rows: Vec<Row> = self
+            .conn()?
+            .prepare(&format!("SELECT {COLUMNS} FROM outbox ORDER BY id"))
+            .and_then(|mut s| s.query_map([], Row::read)?.collect())
             .map_err(db_error)?;
-        let Some((id, message, draft, tried, held)) = row else {
-            return Ok(None);
-        };
-        let attachments = conn
-            .prepare(
-                "SELECT filename, content_type, data FROM outbox_files
-                 WHERE item = ?1 ORDER BY position",
-            )
-            .and_then(|mut s| {
-                s.query_map([id], |r| {
-                    Ok(OutgoingAttachment {
-                        filename: r.get(0)?,
-                        content_type: r.get(1)?,
-                        data: r.get(2)?,
-                    })
-                })?
-                .collect()
+        rows.into_iter()
+            .map(|row| {
+                let message = row.message(vec![])?;
+                Ok(Waiting {
+                    delivery: row.delivery()?,
+                    id: row.id,
+                    account: AccountId(row.account),
+                    to: message.to,
+                    subject: message.subject,
+                })
             })
-            .map_err(db_error)?;
-        let message = serde_json::from_str(&message).map_err(|_| corrupt())?;
-        Ok(Some(Queued {
-            id,
-            message: message_from(&message, attachments).ok_or_else(corrupt)?,
-            delivery: Delivery {
-                draft,
-                tried,
-                held: held.as_deref().map(held_from).transpose()?,
-            },
-        }))
+            .collect()
     }
 
     fn set_delivery(&self, id: i64, delivery: &Delivery) -> Result<()> {
@@ -238,6 +300,13 @@ mod tests {
         delivery.held = Some(Held::DraftGone);
         s.set_delivery(id, &delivery).unwrap();
         assert_eq!(s.next_queued(&a, 0).unwrap(), None);
+        assert_eq!(s.queued(id).unwrap().unwrap().delivery, delivery);
+        delivery.held = Some(Held::Editing);
+        s.set_delivery(id, &delivery).unwrap();
+        let listed = s.waiting().unwrap().remove(0);
+        assert!(listed.id == id && listed.account == a && listed.delivery == delivery);
+        assert!(listed.subject == "one" && listed.to == message("one").to);
+        assert!(s.queued(id + 1).unwrap().is_none());
     }
 
     #[test]

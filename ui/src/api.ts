@@ -132,6 +132,32 @@ export interface Draft {
   files: { name: string; contentType: string; data: string }[];
 }
 
+/** A message of the outbox. */
+export interface Waiting {
+  id: number;
+  /** The address, as in `accounts`. */
+  account: string;
+  to: string;
+  subject: string;
+  /** It may have been sent. */
+  tried: boolean;
+  /** Not tried again until the person decides. `null`: it goes out by itself. */
+  held: "rejected" | "draftGone" | "editing" | null;
+}
+
+/** What became of a message just written. `waiting`: it is in the outbox. `draftGone` and `rejected`: nothing was sent nor kept. */
+export type Sent =
+  | { kind: "sent" | "draftGone" }
+  | { kind: "waiting"; why: string | null }
+  | { kind: "rejected"; draft: string | null };
+
+/** A draft for the form. `id`: its draft in Gmail. `formatted`: saving it keeps only the text. */
+export interface OpenDraft<Id> {
+  id: Id;
+  formatted: boolean;
+  draft: Draft;
+}
+
 /** A command. It fails with the text to show. */
 const call = <T>(command: string, args?: Record<string, unknown>): Promise<T> =>
   invoke<T>(command, args).catch((e) => {
@@ -139,15 +165,30 @@ const call = <T>(command: string, args?: Record<string, unknown>): Promise<T> =>
   });
 
 export const api = {
-  /** `saved`: id of the draft it finishes. `false`: that draft is gone and nothing was sent. */
-  send: (draft: Draft, saved: string | null) => call<boolean>("send", { draft, saved }),
+  /** `saved`: id of the draft it finishes. `replaces`: the message of the outbox it is the new version of. */
+  send: (draft: Draft, saved: string | null, replaces: number | null): Promise<Sent> =>
+    call<Exclude<Sent, { kind: "waiting" }> | { kind: "waiting"; why: Failure | null }>("send", { draft, saved, replaces }).then((r) =>
+      r.kind === "waiting" ? { ...r, why: r.why && explain(r.why) } : r,
+    ),
+  outbox: () => call<Waiting[]>("outbox"),
+  /** Sends what can be sent. `waiting`: why the mail of an account goes on waiting, by its address. */
+  deliverOutbox: (): Promise<{ sent: number; waiting: Record<string, string> }> =>
+    call<{ sent: number; waiting: [string, Failure][] }>("deliver_outbox").then((r) => ({
+      sent: r.sent,
+      waiting: Object.fromEntries(r.waiting.map(([account, why]) => [account, explain(why)])),
+    })),
+  /** Lets a held message go out with the next `deliverOutbox`. */
+  releaseQueued: (id: number) => call<void>("release_queued", { id }),
+  /** It stays in the outbox, held, until it is sent or dropped. */
+  editQueued: (id: number) => call<OpenDraft<string | null>>("edit_queued", { id }),
+  /** `draft`: its draft in Gmail goes too. */
+  discardQueued: (id: number, draft: boolean) => call<void>("discard_queued", { id, draft }),
   /** Returns the id of the draft, which may not be `saved`. */
   saveDraft: (draft: Draft, saved: string | null) => call<string>("save_draft", { draft, saved }),
   /** For good: it does not go to the trash. */
   deleteDraft: (account: string, id: string) => call<void>("delete_draft", { account, id }),
-  /** The draft the message `id` belongs to. `formatted`: saving it keeps only the text. */
-  openDraft: (account: string, id: string) =>
-    call<{ id: string; formatted: boolean; draft: Draft }>("open_draft", { account, id }),
+  /** The draft the message `id` belongs to. */
+  openDraft: (account: string, id: string) => call<OpenDraft<string>>("open_draft", { account, id }),
   /** Saves it in Downloads and returns the file name. */
   saveAttachment: (account: string, id: string, index: number) =>
     call<string>("save_attachment", { account, id, index }),

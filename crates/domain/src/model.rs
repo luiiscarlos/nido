@@ -339,6 +339,16 @@ pub struct Queued {
     pub delivery: Delivery,
 }
 
+/// A message of the outbox as it is listed, without its content.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Waiting {
+    pub id: i64,
+    pub account: AccountId,
+    pub to: Vec<Address>,
+    pub subject: String,
+    pub delivery: Delivery,
+}
+
 /// How far a message of the outbox has got.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Delivery {
@@ -356,6 +366,8 @@ pub enum Held {
     Rejected,
     /// Its draft is gone: deleted or sent from elsewhere, or sent by us if it was `tried`.
     DraftGone,
+    /// It is being written again. It stays here until the new version is safe.
+    Editing,
 }
 
 /// Type of an attachment that is a whole message.

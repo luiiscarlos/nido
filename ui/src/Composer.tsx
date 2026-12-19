@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { type Draft, type Message, api } from "./api";
+import { type Draft, type Message, type OpenDraft, api } from "./api";
 import { ChevronDown, Paperclip, X } from "lucide-react";
 import { Menu, btn } from "./components/ui";
 import { size } from "./format";
@@ -12,7 +12,7 @@ const SAVE_AFTER = 3000;
 
 /** What a new form starts with. */
 export type Start = Pick<Draft, "account" | "mode" | "to" | "subject"> &
-  Partial<Pick<Draft, "cc" | "bcc" | "text">> & { files?: File[]; saved?: string; formatted?: boolean };
+  Partial<Pick<Draft, "cc" | "bcc" | "text">> & { files?: File[]; saved?: string; formatted?: boolean; /** Its message in the outbox. */ queued?: number };
 
 const prefixed = (prefix: string, subject: string) =>
   subject.toLowerCase().startsWith(prefix.toLowerCase()) ? subject : `${prefix} ${subject}`;
@@ -38,12 +38,16 @@ export const forwardOf = (account: string, m: Message): Start => ({
 export const forwardAttachedOf = (account: string, m: Message): Start => ({ ...forwardOf(account, m), mode: { kind: "forwardAttached", id: m.id } });
 
 /** A draft kept in Gmail, to go on writing it. */
-export const resume = async (account: string, m: Message): Promise<Start> => {
-  const { id, formatted, draft } = await api.openDraft(account, m.id);
+export const resume = async (account: string, m: Message) => startOf(await api.openDraft(account, m.id));
+
+/** A message of the outbox, to write it again. */
+export const rewrite = async (id: number): Promise<Start> => ({ ...startOf(await api.editQueued(id)), queued: id });
+
+const startOf = ({ id, formatted, draft }: OpenDraft<string | null>): Start => {
   const files = draft.files.map(
     (f) => new File([Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0))], f.name, { type: f.contentType }),
   );
-  return { ...draft, files, saved: id, formatted };
+  return { ...draft, files, saved: id ?? undefined, formatted };
 };
 
 const base64 = (file: File) =>
@@ -61,11 +65,13 @@ const input = "min-w-0 flex-1 bg-transparent outline-none! placeholder:text-subt
 interface Props {
   start: Start;
   accounts: string[];
-  /** `drafts`: what is kept in Gmail changed. */
-  onClose: (drafts: boolean) => void;
+  /** `drafts`: what is kept in Gmail changed. `waiting`: it went to the outbox, and why if it is known. */
+  onClose: (drafts: boolean, waiting?: { why: string | null }) => void;
+  /** Nothing to save any more. Returns whether the window may close. */
+  onLeave: () => boolean;
 }
 
-export function Composer({ start, accounts, onClose }: Props) {
+export function Composer({ start, accounts, onClose, onLeave }: Props) {
   const [account, setAccount] = useState(start.account);
   const [to, setTo] = useState(start.to);
   const [cc, setCc] = useState(start.cc ?? "");
@@ -83,7 +89,14 @@ export function Composer({ start, accounts, onClose }: Props) {
   const fields = [account, to, cc, bcc, subject, text, files] as const;
   const form = useRef(fields);
   form.current = fields;
-  const kept = useRef<readonly unknown[]>(fields);
+  // What comes from the outbox is not there: it is saved at once and becomes an ordinary draft.
+  const kept = useRef<readonly unknown[]>(start.queued === undefined ? fields : []);
+  const queuedId = useRef(start.queued ?? null);
+  const unqueue = async () => {
+    if (queuedId.current === null) return;
+    await api.discardQueued(queuedId.current, false);
+    queuedId.current = null;
+  };
   const saved = useRef(start.saved ? { id: start.saved, account: start.account } : null);
   const touched = useRef(false);
   const closing = useRef(false);
@@ -118,6 +131,8 @@ export function Composer({ start, accounts, onClose }: Props) {
       saved.current = { id: await api.saveDraft(draft, same ? before.id : null), account: draft.account };
       kept.current = now;
       touched.current = true;
+      // Safe in Gmail: kept in both places, the old version could still be sent.
+      await unqueue();
       setStatus("Borrador guardado");
       // Written from another account: the draft moves there.
       if (before && !same) await api.deleteDraft(before.account, before.id);
@@ -135,6 +150,8 @@ export function Composer({ start, accounts, onClose }: Props) {
   }, fields);
 
   // Closing the window waits for the draft. If it cannot be saved, closing again leaves anyway.
+  const leaving = useRef(onLeave);
+  leaving.current = onLeave;
   const unsaved = (e: unknown) => `No se ha podido guardar el borrador: ${String(e)}.`;
   useEffect(() => {
     const listening = getCurrentWindow().onCloseRequested(async (event) => {
@@ -142,6 +159,9 @@ export function Composer({ start, accounts, onClose }: Props) {
       closing.current = true;
       try {
         await queued(keep);
+        if (leaving.current()) return;
+        closing.current = false;
+        event.preventDefault();
       } catch (e) {
         event.preventDefault();
         setError(`${unsaved(e)} Si cierras otra vez la ventana, se perderá lo último que has escrito.`);
@@ -150,12 +170,13 @@ export function Composer({ start, accounts, onClose }: Props) {
     return () => void listening.then((stop) => stop());
   }, []);
 
+  const waiting = useRef<{ why: string | null }>(undefined);
   const attempt = async (job: () => Promise<void>, failed = (e: unknown) => String(e)) => {
     setError(null);
     setSending(true);
     try {
       await queued(job);
-      onClose(touched.current);
+      onClose(touched.current, waiting.current);
     } catch (e) {
       setError(failed(e));
       setSending(false);
@@ -165,11 +186,18 @@ export function Composer({ start, accounts, onClose }: Props) {
     attempt(async () => {
       // From another account than its draft: this moves it first.
       if (saved.current && saved.current.account !== account) await keep();
-      if (!(await api.send(await draftOf(form.current), saved.current?.id ?? null))) {
+      const sent = await api.send(await draftOf(form.current), saved.current?.id ?? null, queuedId.current);
+      if (sent.kind === "rejected") {
+        saved.current = sent.draft === null ? null : { id: sent.draft, account };
+        touched.current ||= sent.draft !== null;
+        throw "El servidor no ha aceptado el mensaje. Revisa los destinatarios y los adjuntos.";
+      }
+      if (sent.kind === "draftGone") {
         saved.current = null;
         kept.current = []; // nothing of it is kept any more: closing has to save it again
         throw "El borrador ya no está en Gmail: puede que ya se haya enviado. Mira en Enviados y, si no está, pulsa Enviar otra vez.";
       }
+      if (sent.kind === "waiting") waiting.current = sent;
       touched.current ||= saved.current !== null;
       kept.current = form.current;
     });
@@ -180,6 +208,7 @@ export function Composer({ start, accounts, onClose }: Props) {
         await api.deleteDraft(saved.current.account, saved.current.id);
         touched.current = true;
       }
+      await unqueue();
       kept.current = form.current;
     });
   const dirty = saved.current !== null || changed();
