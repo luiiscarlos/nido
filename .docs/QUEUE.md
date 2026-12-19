@@ -5,13 +5,13 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga
 - [~] Primer release (`v0.1.0`, solo para Luis): fijar las acciones de la CI a SHA, tope de lectura de las respuestas de Gmail, datos de desarrollo aparte (`app.nido.dev`) y probar `release.yml` con un tag real
 - [ ] Antes de la primera release para otras personas: avisos de licencias de terceros (incluidas las fuentes, OFL-1.1)
-- [ ] Cuándo marcar un correo como leído, a elegir en Ajustes: al abrirlo, tras un tiempo abierto (por ejemplo, 2 minutos) o solo a mano (petición de Luis, 2026-12-19). Los tiempos y el valor por defecto, por decidir
 - [ ] Formato de texto en el redactor: botones de negrita, cursiva, tamaño del texto, alineación y justificado, y lo que encaje (petición de Luis, 2026-12-19). Hoy se escribe y se envía solo texto: hará falta enviar también HTML y conservar el formato en borradores, citas y bandeja de salida, y que el corrector funcione sobre el campo nuevo. Antes, plan corto
 - [ ] Más bandejas en la barra lateral y cambios en el diálogo de reordenarlas (petición de Luis, 2026-12-19): No leídos, Marcados, Para mí o en copia, Adjuntos, Seguimiento, Hoy, Borradores, Enviados, Spam, Archivo, Destacados, Todas las entradas, Hilos silenciados y la entrada de cada cuenta. Con una sola cuenta, los nombres van sin «Todos» y no sale la bandeja de esa cuenta. Debajo siguen los desplegables por cuenta, como ahora. Antes, plan corto, con dos dudas para Luis: «Marcados» y «Destacados» son lo mismo en Gmail, y qué entra en «Seguimiento»
 - [ ] Silenciar hilos (petición de Luis, 2026-12-19): un hilo silenciado no vuelve a la bandeja con cada respuesta. Comprobar antes qué permite la API de Gmail. Lo necesita la bandeja «Hilos silenciados»
 
 ## Hechas
 
+- [x] Cuándo marcar un correo como leído, en Ajustes → Lectura: al abrirlo (de serie), a los 5 segundos, a los 2 minutos o solo a mano · `feat/marcar-leido`
 - [x] Colores nuevos: oscuro más gris y claro en blanco y grises, sin crema, con tres tonos en cada uno; línea entre correos a la altura del texto y resaltado más suave al pasar el ratón · `feat/colores`
 - [x] Corrector en el redactor, propio y sin depender del sistema: subrayado y sugerencias (#75), «Corregir al escribir» (#76) y más idiomas que se descargan al elegirlos · `feat/idiomas-corrector`
 - [x] El mensaje del redactor ya no se rodea de un recuadro pegado al texto al escribir · `feat/corregir-al-escribir`

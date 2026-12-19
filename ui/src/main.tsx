@@ -5,7 +5,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { type AccountBoxes, type Action, type Filters, type SearchResults, type Sort, type Thread, type UnifiedView, type Waiting, api } from "./api";
 import { Sidebar } from "./Sidebar";
 import { Settings, type Tab } from "./Settings";
-import { useAppearance, useWriting } from "./preferences";
+import { useAppearance, useReading, useWriting } from "./preferences";
 import { Tooltip } from "radix-ui";
 import { ArrowLeft, SquarePen } from "lucide-react";
 import { Resizer, WindowControls, slide, useColumns } from "./components/frame";
@@ -73,6 +73,7 @@ function App() {
   // The settings section on screen, or `null` while the mail is.
   const [settings, setSettings] = useState<Tab | null>(null);
   const appearance = useAppearance();
+  const reading = useReading();
   const proofing = useWriting();
   const spoken = useLanguage();
   const columns = useColumns();
@@ -241,9 +242,12 @@ function App() {
   // Mail is saved page by page while a sync runs: show it as it arrives. Not once the person has
   // loaded more pages, which a reload of the first one would throw away.
   const firstPageOnly = threads.length <= 50;
-  const refresh = useCallback(() => {
+  const recount = () => {
     api.views().then(setViews).catch(() => {});
     api.accountMailboxes().then(setGroups).catch(() => {});
+  };
+  const refresh = useCallback(() => {
+    recount();
     if (firstPageOnly) load(0);
   }, [firstPageOnly, load]);
   useEffect(() => {
@@ -408,6 +412,23 @@ function App() {
     // Reload even after a failure: part of it may have been applied.
     setStamp((n) => n + 1);
   };
+  // Marks what is being read. Not with `act`: its reload would take the conversation out of «Unread»
+  // while it is read, drop the pages loaded and repeat the search, and a failure (no connection)
+  // interrupts nobody: it just stays unread.
+  const unreadOpen = open?.unread && !settings && !draft ? keyOf(open) : null;
+  useEffect(() => {
+    if (!open || !unreadOpen || reading.markRead === "never") return;
+    const timer = setTimeout(async () => {
+      if (!(await api.act(open.account, open.id, { kind: "read" }, open.place).catch(() => false))) return;
+      const seen = (ts: Thread[]) => ts.map((x) => (keyOf(x) === unreadOpen ? { ...x, unread: 0 } : x));
+      setPinned(seen);
+      setThreads(seen);
+      setFound((f) => f && { ...f, threads: seen(f.threads) });
+      setOpen((o) => (o && keyOf(o) === unreadOpen ? { ...o, unread: false } : o));
+      recount();
+    }, Number(reading.markRead) * 1000);
+    return () => clearTimeout(timer);
+  }, [unreadOpen, reading.markRead]);
   const answer = async (t: Thread, kind: Answer) => {
     setActError(null);
     try {
@@ -457,6 +478,7 @@ function App() {
     {settings && (
       <Settings
         tab={settings}
+        reading={reading}
         writing={proofing}
         onTab={setSettings}
         onBack={() => setSettings(null)}
