@@ -31,7 +31,7 @@ Hecho. Lo que no se deduce de la referencia:
 - Spam: `OctagonAlert` en franja, barra lateral y menús, y el mismo tachado en diagonal para «No es spam» (decisión de Luis, 2026-12-17).
 - «⋯» del mensaje: fijar y papelera actúan sobre la conversación entera, como en la franja.
 - Etiquetas del hilo: las de todos sus mensajes que tienen fila en la barra lateral, también «Enviados».
-- El estado de la sincronización ocupa el sitio de «N mensajes, N sin leer»: mientras algo corre (una pasada automática, solo si pasa de un segundo) y cuatro segundos después de cada una. El cambio se desliza hacia arriba en 200 ms.
+- El estado de la sincronización ocupa el sitio de «N mensajes, N sin leer»: «Conectando…» hasta que Google da acceso, «Buscando correo…» hasta que acaba y el resultado cuatro segundos más; cada texto dura al menos 0,7 segundos. El cambio se desliza hacia arriba en 200 ms.
 - Nombre de la cuenta: lo de antes de la @, hasta que se le pueda poner uno.
 
 ### B. Elegir y reordenar bandejas

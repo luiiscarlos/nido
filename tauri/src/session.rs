@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use nido_auth::oauth::{OAuth, OAuthAuthenticator, OAuthConfig};
 use nido_auth::secrets::KeyringTokenStore;
 use nido_domain::model::{Account, AccountId, Language, Secret};
-use nido_domain::ports::{MessageStore, TokenStore};
+use nido_domain::ports::{Authenticator, MessageStore, TokenStore};
 use nido_gmail::{ClientCredentials, GmailBackend};
 use nido_store::Store;
 use tokio::task::JoinSet;
@@ -163,8 +163,16 @@ fn account(email: &str) -> Account {
     }
 }
 
-async fn sync_one(store: &Store, account: &Account) -> Result<(), Failure> {
-    let backend = backend(&account.email)?;
+async fn sync_one(
+    store: &Store,
+    account: &Account,
+    connected: &(dyn Fn() + Send + Sync),
+) -> Result<(), Failure> {
+    let authenticator = OAuthAuthenticator::new(oauth()?, KeyringTokenStore);
+    // Asks Google for access before anything else; the backend then uses this token.
+    authenticator.access_token(&account.id).await?;
+    connected();
+    let backend = GmailBackend::new(authenticator, account.id.clone())?;
     nido_app::sync::sync_account(&backend, store, account).await?;
     // Best effort: the mail is already here, and a body that is missing downloads when opened.
     let _ = nido_app::prefetch::prefetch_recent(&backend, store, &account.id).await;
@@ -187,16 +195,21 @@ fn claim_free(store: &Store) -> Result<Vec<(Account, Claim)>, Failure> {
 
 /// Syncs every account at once, so a long first download holds back no other, and keeps their
 /// recent bodies. An account already syncing is left to the sync that has it. One account failing
-/// does not stop the others. `false`: `stop_sync` cut it short.
-pub async fn sync_all(store: &Arc<Store>) -> Result<bool, Failure> {
+/// does not stop the others. `connected` is called for each account that gets through to the server.
+/// `false`: `stop_sync` cut it short.
+pub async fn sync_all(
+    store: &Arc<Store>,
+    connected: impl Fn() + Send + Sync + 'static,
+) -> Result<bool, Failure> {
+    let connected = Arc::new(connected);
     let mut stop = std::pin::pin!(STOP_SYNC.notified());
     let mut tasks = JoinSet::new();
     for (account, claim) in claim_free(store)? {
-        let store = store.clone();
+        let (store, connected) = (store.clone(), connected.clone());
         tasks.spawn(async move {
             // Held by the task itself: released only once it has really stopped.
             let _claim = claim;
-            sync_one(&store, &account).await
+            sync_one(&store, &account, &*connected).await
         });
     }
     let mut failed = 0;

@@ -6,6 +6,8 @@ export type Busy = "sync" | "login" | "download" | "remove" | null;
 
 interface Props {
   busy: Busy;
+  /** The server has answered the sync. */
+  connected: boolean;
   /** How the last sync ended, if not well. */
   syncEnd: "failed" | "stopped" | null;
   /** When the last good sync ended, in milliseconds. */
@@ -14,18 +16,18 @@ interface Props {
   children: ReactNode;
 }
 
-const running = { sync: "Sincronizando…", login: "Esperando al navegador…", download: "Descargando correo…", remove: "Cerrando sesión…" } as const;
+const running = { sync: "Buscando correo…", login: "Esperando al navegador…", download: "Descargando correo…", remove: "Cerrando sesión…" } as const;
 const ended = { failed: "No se pudo sincronizar", stopped: "Sincronización parada" } as const;
 
 /** How long the result of a sync stays. */
 const SHOWN = 4000;
-/** An automatic sync shorter than this only shows how it ended. */
-const SLOW = 1000;
+/** Each text stays at least this long, or a quick sync could not be read. */
+const READABLE = 700;
 
 const line = "col-start-1 row-start-1 truncate transition-[opacity,translate] duration-200";
 
 /** Takes the place of `children` while something runs and for a moment after each sync. */
-export function SyncStatus({ busy, syncEnd, syncedAt, children }: Props) {
+export function SyncStatus({ busy, connected, syncEnd, syncedAt, children }: Props) {
   // An object, so the same result twice starts the time again.
   const [result, setResult] = useState<{ text: Text } | null>(null);
   useEffect(() => { if (syncedAt !== null) setResult({ text: "Sincronizado ahora" }); }, [syncedAt]);
@@ -35,19 +37,34 @@ export function SyncStatus({ busy, syncEnd, syncedAt, children }: Props) {
     const timer = setTimeout(() => setResult(null), SHOWN);
     return () => clearTimeout(timer);
   }, [result]);
-  const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    if (busy !== "sync") return;
-    const timer = setTimeout(() => setSlow(true), SLOW);
-    return () => { clearTimeout(timer); setSlow(false); };
-  }, [busy]);
+  const syncing = busy === "sync" || busy === "download";
+  const now: Text | null = syncing && !connected ? "Conectando…" : busy ? running[busy] : (result?.text ?? null);
 
-  const text: Text | null = busy && (busy !== "sync" || slow) ? running[busy] : (result?.text ?? null);
+  const [text, setText] = useState<Text | null>(null);
+  const pending = useRef<(Text | null)[]>([]);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => {
+    const next = () => {
+      timer.current = undefined;
+      if (pending.current.length === 0) return;
+      setText(pending.current.shift()!);
+      timer.current = setTimeout(next, READABLE);
+    };
+    // The result of a sync comes a moment after its end: the count does not show in between.
+    if (pending.current.at(-1) === null) pending.current.pop();
+    pending.current.push(now);
+    if (timer.current === undefined) timer.current = setTimeout(next, now === null ? 50 : 0);
+  }, [now]);
+  useEffect(() => () => {
+    clearTimeout(timer.current);
+    timer.current = undefined;
+  }, []);
+
   // It keeps its words while it leaves.
   const last = useRef<Text | null>(null);
   if (text) last.current = text;
   // Read out only what does not happen every minute.
-  const aloud = text && text !== running.sync && text !== "Sincronizado ahora" ? t(text) : "";
+  const aloud = text && text !== "Conectando…" && text !== running.sync && text !== "Sincronizado ahora" ? t(text) : "";
   return (
     <div data-tauri-drag-region className="mt-1 grid grid-cols-[minmax(0,1fr)] overflow-hidden text-xs tabular-nums text-subtle-foreground">
       <p data-tauri-drag-region className={`${line} ${text ? "-translate-y-full opacity-0" : ""}`}>{children}</p>

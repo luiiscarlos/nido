@@ -53,6 +53,9 @@ function App() {
   // How the last sync ended, if not well. Said in the sidebar: an automatic one interrupts nobody
   // with an alert.
   const [syncEnd, setSyncEnd] = useState<"failed" | "stopped" | null>(null);
+  // Whether the server has answered the syncs running.
+  const [connected, setConnected] = useState(false);
+  const started = useRef(0);
   const [syncedAt, setSyncedAt] = useState<number | null>(null);
   // Bumped after a sync, a sign-in or an action so the sidebar and the list reload.
   const [stamp, setStamp] = useState(0);
@@ -155,8 +158,10 @@ function App() {
     setSyncs((s) => [...s, kind]);
     setRounds((n) => n + 1);
     setSyncEnd(null);
+    // One that joins another has nothing to connect: the accounts are taken.
+    if (started.current++ === 0) setConnected(false);
     return api
-      .sync()
+      .sync(() => setConnected(true))
       .then(
         (finished) => {
           if (finished) setSyncedAt(Date.now());
@@ -167,7 +172,10 @@ function App() {
           throw e;
         },
       )
-      .finally(() => setSyncs((s) => s.filter((_, i) => i !== s.indexOf(kind))));
+      .finally(() => {
+        started.current--;
+        setSyncs((s) => s.filter((_, i) => i !== s.indexOf(kind)));
+      });
   };
 
   const addAccount = () =>
@@ -578,6 +586,7 @@ function App() {
         onExpand={columns.toggle}
         hasAccounts={hasAccounts}
         busy={busy}
+        connected={connected}
         syncEnd={syncEnd}
         syncedAt={syncedAt}
         onSync={() => run(() => sync("sync"))}
