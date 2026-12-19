@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import { Archive, ChevronRight, Tag, X, FileText, Flag, Inbox, type LucideIcon, Mail, OctagonAlert, PanelLeftClose, RefreshCw, Send, Square, Star, Trash2 } from "lucide-react";
+import { Archive, ChevronRight, Tag, X, FileText, Flag, Inbox, Info, type LucideIcon, Mail, OctagonAlert, PanelLeftClose, RefreshCw, Send, Square, Star, Trash2 } from "lucide-react";
 import type { AccountBoxes, View } from "./api";
 import { IconButton } from "./components/ui";
 import { ago } from "./format";
@@ -105,6 +105,16 @@ export function Sidebar({ views, accounts, current, onSelect, hasAccounts, busy,
         })}
         {accounts.map((a) => <Group key={a.email} account={a} current={current} onSelect={onSelect} />)}
       </div>
+      {/* Only with the dev server: a build leaves it out. */}
+      {import.meta.env.DEV && (
+        <div className="mx-1 mb-2 mt-1 flex shrink-0 gap-2.5 rounded-xl bg-muted px-3 py-2.5 text-xs">
+          <Info size={14} aria-hidden className="mt-px shrink-0 text-subtle-foreground" />
+          <div className="min-w-0">
+            <p className="font-medium">Modo desarrollo</p>
+            <p className="mt-0.5 text-muted-foreground">No es la app instalada.</p>
+          </div>
+        </div>
+      )}
       {(hasAccounts || busy !== null) && (
         <div className="flex items-center justify-between gap-1.5 border-t border-border py-2 pl-3 pr-1 text-xs text-subtle-foreground">
           <span className="min-w-0 flex-1 truncate">
