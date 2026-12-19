@@ -9,10 +9,10 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] Más bandejas en la barra lateral y cambios en el diálogo de reordenarlas (petición de Luis, 2026-12-19): No leídos, Marcados, Para mí o en copia, Adjuntos, Seguimiento, Hoy, Borradores, Enviados, Spam, Archivo, Destacados, Todas las entradas, Hilos silenciados y la entrada de cada cuenta. Con una sola cuenta, los nombres van sin «Todos» y no sale la bandeja de esa cuenta. Debajo siguen los desplegables por cuenta, como ahora. Antes, plan corto, con dos dudas para Luis: «Marcados» y «Destacados» son lo mismo en Gmail, y qué entra en «Seguimiento»
 - [ ] Silenciar hilos (petición de Luis, 2026-12-19): un hilo silenciado no vuelve a la bandeja con cada respuesta. Comprobar antes qué permite la API de Gmail. Lo necesita la bandeja «Hilos silenciados»
 - [ ] Rediseñar los botones que salen al pasar el ratón por un correo de la lista: no encajan con el resto (petición de Luis, 2026-12-19). Propuestas en el artefacto del diseño, para que elija
-- [ ] Sincronización más automática (petición de Luis, 2026-12-19): el estado pasa a la línea de «N mensajes, N sin leer» y se actualiza solo; el botón pasa al menú «···»
 
 ## Hechas
 
+- [x] Sincronización más automática: cada minuto y al volver a la ventana; el estado sale unos segundos en el sitio de «N mensajes, N sin leer», con animación, y el botón pasa al menú «···» · `feat/sincronizar-discreta`
 - [x] Formato de hora en Ajustes → Apariencia: 24 horas (de serie) o 12 horas (AM/PM) · `feat/formato-hora`
 - [x] Filtro, orden y sentido en un solo menú junto a «···»; buscadores con el fondo de los botones, sin borde y a todo el ancho; punto de no leído algo mayor y línea entre correos a la altura del texto por los dos lados · `feat/filtro-y-orden`
 - [x] Cuándo marcar un correo como leído, en Ajustes → Lectura: al abrirlo (de serie), a los 5 segundos, a los 2 minutos o solo a mano · `feat/marcar-leido`

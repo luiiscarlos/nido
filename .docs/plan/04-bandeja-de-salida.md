@@ -27,7 +27,7 @@ Todo envío pasa por un borrador de Gmail, con lo que ya existe (`save_draft` y 
 | Sesión caducada | Espera; avisa de que hay que iniciar sesión |
 | Gmail rechaza el mensaje | No se reintenta; avisa y se puede editar |
 
-Se reintenta al volver la red, al abrir la app y con cada sincronización (5 minutos). Un mensaje cada vez por cuenta.
+Se reintenta al volver la red, al abrir la app y cada 5 minutos. Un mensaje cada vez por cuenta.
 
 ## En la ventana
 - «Enviar» funciona como ahora si hay red. Si no la hay, el redactor se cierra y avisa de que saldrá al volver la conexión.

@@ -21,7 +21,11 @@ import "./theme.css";
 import logo from "./nido.svg";
 
 /** From the start of one sync to the next automatic one. */
-const SYNC_EVERY = 5 * 60_000;
+const SYNC_EVERY = 60_000;
+/** Coming back to the window syncs too, unless the last sync started less than this ago. */
+const SYNC_ON_RETURN = 15_000;
+/** Between one attempt to send the outbox and the next. */
+const DELIVER_EVERY = 5 * 60_000;
 
 const NO_FILTERS: Filters = { unread: false, attachments: false };
 
@@ -257,7 +261,7 @@ function App() {
     return () => clearInterval(timer);
   }, [syncing, refresh]);
 
-  // Syncs on opening (which resumes a download cut short) and then every few minutes, even while a
+  // Syncs on opening (which resumes a download cut short) and then every minute and on coming back to the window, even while a
   // long download runs: the accounts still syncing are skipped. Not after the person stopped one,
   // until they sync by hand or reopen the app.
   const latestRefresh = useRef(refresh);
@@ -266,13 +270,20 @@ function App() {
   const stopped = syncEnd === "stopped";
   useEffect(() => {
     if (!hasAccounts || task || stopped) return;
-    const timer = setTimeout(() => {
-      sync("sync")
+    const go = () =>
+      void sync("sync")
         .catch(() => {})
         // Not `stamp`: it would repeat the search on screen, which costs quota.
         .finally(() => latestRefresh.current());
-    }, rounds ? SYNC_EVERY : 0);
-    return () => clearTimeout(timer);
+    const timer = setTimeout(go, rounds ? SYNC_EVERY : 0);
+    // Each sync runs this effect again, so this is when the last one started.
+    const started = Date.now();
+    const back = () => { if (Date.now() - started >= SYNC_ON_RETURN) go(); };
+    window.addEventListener("focus", back);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("focus", back);
+    };
   }, [hasAccounts, task, stopped, rounds]);
 
   // Sends what waits: on opening, when the connection comes back and every few minutes, also if the
@@ -297,7 +308,7 @@ function App() {
     // The system says it is online a little before it can reach anything.
     let soon: ReturnType<typeof setTimeout>;
     const online = () => { clearTimeout(soon); soon = setTimeout(go, 3000); };
-    const timer = setInterval(go, SYNC_EVERY);
+    const timer = setInterval(go, DELIVER_EVERY);
     window.addEventListener("online", online);
     return () => {
       clearInterval(timer);
@@ -542,13 +553,6 @@ function App() {
           setView(v);
           uncover();
         }}
-        hasAccounts={hasAccounts}
-        busy={busy}
-        syncEnd={syncEnd}
-        syncedAt={syncedAt}
-        onSync={() => run(() => sync("sync"))}
-        onCancelLogin={() => void api.cancelLogin()}
-        onStopSync={() => void api.stopSync()}
       />
       </div>
       </div>
@@ -572,6 +576,13 @@ function App() {
         severalAccounts={(searching || !group) && (accounts?.length ?? 0) > 1}
         collapsed={columns.collapsed}
         onExpand={columns.toggle}
+        hasAccounts={hasAccounts}
+        busy={busy}
+        syncEnd={syncEnd}
+        syncedAt={syncedAt}
+        onSync={() => run(() => sync("sync"))}
+        onCancelLogin={() => void api.cancelLogin()}
+        onStopSync={() => void api.stopSync()}
         onSettings={() => setSettings("accounts")}
         onOrganize={() => setOrganizing(true)}
         onAct={act}

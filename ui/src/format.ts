@@ -1,4 +1,4 @@
-import { locale, t } from "./i18n";
+import { locale } from "./i18n";
 
 /** How the hours are shown: 17:30 or 5:30 PM. */
 export type Clock = "24" | "12";
@@ -14,7 +14,6 @@ const make = (tag: string) => ({
   day: new Intl.DateTimeFormat(tag, { day: "numeric", month: "short" }),
   year: new Intl.DateTimeFormat(tag, { day: "numeric", month: "short", year: "2-digit" }),
   full: new Intl.DateTimeFormat(tag, { dateStyle: "medium", timeStyle: "short", hourCycle: clock === "12" ? "h12" : "h23" }),
-  relative: new Intl.RelativeTimeFormat(tag, { style: "short" }),
   number: new Intl.NumberFormat(tag),
 });
 let made = make(locale());
@@ -46,14 +45,6 @@ export function longDate(seconds: number | null): string {
 }
 
 export const number = (n: number) => formats().number.format(n);
-
-/** How long ago the last sync was (both in milliseconds). */
-export function syncedAgo(then: number, now = Date.now()): string {
-  const minutes = Math.floor((now - then) / 60_000);
-  if (minutes < 1) return t("Sincronizado ahora");
-  const { relative } = formats();
-  return t("Sincronizado {when}", { when: minutes < 60 ? relative.format(-minutes, "minute") : relative.format(-Math.floor(minutes / 60), "hour") });
-}
 
 export function size(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;

@@ -70,8 +70,6 @@ export const en = {
   "No se pudo sincronizar": "Could not sync",
   "Sincronización parada": "Sync stopped",
   "Sincronizado ahora": "Synced just now",
-  "Sincronizado {when}": "Synced {when}",
-  Sincronizar: "Sync",
   "Parar la sincronización": "Stop syncing",
   "Cancelar el inicio de sesión": "Cancel sign-in",
 

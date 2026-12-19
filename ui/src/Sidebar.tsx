@@ -1,9 +1,8 @@
 import { t, viewName } from "./i18n";
-import { useEffect, useId, useState } from "react";
-import { Archive, ChevronRight, ClockArrowUp, Tag, X, FileText, Flag, Inbox, Info, type LucideIcon, Mail, OctagonAlert, PanelLeftClose, RefreshCw, Send, Square, Star, Trash2 } from "lucide-react";
+import { useId, useState } from "react";
+import { Archive, ChevronRight, ClockArrowUp, Tag, FileText, Flag, Inbox, Info, type LucideIcon, Mail, OctagonAlert, PanelLeftClose, Send, Star, Trash2 } from "lucide-react";
 import type { AccountBoxes, View } from "./api";
 import { IconButton, btn } from "./components/ui";
-import { syncedAgo } from "./format";
 
 interface Props {
   views: View[];
@@ -12,16 +11,6 @@ interface Props {
   outbox: number;
   current: string;
   onSelect: (id: string) => void;
-  hasAccounts: boolean;
-  /** What is running, if anything. "download" is the sync that follows a sign-in. */
-  busy: "sync" | "login" | "download" | "remove" | null;
-  /** How the last sync ended, if not well. */
-  syncEnd: "failed" | "stopped" | null;
-  /** When the last good sync ended, in milliseconds. */
-  syncedAt: number | null;
-  onSync: () => void;
-  onCancelLogin: () => void;
-  onStopSync: () => void;
   onCollapse: () => void;
 }
 
@@ -65,23 +54,10 @@ function Group({ account, current, onSelect }: { account: AccountBoxes; current:
   );
 }
 
-const status = { sync: "Sincronizando…", login: "Esperando al navegador…", download: "Descargando correo…", remove: "Cerrando sesión…" } as const;
-
-const ended = { failed: "No se pudo sincronizar", stopped: "Sincronización parada" } as const;
-
-function Synced({ at }: { at: number }) {
-  const [, tick] = useState(0);
-  useEffect(() => {
-    const timer = setInterval(() => tick((n) => n + 1), 30_000);
-    return () => clearInterval(timer);
-  }, []);
-  return syncedAgo(at);
-}
-
-export function Sidebar({ views, accounts, outbox, current, onSelect, hasAccounts, busy, syncEnd, syncedAt, onSync, onCancelLogin, onStopSync, onCollapse }: Props) {
+export function Sidebar({ views, accounts, outbox, current, onSelect, onCollapse }: Props) {
   const icon = { size: 16, strokeWidth: 1.7, "aria-hidden": true } as const;
   return (
-    <nav className="flex min-h-0 flex-col border-r border-border bg-sidebar px-2 pt-2.5" aria-label={t("Bandejas")}>
+    <nav className="flex min-h-0 flex-col border-r border-border bg-sidebar px-2 pb-2 pt-2.5" aria-label={t("Bandejas")}>
       <div data-tauri-drag-region className="flex h-[42px] shrink-0 justify-end">
         <IconButton label={t("Ocultar la barra lateral (Ctrl B)")} className={btn.round} onClick={onCollapse}><PanelLeftClose {...icon} /></IconButton>
       </div>
@@ -113,29 +89,10 @@ export function Sidebar({ views, accounts, outbox, current, onSelect, hasAccount
       </div>
       {/* Only with the dev server: a build leaves it out. */}
       {import.meta.env.DEV && (
-        <p className="mx-1 mb-2 mt-1 flex shrink-0 items-center gap-2.5 rounded-xl bg-muted px-3 py-2.5 text-xs font-medium">
+        <p className="mx-1 mt-1 flex shrink-0 items-center gap-2.5 rounded-xl bg-muted px-3 py-2.5 text-xs font-medium">
           <Info size={14} aria-hidden className="shrink-0 text-subtle-foreground" />
           {t("Modo desarrollo")}
         </p>
-      )}
-      {(hasAccounts || busy !== null) && (
-        <div className="flex items-center justify-between gap-1.5 border-t border-border py-2 pl-3 pr-1 text-xs text-subtle-foreground">
-          <span className="min-w-0 flex-1 truncate">
-            <span role="status">{busy ? t(status[busy]) : syncEnd ? t(ended[syncEnd]) : ""}</span>
-            {/* Out of the live region: it changes every minute. */}
-            {!busy && !syncEnd && syncedAt !== null && <Synced at={syncedAt} />}
-          </span>
-          {(busy === "sync" || busy === "download") && (
-            <IconButton label={t("Parar la sincronización")} onClick={onStopSync}><Square size={12} aria-hidden /></IconButton>
-          )}
-          {busy === "login" ? (
-            <IconButton label={t("Cancelar el inicio de sesión")} onClick={onCancelLogin}><X size={14} aria-hidden /></IconButton>
-          ) : (
-            <IconButton label={t("Sincronizar")} disabled={busy !== null} onClick={onSync}>
-              <RefreshCw size={14} strokeWidth={1.8} aria-hidden className={busy ? "motion-safe:animate-spin" : undefined} />
-            </IconButton>
-          )}
-        </div>
       )}
     </nav>
   );
