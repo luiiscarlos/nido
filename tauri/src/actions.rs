@@ -193,6 +193,8 @@ pub async fn act(
 #[derive(Serialize)]
 pub struct MailboxDto {
     id: String,
+    /// As in `BoxDto`.
+    role: Option<&'static str>,
     name: String,
 }
 
@@ -204,10 +206,12 @@ pub fn move_targets(store: &Store, account: String) -> Result<Vec<MailboxDto>, F
         .filter_map(|m| match m.role {
             Some(MailboxRole::Inbox) => Some(MailboxDto {
                 id: m.id,
-                name: "Bandeja de entrada".into(),
+                role: Some("inbox"),
+                name: String::new(),
             }),
             // Provider-internal mailboxes are named like their id.
             None if m.name != m.id => Some(MailboxDto {
+                role: None,
                 name: printable(&m.name),
                 id: m.id,
             }),

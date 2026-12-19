@@ -2,7 +2,8 @@
 
 use nido_domain::error::{Error, Result};
 use nido_domain::model::{
-    Address, MESSAGE, Message, MessageBody, MessageHeader, OutgoingAttachment, OutgoingMessage,
+    Address, Language, MESSAGE, Message, MessageBody, MessageHeader, OutgoingAttachment,
+    OutgoingMessage,
 };
 
 const MAX_REFERENCES: usize = 20;
@@ -45,18 +46,27 @@ fn outgoing(from: Address, to: Vec<Address>, subject: String, text: String) -> O
 }
 
 /// Respuesta a quien toca (`reply_to`), dentro del hilo y citando el texto original.
-pub fn reply(original: &Message, from: Address, text: &str) -> Result<OutgoingMessage> {
+pub fn reply(
+    original: &Message,
+    from: Address,
+    text: &str,
+    language: Language,
+) -> Result<OutgoingMessage> {
     let h = &original.header;
     let sender = h
         .from
         .as_ref()
         .ok_or_else(|| Error::Protocol("the message has no sender".into()))?;
     let to = reply_to(h, &from.email);
+    let wrote = match language {
+        Language::Spanish => "escribió",
+        Language::English => "wrote",
+    };
     let mut m = outgoing(
         from,
         to,
         with_prefix("Re:", h.subject.as_deref()),
-        format!("{text}\n\n{} escribió:\n{}", sender.email, quoted(original)),
+        format!("{text}\n\n{} {wrote}:\n{}", sender.email, quoted(original)),
     );
     m.in_reply_to = h.message_id.clone();
     m.thread_id = h.thread_id.clone();
@@ -129,15 +139,25 @@ pub fn sendable(content_type: &str) -> String {
 }
 
 /// Reenvío con el texto original citado y los adjuntos originales.
-pub fn forward(original: &Message, from: Address, to: Address, text: &str) -> OutgoingMessage {
+pub fn forward(
+    original: &Message,
+    from: Address,
+    to: Address,
+    text: &str,
+    language: Language,
+) -> OutgoingMessage {
     let h = &original.header;
     let sender = h.from.as_ref().map_or("", |a| a.email.as_str());
+    let (title, by) = match language {
+        Language::Spanish => ("Mensaje reenviado", "De"),
+        Language::English => ("Forwarded message", "From"),
+    };
     let mut m = outgoing(
         from,
         vec![to],
         with_prefix("Fwd:", h.subject.as_deref()),
         format!(
-            "{text}\n\n---------- Mensaje reenviado ----------\nDe: {sender}\n\n{}",
+            "{text}\n\n---------- {title} ----------\n{by}: {sender}\n\n{}",
             quoted(original)
         ),
     );
@@ -205,7 +225,7 @@ mod tests {
     fn responde_en_el_hilo_sin_repetir_el_prefijo() {
         let mut plan = original("RE: Plan");
         plan.header.thread_id = Some("t1".into());
-        let r = reply(&plan, addr("yo@example.com"), "vale").unwrap();
+        let r = reply(&plan, addr("yo@example.com"), "vale", Language::Spanish).unwrap();
         assert_eq!(r.thread_id.as_deref(), Some("t1"));
         assert_eq!(r.subject, "RE: Plan");
         assert_eq!(r.to, [addr("ana@example.com")]);
@@ -255,9 +275,11 @@ mod tests {
             let mut o = original("x");
             o.header.from = Some(addr("Me@x.com"));
             (o.header.to, o.header.cc) = (to, cc);
-            let r = reply(&o, me(), "").unwrap();
+            let r = reply(&o, me(), "", Language::Spanish).unwrap();
             // The quote is still of who wrote it.
             assert!(r.body.text.unwrap().contains("Me@x.com escribió:"));
+            let r = reply(&o, me(), "", Language::English).unwrap();
+            assert!(r.body.text.unwrap().contains("Me@x.com wrote:"));
             let emails: Vec<_> = r.to.into_iter().map(|a| a.email).collect();
             emails.join(",")
         };
@@ -271,7 +293,13 @@ mod tests {
     #[test]
     fn un_asunto_con_acentos_no_hace_panic() {
         for s in ["éé", "aéé", "é"] {
-            let f = forward(&original(s), addr("a@x.com"), addr("b@x.com"), "");
+            let f = forward(
+                &original(s),
+                addr("a@x.com"),
+                addr("b@x.com"),
+                "",
+                Language::Spanish,
+            );
             assert!(f.subject.starts_with("Fwd:"));
         }
     }
@@ -280,7 +308,7 @@ mod tests {
     fn acota_las_references() {
         let mut o = original("x");
         o.header.references = (0..100).map(|i| format!("<{i}@x>")).collect();
-        let r = reply(&o, addr("yo@example.com"), "").unwrap();
+        let r = reply(&o, addr("yo@example.com"), "", Language::Spanish).unwrap();
         assert_eq!(r.references.len(), MAX_REFERENCES);
         assert_eq!(r.references.last().unwrap(), "<m2@x>");
     }
@@ -292,6 +320,7 @@ mod tests {
             addr("yo@example.com"),
             addr("luis@example.com"),
             "mira",
+            Language::Spanish,
         );
         assert_eq!(f.subject, "Fwd: Plan");
         assert_eq!(f.to, [addr("luis@example.com")]);
@@ -313,7 +342,19 @@ mod tests {
                 data: vec![1],
             },
         ];
-        let f = forward(&o, addr("yo@example.com"), addr("b@x.com"), "");
+        let f = forward(
+            &o,
+            addr("yo@example.com"),
+            addr("b@x.com"),
+            "",
+            Language::English,
+        );
+        assert!(
+            f.body
+                .text
+                .unwrap()
+                .contains("Forwarded message ----------\nFrom: ")
+        );
         assert_eq!(f.attachments[0].data, b"hola");
         assert_eq!(f.attachments[1].filename, "attachment");
     }

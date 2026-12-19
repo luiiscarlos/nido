@@ -7,7 +7,8 @@ use base64::engine::general_purpose::STANDARD;
 use nido_app::text::printable;
 use nido_domain::error::Error;
 use nido_domain::model::{
-    Account, Address, Message, MessageBody, MessageKey, OutgoingAttachment, OutgoingMessage,
+    Account, Address, Language, Message, MessageBody, MessageKey, OutgoingAttachment,
+    OutgoingMessage,
 };
 use nido_domain::ports::{MailBackend, MailDrafts, MessageStore, Outbox};
 use nido_store::Store;
@@ -117,6 +118,7 @@ async fn outgoing(
     store: &Store,
     draft: Draft,
     finished: bool,
+    language: Language,
 ) -> Result<(Account, Backend, OutgoingMessage), Failure> {
     let account = account_of(store, &draft.account)?;
     let list = |field: &str| -> Result<Vec<Address>, Failure> {
@@ -159,18 +161,18 @@ async fn outgoing(
                 body: original.body,
                 attachments: vec![],
             };
-            nido_app::compose::reply(&original, from, &draft.text)?
+            nido_app::compose::reply(&original, from, &draft.text, language)?
         }
         Mode::Forward { id } => {
             let original = backend.fetch_message(&key(id)).await?;
             // The recipients are set below.
-            nido_app::compose::forward(&original, from.clone(), from, &draft.text)
+            nido_app::compose::forward(&original, from.clone(), from, &draft.text, language)
         }
         Mode::ForwardAttached { id } => {
             let original = backend.fetch_original(&key(id)).await?;
             OutgoingMessage {
                 attachments: vec![OutgoingAttachment {
-                    filename: original.filename.unwrap_or_else(|| "mensaje.eml".into()),
+                    filename: original.filename.unwrap_or_else(|| "message.eml".into()),
                     content_type: original.content_type,
                     data: original.data,
                 }],
@@ -202,8 +204,9 @@ pub async fn send(
     draft: Draft,
     saved: Option<&str>,
     replaces: Option<i64>,
+    language: Language,
 ) -> Result<Fate, Failure> {
-    let (account, backend, message) = outgoing(store, draft, true).await?;
+    let (account, backend, message) = outgoing(store, draft, true, language).await?;
     outbox::send(store, &backend, &account, &message, saved, replaces).await
 }
 
@@ -212,8 +215,9 @@ pub async fn save_draft(
     store: &Store,
     draft: Draft,
     saved: Option<&str>,
+    language: Language,
 ) -> Result<String, Failure> {
-    let (_, backend, message) = outgoing(store, draft, false).await?;
+    let (_, backend, message) = outgoing(store, draft, false, language).await?;
     let result = match backend.save_draft(saved, &message).await {
         // Deleted or sent from elsewhere: what is being written is kept all the same.
         Err(Error::NotFound) if saved.is_some() => backend.save_draft(None, &message).await,

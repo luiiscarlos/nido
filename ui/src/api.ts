@@ -1,12 +1,16 @@
 import { invoke } from "@tauri-apps/api/core";
 import { explain, type Failure } from "./errors";
+import { language } from "./i18n";
 
 /** The views whose messages the others leave out: reading and acting there only reaches what is in them. */
 export type Place = "trash" | "spam" | null;
 
 export interface View {
   id: string;
-  name: string;
+  /** The view it is part of, for a mailbox of one account; `null`: a label. `viewName` names them all. */
+  role?: string | null;
+  /** Of a label. */
+  name?: string;
   unread: number;
   place: Place;
 }
@@ -104,6 +108,7 @@ export type Action =
 
 export interface Mailbox {
   id: string;
+  role?: string | null;
   name: string;
 }
 
@@ -167,7 +172,7 @@ const call = <T>(command: string, args?: Record<string, unknown>): Promise<T> =>
 export const api = {
   /** `saved`: id of the draft it finishes. `replaces`: the message of the outbox it is the new version of. */
   send: (draft: Draft, saved: string | null, replaces: number | null): Promise<Sent> =>
-    call<Exclude<Sent, { kind: "waiting" }> | { kind: "waiting"; why: Failure | null }>("send", { draft, saved, replaces }).then((r) =>
+    call<Exclude<Sent, { kind: "waiting" }> | { kind: "waiting"; why: Failure | null }>("send", { draft, saved, replaces, language: language() }).then((r) =>
       r.kind === "waiting" ? { ...r, why: r.why && explain(r.why) } : r,
     ),
   outbox: () => call<Waiting[]>("outbox"),
@@ -184,7 +189,7 @@ export const api = {
   /** `draft`: its draft in Gmail goes too. */
   discardQueued: (id: number, draft: boolean) => call<void>("discard_queued", { id, draft }),
   /** Returns the id of the draft, which may not be `saved`. */
-  saveDraft: (draft: Draft, saved: string | null) => call<string>("save_draft", { draft, saved }),
+  saveDraft: (draft: Draft, saved: string | null) => call<string>("save_draft", { draft, saved, language: language() }),
   /** For good: it does not go to the trash. */
   deleteDraft: (account: string, id: string) => call<void>("delete_draft", { account, id }),
   /** The draft the message `id` belongs to. */
@@ -210,7 +215,7 @@ export const api = {
   senderName: (account: string) => call<string>("sender_name", { account }),
   /** Returns the name as it was kept. */
   setSenderName: (account: string, name: string) => call<string>("set_sender_name", { account, name }),
-  addAccount: () => call<string>("add_account"),
+  addAccount: () => call<string>("add_account", { language: language() }),
   /** `false`: stopped with `stopSync`. */
   sync: () => call<boolean>("sync"),
   stopSync: () => call<void>("stop_sync"),

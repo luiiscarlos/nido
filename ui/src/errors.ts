@@ -1,3 +1,5 @@
+import { type Text, t } from "./i18n";
+
 /** Why a command failed, as `tauri/src/failure.rs` sends it. */
 export interface Failure {
   code: string;
@@ -5,9 +7,9 @@ export interface Failure {
   cause: Failure | null;
 }
 
-const aside = (text: string) => (detail: string | null) => (detail ? `${text} (${detail})` : text);
+const aside = (text: Text) => (detail: string | null) => (detail ? `${t(text)} (${detail})` : t(text));
 
-const texts: Record<string, string | ((detail: string | null) => string)> = {
+const texts: Record<string, Text | ((detail: string | null) => string)> = {
   invalidCredentials: "credenciales inválidas o caducadas; vuelve a añadir la cuenta en Ajustes",
   noSession: "no hay sesión guardada para esta cuenta; vuelve a añadirla en Ajustes",
   signInNotCompleted: "inicio de sesión cancelado, sin permisos o sin respuesta a tiempo",
@@ -23,7 +25,10 @@ const texts: Record<string, string | ((detail: string | null) => string)> = {
   noSpamFolder: "esta cuenta no tiene carpeta de spam",
   noInbox: "esta cuenta no tiene bandeja de entrada",
   notOnThisComputer: "la conversación no está en este equipo; sincroniza primero",
-  partlyDone: (detail) => `solo se aplicó a ${detail?.replace("/", " de ")} mensajes`,
+  partlyDone: (detail) => {
+    const [done = "", all = ""] = detail?.split("/") ?? [];
+    return t("solo se aplicó a {done} de {all} mensajes", { done, all });
+  },
   badAddress: "hay una dirección que no es válida",
   noRecipient: "falta el destinatario",
   unreadableFile: "no se pudo leer un adjunto",
@@ -41,7 +46,7 @@ const texts: Record<string, string | ((detail: string | null) => string)> = {
   signInCancelled: "inicio de sesión cancelado",
   syncRunning: "espera a que termine la sincronización",
   noAccounts: "no hay cuentas que sincronizar",
-  notSynced: (detail) => (detail === "1" ? "1 cuenta no se sincronizó" : `${detail} cuentas no se sincronizaron`),
+  notSynced: (detail) => (detail === "1" ? t("1 cuenta no se sincronizó") : t("{n} cuentas no se sincronizaron", { n: detail ?? "" })),
   badConversation: "conversación no válida",
   badMessage: "mensaje no válido",
   badLink: "ese enlace no se puede abrir",
@@ -54,7 +59,7 @@ const texts: Record<string, string | ((detail: string | null) => string)> = {
 export function explain(e: unknown): string {
   if (typeof e !== "object" || e === null || !("code" in e)) return String(e);
   const { code, detail, cause } = e as Failure;
-  const text = texts[code] ?? code;
-  const said = typeof text === "string" ? text : text(detail);
+  const text = texts[code];
+  const said = text === undefined ? code : typeof text === "string" ? t(text) : text(detail);
   return cause ? `${said}: ${explain(cause)}` : said;
 }

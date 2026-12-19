@@ -1,4 +1,5 @@
 // shadcn-style wrappers over Radix, only for the parts with hard keyboard and focus behaviour.
+import { t } from "../i18n";
 import { AlertDialog, ContextMenu, DropdownMenu, Switch, Tooltip } from "radix-ui";
 import { Check, type LucideProps } from "lucide-react";
 import { type ComponentProps, type ComponentType, Fragment, type ReactNode, useState } from "react";
@@ -191,7 +192,7 @@ export function Confirm({ title, children, action, destructive, onConfirm, onClo
   return (
     <Modal title={title} description={children} className="w-[min(420px,calc(100%-48px))]" onClose={onClose}>
       <div className="mt-5 flex justify-end gap-2">
-        <AlertDialog.Cancel className={btn.ghost}>Cancelar</AlertDialog.Cancel>
+        <AlertDialog.Cancel className={btn.ghost}>{t("Cancelar")}</AlertDialog.Cancel>
         <button type="button" className={`${btn.primary} ${destructive ? "bg-destructive!" : ""}`} onClick={onConfirm}>{action}</button>
       </div>
     </Modal>

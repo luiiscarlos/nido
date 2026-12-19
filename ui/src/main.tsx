@@ -1,3 +1,4 @@
+import { setLanguage, t, useLanguage, viewName } from "./i18n";
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -72,6 +73,7 @@ function App() {
   // The settings section on screen, or `null` while the mail is.
   const [settings, setSettings] = useState<Tab | null>(null);
   const appearance = useAppearance();
+  const spoken = useLanguage();
   const columns = useColumns();
   const [hidden, setHidden] = useState<string[]>([]);
   useEffect(() => {
@@ -339,7 +341,7 @@ function App() {
   // A mailbox of one account (`mb:` views) is listed under its account.
   const group = groups.find((g) => g.boxes.some((b) => b.id === view));
   const selected = views.find((v) => v.id === view) ?? group?.boxes.find((b) => b.id === view);
-  const title = view === "outbox" ? "Bandeja de salida" : (selected?.name ?? "");
+  const title = view === "outbox" ? t("Bandeja de salida") : selected ? viewName(selected) : "";
   const place = searching ? null : (selected?.place ?? null);
   // Selection mode: the conversations ticked in the list.
   const [selecting, setSelecting] = useState(false);
@@ -385,9 +387,9 @@ function App() {
         if (!(await api.act(t.account, t.id, action, from))) late.add(keyOf(t));
         done.add(keyOf(t));
       }
-      if (late.size > 0) setActError("Hecho en Gmail. Se verá aquí tras sincronizar.");
+      if (late.size > 0) setActError(t("Hecho en Gmail. Se verá aquí tras sincronizar."));
     } catch (e) {
-      setActError(ts.length > 1 ? `${String(e)} (hecho en ${done.size} de ${ts.length}; el resto sigue marcado)` : String(e));
+      setActError(ts.length > 1 ? t("{error} (hecho en {done} de {all}; el resto sigue marcado)", { error: String(e), done: done.size, all: ts.length }) : String(e));
     }
     const after = (o: Open): Open | null => {
       switch (action.kind) {
@@ -416,7 +418,7 @@ function App() {
     }
   };
   const closeDraft = (drafts: boolean, queued?: { why: string | null }) => {
-    if (queued) setNote(`El mensaje espera en la bandeja de salida${queued.why ? `: ${queued.why}` : ""}.`);
+    if (queued) setNote(queued.why ? t("El mensaje espera en la bandeja de salida: {why}.", { why: queued.why }) : t("El mensaje espera en la bandeja de salida."));
     // The message shown is a version of the draft that no longer exists.
     if (draft?.saved && drafts) setOpen(null);
     setDraft(null);
@@ -475,6 +477,8 @@ function App() {
           })
         }
         outbox={outbox}
+        language={spoken}
+        onLanguage={setLanguage}
         theme={appearance.theme}
         onTheme={appearance.setTheme}
         pane={pane}
@@ -496,8 +500,8 @@ function App() {
         gridTemplateRows: `auto ${pane === "bottom" ? `${columns.rows.width}px ` : ""}minmax(0,1fr)`,
       }}
     >
-      {!columns.collapsed && <Resizer label="Ancho de la barra lateral" left={columns.sidebar.width} column={columns.sidebar} />}
-      {pane === "right" && <Resizer label="Ancho de la lista" left={columns.sidebar.width + columns.list.width} column={columns.list} />}
+      {!columns.collapsed && <Resizer label={t("Ancho de la barra lateral")} left={columns.sidebar.width} column={columns.sidebar} />}
+      {pane === "right" && <Resizer label={t("Ancho de la lista")} left={columns.sidebar.width + columns.list.width} column={columns.list} />}
       {/* Keeps its width and slides out to the left. Out of reach once it is gone. */}
       <div className={`row-span-full grid min-h-0 min-w-0 justify-end overflow-hidden transition-[visibility] ${slide} ${columns.collapsed ? "invisible" : ""}`}>
       <div className="grid min-h-0 grid-cols-[minmax(0,1fr)]" style={{ width: columns.sidebar.shown }}>
@@ -523,7 +527,7 @@ function App() {
       </div>
       <div className={covering ? "hidden" : `grid min-h-0 grid-cols-[minmax(0,1fr)] ${pane === "right" ? "col-start-2 row-span-full" : "col-start-2 row-start-2"}`}>
       <ThreadList
-        title={searching ? "Búsqueda" : title}
+        title={searching ? t("Búsqueda") : title}
         total={view === "outbox" && !searching ? outbox.length : total}
         instead={view === "outbox" && !searching && (
           <Outbox
@@ -562,7 +566,7 @@ function App() {
         query={query}
         onQuery={setQuery}
         onSubmit={() => searching && find(query, true)}
-        notice={searching ? (found?.notice ?? null) : filters.attachments ? "De los correos cuyo contenido ya está en este equipo: los recientes y los que has abierto." : null}
+        notice={searching ? (found?.notice ?? null) : filters.attachments ? t("De los correos cuyo contenido ya está en este equipo: los recientes y los que has abierto.") : null}
         sort={sort}
         onSort={order}
         filters={filters}
@@ -578,16 +582,16 @@ function App() {
       <div className={`row-start-1 min-w-0 ${pane === "right" ? "col-start-3" : "col-start-2"}`}>
         <div data-tauri-drag-region className="@container relative flex h-[52px] shrink-0 items-center gap-1 border-b border-border pl-3 pr-[124px]">
           {covering && open && !draft && (
-            <IconButton label="Volver a la lista" onClick={() => setOpen(null)}><ArrowLeft size={16} aria-hidden /></IconButton>
+            <IconButton label={t("Volver a la lista")} onClick={() => setOpen(null)}><ArrowLeft size={16} aria-hidden /></IconButton>
           )}
           <button
-            aria-label="Redactar"
+            aria-label={t("Redactar")}
             className={`${btn.soft} @max-[660px]:px-[9px]`}
             disabled={!accounts?.length || draft !== null}
             onClick={() => compose({ account: accounts?.[0] ?? "", mode: { kind: "new" }, to: "", subject: "" })}
           >
             <SquarePen size={16} aria-hidden />
-            <span className="@max-[660px]:hidden">Redactar</span>
+            <span className="@max-[660px]:hidden">{t("Redactar")}</span>
           </button>
           <Toolbar
             key={open ? `${open.account}/${open.id}` : ""}
@@ -612,15 +616,15 @@ function App() {
         tabIndex={-1}
         className={pane === "hidden" && !covering ? "hidden" : `relative flex min-h-0 min-w-0 flex-col outline-none! ${pane === "right" ? "col-start-3 row-start-2" : pane === "bottom" ? "col-start-2 row-start-3 border-t border-border" : "col-start-2 row-start-2"}`}
       >
-        {pane === "bottom" && <Resizer label="Alto de la lista" column={columns.rows} />}
+        {pane === "bottom" && <Resizer label={t("Alto de la lista")} column={columns.rows} />}
         {noAccounts && (
           <div className="flex min-h-0 flex-1 flex-col items-center justify-center-safe gap-5 overflow-y-auto px-6 py-3 [&>*]:shrink-0">
             <img src={logo} alt="" className="size-20" />
             <div className="text-center font-display font-light">
               <p className="text-[30px] leading-[1.12] tracking-[-0.02em]">Nido</p>
-              <p className="mt-1.5 text-[22px] text-muted-foreground">Añade una cuenta de Gmail para empezar</p>
+              <p className="mt-1.5 text-[22px] text-muted-foreground">{t("Añade una cuenta de Gmail para empezar")}</p>
             </div>
-            <button className={btn.soft} onClick={() => setSettings("accounts")}>Ir a Cuentas</button>
+            <button className={btn.soft} onClick={() => setSettings("accounts")}>{t("Ir a Cuentas")}</button>
           </div>
         )}
         {draft && (
@@ -639,8 +643,8 @@ function App() {
       </main>
     </div>
     {leaving && (
-      <Confirm title={outbox.length === 1 ? "Hay 1 mensaje sin enviar" : `Hay ${outbox.length} mensajes sin enviar`} action="Cerrar nido" onConfirm={() => void getCurrentWindow().destroy()} onClose={() => setLeaving(false)}>
-        Se {outbox.length === 1 ? "queda guardado" : "quedan guardados"} en la bandeja de salida. Con nido cerrado no se envía nada.
+      <Confirm title={outbox.length === 1 ? t("Hay 1 mensaje sin enviar") : t("Hay {n} mensajes sin enviar", { n: outbox.length })} action={t("Cerrar nido")} onConfirm={() => void getCurrentWindow().destroy()} onClose={() => setLeaving(false)}>
+        {t(outbox.length === 1 ? "Se queda guardado en la bandeja de salida. Con nido cerrado no se envía nada." : "Se quedan guardados en la bandeja de salida. Con nido cerrado no se envía nada.")}
       </Confirm>
     )}
     {organizing && views.length > 0 && <Organize views={views} hidden={hidden} onSave={organize} onClose={() => setOrganizing(false)} />}

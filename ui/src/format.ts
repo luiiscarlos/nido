@@ -1,6 +1,17 @@
-const time = new Intl.DateTimeFormat("es", { hour: "2-digit", minute: "2-digit" });
-const day = new Intl.DateTimeFormat("es", { day: "numeric", month: "short" });
-const year = new Intl.DateTimeFormat("es", { day: "numeric", month: "short", year: "2-digit" });
+import { locale, t } from "./i18n";
+
+const make = (tag: string) => ({
+  tag,
+  time: new Intl.DateTimeFormat(tag, { hour: "2-digit", minute: "2-digit" }),
+  day: new Intl.DateTimeFormat(tag, { day: "numeric", month: "short" }),
+  year: new Intl.DateTimeFormat(tag, { day: "numeric", month: "short", year: "2-digit" }),
+  full: new Intl.DateTimeFormat(tag, { dateStyle: "medium", timeStyle: "short" }),
+  relative: new Intl.RelativeTimeFormat(tag, { style: "short" }),
+  number: new Intl.NumberFormat(tag),
+});
+let made = make(locale());
+/** The formats of the language in use. They are slow to make, and every row needs them. */
+const formats = () => (made.tag === locale() ? made : (made = make(locale())));
 
 /** Today shows the hour; this year, day and month; before that, with the year. */
 export function shortDate(seconds: number | null, now = new Date()): string {
@@ -8,25 +19,24 @@ export function shortDate(seconds: number | null, now = new Date()): string {
   const date = new Date(seconds * 1000);
   // An out-of-range date would make `format` throw and blank the whole window.
   if (Number.isNaN(date.getTime())) return "";
-  if (date.toDateString() === now.toDateString()) return time.format(date);
-  return (date.getFullYear() === now.getFullYear() ? day : year).format(date);
+  if (date.toDateString() === now.toDateString()) return formats().time.format(date);
+  return (date.getFullYear() === now.getFullYear() ? formats().day : formats().year).format(date);
 }
-
-const full = new Intl.DateTimeFormat("es", { dateStyle: "medium", timeStyle: "short" });
 
 export function longDate(seconds: number | null): string {
   if (seconds === null) return "";
   const date = new Date(seconds * 1000);
-  return Number.isNaN(date.getTime()) ? "" : full.format(date);
+  return Number.isNaN(date.getTime()) ? "" : formats().full.format(date);
 }
 
-const relative = new Intl.RelativeTimeFormat("es", { style: "short" });
+export const number = (n: number) => formats().number.format(n);
 
-/** How long ago `then` was (both in milliseconds). */
-export function ago(then: number, now = Date.now()): string {
+/** How long ago the last sync was (both in milliseconds). */
+export function syncedAgo(then: number, now = Date.now()): string {
   const minutes = Math.floor((now - then) / 60_000);
-  if (minutes < 1) return "ahora";
-  return minutes < 60 ? relative.format(-minutes, "minute") : relative.format(-Math.floor(minutes / 60), "hour");
+  if (minutes < 1) return t("Sincronizado ahora");
+  const { relative } = formats();
+  return t("Sincronizado {when}", { when: minutes < 60 ? relative.format(-minutes, "minute") : relative.format(-Math.floor(minutes / 60), "hour") });
 }
 
 export function size(bytes: number): string {

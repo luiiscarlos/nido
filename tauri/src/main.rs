@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 
 use failure::Failure;
 use nido_app::text::printable;
-use nido_domain::model::{AccountId, Listing, MessageKey};
+use nido_domain::model::{AccountId, Language, Listing, MessageKey};
 use nido_domain::ports::{MessageStore, Preferences};
 use nido_store::Store;
 use serde::Serialize;
@@ -79,11 +79,10 @@ fn views(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<Vec<ViewDto>
     let saved = store.preference(VIEW_ORDER)?.unwrap_or_default();
     ordered(saved.split(','))
         .into_iter()
-        .map(|(rank, (id, name, scope))| {
+        .map(|(rank, (id, scope))| {
             let unread = store.unread_count(scope)?;
             Ok(ViewDto {
                 id,
-                name,
                 unread,
                 place: place_of(scope),
                 rank,
@@ -309,6 +308,15 @@ fn open_link(url: String) -> Result<(), Failure> {
     tauri_plugin_opener::open_url(url.as_str(), None::<&str>).map_err(|_| "linkNotOpened".into())
 }
 
+/// The language of the window, for what is written outside it.
+fn language_of(code: &str) -> Language {
+    if code == "es" {
+        Language::Spanish
+    } else {
+        Language::English
+    }
+}
+
 #[tauri::command]
 async fn send(
     app: tauri::AppHandle,
@@ -316,9 +324,17 @@ async fn send(
     draft: compose::Draft,
     saved: Option<String>,
     replaces: Option<i64>,
+    language: String,
 ) -> Result<outbox::Fate, Failure> {
     let store = core.store(&app)?;
-    compose::send(&store, draft, saved.as_deref(), replaces).await
+    compose::send(
+        &store,
+        draft,
+        saved.as_deref(),
+        replaces,
+        language_of(&language),
+    )
+    .await
 }
 
 /// The mail waiting to be sent.
@@ -377,9 +393,10 @@ async fn save_draft(
     core: tauri::State<'_, Core>,
     draft: compose::Draft,
     saved: Option<String>,
+    language: String,
 ) -> Result<String, Failure> {
     let store = core.store(&app)?;
-    compose::save_draft(&store, draft, saved.as_deref()).await
+    compose::save_draft(&store, draft, saved.as_deref(), language_of(&language)).await
 }
 
 #[tauri::command]
@@ -482,9 +499,10 @@ fn set_sender_name(
 async fn add_account(
     app: tauri::AppHandle,
     core: tauri::State<'_, Core>,
+    language: String,
 ) -> Result<String, Failure> {
     let store = core.store(&app)?;
-    session::add_account(&store).await
+    session::add_account(&store, language_of(&language)).await
 }
 
 #[tauri::command]

@@ -57,6 +57,13 @@ impl fmt::Debug for Secret {
     }
 }
 
+/// What nido writes on its own in a message or a page.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Language {
+    Spanish,
+    English,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MailboxRole {
     Inbox,

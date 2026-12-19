@@ -1,8 +1,9 @@
+import { t, viewName } from "./i18n";
 import { useEffect, useId, useState } from "react";
 import { Archive, ChevronRight, ClockArrowUp, Tag, X, FileText, Flag, Inbox, Info, type LucideIcon, Mail, OctagonAlert, PanelLeftClose, RefreshCw, Send, Square, Star, Trash2 } from "lucide-react";
 import type { AccountBoxes, View } from "./api";
 import { IconButton, btn } from "./components/ui";
-import { ago } from "./format";
+import { syncedAgo } from "./format";
 
 interface Props {
   views: View[];
@@ -28,10 +29,6 @@ export const icons: Record<string, LucideIcon> = {
   inbox: Inbox,
   unread: Mail, sent: Send, drafts: FileText, archive: Archive, trash: Trash2, spam: OctagonAlert, important: Flag, starred: Star,
 };
-// Mailboxes of one account have the same names as the unified views.
-const boxIcons: Record<string, LucideIcon> = {
-  Enviados: Send, Borradores: FileText, Archivados: Archive, Papelera: Trash2, Spam: OctagonAlert,
-};
 
 const row = "flex h-[30px] shrink-0 items-center gap-2 rounded-full px-3 text-left text-muted-foreground hover:bg-muted aria-[current=page]:bg-accent aria-[current=page]:text-foreground";
 
@@ -53,11 +50,11 @@ function Group({ account, current, onSelect }: { account: AccountBoxes; current:
       <div className={`grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none ${folded ? "grid-rows-[0fr]" : "grid-rows-[1fr]"}`}>
         <div id={region} className="flex min-h-0 flex-col gap-px overflow-hidden" inert={folded}>
           {account.boxes.map((b) => {
-            const Icon = b.name === "Bandeja de entrada" ? Inbox : (boxIcons[b.name] ?? Tag);
+            const Icon = (b.role && icons[b.role]) || Tag;
             return (
-              <button key={b.id} title={b.name} className={row} aria-current={b.id === current ? "page" : undefined} onClick={() => onSelect(b.id)}>
+              <button key={b.id} title={viewName(b)} className={row} aria-current={b.id === current ? "page" : undefined} onClick={() => onSelect(b.id)}>
                 <Icon {...icon} className="shrink-0" />
-                <span className="min-w-0 flex-1 truncate">{b.name}</span>
+                <span className="min-w-0 flex-1 truncate">{viewName(b)}</span>
                 {b.unread > 0 && <span className="text-xs tabular-nums text-subtle-foreground">{b.unread}</span>}
               </button>
             );
@@ -68,9 +65,9 @@ function Group({ account, current, onSelect }: { account: AccountBoxes; current:
   );
 }
 
-const status = { sync: "Sincronizando…", login: "Esperando al navegador…", download: "Descargando correo…", remove: "Cerrando sesión…" };
+const status = { sync: "Sincronizando…", login: "Esperando al navegador…", download: "Descargando correo…", remove: "Cerrando sesión…" } as const;
 
-const ended = { failed: "No se pudo sincronizar", stopped: "Sincronización parada" };
+const ended = { failed: "No se pudo sincronizar", stopped: "Sincronización parada" } as const;
 
 function Synced({ at }: { at: number }) {
   const [, tick] = useState(0);
@@ -78,15 +75,15 @@ function Synced({ at }: { at: number }) {
     const timer = setInterval(() => tick((n) => n + 1), 30_000);
     return () => clearInterval(timer);
   }, []);
-  return `Sincronizado ${ago(at)}`;
+  return syncedAgo(at);
 }
 
 export function Sidebar({ views, accounts, outbox, current, onSelect, hasAccounts, busy, syncEnd, syncedAt, onSync, onCancelLogin, onStopSync, onCollapse }: Props) {
   const icon = { size: 16, strokeWidth: 1.7, "aria-hidden": true } as const;
   return (
-    <nav className="flex min-h-0 flex-col border-r border-border px-2 pt-2.5" aria-label="Bandejas">
+    <nav className="flex min-h-0 flex-col border-r border-border px-2 pt-2.5" aria-label={t("Bandejas")}>
       <div data-tauri-drag-region className="flex h-[42px] shrink-0 justify-end">
-        <IconButton label="Ocultar la barra lateral (Ctrl B)" className={btn.round} onClick={onCollapse}><PanelLeftClose {...icon} /></IconButton>
+        <IconButton label={t("Ocultar la barra lateral (Ctrl B)")} className={btn.round} onClick={onCollapse}><PanelLeftClose {...icon} /></IconButton>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto">
         {views.map((v) => {
@@ -94,21 +91,21 @@ export function Sidebar({ views, accounts, outbox, current, onSelect, hasAccount
           return (
             <button
               key={v.id}
-              title={v.name}
+              title={viewName(v)}
               className={row}
               aria-current={v.id === current ? "page" : undefined}
               onClick={() => onSelect(v.id)}
             >
               <Icon {...icon} className="shrink-0" />
-              <span className="min-w-0 flex-1 truncate">{v.name}</span>
+              <span className="min-w-0 flex-1 truncate">{viewName(v)}</span>
               {v.unread > 0 && <span className="text-xs tabular-nums text-subtle-foreground">{v.unread}</span>}
             </button>
           );
         })}
         {outbox > 0 && (
-          <button title="Bandeja de salida" className={row} aria-current={current === "outbox" ? "page" : undefined} onClick={() => onSelect("outbox")}>
+          <button title={t("Bandeja de salida")} className={row} aria-current={current === "outbox" ? "page" : undefined} onClick={() => onSelect("outbox")}>
             <ClockArrowUp {...icon} className="shrink-0" />
-            <span className="min-w-0 flex-1 truncate">Bandeja de salida</span>
+            <span className="min-w-0 flex-1 truncate">{t("Bandeja de salida")}</span>
             <span className="text-xs tabular-nums text-subtle-foreground">{outbox}</span>
           </button>
         )}
@@ -118,23 +115,23 @@ export function Sidebar({ views, accounts, outbox, current, onSelect, hasAccount
       {import.meta.env.DEV && (
         <p className="mx-1 mb-2 mt-1 flex shrink-0 items-center gap-2.5 rounded-xl bg-muted px-3 py-2.5 text-xs font-medium">
           <Info size={14} aria-hidden className="shrink-0 text-subtle-foreground" />
-          Modo desarrollo
+          {t("Modo desarrollo")}
         </p>
       )}
       {(hasAccounts || busy !== null) && (
         <div className="flex items-center justify-between gap-1.5 border-t border-border py-2 pl-3 pr-1 text-xs text-subtle-foreground">
           <span className="min-w-0 flex-1 truncate">
-            <span role="status">{busy ? status[busy] : syncEnd ? ended[syncEnd] : ""}</span>
+            <span role="status">{busy ? t(status[busy]) : syncEnd ? t(ended[syncEnd]) : ""}</span>
             {/* Out of the live region: it changes every minute. */}
             {!busy && !syncEnd && syncedAt !== null && <Synced at={syncedAt} />}
           </span>
           {(busy === "sync" || busy === "download") && (
-            <IconButton label="Parar la sincronización" onClick={onStopSync}><Square size={12} aria-hidden /></IconButton>
+            <IconButton label={t("Parar la sincronización")} onClick={onStopSync}><Square size={12} aria-hidden /></IconButton>
           )}
           {busy === "login" ? (
-            <IconButton label="Cancelar el inicio de sesión" onClick={onCancelLogin}><X size={14} aria-hidden /></IconButton>
+            <IconButton label={t("Cancelar el inicio de sesión")} onClick={onCancelLogin}><X size={14} aria-hidden /></IconButton>
           ) : (
-            <IconButton label="Sincronizar" disabled={busy !== null} onClick={onSync}>
+            <IconButton label={t("Sincronizar")} disabled={busy !== null} onClick={onSync}>
               <RefreshCw size={14} strokeWidth={1.8} aria-hidden className={busy ? "motion-safe:animate-spin" : undefined} />
             </IconButton>
           )}
