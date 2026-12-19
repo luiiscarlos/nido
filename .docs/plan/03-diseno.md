@@ -94,9 +94,9 @@ Elegidos por Luis (2026-12-19) en el artefacto del diseño; sustituyen a los de 
 
 | Zona | Token | Oscuro | Claro |
 |---|---|---|---|
-| Barra lateral | `sidebar` | `#232323` (medio) | `#e9e9e9` (el más oscuro) |
-| Cabecera de la lista y franja de acciones | `header` | `#252525` (el más claro) | `#f4f4f4` (medio) |
-| Lista y correo abierto | `background` | `#1f1f1f` (el más oscuro) | `#ffffff` (el más claro) |
+| Barra lateral | `sidebar` | `#1e1e1e` (medio) | `#e9e9e9` (el más oscuro) |
+| Cabecera de la lista y franja de acciones | `header` | `#202020` (el más claro) | `#f4f4f4` (medio) |
+| Lista y correo abierto | `background` | `#1a1a1a` (el más oscuro) | `#ffffff` (el más claro) |
 
 - Grises neutros, sin azul ni crema.
 - El buscador no tiene fondo propio: solo un borde fino.
