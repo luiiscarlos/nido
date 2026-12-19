@@ -28,6 +28,16 @@ const MISSED: [&str; 18] = [
     "sub", "sup", "table", "tt",
 ];
 
+/// The tags that do not start a line.
+const INLINE: [&str; 8] = ["", "a", "b", "em", "font", "i", "strong", "u"];
+
+/// What `quotable` writes with the tags of `TAGS`. The ones it does not name become a block.
+const REWRITTEN: [&str; 28] = [
+    "address", "article", "caption", "center", "dd", "dl", "dt", "figure", "footer", "h1", "h2",
+    "h3", "h4", "h5", "h6", "header", "hr", "main", "pre", "section", "span", "table", "tbody",
+    "td", "tfoot", "th", "thead", "tr",
+];
+
 const QUOTE: &str = "margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex";
 
 /// A draft that nido can go on writing.
@@ -137,10 +147,27 @@ fn has_format(html: &str) -> bool {
     })
 }
 
-/// The HTML version of a message: what was written and, after it, what `text` adds to `written`
-/// (the quote), line by line. `None`: it has no formatting, so it goes only as text.
-pub fn to_send(html: &str, written: &str, text: &str) -> Option<String> {
-    let html = editable(html).html?;
+/// The HTML version of a message. `None`: it has no formatting, so it goes only as text.
+pub fn to_send(html: &str) -> Option<String> {
+    editable(html).html.map(|html| finished(&html))
+}
+
+/// Like `to_send`, followed by `intro` and the message it answers or forwards (`quote`, from
+/// `quotable` or `lines`). `text`: what was written, for when `html` is missing.
+pub fn to_send_quoting(html: Option<&str>, text: &str, intro: &str, quote: &str) -> Option<String> {
+    let written = html.and_then(|html| editable(html).html);
+    if written.is_none() && !has_format(quote) {
+        return None;
+    }
+    let written = written.unwrap_or_else(|| lines(text));
+    let intro = lines(intro);
+    Some(finished(&format!(
+        "{written}<div><br></div>{intro}<blockquote>{quote}</blockquote>"
+    )))
+}
+
+/// `html`: already clean.
+fn finished(html: &str) -> String {
     // What marks a quote in most clients; opening it again takes the style off.
     let html = html
         .replace("<blockquote>", &format!(r#"<blockquote style="{QUOTE}">"#))
@@ -148,22 +175,139 @@ pub fn to_send(html: &str, written: &str, text: &str) -> Option<String> {
             r#"<blockquote style="text-align"#,
             &format!(r#"<blockquote style="{QUOTE};text-align"#),
         );
-    let quote: String = text
-        .strip_prefix(written)
-        .unwrap_or_default()
-        .trim_end_matches('\n')
-        .split('\n')
-        // Up to the first break is the end of the last line written.
-        .skip(1)
+    // Several spaces in a row stay as they were written.
+    format!(r#"<div style="white-space:pre-wrap">{html}</div>"#)
+}
+
+/// Text as the field writes it, one block per line.
+pub fn lines(text: &str) -> String {
+    text.lines()
         .map(|line| match line {
             "" => "<div><br></div>".into(),
             line => format!("<div>{}</div>", escape(line)),
         })
-        .collect();
-    // Several spaces in a row stay as they were written.
-    Some(format!(
-        r#"<div style="white-space:pre-wrap">{html}{quote}</div>"#
-    ))
+        .collect()
+}
+
+/// A message from someone else, to quote it: with the formatting nido can edit, so a draft that
+/// carries it opens again the same. Titles become bold and the rows of a table, lines.
+pub fn quotable(html: &str) -> String {
+    let mut builder = ammonia::Builder::default();
+    builder
+        .tags(TAGS.into_iter().chain(REWRITTEN).collect())
+        .add_clean_content_tags(["title"])
+        .generic_attributes(HashSet::from(["style"]))
+        .tag_attributes(HashMap::from([
+            ("a", HashSet::from(["href"])),
+            ("font", HashSet::from(["size"])),
+        ]))
+        .link_rel(None)
+        .attribute_filter(|_, attribute, value| match attribute {
+            "style" if hides(value) => Some("display:none".into()),
+            "style" => alignment(value).map(Into::into),
+            _ => Some(value.into()),
+        });
+    let html = builder.clean(html).to_string();
+    let mut out = String::with_capacity(html.len());
+    // The next space would be the first of a line, or follow another one.
+    let mut skip = true;
+    let mut pre = 0_usize;
+    // Open tags inside something the person did not see, itself included.
+    let mut hidden = 0_usize;
+    // Text has its `<` and `>` escaped, also in attributes: each `<` opens a tag and a `>` ends it.
+    for (i, piece) in html.split('<').enumerate() {
+        let (tag, text) = match i {
+            0 => ("", piece),
+            _ => piece.split_once('>').unwrap_or((piece, "")),
+        };
+        let name = tag.split(' ').next().unwrap_or_default();
+        let closes = name.starts_with('/');
+        let name = name.trim_start_matches('/');
+        let unseen = hidden > 0 || tag.contains(HIDDEN);
+        if unseen && !matches!(name, "br" | "hr") {
+            hidden = if closes { hidden - 1 } else { hidden + 1 };
+        }
+        if hidden > 0 {
+            continue;
+        }
+        let instead = match (name, closes) {
+            // The one that closes what is hidden: the text after it is seen.
+            _ if unseen => "",
+            ("" | "span" | "table" | "tbody" | "td" | "tfoot" | "th" | "thead", _) => "",
+            ("h1" | "h2" | "h3" | "h4" | "h5" | "h6", false) => "<div><b>",
+            ("h1" | "h2" | "h3" | "h4" | "h5" | "h6", true) => "</b></div>",
+            ("hr", _) => "<div><br></div>",
+            (name, false) if REWRITTEN.contains(&name) => "<div>",
+            (name, true) if REWRITTEN.contains(&name) => "</div>",
+            _ => &format!("<{tag}>"),
+        };
+        if name == "pre" {
+            pre = if closes {
+                pre.saturating_sub(1)
+            } else {
+                pre + 1
+            };
+        }
+        if matches!(name, "td" | "th") && closes && !skip {
+            out.push(' ');
+            skip = true;
+        } else if !instead.is_empty() && !INLINE.contains(&name) {
+            // The spaces between blocks mean nothing, but the message goes out with them kept.
+            out.truncate(out.trim_end_matches(' ').len());
+            skip = true;
+        }
+        out.push_str(instead);
+        if pre > 0 {
+            out.push_str(&text.replace('\n', "<br>"));
+            skip = false;
+            continue;
+        }
+        for c in text.chars() {
+            let space = c.is_ascii_whitespace();
+            if !(space && skip) {
+                out.push(if space { ' ' } else { c });
+            }
+            skip = space;
+        }
+    }
+    strict(&out)
+}
+
+/// What `quotable` leaves on an element that is not shown. No other attribute can say it: quotes
+/// are escaped in them.
+const HIDDEN: &str = "style=\"display:none\"";
+
+fn hides(style: &str) -> bool {
+    style.split(';').any(|declaration| {
+        declaration.split_once(':').is_some_and(|(name, value)| {
+            name.trim().eq_ignore_ascii_case("display")
+                && value.trim().to_ascii_lowercase().starts_with("none")
+        })
+    })
+}
+
+/// The text of clean HTML, one line per block or break.
+pub fn plain(html: &str) -> String {
+    let mut out = String::new();
+    for (i, piece) in html.split('<').enumerate() {
+        let (tag, text) = match i {
+            0 => ("", piece),
+            _ => piece.split_once('>').unwrap_or((piece, "")),
+        };
+        let name = tag.split(' ').next().unwrap_or_default();
+        let block = !name.is_empty() && !INLINE.contains(&name.trim_start_matches('/'));
+        if name == "br" || (block && !out.is_empty() && !out.ends_with('\n')) {
+            out.push('\n');
+        }
+        if name == "li" {
+            out.push_str("- ");
+        }
+        out.push_str(text);
+    }
+    out.replace("&nbsp;", " ")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&amp;", "&")
 }
 
 fn escape(text: &str) -> String {
@@ -268,7 +412,9 @@ mod tests {
             for bad in ["evil", "script", "<img", "url(", "position", " on"] {
                 assert!(!out.contains(bad), "{bad}: {html} -> {out}");
             }
-            let sent = to_send(html, "", "").unwrap_or_default().to_lowercase();
+            let quote = quotable(html).to_lowercase();
+            assert!(!quote.contains("evil"), "{html} -> {quote}");
+            let sent = to_send(html).unwrap_or_default().to_lowercase();
             assert!(!sent.contains("evil"), "{html} -> {sent}");
         }
     }
@@ -279,7 +425,7 @@ mod tests {
             "<blockquote>x</blockquote>",
             r#"<blockquote style="text-align:center">x</blockquote>"#,
         ] {
-            let sent = to_send(html, "", "").unwrap();
+            let sent = to_send(html).unwrap();
             assert!(sent.contains("border-left"), "{sent}");
             assert_eq!(kept(&sent), format!("<div>{html}</div>"));
         }
@@ -289,7 +435,7 @@ mod tests {
     #[test]
     fn a_quote_inside_an_address_stays_inside_it() {
         let html = r#"<a href="https://a.example/<blockquote><img src=x>">x</a>"#;
-        let sent = to_send(html, "", "").unwrap();
+        let sent = to_send(html).unwrap();
         assert!(
             !sent.contains("<img") && !sent.contains("<blockquote"),
             "{sent}"
@@ -305,20 +451,76 @@ mod tests {
 
     #[test]
     fn it_sends_the_quote_after_what_was_written() {
-        let html = to_send(
-            "<div><b>vale</b></div>",
+        let wrote = "a@x.com wrote:";
+        let html = to_send_quoting(
+            Some("<div><b>vale</b></div>"),
             "vale",
-            "vale\n\na@x.com wrote:\n> <b>1 & 2</b>\n>\n",
+            wrote,
+            &lines("<b>1 & 2</b>\n"),
         );
         assert_eq!(
             html.as_deref(),
             Some(
-                r#"<div style="white-space:pre-wrap"><div><b>vale</b></div><div><br></div><div>a@x.com wrote:</div><div>&gt; &lt;b&gt;1 &amp; 2&lt;/b&gt;</div><div>&gt;</div></div>"#
+                r#"<div style="white-space:pre-wrap"><div><b>vale</b></div><div><br></div><div>a@x.com wrote:</div><blockquote style="margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex"><div>&lt;b&gt;1 &amp; 2&lt;/b&gt;</div></blockquote></div>"#
             )
         );
-        assert_eq!(to_send("<div>vale</div>", "vale", "vale\n\n> x"), None);
         // Opened again, it is the same and loses nothing.
         let again = editable(&html.unwrap());
         assert!(!again.lossy && again.html.unwrap().contains("<b>vale</b>"));
+
+        // Nothing formatted on either side: only text. On one side is enough.
+        assert_eq!(to_send_quoting(None, "a", wrote, &lines("b")), None);
+        let quote = quotable("<i>b</i>");
+        let html = to_send_quoting(None, "a < b", wrote, &quote).unwrap();
+        assert!(html.contains("<div>a &lt; b</div>") && html.contains("<i>b</i></blockquote>"));
+    }
+
+    #[test]
+    fn a_quoted_message_keeps_what_nido_can_edit() {
+        for (html, kept) in [
+            (
+                "<html><head><title>x</title><style>p{}</style></head>\n<body>\n <p style='color:red'>Hola,\n  <b>Ana</b> </p>\n <p>y</p></body></html>",
+                "<p>Hola, <b>Ana</b></p><p>y</p>",
+            ),
+            (
+                "<table>\n<tr><td>a</td> <td>b</td></tr>\n<tr><td><div>c</div></td></tr></table>",
+                "<div>a b</div><div><div>c</div></div>",
+            ),
+            ("<h1 class=x>T</h1>z", "<div><b>T</b></div>z"),
+            ("<pre>a\n  b</pre>", "<div>a<br>  b</div>"),
+            (
+                "<ul>\n <li>a</li>\n <li>b</li>\n</ul>",
+                "<ul><li>a</li><li>b</li></ul>",
+            ),
+            (
+                "<a href='https://a.example/?x=1&y=<td>'>a</a> <img src='https://t.example/p.gif'>b",
+                r#"<a href="https://a.example/?x=1&amp;y=&lt;td&gt;">a</a> b"#,
+            ),
+            (
+                "a<div style='color:red; DISPLAY : none !important'>x<br><p>y<span>z</span></p></div>b<br style='display:none'>c<span style='display:none'>x</span>",
+                "abc",
+            ),
+            (
+                r#"<a href='https://a.example/?style="display:none"'>a</a>"#,
+                r#"<a href="https://a.example/?style=&quot;display:none&quot;">a</a>"#,
+            ),
+            (
+                "<div style='margin:0;text-align:center'><font size=5 color=red>a</font></div>",
+                r#"<div style="text-align:center"><font size="5">a</font></div>"#,
+            ),
+            ("a&nbsp; b &lt;td&gt;", "a&nbsp; b &lt;td&gt;"),
+        ] {
+            let quote = quotable(html);
+            assert_eq!(quote, kept);
+            assert!(!editable(&quote).lossy);
+        }
+    }
+
+    #[test]
+    fn a_message_with_only_html_has_a_text_too() {
+        let quote = quotable(
+            "<h1>T</h1><p>a &amp;lt; b<br>c</p><ul><li>d</li></ul><div><div>e&nbsp;f</div></div>",
+        );
+        assert_eq!(plain(&quote), "T\na &lt; b\nc\n- d\ne f\n");
     }
 }

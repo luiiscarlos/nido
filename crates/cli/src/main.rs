@@ -558,8 +558,13 @@ async fn send(
 
 async fn reply(email: &str, id: &str) -> Result<()> {
     let original = fetch(email, id).await?;
-    let message =
-        nido_app::compose::reply(&original, address(email), &stdin_text()?, Language::Spanish)?;
+    let message = nido_app::compose::reply(
+        &original,
+        address(email),
+        &stdin_text()?,
+        None,
+        Language::Spanish,
+    )?;
     backend(email)?.send(&message).await?;
     println!("Respuesta enviada.");
     Ok(())
@@ -578,6 +583,7 @@ async fn forward(
         address(email),
         address(to),
         &stdin_text()?,
+        None,
         Language::Spanish,
     );
     (message.cc, message.bcc) = (cc, bcc);
