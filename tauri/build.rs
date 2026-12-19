@@ -37,6 +37,7 @@ fn main() {
             "discard_queued",
             "check_spelling",
             "suggest_spelling",
+            "correct_spelling",
             "add_word",
         ]),
     ))

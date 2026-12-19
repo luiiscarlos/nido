@@ -208,6 +208,8 @@ export const api = {
   /** Where each misspelled word starts and ends. */
   checkSpelling: (text: string, language: Language) => call<[number, number][]>("check_spelling", { text, language }),
   suggestSpelling: (word: string, language: Language) => call<string[]>("suggest_spelling", { word, language }),
+  /** `typed`, a word as it was written, with its surest mistakes fixed. `null`: leave it. */
+  correctSpelling: (typed: string, language: Language) => call<string | null>("correct_spelling", { typed, language }),
   /** To the person's own dictionary, for every language. */
   addWord: (word: string) => call<void>("add_word", { word }),
   openLink: (url: string) => call<void>("open_link", { url }),

@@ -14,7 +14,7 @@ type Group = Extract<Text, "Correo" | "Interfaz">;
 const tabs: { id: Tab; name: Text; group: Group; icon: LucideIcon; items: Text[] }[] = [
   { id: "accounts", name: "Cuentas", group: "Correo", icon: User, items: ["Añadir cuenta de Gmail", "Cerrar sesión", "Sincronizar ahora", "Nombre del remitente"] },
   { id: "views", name: "Bandejas", group: "Correo", icon: Inbox, items: ["Bandejas visibles en la barra lateral"] },
-  { id: "writing", name: "Redacción", group: "Correo", icon: PenLine, items: ["Revisar la ortografía", "Idioma de los mensajes"] },
+  { id: "writing", name: "Redacción", group: "Correo", icon: PenLine, items: ["Revisar la ortografía", "Corregir al escribir", "Idioma de los mensajes"] },
   { id: "privacy", name: "Privacidad", group: "Correo", icon: Shield, items: ["Bloquear imágenes remotas", "Confirmar antes de abrir un enlace"] },
   { id: "appearance", name: "Apariencia", group: "Interfaz", icon: Sun, items: ["Idioma de la app", "Tema", "Panel de lectura", "Extracto en la lista"] },
 ];
@@ -416,6 +416,9 @@ export function Settings(p: Props) {
               <Section title={t("Ortografía")}>
                 <Row name={t("Revisar la ortografía")} description={t("Subraya las faltas del mensaje. El clic derecho sobre una palabra da sugerencias. El texto no sale de tu equipo.")}>
                   <Toggle label={t("Revisar la ortografía")} checked={p.writing.spelling} onChange={p.writing.setSpelling} />
+                </Row>
+                <Row name={t("Corregir al escribir")} description={t("Cambia solo las faltas claras, como «reunion» o «qeu», al terminar la palabra. Ctrl Z lo deshace.")}>
+                  <Toggle label={t("Corregir al escribir")} checked={p.writing.correcting} disabled={!p.writing.spelling} onChange={p.writing.setCorrecting} />
                 </Row>
                 <Row
                   name={t("Idioma de los mensajes")}

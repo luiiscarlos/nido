@@ -23,16 +23,20 @@ function moved(marks: Range[], before: string, now: string): Range[] {
   );
 }
 
+/** Without what surrounds it, to compare it. */
+const bare = (typed: string) => typed.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, "").toLowerCase();
+
 // The field and its copy have to break the lines at the same places.
 const shared = "w-full whitespace-pre-wrap py-[18px] leading-[1.7] [overflow-wrap:break-word] [scrollbar-gutter:stable]";
 
 /** Where the message is written. A textarea cannot underline, so a copy of the text behind it does. */
-export function MessageField({ value, onChange, autoFocus, spelling, onError }: {
+export function MessageField({ value, onChange, autoFocus, spelling, correcting, onError }: {
   value: string;
   onChange: (text: string) => void;
   autoFocus: boolean;
   /** `null`: not checked. */
   spelling: Language | null;
+  correcting: boolean;
   onError: (error: string) => void;
 }) {
   const field = useRef<HTMLTextAreaElement>(null);
@@ -45,6 +49,43 @@ export function MessageField({ value, onChange, autoFocus, spelling, onError }: 
   const [word, setWord] = useState<{ range: Range; text: string; suggestions: string[] | null } | null>(null);
   // What was chosen in the menu, for when the field has the focus back.
   const chosen = useRef<string | null>(null);
+
+  // What was corrected while typing (the last first), to put the cursor back if it is undone, and what was undone.
+  const fixes = useRef<{ start: number; typed: string; caret: number }[]>([]);
+  const refused = useRef(new Set<string>());
+  const composing = useRef(false);
+
+  /** Writes over a range as if it was typed. Obsolete, but the only way that Ctrl Z undoes. */
+  const replace = ([start, end]: Range, text: string) => {
+    field.current?.setSelectionRange(start, end);
+    document.execCommand("insertText", false, text);
+  };
+  /** Corrects the word before the space that was just typed. */
+  const correct = async (text: string, caret: number) => {
+    const typed = /(\S+)\s$/.exec(text.slice(0, caret))?.[1];
+    if (!typed || !spelling) return;
+    const start = caret - 1 - typed.length;
+    const quoted = text[text.lastIndexOf("\n", start - 1) + 1] === ">";
+    if (quoted || skipped.includes(bare(typed)) || refused.current.has(bare(typed))) return;
+    const right = await api.correctSpelling(typed, spelling).catch(() => null);
+    const f = field.current;
+    // Meanwhile more may have been written, or the person be somewhere else.
+    if (right === null || !f || document.activeElement !== f || composing.current) return;
+    const now = f.selectionStart;
+    if (now !== f.selectionEnd || now < caret || f.value.slice(start, caret - 1) !== typed) return;
+    fixes.current.unshift({ start, typed, caret: now });
+    const scroll = f.scrollTop;
+    replace([start, start + typed.length], right);
+    f.setSelectionRange(now + right.length - typed.length, now + right.length - typed.length);
+    f.scrollTop = scroll;
+  };
+  /** Undoing a correction leaves its word selected, and the next letter would erase it. */
+  const undone = (f: HTMLTextAreaElement) => {
+    const fix = fixes.current.find((x) => x.start === f.selectionStart && f.value.slice(f.selectionStart, f.selectionEnd) === x.typed);
+    if (!fix) return;
+    refused.current.add(bare(fix.typed));
+    f.setSelectionRange(fix.caret, fix.caret);
+  };
 
   useEffect(() => {
     if (!spelling) return setChecked({ text: "", marks: [] });
@@ -95,9 +136,7 @@ export function MessageField({ value, onChange, autoFocus, spelling, onError }: 
     e.preventDefault();
     field.current.focus();
     if (value.slice(...word.range) !== word.text) return;
-    field.current.setSelectionRange(...word.range);
-    // Obsolete, but the only way to write in a field that Ctrl Z undoes.
-    document.execCommand("insertText", false, next);
+    replace(word.range, next);
   };
 
   const pieces = marks.map(([start, end], i) => (
@@ -144,7 +183,12 @@ export function MessageField({ value, onChange, autoFocus, spelling, onError }: 
           onChange={(e) => {
             setTyping(e.target.selectionStart);
             onChange(e.target.value);
+            const { inputType } = e.nativeEvent as InputEvent;
+            if (inputType === "historyUndo") undone(e.target);
+            else if (correcting && (inputType === "insertText" || inputType === "insertLineBreak")) void correct(e.target.value, e.target.selectionStart);
           }}
+          onCompositionStart={() => { composing.current = true; }}
+          onCompositionEnd={() => { composing.current = false; }}
           onSelect={(e) => e.currentTarget.selectionStart !== typing && setTyping(null)}
           onBlur={() => setTyping(null)}
           onScroll={follow}
