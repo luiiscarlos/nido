@@ -31,11 +31,11 @@ export function ListTools({ sort, filters, onSort, onFilters }: {
       label={t("Filtrar y ordenar")}
       align="end"
       keepOpen
-      className={`${btn.round} relative ml-2 shrink-0`}
+      className={`${btn.icon} relative`}
       icon={
         <>
           <ListFilter size={16} aria-hidden />
-          {on > 0 && <span aria-hidden className="absolute -right-0.5 -top-0.5 grid size-3.5 place-items-center rounded-full bg-primary text-[10px] font-[650] text-primary-foreground">{on}</span>}
+          {on > 0 && <span aria-hidden className="absolute right-0.5 top-0.5 grid size-3.5 place-items-center rounded-full bg-primary text-[10px] font-[650] text-primary-foreground">{on}</span>}
         </>
       }
       headings={[t("Filtrar"), t("Ordenar por")]}

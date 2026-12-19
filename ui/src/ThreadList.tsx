@@ -157,7 +157,7 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
         role={selecting ? "checkbox" : undefined}
         aria-checked={selecting ? marked : undefined}
         onClick={onOpen}
-        className={`relative isolate flex w-full pr-[18px] text-left before:absolute before:inset-x-2 before:inset-y-1 before:-z-10 before:rounded-xl after:absolute after:bottom-0 after:right-[18px] after:h-px after:bg-border group-data-[state=open]:before:bg-muted aria-[current]:before:bg-accent ${marked ? "before:bg-accent" : "group-hover:before:bg-muted/45"} ${wide ? "h-11 items-center gap-3 pl-[68px] after:left-[68px]" : `flex-col pl-[43px] after:left-[43px] pt-[11px] ${snippet ? "h-[104px]" : "h-[69px]"}`}`}
+        className={`relative isolate flex w-full pr-[18px] text-left before:absolute before:inset-x-2 before:bottom-px before:top-0 before:-z-10 before:rounded-xl after:absolute after:bottom-0 after:right-[18px] after:h-px after:bg-border group-data-[state=open]:before:bg-muted aria-[current]:before:bg-accent ${marked ? "before:bg-accent" : "group-hover:before:bg-muted/45"} ${wide ? "h-11 items-center gap-3 pl-[68px] after:left-[68px]" : `flex-col pl-[43px] after:left-[43px] pt-[11px] ${snippet ? "h-[104px]" : "h-[69px]"}`}`}
       >
         {selecting && (
           <span aria-hidden className={`absolute left-[17px] ${wide ? "top-3.5" : "top-[16px]"} grid size-4 place-items-center rounded-[5px] border ${marked ? "border-primary bg-primary text-primary-foreground" : "border-subtle-foreground"}`}>
@@ -202,7 +202,7 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
       >
         <Star size={14} aria-hidden className={t.starred ? "fill-current" : undefined} />
       </button>
-      {!selecting && <div className={`${btn.group} bg-secondary! pointer-events-none absolute ${wide ? "bottom-1.5" : "bottom-2"} right-3 opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100`}>
+      {!selecting && <div className={`${btn.group} bg-secondary! pointer-events-none absolute ${wide ? "bottom-1.5" : "bottom-[5px]"} right-3 opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100`}>
         {back ? (
           <IconButton label={tr(back.label)} disabled={acting} onClick={() => onAct({ kind: "restore" })}><back.Icon {...icon} /></IconButton>
         ) : to && (
@@ -372,18 +372,19 @@ export function ThreadList(props: Props) {
           >
             {title}
           </h1>
+          <div className={`${btn.group} ml-2`}>
           {/* Results come by date, from the server too. */}
           {!props.instead && !props.selecting && !props.query.trim() && <ListTools sort={props.sort} filters={props.filters} onSort={props.onSort} onFilters={props.onFilters} />}
           <Menu
             label={tr("Opciones")}
             icon={<Ellipsis size={16} aria-hidden />}
             align="end"
-            className={`${btn.round} ml-2 shrink-0`}
             groups={[[
               { label: tr("Ajustes"), Icon: Settings, select: props.onSettings },
               { label: tr("Organizar bandejas"), Icon: SlidersHorizontal, select: props.onOrganize },
             ]]}
           />
+          </div>
         </div>
         <p data-tauri-drag-region className="mt-1 text-xs tabular-nums text-subtle-foreground">
           {props.query.trim() ? tr("En todo el correo") : summary(props.total, props.unread, active(props.filters))}
