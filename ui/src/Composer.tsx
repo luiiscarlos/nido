@@ -16,7 +16,7 @@ export type Start = Pick<Draft, "account" | "mode" | "to" | "subject"> &
   Partial<Pick<Draft, "cc" | "bcc" | "text">> & { files?: File[]; saved?: string; formatted?: boolean; /** Its message in the outbox. */ queued?: number };
 
 const prefixed = (prefix: string, subject: string) =>
-  subject.toLowerCase().startsWith(prefix.toLowerCase()) ? subject : `${prefix} ${subject}`;
+  subject.toLowerCase().startsWith(prefix.toLowerCase()) ? subject : `${prefix} ${subject}`.trim();
 
 export const replyTo = (account: string, m: Message): Start => ({
   account,
