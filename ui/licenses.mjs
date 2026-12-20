@@ -59,7 +59,7 @@ for (const id of reached) {
 }
 shipped.push({ name: "Rust standard library", version: "", license: "MIT OR Apache-2.0", url: "https://github.com/rust-lang/rust", files: filesIn(dirOf("libc")) });
 // A plug-in of the installer.
-shipped.push({ name: "nsis_tauri_utils", version: "", license: "MIT OR Apache-2.0", url: "https://github.com/tauri-apps/nsis-tauri-utils", files: filesIn(dirOf("tauri")) });
+shipped.push({ name: "nsis_tauri_utils", version: "", license: "MIT", url: "https://github.com/tauri-apps/nsis-tauri-utils", files: [join(ui, "licenses/nsis-tauri-utils.txt")] });
 
 // The packages of the window. Tailwind only builds it, but leaves styles of its own in it.
 const { packages: installed } = JSON.parse(readFileSync(join(ui, "package-lock.json"), "utf8"));
