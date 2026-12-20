@@ -47,6 +47,8 @@ export interface Thread {
   messages: number;
   unread: number;
   starred: boolean;
+  /** What arrives in it leaves the inbox on each sync. */
+  muted: boolean;
   filed: Filed;
   /** The latest message has more people to answer than its sender. */
   replyAll: boolean;
@@ -104,7 +106,7 @@ export interface Message {
 }
 
 export type Action =
-  | { kind: "read" | "unread" | "star" | "unstar" | "archive" | "trash" | "spam" | "restore" | "pin" | "unpin" }
+  | { kind: "read" | "unread" | "star" | "unstar" | "archive" | "trash" | "spam" | "restore" | "pin" | "unpin" | "mute" | "unmute" }
   | { kind: "move"; mailbox: string }
   | { kind: "label"; mailbox: string; on: boolean };
 

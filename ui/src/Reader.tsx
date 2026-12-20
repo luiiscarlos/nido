@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { type Action, type Mailbox, type Message, type View, api } from "./api";
 import { longDate, size } from "./format";
 import { type Start, forwardAttachedOf, forwardOf, replyAllTo, replyTo, resume } from "./Composer";
-import { Archive, ChevronDown, ChevronRight, Ellipsis, File, FolderInput, Forward, Mail, MailOpen, OctagonAlert, Paperclip, PenLine, Pin, PinOff, Reply, ReplyAll, Star, StarOff, Trash2, X } from "lucide-react";
+import { Bell, BellOff, Archive, ChevronDown, ChevronRight, Ellipsis, File, FolderInput, Forward, Mail, MailOpen, OctagonAlert, Paperclip, PenLine, Pin, PinOff, Reply, ReplyAll, Star, StarOff, Trash2, X } from "lucide-react";
 import { Confirm, IconButton, Menu, type MenuItem, btn } from "./components/ui";
 import { useDark } from "./preferences";
 import { LabelMenu } from "./LabelMenu";
@@ -446,6 +446,10 @@ export function Reader({ open, boxes, stamp, acting, onAct, onCompose }: Props) 
         (open.pinned
           ? { label: t("Desfijar"), Icon: PinOff, select: () => onAct({ kind: "unpin" }) }
           : { label: t("Fijar arriba"), Icon: Pin, select: () => onAct({ kind: "pin" }) }),
+      !open.place &&
+        (open.muted
+          ? { label: t("Dejar de silenciar"), Icon: Bell, select: () => onAct({ kind: "unmute" }) }
+          : { label: t("Silenciar"), Icon: BellOff, select: () => onAct({ kind: "mute" }) }),
     ],
     [open.place !== "trash" && { label: t("Mover a la papelera"), Icon: Trash2, select: () => onAct({ kind: "trash" }) }],
   ];

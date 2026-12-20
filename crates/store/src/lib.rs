@@ -12,7 +12,7 @@ use nido_domain::model::{
     MessageBody, MessageHeader, MessageKey, Scope, Secret, SmartMailbox, SortBy, StoredMessage,
     SyncCursor, SyncPage, ThreadSummary, Timestamp,
 };
-use nido_domain::ports::{MessageStore, Preferences};
+use nido_domain::ports::{MessageStore, Mutes, Preferences};
 use rusqlite::functions::FunctionFlags;
 use rusqlite::types::Value;
 use rusqlite::{Connection, OptionalExtension, Row, params};
@@ -29,6 +29,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0006_sender_name.sql"),
     include_str!("../migrations/0007_search_rowid.sql"),
     include_str!("../migrations/0008_outbox.sql"),
+    include_str!("../migrations/0009_muted.sql"),
 ];
 
 /// Largest body (text plus HTML, in bytes) that is kept; bigger ones are fetched every time.
@@ -435,9 +436,7 @@ impl MessageStore for Store {
     }
 
     fn set_pinned(&self, account: &AccountId, thread: &str, pinned: bool) -> Result<()> {
-        if thread.is_empty() || thread.len() > 256 || thread.chars().any(char::is_control) {
-            return Err(Error::Storage("invalid conversation".into()));
-        }
+        check_thread(thread)?;
         let sql = if pinned {
             "INSERT OR IGNORE INTO pinned_threads (account, thread) VALUES (?1, ?2)"
         } else {
@@ -816,6 +815,78 @@ impl Store {
     }
 }
 
+impl Mutes for Store {
+    fn set_muted(&self, account: &AccountId, thread: &str, muted: bool) -> Result<()> {
+        check_thread(thread)?;
+        let sql = if muted {
+            "INSERT INTO muted_threads (account, thread, settled)
+             SELECT ?1, ?2, COALESCE(MAX(date), 0) FROM messages
+             WHERE account = ?1 AND COALESCE(thread_id, id) = ?2
+             ON CONFLICT (account, thread) DO UPDATE SET settled = excluded.settled"
+        } else {
+            "DELETE FROM muted_threads WHERE account = ?1 AND thread = ?2"
+        };
+        self.conn()?
+            .execute(sql, params![account.0, thread])
+            .map(drop)
+            .map_err(db_error)
+    }
+
+    fn is_muted(&self, account: &AccountId, thread: &str) -> Result<bool> {
+        self.conn()?
+            .query_row(
+                "SELECT EXISTS (SELECT 1 FROM muted_threads WHERE account = ?1 AND thread = ?2)",
+                params![account.0, thread],
+                |r| r.get(0),
+            )
+            .map_err(db_error)
+    }
+
+    fn muted_arrivals(&self, account: &AccountId) -> Result<Vec<MessageKey>> {
+        let conn = self.conn()?;
+        let mut stmt = conn
+            .prepare(
+                "SELECT DISTINCT m.id, m.date FROM muted_threads mt
+                 JOIN messages m ON m.account = mt.account AND COALESCE(m.thread_id, m.id) = mt.thread
+                 JOIN message_mailboxes mm ON mm.account = m.account AND mm.message = m.id
+                 JOIN mailboxes b ON b.account = mm.account AND b.id = mm.mailbox
+                 WHERE mt.account = ?1 AND b.role = 'inbox' AND m.date > mt.settled
+                 ORDER BY m.date, m.id",
+            )
+            .map_err(db_error)?;
+        stmt.query_map([&account.0], |r| {
+            Ok(MessageKey {
+                account: account.clone(),
+                id: r.get(0)?,
+            })
+        })
+        .and_then(Iterator::collect)
+        .map_err(db_error)
+    }
+
+    fn settle_muted(&self, key: &MessageKey) -> Result<()> {
+        self.conn()?
+            .execute(
+                "UPDATE muted_threads SET settled = MAX(settled, m.date)
+                 FROM messages m
+                 WHERE m.account = ?1 AND m.id = ?2 AND m.date IS NOT NULL
+                   AND muted_threads.account = m.account
+                   AND muted_threads.thread = COALESCE(m.thread_id, m.id)",
+                params![key.account.0, key.id],
+            )
+            .map(drop)
+            .map_err(db_error)
+    }
+}
+
+/// A conversation id that can be kept: it comes from the window.
+fn check_thread(thread: &str) -> Result<()> {
+    if thread.is_empty() || thread.len() > 256 || thread.chars().any(char::is_control) {
+        return Err(Error::Storage("invalid conversation".into()));
+    }
+    Ok(())
+}
+
 enum Pins {
     Without,
     Only,
@@ -859,6 +930,14 @@ fn scope_sql(
             ("WHERE m.seen = 0 AND m.draft = 0".into(), vec![], None)
         }
         Scope::Smart(SmartMailbox::Starred) => ("WHERE m.flagged = 1".into(), vec![], None),
+        Scope::Smart(SmartMailbox::Muted) => (
+            "JOIN muted_threads mt
+               ON mt.account = m.account AND mt.thread = COALESCE(m.thread_id, m.id)
+             WHERE m.draft = 0"
+                .into(),
+            vec![],
+            None,
+        ),
         Scope::Smart(SmartMailbox::ToMe) => (
             "JOIN accounts me ON me.id = m.account
              WHERE m.draft = 0 AND EXISTS (
@@ -2091,6 +2170,56 @@ mod tests {
             .len(),
             2
         );
+    }
+
+    #[test]
+    fn a_muted_conversation_gives_up_only_what_arrives_after() {
+        let s = store();
+        s.save_account(&account()).unwrap();
+        let a = account().id;
+        let inbox = Mailbox {
+            id: "INBOX".into(),
+            name: "INBOX".into(),
+            role: Some(MailboxRole::Inbox),
+        };
+        s.save_mailboxes(&a, &[inbox]).unwrap();
+        let arrive = |messages: Vec<MessageHeader>| {
+            s.apply_page(&a, &page(messages, vec![], "1")).unwrap();
+        };
+        let arrivals = || -> Vec<String> {
+            let keys = s.muted_arrivals(&a).unwrap();
+            keys.into_iter().map(|k| k.id).collect()
+        };
+        arrive(vec![
+            threaded("m1", "t1", 10, &["INBOX"], true),
+            threaded("n1", "t2", 11, &["INBOX"], true),
+        ]);
+        s.set_muted(&a, "t1", true).unwrap();
+        assert!(s.is_muted(&a, "t1").unwrap() && !s.is_muted(&a, "t2").unwrap());
+        assert!(arrivals().is_empty());
+
+        // Replies, one of them already archived, and another conversation.
+        arrive(vec![
+            threaded("m3", "t1", 30, &["INBOX"], false),
+            threaded("m2", "t1", 20, &["INBOX"], false),
+            threaded("m4", "t1", 40, &[], false),
+            threaded("n2", "t2", 41, &["INBOX"], false),
+        ]);
+        assert_eq!(arrivals(), ["m2", "m3"]);
+        s.settle_muted(&MessageKey {
+            account: a.clone(),
+            id: "m2".into(),
+        })
+        .unwrap();
+        // Cut short there: the rest is still to do. `m2`, back in the inbox, stays.
+        assert_eq!(arrivals(), ["m3"]);
+
+        let muted = Scope::Smart(SmartMailbox::Muted);
+        let list = s.threads(&muted, &Listing::default(), 10, 0).unwrap();
+        assert_eq!((list.len(), list[0].id.as_str()), (1, "t1"));
+        s.set_muted(&a, "t1", false).unwrap();
+        assert!(arrivals().is_empty() && !s.is_muted(&a, "t1").unwrap());
+        assert!(s.set_muted(&a, "", true).is_err());
     }
 
     #[test]

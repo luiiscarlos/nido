@@ -1,6 +1,6 @@
 import { t, viewName } from "./i18n";
 import { useId, useState } from "react";
-import { Archive, AtSign, CalendarDays, ChevronRight, ClockArrowUp, Tag, FileText, Flag, Inbox, Info, type LucideIcon, Mail, OctagonAlert, PanelLeftClose, Paperclip, Send, Star, Trash2 } from "lucide-react";
+import { Archive, AtSign, BellOff, CalendarDays, ChevronRight, ClockArrowUp, Tag, FileText, Flag, Inbox, Info, type LucideIcon, Mail, OctagonAlert, PanelLeftClose, Paperclip, Send, Star, Trash2 } from "lucide-react";
 import type { AccountBoxes, View } from "./api";
 import { IconButton, btn } from "./components/ui";
 
@@ -17,7 +17,7 @@ interface Props {
 export const icons: Record<string, LucideIcon> = {
   inbox: Inbox,
   unread: Mail, sent: Send, drafts: FileText, archive: Archive, trash: Trash2, spam: OctagonAlert, important: Flag, starred: Star,
-  me: AtSign, attachments: Paperclip, today: CalendarDays,
+  me: AtSign, attachments: Paperclip, today: CalendarDays, muted: BellOff,
 };
 
 const row = "flex h-[30px] shrink-0 items-center gap-2 rounded-full px-3 text-left text-muted-foreground hover:bg-accent/50 aria-[current=page]:bg-accent aria-[current=page]:text-foreground";

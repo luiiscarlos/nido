@@ -174,6 +174,8 @@ async fn sync_one(
     connected();
     let backend = GmailBackend::new(authenticator, account.id.clone())?;
     nido_app::sync::sync_account(&backend, store, account).await?;
+    // Best effort: what is left is tried again on the next sync.
+    let _ = nido_app::actions::archive_muted(&backend, store, &account.id).await;
     // Best effort: the mail is already here, and a body that is missing downloads when opened.
     let _ = nido_app::prefetch::prefetch_recent(&backend, store, &account.id).await;
     Ok(())

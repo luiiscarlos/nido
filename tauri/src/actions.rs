@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use nido_app::search::{Server, search as search_account};
 use nido_app::text::printable;
 use nido_domain::model::{AccountId, Change, Mailbox, MailboxRole, MessageHeader, ThreadSummary};
-use nido_domain::ports::MessageStore;
+use nido_domain::ports::{MessageStore, Mutes};
 use nido_store::Store;
 use serde::{Deserialize, Serialize};
 
@@ -27,6 +27,10 @@ pub enum Action {
     },
     Pin,
     Unpin,
+    /// Archives it, and whatever arrives in it from now on.
+    Mute,
+    /// What arrives stays in the inbox again. Nothing comes back by itself.
+    Unmute,
     /// Moves it to the spam mailbox of its account.
     Spam,
     /// Takes it out of the trash or the spam, back to the inbox.
@@ -107,6 +111,10 @@ pub async fn act(
         store.set_pinned(&id, thread, matches!(action, Action::Pin))?;
         return Ok(true);
     }
+    if let Action::Unmute = action {
+        store.set_muted(&id, thread, false)?;
+        return Ok(true);
+    }
     let backend = backend_of(store, &id.0)?;
     let messages = store.thread(&id, thread, place.map(Place::role))?;
     let Some(latest) = messages.last() else {
@@ -154,6 +162,16 @@ pub async fn act(
                 ..Change::default()
             }),
         ),
+        Action::Mute => (
+            messages
+                .iter()
+                .filter(|h| inbox.as_ref().is_some_and(|i| h.mailboxes.contains(i)))
+                .collect(),
+            Some(Change {
+                remove: inbox.iter().cloned().collect(),
+                ..Change::default()
+            }),
+        ),
         Action::Move { .. } | Action::Spam | Action::Restore => {
             (all(|_| true), Some(relocation(&mailboxes, &action, place)?))
         }
@@ -170,7 +188,7 @@ pub async fn act(
             )
         }
         Action::Trash => (all(|_| true), None),
-        Action::Pin | Action::Unpin => unreachable!("handled above"),
+        Action::Pin | Action::Unpin | Action::Unmute => unreachable!("handled above"),
     };
     let mut synced = true;
     for (done, header) in targets.iter().enumerate() {
@@ -186,6 +204,9 @@ pub async fn act(
                 return Err(Failure::with("partlyDone", count).because(e));
             }
         }
+    }
+    if let Action::Mute = action {
+        store.set_muted(&id, thread, true)?;
     }
     Ok(synced)
 }
