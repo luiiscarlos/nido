@@ -2,7 +2,7 @@
 // build, so it is never out of date, and fails if a dependency has no licence text.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ui = dirname(fileURLToPath(import.meta.url));
@@ -58,6 +58,8 @@ for (const id of reached) {
   shipped.push({ name, version, license, url: `https://crates.io/crates/${name}/${version}`, files: own.length > 0 ? own : (missing[name]?.() ?? []) });
 }
 shipped.push({ name: "Rust standard library", version: "", license: "MIT OR Apache-2.0", url: "https://github.com/rust-lang/rust", files: filesIn(dirOf("libc")) });
+// A plug-in of the installer.
+shipped.push({ name: "nsis_tauri_utils", version: "", license: "MIT OR Apache-2.0", url: "https://github.com/tauri-apps/nsis-tauri-utils", files: filesIn(dirOf("tauri")) });
 
 // The packages of the window. Tailwind only builds it, but leaves styles of its own in it.
 const { packages: installed } = JSON.parse(readFileSync(join(ui, "package-lock.json"), "utf8"));
@@ -67,10 +69,11 @@ for (const [path, p] of Object.entries(installed)) {
   shipped.push({ name, version: p.version, license: p.license, url: `https://www.npmjs.com/package/${name}/v/${p.version}`, files: filesIn(join(ui, path)) });
 }
 
-const dictionaries = join(repo, "crates/spell/dictionaries");
-for (const file of readdirSync(dictionaries).filter((f) => f.endsWith(".LICENSE"))) {
-  const code = basename(file, ".LICENSE");
-  shipped.push({ name: `Dictionary: ${code}`, version: "", license: "see below", url: `https://www.npmjs.com/package/dictionary-${code}`, files: [join(dictionaries, file)] });
+// The Spanish one offers the MPL 1.1 or any later version, and does not carry its text.
+const dictionaries = { en: ["MIT AND BSD", []], es: ["MPL-2.0", filesIn(dirOf("cssparser"))] };
+for (const [code, [license, text]] of Object.entries(dictionaries)) {
+  const own = join(repo, `crates/spell/dictionaries/${code}.LICENSE`);
+  shipped.push({ name: `Dictionary: ${code}`, version: "", license, url: `https://www.npmjs.com/package/dictionary-${code}`, files: [own, ...text] });
 }
 
 const bare = shipped.filter((p) => p.files.length === 0).map((p) => `${p.name} ${p.version} (${p.license})`);
@@ -82,7 +85,7 @@ for (const p of shipped.sort((a, b) => a.name.localeCompare(b.name, "en"))) {
   const line = `${`${p.name} ${p.version}`.trim()} (${p.license}) ${p.url}`;
   for (const file of p.files) {
     const text = readFileSync(file, "utf8").replace(/\r\n?/g, "\n").replace(/[ \t]+$/gm, "").trim();
-    if (text === "") continue;
+    if (text === "") throw new Error(`licenses: empty text in ${p.name}`);
     const key = text.replace(/\s+/g, " ");
     const known = texts.get(key) ?? { text, lines: new Set() };
     known.lines.add(line);
