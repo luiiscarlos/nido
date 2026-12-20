@@ -1,12 +1,12 @@
 import { type LanguageChoice, type Text, t, viewName } from "./i18n";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, BookOpen, ChevronDown, Inbox, LogOut, type LucideIcon, PenLine, Plus, RefreshCw, Search, Shield, Square, Sun, Trash2, User } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronDown, Inbox, Info, LogOut, type LucideIcon, PenLine, Plus, RefreshCw, Search, Shield, Square, Sun, Trash2, User } from "lucide-react";
 import { type View, type Waiting, api } from "./api";
-import { Confirm, IconButton, Menu, Toggle, btn } from "./components/ui";
+import { Confirm, IconButton, Menu, Modal, Toggle, btn } from "./components/ui";
 import { type MarkRead, type Pane, type Theme, type useReading, type useWriting } from "./preferences";
 import { type Clock, fold, size } from "./format";
 
-export type Tab = "accounts" | "appearance" | "views" | "reading" | "writing" | "privacy";
+export type Tab = "accounts" | "appearance" | "views" | "reading" | "writing" | "privacy" | "about";
 
 type Group = Extract<Text, "Correo" | "Interfaz">;
 
@@ -18,6 +18,7 @@ const tabs: { id: Tab; name: Text; group: Group; icon: LucideIcon; items: Text[]
   { id: "writing", name: "Redacción", group: "Correo", icon: PenLine, items: ["Revisar la ortografía", "Corregir al escribir", "Idioma de los mensajes"] },
   { id: "privacy", name: "Privacidad", group: "Correo", icon: Shield, items: ["Bloquear imágenes remotas", "Confirmar antes de abrir un enlace"] },
   { id: "appearance", name: "Apariencia", group: "Interfaz", icon: Sun, items: ["Idioma de la app", "Formato de hora", "Tema", "Panel de lectura", "Extracto en la lista"] },
+  { id: "about", name: "Acerca de", group: "Interfaz", icon: Info, items: ["Licencias de terceros"] },
 ];
 const groups: Group[] = ["Correo", "Interfaz"];
 
@@ -121,6 +122,31 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       <h3 className="mb-1 mt-[26px] font-display text-base font-medium">{title}</h3>
       {children}
     </section>
+  );
+}
+
+/** The notices of the software inside the app, written at build time by `licenses.mjs`. */
+function Licenses({ onClose }: { onClose: () => void }) {
+  const [text, setText] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    fetch("/licenses.txt")
+      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(r.statusText))))
+      .then(setText)
+      .catch(() => setFailed(true));
+  }, []);
+  return (
+    <Modal className="flex max-h-[calc(100vh-48px)] w-[min(760px,calc(100vw-48px))] flex-col" title={t("Licencias de terceros")} description={t("Nido incluye software de otras personas. Estos son sus avisos, en su idioma original.")} onClose={onClose}>
+      {failed ? (
+        <p role="alert" className="mt-3 text-[13px]">{t("No se han podido leer las licencias.")}</p>
+      ) : (
+        // Focusable, to scroll it with the keyboard.
+        <pre tabIndex={0} aria-label={t("Licencias de terceros")} className="mt-3 min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap rounded-lg bg-muted p-3 font-mono text-[11.5px] leading-[1.5] [overflow-wrap:anywhere]">{text ?? t("Cargando…")}</pre>
+      )}
+      <div className="mt-4 flex justify-end">
+        <button className={btn.ghost} onClick={onClose}>{t("Cerrar")}</button>
+      </div>
+    </Modal>
   );
 }
 
@@ -381,6 +407,7 @@ function Accounts({ p, onRemove }: { p: Props; onRemove: (email: string) => void
 export function Settings(p: Props) {
   // The account whose removal is waiting for confirmation.
   const [removing, setRemoving] = useState<string | null>(null);
+  const [licenses, setLicenses] = useState(false);
   const unsent = p.outbox.filter((w) => w.account === removing).length;
   // A ref, not state: two clicks in the same frame both see the old state.
   const removingNow = useRef(false);
@@ -527,9 +554,17 @@ export function Settings(p: Props) {
                 </Row>
               </Section>
             )}
+            {p.tab === "about" && (
+              <Section title="Nido">
+                <Row name={t("Licencias de terceros")} description={t("El software de otras personas que incluye Nido.")}>
+                  <button className={btn.ghost} onClick={() => setLicenses(true)}>{t("Ver")}</button>
+                </Row>
+              </Section>
+            )}
           </div>
         </main>
       )}
+      {licenses && <Licenses onClose={() => setLicenses(false)} />}
       {removing && (
         <Confirm
           title={t("¿Cerrar sesión en esta cuenta?")}
