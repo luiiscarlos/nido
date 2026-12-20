@@ -8,6 +8,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 ## Hechas
 
+- [x] Quitar el botón «Seleccionar» de debajo del buscador; se selecciona desde el menú contextual de cada correo · `feat/silenciar-hilos`
 - [x] Silenciar hilos, con la bandeja «Hilos silenciados»: se archivan, y las respuestas nuevas también, en cada sincronización · `feat/silenciar-hilos`
 - [x] Más bandejas en la barra lateral: «Para mí o en copia», «Adjuntos» y «Hoy»; con varias cuentas, la entrada de cada una y los nombres con «Todos». Se ordenan y ocultan en el mismo diálogo. «Marcados» queda en «Destacados» (en Gmail son lo mismo) y «Hilos silenciados» va con la tarea de silenciar · `feat/mas-bandejas`
 - [x] Botones que salen al pasar el ratón por un correo: sin pastilla, con el extracto desvanecido hasta el color de la fila (propuesta A de la página «Botones de fila» del artefacto) · `feat/botones-fila`
