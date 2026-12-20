@@ -175,7 +175,7 @@ async fn sync_one(
     authenticator.access_token(&account.id).await?;
     connected();
     let backend = GmailBackend::new(authenticator, account.id.clone())?;
-    let known = nido_app::arrivals::known(store, &account.id)?;
+    let known = nido_app::arrivals::known(store, &account.id).unwrap_or_default();
     let synced = nido_app::sync::sync_account(&backend, store, account).await;
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)

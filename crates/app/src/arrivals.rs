@@ -10,20 +10,41 @@ use nido_domain::ports::{MessageStore, Mutes};
 
 use crate::text::printable;
 
-/// Older mail is not news: it comes from a download cut short or from a long time without opening nido.
+/// Older mail is not news: it comes from a long time without opening nido.
 const RECENT: Timestamp = 24 * 60 * 60;
 /// Most messages counted for one notice.
 const MAX: usize = 50;
 /// Longest text taken from a message, in characters.
 const MAX_TEXT: usize = 120;
 
-/// The messages an account has before a sync. `None` if nothing was downloaded yet: the first
-/// download is not new mail.
-pub fn known<S: MessageStore>(store: &S, account: &AccountId) -> Result<Option<HashSet<String>>> {
+/// What an account has before a sync.
+pub struct Known {
+    ids: HashSet<String>,
+    /// Date of the newest message of the inbox. A download cut short goes on with older ones.
+    newest: Timestamp,
+}
+
+/// `None` if nothing was downloaded yet: the first download is not new mail.
+pub fn known<S: MessageStore>(store: &S, account: &AccountId) -> Result<Option<Known>> {
     if store.cursor(account)?.is_none() {
         return Ok(None);
     }
-    Ok(Some(store.message_ids(account)?.into_iter().collect()))
+    let newest = match inbox(store, account)? {
+        Some(inbox) => store.headers(account, &inbox, 1, 0)?,
+        None => vec![],
+    };
+    Ok(Some(Known {
+        ids: store.message_ids(account)?.into_iter().collect(),
+        newest: newest.first().and_then(|h| h.date).unwrap_or(0),
+    }))
+}
+
+fn inbox<S: MessageStore>(store: &S, account: &AccountId) -> Result<Option<String>> {
+    let boxes = store.mailboxes(account)?.into_iter();
+    Ok(boxes
+        .filter(|m| m.role == Some(MailboxRole::Inbox))
+        .map(|m| m.id)
+        .next())
 }
 
 /// What is in the inbox since `known`, unread and from someone else, newest first. Without the
@@ -31,31 +52,29 @@ pub fn known<S: MessageStore>(store: &S, account: &AccountId) -> Result<Option<H
 pub fn arrivals<S: MessageStore + Mutes>(
     store: &S,
     account: &Account,
-    known: &HashSet<String>,
+    known: &Known,
     now: Timestamp,
 ) -> Result<Vec<MessageHeader>> {
-    let inbox = store
-        .mailboxes(&account.id)?
-        .into_iter()
-        .find(|m| m.role == Some(MailboxRole::Inbox));
-    let Some(inbox) = inbox else {
+    let Some(inbox) = inbox(store, &account.id)? else {
         return Ok(vec![]);
     };
-    let mut new = store.headers(&account.id, &inbox.id, MAX, 0)?;
+    // A message dated in the future does not silence the next ones.
+    let since = known.newest.min(now).max(now - RECENT);
+    let mut new = store.headers(&account.id, &inbox, MAX, 0)?;
     new.retain(|h| {
         let thread = h.thread_id.as_ref().unwrap_or(&h.key.id);
-        !known.contains(&h.key.id)
-            && is_news(h, &account.email, now)
+        !known.ids.contains(&h.key.id)
+            && is_news(h, &account.email, since)
             && !store.is_muted(&account.id, thread).unwrap_or(false)
     });
     Ok(new)
 }
 
-fn is_news(h: &MessageHeader, own: &str, now: Timestamp) -> bool {
+fn is_news(h: &MessageHeader, own: &str, since: Timestamp) -> bool {
     let mine = |a: &Address| a.email.eq_ignore_ascii_case(own);
     !h.flags.seen
         && !h.flags.draft
-        && h.date.is_some_and(|d| d > now - RECENT)
+        && h.date.is_some_and(|d| d >= since)
         && !h.from.as_ref().is_some_and(mine)
 }
 
@@ -152,17 +171,17 @@ mod tests {
 
     #[test]
     fn only_recent_unread_mail_from_someone_else_is_news() {
-        let now = 1_000_000;
+        let since = 1_000_000;
         let with = |change: &dyn Fn(&mut MessageHeader)| {
             let mut h = from("ana", None, "x");
-            h.date = Some(now - 60);
+            h.date = Some(since);
             change(&mut h);
-            is_news(&h, "me@example.com", now)
+            is_news(&h, "me@example.com", since)
         };
         assert!(with(&|_| {}));
         assert!(!with(&|h| h.flags.seen = true));
         assert!(!with(&|h| h.flags.draft = true));
-        assert!(!with(&|h| h.date = Some(now - RECENT)));
+        assert!(!with(&|h| h.date = Some(since - 1)));
         assert!(!with(&|h| h.date = None));
         assert!(!with(
             &|h| h.from.as_mut().unwrap().email = "Me@example.com".into()
