@@ -12,7 +12,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 ## Hechas
 
-- [x] Aviso de correo nuevo en Windows, con nido abierto y sin estar delante; en Ajustes → Lectura: remitente y asunto, sin detalles o no avisar · `feat/aviso-correo`
+- [x] Aviso de correo nuevo en Windows, con nido abierto y sin estar delante; en Ajustes → Lectura: remitente y asunto, sin detalles o no avisar. Con botones: marcar como leído, mover a la papelera (solo si es una conversación) y cerrar · `feat/aviso-correo`
 - [x] Responder a la dirección que pide el mensaje (`Reply-To`); en los correos ya descargados se pregunta a Gmail al responder · `fix/direccion-respuesta`
 - [x] Avisos de licencias de terceros: `ui/licenses.mjs` los reúne en cada `npm run build` (crates, npm, fuentes y diccionarios) y se leen en Ajustes → Acerca de. Si una dependencia no trae su licencia, la construcción falla y dice cuál · `feat/avisos-licencias`
 - [x] Quitar el botón «Seleccionar» de debajo del buscador; se selecciona desde el menú contextual de cada correo · `feat/silenciar-hilos`

@@ -513,13 +513,14 @@ async fn sync(
     language: String,
 ) -> Result<bool, Failure> {
     let store = core.store(&app)?;
+    let kept = store.clone();
     session::sync_all(
         &store,
         move || {
             // The window may be gone: nobody to tell.
             let _ = connected.send(());
         },
-        move |new| notices::tell(&app, new, notices, language_of(&language)),
+        move |new| notices::tell(&app, &kept, new, notices, language_of(&language)),
     )
     .await
 }
