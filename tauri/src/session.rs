@@ -3,10 +3,11 @@
 use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use nido_auth::oauth::{OAuth, OAuthAuthenticator, OAuthConfig};
 use nido_auth::secrets::KeyringTokenStore;
-use nido_domain::model::{Account, AccountId, Language, Secret};
+use nido_domain::model::{Account, AccountId, Language, MessageHeader, Secret};
 use nido_domain::ports::{Authenticator, MessageStore, TokenStore};
 use nido_gmail::{ClientCredentials, GmailBackend};
 use nido_store::Store;
@@ -167,13 +168,26 @@ async fn sync_one(
     store: &Store,
     account: &Account,
     connected: &(dyn Fn() + Send + Sync),
+    arrived: &(dyn Fn(&[MessageHeader]) + Send + Sync),
 ) -> Result<(), Failure> {
     let authenticator = OAuthAuthenticator::new(oauth()?, KeyringTokenStore);
     // Asks Google for access before anything else; the backend then uses this token.
     authenticator.access_token(&account.id).await?;
     connected();
     let backend = GmailBackend::new(authenticator, account.id.clone())?;
-    nido_app::sync::sync_account(&backend, store, account).await?;
+    let known = nido_app::arrivals::known(store, &account.id)?;
+    let synced = nido_app::sync::sync_account(&backend, store, account).await;
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs() as i64);
+    // Also if it failed halfway: the next sync would not see them as new. Best effort: without a
+    // notice, the mail is in the list all the same.
+    if let Some(Ok(new)) =
+        known.map(|known| nido_app::arrivals::arrivals(store, account, &known, now))
+    {
+        arrived(&new);
+    }
+    synced?;
     // Best effort: what is left is tried again on the next sync.
     let _ = nido_app::actions::archive_muted(&backend, store, &account.id).await;
     // Best effort: the mail is already here, and a body that is missing downloads when opened.
@@ -197,21 +211,23 @@ fn claim_free(store: &Store) -> Result<Vec<(Account, Claim)>, Failure> {
 
 /// Syncs every account at once, so a long first download holds back no other, and keeps their
 /// recent bodies. An account already syncing is left to the sync that has it. One account failing
-/// does not stop the others. `connected` is called for each account that gets through to the server.
+/// does not stop the others. `connected` is called for each account that gets through to the server,
+/// and `arrived` with the new mail of each one.
 /// `false`: `stop_sync` cut it short.
 pub async fn sync_all(
     store: &Arc<Store>,
     connected: impl Fn() + Send + Sync + 'static,
+    arrived: impl Fn(&[MessageHeader]) + Send + Sync + 'static,
 ) -> Result<bool, Failure> {
-    let connected = Arc::new(connected);
+    let (connected, arrived) = (Arc::new(connected), Arc::new(arrived));
     let mut stop = std::pin::pin!(STOP_SYNC.notified());
     let mut tasks = JoinSet::new();
     for (account, claim) in claim_free(store)? {
-        let (store, connected) = (store.clone(), connected.clone());
+        let (store, connected, arrived) = (store.clone(), connected.clone(), arrived.clone());
         tasks.spawn(async move {
             // Held by the task itself: released only once it has really stopped.
             let _claim = claim;
-            sync_one(&store, &account, &*connected).await
+            sync_one(&store, &account, &*connected, &*arrived).await
         });
     }
     let mut failed = 0;

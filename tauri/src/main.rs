@@ -5,6 +5,7 @@ mod actions;
 mod compose;
 mod failure;
 mod navigation;
+mod notices;
 mod outbox;
 mod session;
 mod spelling;
@@ -508,12 +509,18 @@ async fn sync(
     app: tauri::AppHandle,
     core: tauri::State<'_, Core>,
     connected: tauri::ipc::Channel<()>,
+    notices: notices::Notices,
+    language: String,
 ) -> Result<bool, Failure> {
     let store = core.store(&app)?;
-    session::sync_all(&store, move || {
-        // The window may be gone: nobody to tell.
-        let _ = connected.send(());
-    })
+    session::sync_all(
+        &store,
+        move || {
+            // The window may be gone: nobody to tell.
+            let _ = connected.send(());
+        },
+        move |new| notices::tell(&app, new, notices, language_of(&language)),
+    )
     .await
 }
 

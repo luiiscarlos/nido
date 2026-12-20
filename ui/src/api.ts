@@ -111,6 +111,9 @@ export interface Message extends Recipients {
   attachments: Attachment[];
 }
 
+/** What the notices of new mail say: who writes and the subject, only that there is mail, or no notices. */
+export type Notices = "full" | "plain" | "off";
+
 export type Action =
   | { kind: "read" | "unread" | "star" | "unstar" | "archive" | "trash" | "spam" | "restore" | "pin" | "unpin" | "mute" | "unmute" }
   | { kind: "move"; mailbox: string }
@@ -250,7 +253,7 @@ export const api = {
   addAccount: () => call<string>("add_account", { language: language() }),
   /** `false`: stopped with `stopSync`. */
   /** `connected`: the server has answered, for each account. */
-  sync: (connected: () => void) => call<boolean>("sync", { connected: new Channel<null>(connected) }),
+  sync: (connected: () => void, notices: Notices) => call<boolean>("sync", { connected: new Channel<null>(connected), notices, language: language() }),
   stopSync: () => call<void>("stop_sync"),
   views: () => call<UnifiedView[]>("views"),
   setViewOrder: (ids: string[]) => call<void>("set_view_order", { ids }),

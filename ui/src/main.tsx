@@ -5,7 +5,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { type AccountBoxes, type Action, type Filters, type SearchResults, type Sort, type Thread, type UnifiedView, type Waiting, api } from "./api";
 import { Sidebar } from "./Sidebar";
 import { Settings, type Tab } from "./Settings";
-import { useAppearance, useReading, useWriting } from "./preferences";
+import { currentNotices, useAppearance, useReading, useWriting } from "./preferences";
 import { Tooltip } from "radix-ui";
 import { ArrowLeft, SquarePen } from "lucide-react";
 import { Resizer, WindowControls, slide, useColumns } from "./components/frame";
@@ -162,7 +162,7 @@ function App() {
     // One that joins another has nothing to connect: the accounts are taken.
     if (started.current++ === 0) setConnected(false);
     return api
-      .sync(() => setConnected(true))
+      .sync(() => setConnected(true), currentNotices())
       .then(
         (finished) => {
           if (finished) setSyncedAt(Date.now());
