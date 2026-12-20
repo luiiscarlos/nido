@@ -6,6 +6,8 @@ import { Confirm, IconButton, Menu, Modal, Toggle, btn } from "./components/ui";
 import { type MarkRead, type Pane, type Theme, type useReading, type useWriting } from "./preferences";
 import { type Clock, fold, size } from "./format";
 
+declare const __VERSION__: string;
+
 export type Tab = "accounts" | "appearance" | "views" | "reading" | "writing" | "privacy" | "about";
 
 type Group = Extract<Text, "Correo" | "Interfaz">;
@@ -18,7 +20,7 @@ const tabs: { id: Tab; name: Text; group: Group; icon: LucideIcon; items: Text[]
   { id: "writing", name: "Redacción", group: "Correo", icon: PenLine, items: ["Revisar la ortografía", "Corregir al escribir", "Idioma de los mensajes"] },
   { id: "privacy", name: "Privacidad", group: "Correo", icon: Shield, items: ["Bloquear imágenes remotas", "Confirmar antes de abrir un enlace"] },
   { id: "appearance", name: "Apariencia", group: "Interfaz", icon: Sun, items: ["Idioma de la app", "Formato de hora", "Tema", "Panel de lectura", "Extracto en la lista"] },
-  { id: "about", name: "Acerca de", group: "Interfaz", icon: Info, items: ["Licencias de terceros"] },
+  { id: "about", name: "Acerca de", group: "Interfaz", icon: Info, items: ["Versión", "Licencias de terceros"] },
 ];
 const groups: Group[] = ["Correo", "Interfaz"];
 
@@ -556,6 +558,9 @@ export function Settings(p: Props) {
             )}
             {p.tab === "about" && (
               <Section title="Nido">
+                <Row name={t("Versión")}>
+                  <span className="select-text px-3.5 text-[13px] tabular-nums text-muted-foreground">{__VERSION__}</span>
+                </Row>
                 <Row name={t("Licencias de terceros")} description={t("El software de otras personas que incluye Nido.")}>
                   <button className={btn.ghost} onClick={() => setLicenses(true)}>{t("Ver")}</button>
                 </Row>

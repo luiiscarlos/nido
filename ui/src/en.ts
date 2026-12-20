@@ -235,6 +235,7 @@ export const en = {
   Privacidad: "Privacy",
   Ver: "View",
   "Acerca de": "About",
+  Versión: "Version",
   "Licencias de terceros": "Third-party licenses",
   "El software de otras personas que incluye Nido.": "The software by other people that Nido includes.",
   "Nido incluye software de otras personas. Estos son sus avisos, en su idioma original.": "Nido includes software by other people. These are its notices, in their original language.",
