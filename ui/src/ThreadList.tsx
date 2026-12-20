@@ -426,25 +426,19 @@ export function ThreadList(props: Props) {
           />
           <kbd className="rounded border border-accent px-1.5 font-sans text-[11px] group-focus-within/search:hidden">Ctrl K</kbd>
         </form>
-        {!props.instead && <div className="mt-2 flex h-7 items-center justify-between text-[13px] text-muted-foreground">
-          {props.selecting ? (
-            <>
-              <label className="flex items-center gap-2 pl-0.5">
-                <input
-                  type="checkbox"
-                  className="size-4 accent-primary"
-                  checked={all}
-                  ref={(el) => { if (el) el.indeterminate = some && !all; }}
-                  disabled={visible.length === 0}
-                  onChange={() => props.onMarkAll(visible)}
-                />
-                {more ? tr("Seleccionar las cargadas") : tr("Seleccionar todo")}
-              </label>
-              <button className="h-7 rounded-full px-2.5 hover:bg-accent hover:text-foreground" onClick={() => props.onSelecting(false)}>{tr("Cancelar")}</button>
-            </>
-          ) : (
-            <button className="h-7 rounded-full px-2.5 hover:bg-accent hover:text-foreground disabled:opacity-45" disabled={visible.length === 0} onClick={() => props.onSelecting(true)}>{tr("Seleccionar")}</button>
-          )}
+        {!props.instead && props.selecting && <div className="mt-2 flex h-7 items-center justify-between text-[13px] text-muted-foreground">
+          <label className="flex items-center gap-2 pl-0.5">
+            <input
+              type="checkbox"
+              className="size-4 accent-primary"
+              checked={all}
+              ref={(el) => { if (el) el.indeterminate = some && !all; }}
+              disabled={visible.length === 0}
+              onChange={() => props.onMarkAll(visible)}
+            />
+            {more ? tr("Seleccionar las cargadas") : tr("Seleccionar todo")}
+          </label>
+          <button className="h-7 rounded-full px-2.5 hover:bg-accent hover:text-foreground" onClick={() => props.onSelecting(false)}>{tr("Cancelar")}</button>
         </div>}
         {props.notice && <p role="status" className="mt-2 text-xs text-muted-foreground">{props.notice}</p>}
       </header>
