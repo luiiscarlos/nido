@@ -29,6 +29,8 @@ npm ci
 GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… npm run tauri -- dev --config tauri/tauri.dev.conf.json
 ```
 
+`npm run build` y `npm run dev` reúnen los avisos de licencias de terceros (`ui/licenses.mjs`), que se leen en Ajustes → Acerca de. Si una dependencia nueva no trae el texto de su licencia, fallan y dicen cuál: se añade a `missing` en ese archivo.
+
 `tauri.dev.conf.json` da a desarrollo sus propios datos (`app.nido.dev`), aparte de los de la app instalada.
 
 Flujo de ramas: `main` ← `develop` ← `feat/<nombre>`. Detalles en `CLAUDE.md`.

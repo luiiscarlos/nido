@@ -51,6 +51,10 @@ Silenciar hilos (2026-12-20):
 - Si se silencia con la primera descarga a medias, lo anterior del hilo que aún no haya bajado se queda en la bandeja.
 - Lo silenciado sin leer sigue contando en «No leídos». «Dejar de silenciar» no devuelve nada a la bandeja; lo que devuelvas tú se queda allí.
 
+Seleccionar (2026-12-20): se empieza desde el menú contextual de un correo; el botón que había debajo del buscador se quitó. «Seleccionar todo» y «Cancelar» salen ahí solo mientras se selecciona.
+
+Ajustes → Acerca de (2026-12-20): página nueva en «Interfaz», con las licencias de terceros.
+
 ### C. Recuento de mensajes
 Hecho: «N mensajes, N sin leer» en la cabecera de la lista. Los mensajes son los del buzón; «sin leer» cuenta conversaciones, como la barra lateral, y solo si el mensaje sin leer está en ese buzón. La fila sigue resumiendo la conversación entera.
 
