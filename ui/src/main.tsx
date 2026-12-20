@@ -456,7 +456,7 @@ function App() {
     try {
       // A search result may not be in the local copy.
       const m = (await api.thread(t.account, t.id, place)).at(-1) ?? (await api.messageBody(t.account, t.message));
-      compose(m.draft ? await resume(t.account, m) : { reply: replyTo, replyAll: replyAllTo, forward: forwardOf, forwardAttached: forwardAttachedOf }[kind](t.account, m));
+      compose(await (m.draft ? resume : { reply: replyTo, replyAll: replyAllTo, forward: forwardOf, forwardAttached: forwardAttachedOf }[kind])(t.account, m));
     } catch (e) {
       setActError(String(e));
     }

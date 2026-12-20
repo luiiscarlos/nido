@@ -329,8 +329,8 @@ function MessageView({ account, m, actions, acting, onCompose, onLink }: Message
     setError(null);
     resume(account, m).then(onCompose, (e) => setError(String(e))).finally(() => setOpening(false));
   };
-  const reply = { label: t("Responder"), Icon: Reply, select: () => onCompose(replyTo(account, m)) };
-  const replyAll = m.replyAll !== null && { label: t("Responder a todos"), Icon: ReplyAll, select: () => onCompose(replyAllTo(account, m)) };
+  const reply = { label: t("Responder"), Icon: Reply, select: () => void replyTo(account, m).then(onCompose) };
+  const replyAll = m.replyAll !== null && { label: t("Responder a todos"), Icon: ReplyAll, select: () => void replyAllTo(account, m).then(onCompose) };
   const forward = { label: t("Reenviar"), Icon: Forward, select: () => onCompose(forwardOf(account, m)) };
   const attached = { label: t("Reenviar como adjunto"), Icon: Paperclip, select: () => onCompose(forwardAttachedOf(account, m)) };
   return (
@@ -490,7 +490,7 @@ export function Reader({ open, boxes, stamp, acting, onAct, onCompose }: Props) 
       {last && !last.draft && (
         <button
           className="mx-10 mt-4 flex w-[calc(100%-80px)] items-center gap-2 border-t border-dashed border-border pt-4 text-left text-[13px] text-subtle-foreground hover:text-foreground"
-          onClick={() => onCompose(replyTo(open.account, last))}
+          onClick={() => void replyTo(open.account, last).then(onCompose)}
         >
           <Reply size={15} aria-hidden />{t("Escribe una respuesta…")}
         </button>

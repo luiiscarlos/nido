@@ -81,14 +81,20 @@ export interface Attachment {
   size: number;
 }
 
-export interface Message {
-  id: string;
-  from: string;
-  to: string[];
+/** Who the replies to a message go to. */
+export interface Recipients {
   /** Who a plain reply goes to: in a message of one's own, the people it was sent to. */
   replyTo: string;
   /** Who a reply to everyone goes to; `null` if it is the same as a plain reply. */
   replyAll: { to: string; cc: string } | null;
+  /** `false` if it may ask for it and it is not known yet: `replyRecipients` finds out. */
+  replyKnown: boolean;
+}
+
+export interface Message extends Recipients {
+  id: string;
+  from: string;
+  to: string[];
   date: number | null;
   subject: string;
   snippet: string;
@@ -235,6 +241,7 @@ export const api = {
   thread: (account: string, id: string, place: Place) => call<Message[]>("thread", { account, id, place }),
   messageBody: (account: string, id: string, images = false) =>
     call<Message>("message_body", { account, id, images }),
+  replyRecipients: (account: string, id: string) => call<Recipients>("reply_recipients", { account, id }),
   accounts: () => call<string[]>("accounts"),
   /** Goes with the address on what the account sends; empty if it has none. */
   senderName: (account: string) => call<string>("sender_name", { account }),

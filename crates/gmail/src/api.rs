@@ -21,7 +21,15 @@ use serde::de::DeserializeOwned;
 const BASE_URL: &str = "https://gmail.googleapis.com/gmail/v1/users/me";
 /// Cada cabecera es una petición de 20 unidades de cuota, de 6.000 por minuto.
 const PAGE_SIZE: &str = "50";
-const HEADERS: [&str; 6] = ["From", "To", "Cc", "Subject", "Message-ID", "References"];
+const HEADERS: [&str; 7] = [
+    "From",
+    "Reply-To",
+    "To",
+    "Cc",
+    "Subject",
+    "Message-ID",
+    "References",
+];
 /// Etiquetas que nido trata como marcas del mensaje ([`Flags`]), no como buzones.
 const FLAG_LABELS: [&str; 2] = ["UNREAD", "STARRED"];
 /// Esperas de 1, 2, 4… segundos: suman 63, lo que tarda en renovarse la cuota por minuto.
@@ -652,6 +660,7 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
             references: h.references,
             subject: h.subject,
             from: h.from,
+            reply_to: Some(h.reply_to),
             to: h.to,
             cc: h.cc,
             // Los ids de Gmail son hexadecimales; cualquier otra cosa no es de fiar.

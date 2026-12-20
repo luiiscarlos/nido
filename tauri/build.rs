@@ -12,6 +12,7 @@ fn main() {
             "thread",
             "set_sort",
             "message_body",
+            "reply_recipients",
             "act",
             "move_targets",
             "thread_labels",

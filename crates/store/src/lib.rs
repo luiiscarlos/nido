@@ -30,6 +30,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0007_search_rowid.sql"),
     include_str!("../migrations/0008_outbox.sql"),
     include_str!("../migrations/0009_muted.sql"),
+    include_str!("../migrations/0010_reply_to.sql"),
 ];
 
 /// Largest body (text plus HTML, in bytes) that is kept; bigger ones are fetched every time.
@@ -193,7 +194,7 @@ fn parse_addresses(text: &str) -> Result<Vec<Address>> {
 fn header_from_row(
     account: &AccountId,
     row: &Row<'_>,
-) -> rusqlite::Result<(MessageHeader, [String; 4])> {
+) -> rusqlite::Result<(MessageHeader, [String; 5])> {
     // Los JSON se devuelven en bruto y se interpretan fuera, para poder usar `Error` propio.
     let header = MessageHeader {
         key: MessageKey {
@@ -205,6 +206,7 @@ fn header_from_row(
         references: vec![],
         subject: row.get("subject")?,
         from: None,
+        reply_to: None,
         to: vec![],
         cc: vec![],
         date: row.get("date")?,
@@ -225,6 +227,8 @@ fn header_from_row(
         row.get::<_, Option<String>>("sender")?.unwrap_or_default(),
         row.get("to_list")?,
         row.get("cc_list")?,
+        row.get::<_, Option<String>>("reply_to")?
+            .unwrap_or_default(),
     ];
     Ok((header, json))
 }
@@ -308,12 +312,13 @@ impl MessageStore for Store {
             let row: i64 = tx
                 .query_row(
                     "INSERT INTO messages (account, id, message_id, refs, subject, sender, to_list,
-                    cc_list, date, seen, answered, flagged, draft, thread_id, snippet, size)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
+                    cc_list, date, seen, answered, flagged, draft, thread_id, snippet, size,
+                    reply_to)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)
                  ON CONFLICT(account, id) DO UPDATE SET
                     message_id = ?3, refs = ?4, subject = ?5, sender = ?6, to_list = ?7,
                     cc_list = ?8, date = ?9, seen = ?10, answered = ?11, flagged = ?12, draft = ?13,
-                    thread_id = ?14, snippet = ?15, size = ?16
+                    thread_id = ?14, snippet = ?15, size = ?16, reply_to = ?17
                  RETURNING rowid",
                     params![
                         account.0,
@@ -332,6 +337,7 @@ impl MessageStore for Store {
                         h.thread_id,
                         h.snippet,
                         h.size.and_then(|n| i64::try_from(n).ok()),
+                        h.reply_to.as_deref().map(json),
                     ],
                     |r| r.get(0),
                 )
@@ -1310,7 +1316,7 @@ fn load(
         .prepare("SELECT mailbox FROM message_mailboxes WHERE account = ?1 AND message = ?2 ORDER BY mailbox")
         .map_err(db_error)?;
     rows.into_iter()
-        .map(|(mut h, [refs, from, to, cc])| {
+        .map(|(mut h, [refs, from, to, cc, reply_to])| {
             h.mailboxes = labels
                 .query_map(params![account.0, h.key.id], |r| r.get(0))
                 .and_then(Iterator::collect)
@@ -1325,6 +1331,9 @@ fn load(
             };
             h.to = parse_addresses(&to)?;
             h.cc = parse_addresses(&cc)?;
+            if !reply_to.is_empty() {
+                h.reply_to = Some(parse_addresses(&reply_to)?);
+            }
             Ok(h)
         })
         .collect()
@@ -1367,6 +1376,10 @@ mod tests {
                 name: Some("Ana".into()),
                 email: "ana@example.com".into(),
             }),
+            reply_to: Some(vec![Address {
+                name: None,
+                email: "r@example.com".into(),
+            }]),
             to: vec![Address {
                 name: None,
                 email: "b@example.com".into(),
