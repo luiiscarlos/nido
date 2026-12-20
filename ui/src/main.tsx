@@ -6,7 +6,7 @@ import { type AccountBoxes, type Action, type Filters, type SearchResults, type 
 import { Sidebar } from "./Sidebar";
 import { Settings, type Tab } from "./Settings";
 import { currentNotices, useAppearance, useReading, useWriting } from "./preferences";
-import { held, quit, stays } from "./closing";
+import { held, putIcon, quit, stays } from "./closing";
 import { Tooltip } from "radix-ui";
 import { ArrowLeft, SquarePen } from "lucide-react";
 import { Resizer, WindowControls, slide, useColumns } from "./components/frame";
@@ -348,7 +348,7 @@ function App() {
   }, [view, outbox.length]);
 
   const inBackground = appearance.closing === "background";
-  useEffect(() => void api.trayIcon(inBackground).catch((e) => setError(String(e))), [inBackground, spoken]);
+  useEffect(() => void putIcon(inBackground).catch((e) => setError(String(e))), [inBackground, spoken]);
 
   // Closing with mail waiting: it does not go out until nido is opened again.
   const [leaving, setLeaving] = useState(false);
