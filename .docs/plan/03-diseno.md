@@ -97,7 +97,10 @@ Lo que le falta a nido para usarse a diario como `nido-electron`. La lógica es 
 6. **Nombre del remitente.** Hecho: uno por cuenta, en su ficha de Ajustes; se guarda con la cuenta y se borra al cerrar sesión. Vacío, el correo sale solo con la dirección. No se lee de Gmail, y el CLI no lo usa.
 
 ### Después
-- Aviso de correo nuevo (depende de 2), autocompletar destinatarios, firmas (varias por cuenta, una por defecto: decisión de Luis), formato en el redactor, deshacer envío, abrir enlaces `mailto:` en el redactor.
+- **Notificación de correo nuevo.** Hecha, solo en Windows: una por cuenta tras cada sincronización, si nido no está delante. No avisa de la primera descarga, lo propio, lo leído, lo silenciado ni lo de más de un día. Sus botones (marcar como leído, mover a la papelera si es un solo correo, y cerrar) actúan solo sobre los correos que anuncia, no sobre su conversación.
+- **Segundo plano.** Hecho: «Al cerrar la ventana» en Ajustes → Apariencia: seguir en segundo plano (de serie), minimizar o cerrar por completo. Salir desde el icono guarda antes el borrador y avisa si hay correo por enviar; sin icono, la ventana se minimiza en vez de ocultarse.
+- **Formato en el redactor.** Hecho (`plan/06-formato.md`).
+- Falta, en este orden: autocompletar destinatarios, deshacer envío, firmas (varias por cuenta, una por defecto: decisión de Luis), abrir enlaces `mailto:` en el redactor.
 
 ### Fuera de este plan
 - **Posponer y recordatorios:** no existen en el núcleo y la Gmail API no expone posponer. Es una función nueva, se decide aparte.
