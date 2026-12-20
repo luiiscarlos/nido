@@ -182,6 +182,12 @@ pub enum SmartMailbox {
     Unread,
     /// Conversaciones con algún mensaje destacado.
     Starred,
+    /// With the address of the account itself among the recipients, not an alias or a list.
+    ToMe,
+    /// With attachments, of the messages whose body is kept (as `Listing::attachments`).
+    Attachments,
+    /// Dated since midnight, in the time zone of the computer.
+    Today,
 }
 
 /// Qué conversaciones muestra una lista.

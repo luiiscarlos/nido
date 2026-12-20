@@ -859,6 +859,26 @@ fn scope_sql(
             ("WHERE m.seen = 0 AND m.draft = 0".into(), vec![], None)
         }
         Scope::Smart(SmartMailbox::Starred) => ("WHERE m.flagged = 1".into(), vec![], None),
+        Scope::Smart(SmartMailbox::ToMe) => (
+            "JOIN accounts me ON me.id = m.account
+             WHERE m.draft = 0 AND EXISTS (
+                 SELECT 1 FROM (SELECT value FROM json_each(m.to_list)
+                                UNION ALL SELECT value FROM json_each(m.cc_list))
+                 WHERE lower(json_extract(value, '$[1]')) = lower(me.email))"
+                .into(),
+            vec![],
+            None,
+        ),
+        Scope::Smart(SmartMailbox::Attachments) => {
+            (format!("WHERE m.draft = 0 {HAS_ATTACHMENTS}"), vec![], None)
+        }
+        Scope::Smart(SmartMailbox::Today) => (
+            "WHERE m.draft = 0
+               AND m.date >= unixepoch('now', 'localtime', 'start of day', 'utc')"
+                .into(),
+            vec![],
+            None,
+        ),
     })
 }
 
@@ -870,11 +890,14 @@ fn count(conn: &Connection, sql: &str, args: Vec<Value>) -> Result<usize> {
     .map_err(db_error)
 }
 
+const HAS_ATTACHMENTS: &str = "AND EXISTS (
+    SELECT 1 FROM attachments fa WHERE fa.account = m.account AND fa.message = m.id)";
+
 /// SQL that leaves only the messages (`m`) that pass the filters of `listing`.
 fn filter_clause(listing: &Listing) -> String {
     let unread = if listing.unread { "AND m.seen = 0" } else { "" };
     let attachments = if listing.attachments {
-        "AND EXISTS (SELECT 1 FROM attachments fa WHERE fa.account = m.account AND fa.message = m.id)"
+        HAS_ATTACHMENTS
     } else {
         ""
     };
@@ -2066,6 +2089,71 @@ mod tests {
             )
             .unwrap()
             .len(),
+            2
+        );
+    }
+
+    #[test]
+    fn the_views_to_me_with_attachments_and_of_today() {
+        let s = store();
+        s.save_account(&account()).unwrap();
+        let a = account().id;
+        let trash = Mailbox {
+            id: "TRASH".into(),
+            name: "TRASH".into(),
+            role: Some(MailboxRole::Trash),
+        };
+        s.save_mailboxes(&a, &[trash]).unwrap();
+        let to = |email: &str| Address {
+            name: None,
+            email: email.into(),
+        };
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as i64;
+        let mut direct = threaded("m1", "t1", now, &["INBOX"], false);
+        direct.to = vec![to("other@example.com"), to("A@Example.com")];
+        let mut copied = threaded("m2", "t2", now - 2 * 86_400, &["Label_1"], true);
+        copied.to = vec![to("other@example.com")];
+        copied.cc = vec![to("a@example.com")];
+        // A list, a longer address that contains mine, and one that is in the trash.
+        let mut list = threaded("m3", "t3", 3, &["INBOX"], true);
+        list.to = vec![to("xa@example.com"), to("a@example.com.org")];
+        let mut trashed = threaded("m4", "t4", now, &["TRASH"], false);
+        trashed.to = vec![to("a@example.com")];
+        s.apply_page(&a, &page(vec![direct, copied, list, trashed], vec![], "1"))
+            .unwrap();
+        s.save_body(
+            &MessageKey {
+                account: a.clone(),
+                id: "m3".into(),
+            },
+            &MessageBody::default(),
+            &[AttachmentInfo {
+                filename: Some("f.pdf".into()),
+                content_type: "application/pdf".into(),
+                size: 1,
+            }],
+        )
+        .unwrap();
+        let list = |view| -> Vec<String> {
+            s.threads(&Scope::Smart(view), &Listing::default(), 10, 0)
+                .unwrap()
+                .into_iter()
+                .map(|t| t.id)
+                .collect()
+        };
+        assert_eq!(list(SmartMailbox::ToMe), ["t1", "t2"]);
+        assert_eq!(list(SmartMailbox::Attachments), ["t3"]);
+        assert_eq!(list(SmartMailbox::Today), ["t1"]);
+        assert_eq!(
+            s.unread_count(&Scope::Smart(SmartMailbox::ToMe)).unwrap(),
+            1
+        );
+        assert_eq!(
+            s.message_count(&Scope::Smart(SmartMailbox::ToMe), &Listing::default())
+                .unwrap(),
             2
         );
     }

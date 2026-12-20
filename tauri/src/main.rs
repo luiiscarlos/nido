@@ -16,13 +16,13 @@ use std::sync::{Arc, Mutex};
 use failure::Failure;
 use nido_app::text::printable;
 use nido_domain::model::{AccountId, Language, Listing, MessageKey};
-use nido_domain::ports::{MessageStore, Preferences};
+use nido_domain::ports::MessageStore;
 use nido_store::Store;
 use serde::Serialize;
 use tauri::Manager;
 use views::{
-    AccountBoxes, MessageDto, PAGE, Place, Sort, ThreadsPage, ViewDto, account_boxes, hideable,
-    message_dto, ordered, place_of, prune_sorts, sort_of, thread_dtos, view_scope,
+    AccountBoxes, MessageDto, PAGE, Place, Sort, ThreadsPage, ViewDto, account_boxes, message_dto,
+    prune_views, sort_of, thread_dtos, view_scope,
 };
 
 /// Local database; `NIDO_DB` overrides it (same variable as the CLI).
@@ -72,25 +72,10 @@ fn core_status(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<CoreSt
     })
 }
 
-const VIEW_ORDER: &str = "views.order";
-
-/// The sidebar views with their unread counts, in the order the person chose.
+/// The views of the top of the sidebar.
 #[tauri::command(async)]
 fn views(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<Vec<ViewDto>, Failure> {
-    let store = core.store(&app)?;
-    let saved = store.preference(VIEW_ORDER)?.unwrap_or_default();
-    ordered(saved.split(','))
-        .into_iter()
-        .map(|(rank, (id, scope))| {
-            let unread = store.unread_count(scope)?;
-            Ok(ViewDto {
-                id,
-                unread,
-                place: place_of(scope),
-                rank,
-            })
-        })
-        .collect()
+    views::views(&*core.store(&app)?)
 }
 
 #[tauri::command(async)]
@@ -99,11 +84,7 @@ fn set_view_order(
     core: tauri::State<Core>,
     ids: Vec<String>,
 ) -> Result<(), Failure> {
-    let order = ordered(ids.iter().map(String::as_str));
-    let order: Vec<_> = order.iter().map(|(_, (id, ..))| *id).collect();
-    core.store(&app)?
-        .set_preference(VIEW_ORDER, &order.join(","))
-        .map_err(Failure::from)
+    views::set_view_order(&*core.store(&app)?, &ids)
 }
 
 /// The mailboxes of each account, for the sidebar groups.
@@ -115,19 +96,10 @@ fn account_mailboxes(
     account_boxes(&*core.store(&app)?)
 }
 
-const HIDDEN_VIEWS: &str = "views.hidden";
-
 /// The views the person took out of the sidebar.
 #[tauri::command(async)]
-fn hidden_views(
-    app: tauri::AppHandle,
-    core: tauri::State<Core>,
-) -> Result<Vec<&'static str>, Failure> {
-    let saved = core
-        .store(&app)?
-        .preference(HIDDEN_VIEWS)?
-        .unwrap_or_default();
-    Ok(hideable(saved.split(',')))
+fn hidden_views(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<Vec<String>, Failure> {
+    views::hidden_views(&*core.store(&app)?)
 }
 
 #[tauri::command(async)]
@@ -136,10 +108,7 @@ fn set_hidden_views(
     core: tauri::State<Core>,
     ids: Vec<String>,
 ) -> Result<(), Failure> {
-    let value = hideable(ids.iter().map(String::as_str)).join(",");
-    core.store(&app)?
-        .set_preference(HIDDEN_VIEWS, &value)
-        .map_err(Failure::from)
+    views::set_hidden_views(&*core.store(&app)?, &ids)
 }
 
 /// A page of conversations of a view, in the order kept for it; the pinned ones come only with the
@@ -460,7 +429,7 @@ fn remove_account(
 ) -> Result<(), Failure> {
     let store = core.store(&app)?;
     session::remove_account(&store, &email)?;
-    prune_sorts(&*store)
+    prune_views(&*store)
 }
 
 #[tauri::command]
