@@ -41,16 +41,26 @@ export function useAppearance() {
     return () => dark.removeEventListener("change", apply);
   }, [theme]);
   useEffect(() => localStorage.setItem("snippet", snippet ? "on" : "off"), [snippet]);
+  const [closing, setClosing] = useState(currentClosing);
+  useEffect(() => localStorage.setItem("closing", closing), [closing]);
   const [clock, setClock] = useState(currentClock);
   const chooseClock = (next: Clock) => {
     saveClock(next);
     setClock(next);
   };
-  return { theme, setTheme, snippet, setSnippet, pane, setPane, clock, setClock: chooseClock };
+  return { theme, setTheme, snippet, setSnippet, pane, setPane, clock, setClock: chooseClock, closing, setClosing };
 }
 
 /** When an open conversation is marked as read: after these seconds, or only by hand. */
 export type MarkRead = "0" | "5" | "120" | "never";
+
+/** What closing the window does: nido goes on next to the clock, or in the taskbar, or ends. */
+export type Closing = "background" | "minimize" | "quit";
+
+export const currentClosing = (): Closing => {
+  const saved = localStorage.getItem("closing");
+  return saved === "minimize" || saved === "quit" ? saved : "background";
+};
 
 export const currentNotices = (): Notices => {
   const saved = localStorage.getItem("notices");

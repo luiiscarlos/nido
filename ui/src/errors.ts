@@ -49,6 +49,7 @@ const texts: Record<string, Text | ((detail: string | null) => string)> = {
   notSynced: (detail) => (detail === "1" ? t("1 cuenta no se sincronizó") : t("{n} cuentas no se sincronizaron", { n: detail ?? "" })),
   badConversation: "conversación no válida",
   badMessage: "mensaje no válido",
+  noTrayIcon: "no se pudo poner el icono de nido junto al reloj",
   badLink: "ese enlace no se puede abrir",
   linkNotOpened: "no se pudo abrir el enlace",
   noDownloads: "no se encuentra la carpeta de Descargas",

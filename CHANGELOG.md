@@ -11,7 +11,8 @@ De la más nueva a la más antigua. Cada versión publicada tiene su tag `v*` y 
 - La app en español o en inglés, y las horas en formato de 24 o de 12.
 - Silenciar hilos, con su bandeja.
 - Más bandejas: «Para mí o en copia», «Adjuntos», «Hoy» y, con varias cuentas, la entrada de cada una.
-- Aviso de Windows al llegar correo, con nido abierto y sin usar, y botones para marcarlo como leído o moverlo a la papelera; se elige qué dice o se quita en Ajustes → Lectura.
+- Al cerrar la ventana, nido sigue en segundo plano con un icono junto al reloj; en Ajustes → Apariencia se puede elegir que se minimice o se cierre por completo.
+- Aviso de Windows al llegar correo, con nido en marcha y sin usar, y botones para marcarlo como leído o moverlo a la papelera; se elige qué dice o se quita en Ajustes → Lectura.
 - Elegir cuándo se marca un correo como leído.
 - Versión y licencias de terceros en Ajustes → Acerca de.
 

@@ -9,6 +9,7 @@ mod notices;
 mod outbox;
 mod session;
 mod spelling;
+mod tray;
 mod views;
 
 use std::path::PathBuf;
@@ -525,13 +526,21 @@ async fn sync(
     .await
 }
 
+/// The icon next to the clock: in the language of the window, or none.
+#[tauri::command]
+fn tray_icon(app: tauri::AppHandle, shown: bool, language: String) -> Result<(), Failure> {
+    if !shown {
+        tray::take_away(&app);
+        return Ok(());
+    }
+    tray::put(&app, language_of(&language)).map_err(|_| "noTrayIcon".into())
+}
+
 fn main() {
     tauri::Builder::default()
         // A second process would race to create the database key: focus the first window instead.
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.set_focus();
-            }
+            tray::to_front(app);
         }))
         .plugin(navigation::guard())
         .manage(Core::default())
@@ -566,6 +575,7 @@ fn main() {
             add_account,
             sync,
             stop_sync,
+            tray_icon,
             outbox,
             deliver_outbox,
             release_queued,
