@@ -101,4 +101,5 @@ Elegidos por Luis (2026-12-19) en el artefacto del diseño; sustituyen a los de 
 - Grises neutros, sin azul ni crema.
 - El buscador no tiene fondo propio: solo un borde fino.
 - La línea entre correos empieza donde empieza el texto. Al pasar el ratón, la fila cambia muy poco (`muted` al 45 %).
+- Los botones que salen al pasar el ratón por un correo no llevan fondo propio: el texto se desvanece hasta el color de la fila (`--row`).
 - Textos: contraste de 4,5:1 o más sobre cualquiera de estos fondos.
