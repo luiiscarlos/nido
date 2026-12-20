@@ -1,16 +1,15 @@
 //! Notices of new mail on the desktop, while nido is open but not in front.
 
-use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use nido_app::arrivals::notice;
-use nido_domain::model::{Language, MessageHeader};
+use nido_domain::model::{Change, Language, MessageHeader, MessageKey};
 use nido_store::Store;
 use serde::Deserialize;
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::actions::{Action, act};
 use crate::failure::Failure;
+use crate::session::backend_of;
 
 /// What a notice says: who writes and the subject, only that there is mail, or no notices.
 #[derive(Deserialize, Clone, Copy, PartialEq)]
@@ -25,15 +24,15 @@ const READ: &str = "read";
 const TRASH: &str = "trash";
 const CLOSE: &str = "close";
 
-/// The buttons of a notice, as (text, what it does). Several conversations are not thrown away at
-/// once: the notice does not show them all.
-fn buttons(threads: usize, language: Language) -> Vec<(&'static str, &'static str)> {
+/// The buttons of a notice, as (text, what it does). Several messages are not thrown away at once:
+/// the notice does not show them all.
+fn buttons(messages: usize, language: Language) -> Vec<(&'static str, &'static str)> {
     let (read, trash, close) = match language {
         Language::Spanish => ("Marcar como leído", "Mover a la papelera", "Cerrar"),
         Language::English => ("Mark as read", "Move to trash", "Close"),
     };
     let mut all = vec![(read, READ), (trash, TRASH), (close, CLOSE)];
-    all.retain(|(_, does)| threads == 1 || *does != TRASH);
+    all.retain(|(_, does)| messages == 1 || *does != TRASH);
     all
 }
 
@@ -53,29 +52,21 @@ pub fn tell(
     let Some((title, text)) = notice(new, notices == Notices::Full, language) else {
         return;
     };
-    let threads: BTreeSet<(String, String)> = new
-        .iter()
-        .map(|h| {
-            let thread = h.thread_id.as_ref().unwrap_or(&h.key.id);
-            (h.key.account.0.clone(), thread.clone())
-        })
-        .collect();
-    let buttons = buttons(threads.len(), language);
+    let keys: Vec<MessageKey> = new.iter().map(|h| h.key.clone()).collect();
+    let buttons = buttons(keys.len(), language);
     let (handle, store) = (app.clone(), store.clone());
     let pressed = move |does: &str| {
-        let action = match does {
-            READ => || Action::Read,
-            TRASH => || Action::Trash,
+        let trash = match does {
+            READ => false,
+            TRASH => true,
             CLOSE => return,
             _ => return to_front(&handle),
         };
-        let (app, store, threads) = (handle.clone(), store.clone(), threads.clone());
+        let (app, store, keys) = (handle.clone(), store.clone(), keys.clone());
         tauri::async_runtime::spawn(async move {
             let mut failed = false;
-            for (account, thread) in threads {
-                let done: Result<bool, Failure> =
-                    act(&store, account, &thread, action(), None).await;
-                failed |= done.is_err();
+            for key in &keys {
+                failed |= change(&store, key, trash).await.is_err();
             }
             // The window may be gone: nobody to tell.
             let _ = app.emit("mail-changed", ());
@@ -90,6 +81,22 @@ pub fn tell(
         });
     };
     show(app, &title, &text, &buttons, pressed);
+}
+
+/// To the trash, or marked as read. Only that message: the notice does not show the rest of its
+/// conversation, and whoever writes can put a message in one.
+async fn change(store: &Store, key: &MessageKey, trash: bool) -> Result<bool, Failure> {
+    let backend = backend_of(store, &key.account.0)?;
+    let done = if trash {
+        nido_app::actions::trash(&backend, store, key).await
+    } else {
+        let read = Change {
+            seen: Some(true),
+            ..Change::default()
+        };
+        nido_app::actions::modify(&backend, store, key, &read).await
+    };
+    Ok(done?)
 }
 
 fn to_front(app: &AppHandle) {
@@ -140,9 +147,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_one_conversation_can_be_thrown_away_from_a_notice() {
-        let does = |threads| -> Vec<_> {
-            let all = buttons(threads, Language::English);
+    fn only_one_message_can_be_thrown_away_from_a_notice() {
+        let does = |messages| -> Vec<_> {
+            let all = buttons(messages, Language::English);
             all.into_iter().map(|(_, does)| does).collect()
         };
         assert_eq!(does(1), [READ, TRASH, CLOSE]);
