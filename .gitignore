@@ -23,6 +23,7 @@ token*.json
 # Personal and temporary
 HANDOFF.md
 NOTES.md
+PREMIUM.md
 SECURITY.md
 .local/
 .claude/settings.local.json
