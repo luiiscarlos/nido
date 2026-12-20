@@ -4,10 +4,10 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 - [ ] Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga
 - [~] Primer release (`v0.1.0`, solo para Luis): fijar las acciones de la CI a SHA, tope de lectura de las respuestas de Gmail, datos de desarrollo aparte (`app.nido.dev`) y probar `release.yml` con un tag real
-- [ ] Antes de la primera release para otras personas: avisos de licencias de terceros (incluidas las fuentes, OFL-1.1)
 
 ## Hechas
 
+- [x] Avisos de licencias de terceros: `ui/licenses.mjs` los reúne en cada `npm run build` (crates, npm, fuentes y diccionarios) y se leen en Ajustes → Acerca de. Si una dependencia no trae su licencia, la construcción falla y dice cuál · `feat/avisos-licencias`
 - [x] Quitar el botón «Seleccionar» de debajo del buscador; se selecciona desde el menú contextual de cada correo · `feat/silenciar-hilos`
 - [x] Silenciar hilos, con la bandeja «Hilos silenciados»: se archivan, y las respuestas nuevas también, en cada sincronización · `feat/silenciar-hilos`
 - [x] Más bandejas en la barra lateral: «Para mí o en copia», «Adjuntos» y «Hoy»; con varias cuentas, la entrada de cada una y los nombres con «Todos». Se ordenan y ocultan en el mismo diálogo. «Marcados» queda en «Destacados» (en Gmail son lo mismo) y «Hilos silenciados» va con la tarea de silenciar · `feat/mas-bandejas`
