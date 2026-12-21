@@ -1,12 +1,12 @@
 import { type LanguageChoice, type Text, t, viewName } from "./i18n";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ChevronDown, Inbox, LogOut, type LucideIcon, PenLine, Plus, RefreshCw, Search, Shield, Square, Sun, Trash2, User } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronDown, Inbox, LogOut, type LucideIcon, PenLine, Plus, RefreshCw, Search, Shield, Square, Sun, Trash2, User } from "lucide-react";
 import { type View, type Waiting, api } from "./api";
 import { Confirm, IconButton, Menu, Toggle, btn } from "./components/ui";
-import { type Pane, type Theme, type useWriting } from "./preferences";
+import { type MarkRead, type Pane, type Theme, type useReading, type useWriting } from "./preferences";
 import { fold, size } from "./format";
 
-export type Tab = "accounts" | "appearance" | "views" | "writing" | "privacy";
+export type Tab = "accounts" | "appearance" | "views" | "reading" | "writing" | "privacy";
 
 type Group = Extract<Text, "Correo" | "Interfaz">;
 
@@ -14,6 +14,7 @@ type Group = Extract<Text, "Correo" | "Interfaz">;
 const tabs: { id: Tab; name: Text; group: Group; icon: LucideIcon; items: Text[] }[] = [
   { id: "accounts", name: "Cuentas", group: "Correo", icon: User, items: ["Añadir cuenta de Gmail", "Cerrar sesión", "Sincronizar ahora", "Nombre del remitente"] },
   { id: "views", name: "Bandejas", group: "Correo", icon: Inbox, items: ["Bandejas visibles en la barra lateral"] },
+  { id: "reading", name: "Lectura", group: "Correo", icon: BookOpen, items: ["Marcar como leído"] },
   { id: "writing", name: "Redacción", group: "Correo", icon: PenLine, items: ["Revisar la ortografía", "Corregir al escribir", "Idioma de los mensajes"] },
   { id: "privacy", name: "Privacidad", group: "Correo", icon: Shield, items: ["Bloquear imágenes remotas", "Confirmar antes de abrir un enlace"] },
   { id: "appearance", name: "Apariencia", group: "Interfaz", icon: Sun, items: ["Idioma de la app", "Tema", "Panel de lectura", "Extracto en la lista"] },
@@ -37,6 +38,13 @@ const panes: { id: Pane; name: Text }[] = [
   { id: "right", name: "Derecha" },
   { id: "bottom", name: "Abajo" },
   { id: "hidden", name: "Oculto" },
+];
+
+const markReads: { id: MarkRead; name: Text }[] = [
+  { id: "0", name: "Al abrirlo" },
+  { id: "5", name: "5 segundos" },
+  { id: "120", name: "2 minutos" },
+  { id: "never", name: "Solo a mano" },
 ];
 
 /** One of a few options, all on screen. Arrows move through them and choose, as in any radio group. */
@@ -128,6 +136,7 @@ interface Props {
   outbox: Waiting[];
   language: LanguageChoice;
   onLanguage: (language: LanguageChoice) => void;
+  reading: ReturnType<typeof useReading>;
   writing: ReturnType<typeof useWriting>;
   theme: Theme;
   onTheme: (theme: Theme) => void;
@@ -425,6 +434,15 @@ export function Settings(p: Props) {
                   </Row>
                 </Section>
               </>
+            )}
+            {p.tab === "reading" && (
+              <Section title={t("Mensajes")}>
+                <Row name={t("Marcar como leído")} description={t("Al abrir un correo o cuando lleva ese tiempo abierto. También se marca en Gmail.")}>
+                  <Radios label={t("Marcar como leído")} options={markReads.map((o) => ({ ...o, name: t(o.name) }))} value={p.reading.markRead} onChange={p.reading.setMarkRead} className="h-7 whitespace-nowrap rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground">
+                    {(o) => o.name}
+                  </Radios>
+                </Row>
+              </Section>
             )}
             {p.tab === "writing" && (
               <>

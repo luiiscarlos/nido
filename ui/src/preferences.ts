@@ -43,6 +43,18 @@ export function useAppearance() {
   return { theme, setTheme, snippet, setSnippet, pane, setPane };
 }
 
+/** When an open conversation is marked as read: after these seconds, or only by hand. */
+export type MarkRead = "0" | "5" | "120" | "never";
+
+export function useReading() {
+  const [markRead, setMarkRead] = useState<MarkRead>(() => {
+    const saved = localStorage.getItem("mark-read");
+    return saved === "5" || saved === "120" || saved === "never" ? saved : "0";
+  });
+  useEffect(() => localStorage.setItem("mark-read", markRead), [markRead]);
+  return { markRead, setMarkRead };
+}
+
 /** How the messages are checked while they are written. Its language is apart from the one of the window. */
 export function useWriting() {
   const [spelling, setSpelling] = useState(() => localStorage.getItem("spelling") !== "off");
