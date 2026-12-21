@@ -2,7 +2,7 @@
 
 Cliente de correo de escritorio hecho con Rust y Tauri.
 
-> En construcción: funciona en desarrollo con Gmail; todavía no hay ningún instalador publicado.
+> En construcción: solo con cuentas de Gmail. Los instaladores están en *Releases*.
 
 ## Estructura
 
