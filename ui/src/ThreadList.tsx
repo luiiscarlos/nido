@@ -160,13 +160,13 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
   );
   return (
     <RightClick groups={menu} disabled={acting}>
-    <li className="group relative">
+    <li className={`group relative ${marked || (selected && !selecting) ? "[--row:var(--accent)]" : "[--row:var(--background)] hover:[--row:color-mix(in_srgb,var(--muted)_45%,var(--background))] data-[state=open]:[--row:var(--muted)]"}`}>
       <button
         aria-current={!selecting && selected ? true : undefined}
         role={selecting ? "checkbox" : undefined}
         aria-checked={selecting ? marked : undefined}
         onClick={onOpen}
-        className={`relative isolate flex w-full pr-[18px] text-left before:absolute before:inset-x-2 before:bottom-px before:top-0 before:-z-10 before:rounded-xl after:absolute after:bottom-0 after:right-[18px] after:h-px after:bg-border group-data-[state=open]:before:bg-muted aria-[current]:before:bg-accent ${marked ? "before:bg-accent" : "group-hover:before:bg-muted/45"} ${wide ? "h-11 items-center gap-3 pl-[68px] after:left-[68px]" : `flex-col pl-[43px] after:left-[43px] pt-[11px] ${snippet ? "h-[104px]" : "h-[69px]"}`}`}
+        className={`relative isolate flex w-full pr-[18px] text-left before:absolute before:inset-x-2 before:bottom-px before:top-0 before:-z-10 before:rounded-xl before:bg-(--row) after:absolute after:bottom-0 after:right-[18px] after:h-px after:bg-border ${wide ? "h-11 items-center gap-3 pl-[68px] after:left-[68px]" : `flex-col pl-[43px] after:left-[43px] pt-[11px] ${snippet ? "h-[104px]" : "h-[69px]"}`}`}
       >
         {selecting && (
           <span aria-hidden className={`absolute left-[17px] ${wide ? "top-3.5" : "top-[16px]"} grid size-4 place-items-center rounded-[5px] border ${marked ? "border-primary bg-primary text-primary-foreground" : "border-subtle-foreground"}`}>
@@ -211,7 +211,8 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
       >
         <Star size={14} aria-hidden className={t.starred ? "fill-current" : undefined} />
       </button>
-      {!selecting && <div className={`${btn.group} bg-secondary! pointer-events-none absolute ${wide ? "bottom-1.5" : "bottom-[5px]"} right-3 opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100`}>
+      {/* The text fades into the row under them, and a click on the fade still opens it. */}
+      {!selecting && <div className={`pointer-events-none absolute right-3.5 flex items-center rounded-r-lg bg-linear-to-r from-transparent to-(--row) to-[44px] pl-11 ${wide ? "bottom-0.5 h-10" : snippet ? "bottom-2 h-10" : "bottom-[7px] h-8"} opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [&>button]:hover:bg-primary/12 focus-within:[&>button]:pointer-events-auto group-hover:[&>button]:pointer-events-auto`}>
         {back ? (
           <IconButton label={tr(back.label)} disabled={acting} onClick={() => onAct({ kind: "restore" })}><back.Icon {...icon} /></IconButton>
         ) : to && (
