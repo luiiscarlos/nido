@@ -5,7 +5,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { type AccountBoxes, type Action, type Filters, type SearchResults, type Sort, type Thread, type UnifiedView, type Waiting, api } from "./api";
 import { Sidebar } from "./Sidebar";
 import { Settings, type Tab } from "./Settings";
-import { useAppearance, useReading, useWriting } from "./preferences";
+import { currentNotices, useAppearance, useReading, useWriting } from "./preferences";
 import { Tooltip } from "radix-ui";
 import { ArrowLeft, SquarePen } from "lucide-react";
 import { Resizer, WindowControls, slide, useColumns } from "./components/frame";
@@ -162,7 +162,7 @@ function App() {
     // One that joins another has nothing to connect: the accounts are taken.
     if (started.current++ === 0) setConnected(false);
     return api
-      .sync(() => setConnected(true))
+      .sync(() => setConnected(true), currentNotices())
       .then(
         (finished) => {
           if (finished) setSyncedAt(Date.now());
@@ -275,6 +275,11 @@ function App() {
   // until they sync by hand or reopen the app.
   const latestRefresh = useRef(refresh);
   latestRefresh.current = refresh;
+  // A button of a notice of new mail changed something.
+  useEffect(() => {
+    const heard = getCurrentWindow().listen("mail-changed", () => latestRefresh.current());
+    return () => void heard.then((stop) => stop());
+  }, []);
   const hasAccounts = !!accounts?.length;
   const stopped = syncEnd === "stopped";
   useEffect(() => {

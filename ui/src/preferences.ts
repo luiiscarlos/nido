@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { type Dictionary, api } from "./api";
+import { type Dictionary, type Notices, api } from "./api";
 import { type Clock, currentClock, saveClock } from "./format";
 
 export type Theme = "system" | "dark" | "light";
@@ -52,13 +52,20 @@ export function useAppearance() {
 /** When an open conversation is marked as read: after these seconds, or only by hand. */
 export type MarkRead = "0" | "5" | "120" | "never";
 
+export const currentNotices = (): Notices => {
+  const saved = localStorage.getItem("notices");
+  return saved === "plain" || saved === "off" ? saved : "full";
+};
+
 export function useReading() {
   const [markRead, setMarkRead] = useState<MarkRead>(() => {
     const saved = localStorage.getItem("mark-read");
     return saved === "5" || saved === "120" || saved === "never" ? saved : "0";
   });
   useEffect(() => localStorage.setItem("mark-read", markRead), [markRead]);
-  return { markRead, setMarkRead };
+  const [notices, setNotices] = useState(currentNotices);
+  useEffect(() => localStorage.setItem("notices", notices), [notices]);
+  return { markRead, setMarkRead, notices, setNotices };
 }
 
 /** How the messages are checked while they are written. Its language is apart from the one of the window. */

@@ -1,7 +1,7 @@
 import { type LanguageChoice, type Text, t, viewName } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, BookOpen, ChevronDown, Inbox, Info, LogOut, type LucideIcon, PenLine, Plus, RefreshCw, Search, Shield, Square, Sun, Trash2, User } from "lucide-react";
-import { type View, type Waiting, api } from "./api";
+import { type Notices, type View, type Waiting, api } from "./api";
 import { Confirm, IconButton, Menu, Modal, Toggle, btn } from "./components/ui";
 import { type MarkRead, type Pane, type Theme, type useReading, type useWriting } from "./preferences";
 import { type Clock, fold, size } from "./format";
@@ -16,7 +16,7 @@ type Group = Extract<Text, "Correo" | "Interfaz">;
 const tabs: { id: Tab; name: Text; group: Group; icon: LucideIcon; items: Text[] }[] = [
   { id: "accounts", name: "Cuentas", group: "Correo", icon: User, items: ["Añadir cuenta de Gmail", "Cerrar sesión", "Sincronizar ahora", "Nombre del remitente"] },
   { id: "views", name: "Bandejas", group: "Correo", icon: Inbox, items: ["Bandejas visibles en la barra lateral"] },
-  { id: "reading", name: "Lectura", group: "Correo", icon: BookOpen, items: ["Marcar como leído"] },
+  { id: "reading", name: "Lectura", group: "Correo", icon: BookOpen, items: ["Marcar como leído", "Avisos de correo nuevo"] },
   { id: "writing", name: "Redacción", group: "Correo", icon: PenLine, items: ["Revisar la ortografía", "Corregir al escribir", "Idioma de los mensajes"] },
   { id: "privacy", name: "Privacidad", group: "Correo", icon: Shield, items: ["Bloquear imágenes remotas", "Confirmar antes de abrir un enlace"] },
   { id: "appearance", name: "Apariencia", group: "Interfaz", icon: Sun, items: ["Idioma de la app", "Formato de hora", "Tema", "Panel de lectura", "Extracto en la lista"] },
@@ -53,6 +53,12 @@ const markReads: { id: MarkRead; name: Text }[] = [
   { id: "5", name: "5 segundos" },
   { id: "120", name: "2 minutos" },
   { id: "never", name: "Solo a mano" },
+];
+
+const notices: { id: Notices; name: Text }[] = [
+  { id: "full", name: "Remitente y asunto" },
+  { id: "plain", name: "Sin detalles" },
+  { id: "off", name: "No avisar" },
 ];
 
 /** One of a few options, all on screen. Arrows move through them and choose, as in any radio group. */
@@ -480,6 +486,11 @@ export function Settings(p: Props) {
               <Section title={t("Mensajes")}>
                 <Row name={t("Marcar como leído")} description={t("Al abrir un correo o cuando lleva ese tiempo abierto. También se marca en Gmail.")}>
                   <Radios label={t("Marcar como leído")} options={markReads.map((o) => ({ ...o, name: t(o.name) }))} value={p.reading.markRead} onChange={p.reading.setMarkRead} className="h-7 whitespace-nowrap rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground">
+                    {(o) => o.name}
+                  </Radios>
+                </Row>
+                <Row name={t("Avisos de correo nuevo")}>
+                  <Radios label={t("Avisos de correo nuevo")} options={notices.map((o) => ({ ...o, name: t(o.name) }))} value={p.reading.notices} onChange={p.reading.setNotices} className="h-7 whitespace-nowrap rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground">
                     {(o) => o.name}
                   </Radios>
                 </Row>
