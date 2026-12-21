@@ -9,10 +9,10 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] Formato de texto en el redactor: botones de negrita, cursiva, tamaño del texto, alineación y justificado, y lo que encaje (petición de Luis, 2026-12-19). Hoy se escribe y se envía solo texto: hará falta enviar también HTML y conservar el formato en borradores, citas y bandeja de salida, y que el corrector funcione sobre el campo nuevo. Antes, plan corto
 - [ ] Más bandejas en la barra lateral y cambios en el diálogo de reordenarlas (petición de Luis, 2026-12-19): No leídos, Marcados, Para mí o en copia, Adjuntos, Seguimiento, Hoy, Borradores, Enviados, Spam, Archivo, Destacados, Todas las entradas, Hilos silenciados y la entrada de cada cuenta. Con una sola cuenta, los nombres van sin «Todos» y no sale la bandeja de esa cuenta. Debajo siguen los desplegables por cuenta, como ahora. Antes, plan corto, con dos dudas para Luis: «Marcados» y «Destacados» son lo mismo en Gmail, y qué entra en «Seguimiento»
 - [ ] Silenciar hilos (petición de Luis, 2026-12-19): un hilo silenciado no vuelve a la bandeja con cada respuesta. Comprobar antes qué permite la API de Gmail. Lo necesita la bandeja «Hilos silenciados»
-- [ ] Colores nuevos (petición de Luis, 2026-12-19): el modo oscuro, más gris y menos negro; el claro, sin el tono crema y mejor acabado. Primero en un artefacto, a partir del que ya existe del diseño; a la app solo cuando Luis elija
 
 ## Hechas
 
+- [x] Colores nuevos: oscuro más gris y claro en blanco y grises, sin crema, con tres tonos en cada uno; línea entre correos a la altura del texto y resaltado más suave al pasar el ratón · `feat/colores`
 - [x] Corrector en el redactor, propio y sin depender del sistema: subrayado y sugerencias (#75), «Corregir al escribir» (#76) y más idiomas que se descargan al elegirlos · `feat/idiomas-corrector`
 - [x] El mensaje del redactor ya no se rodea de un recuadro pegado al texto al escribir · `feat/corregir-al-escribir`
 - [x] Idioma de la app: español e inglés, a elegir en Ajustes; por defecto el del sistema, o inglés si es otro · `feat/idioma`

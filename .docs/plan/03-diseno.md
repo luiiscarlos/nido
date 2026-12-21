@@ -6,7 +6,7 @@ Recrear en nido el diseño propio de Luis de `nido-electron`, solo correo y ajus
 - Especificación (valores, medidas, estados, interacciones): `.local/diseno-electron.md` y `.local/diseno-electron-2.md`, no versionadas.
 - Si se contradicen, manda en este orden: decisión de Luis con fecha (`anotaciones.md` de `nido-electron`, la más reciente), captura, especificación.
 - De `nido-electron` se toma solo el diseño. Ni código, ni su CSS, ni `nido-muestra.html` (copia del DOM, GPL), ni nada heredado de Mailspring.
-- Textos en español.
+- Textos en español e inglés (`ui/src/en.ts`).
 
 ## Criterios
 - Sin rail de apps de momento (decisión de Luis, 2026-12-17): solo hay correo y ajustes. Ajustes se abre desde el menú «···» de la cabecera de la lista (2026-12-19).
@@ -63,7 +63,7 @@ Hecho: derecha, abajo u oculto, en Ajustes → Apariencia. Lo que no se deduce d
 
 ### G. Formato de los correos HTML
 Hecho. `sanitize_html` deja pasar una lista de propiedades (`STYLE_PROPERTIES`: colores, fuentes, medidas y bordes) con valores sin más funciones que las de color: nada de `url()`, `position` ni `transform`. Las hojas `<style>` se siguen quitando, así que los boletines que dependen de ellas pierden parte del formato.
-El correo sin colores propios es transparente y usa los del tema; el que los tiene va sobre página clara (#fbfaf7) sin tocarlos (`has_own_colors`). El cambio manual claro/oscuro (en el «⋯», solo con la app en oscuro, global) queda para después.
+El correo sin colores propios es transparente y usa los del tema; el que los tiene va sobre página blanca sin tocarlos (`has_own_colors`). El cambio manual claro/oscuro (en el «⋯», solo con la app en oscuro, global) queda para después.
 
 ## Funciones
 
@@ -88,4 +88,16 @@ Lo que le falta a nido para usarse a diario como `nido-electron`. La lógica es 
 ## Sin referencia, hay que diseñarlo
 Redactor completo (en `nido-electron` es el de Mailspring con retoques: solo son propios los botones en píldora, el desplegable «De» y la barra de formato), adjuntos, toast de deshacer, estados de error, banners dentro del mensaje, buscar dentro del hilo.
 
-**Modo claro:** la paleta de la spec no está aprobada. Está implementada y Luis la revisa al final.
+## Colores
+Elegidos por Luis (2026-12-19) en el artefacto del diseño; sustituyen a los de la especificación. Valores en `ui/src/theme.css`.
+
+| Zona | Token | Oscuro | Claro |
+|---|---|---|---|
+| Barra lateral | `sidebar` | `#232323` (medio) | `#e9e9e9` (el más oscuro) |
+| Cabecera de la lista y franja de acciones | `header` | `#252525` (el más claro) | `#f4f4f4` (medio) |
+| Lista y correo abierto | `background` | `#1f1f1f` (el más oscuro) | `#ffffff` (el más claro) |
+
+- Grises neutros, sin azul ni crema.
+- El buscador no tiene fondo propio: solo un borde fino.
+- La línea entre correos empieza donde empieza el texto. Al pasar el ratón, la fila cambia muy poco (`muted` al 45 %).
+- Textos: contraste de 4,5:1 o más sobre cualquiera de estos fondos.

@@ -15,7 +15,7 @@ const filterKeys = Object.keys(filterNames) as (keyof Filters)[];
 /** The names of the filters that are on. */
 export const active = (filters: Filters) => filterKeys.filter((k) => filters[k]).map((k) => t(filterNames[k]));
 
-const small = "relative grid size-7 shrink-0 place-items-center rounded-full hover:bg-muted hover:text-foreground disabled:opacity-45";
+const small = "relative grid size-7 shrink-0 place-items-center rounded-full hover:bg-accent hover:text-foreground disabled:opacity-45";
 
 export function ListTools({ sort, filters, onSort, onFilters }: {
   /** `null` until it is known. */
@@ -48,7 +48,7 @@ export function ListTools({ sort, filters, onSort, onFilters }: {
         label={t("Ordenar por: {by}", { by: t(label) })}
         align="end"
         disabled={!sort}
-        className="flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5 hover:bg-muted hover:text-foreground disabled:opacity-45"
+        className="flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5 hover:bg-accent hover:text-foreground disabled:opacity-45"
         icon={<><ArrowUpDown size={14} aria-hidden />{t(label)}<ChevronDown size={12} aria-hidden className="opacity-70" /></>}
         groups={[
           (Object.keys(orders) as Sort["by"][]).map((k) => ({ label: t(orders[k].label), checked: k === by, select: () => k !== by && onSort({ by: k, reversed: false }) })),

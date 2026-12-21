@@ -21,7 +21,7 @@ Cliente de correo de escritorio en Rust + Tauri. Repo privado: `github.com/luiis
 - **Revisión con ojos frescos.** Al terminar un cambio de código, lanza un subagente `haiku` con contexto mínimo que busque problemas **y brechas de seguridad** (secretos o datos personales expuestos, entradas sin validar, tokens o credenciales mal guardados o registrados, dependencias dudosas, permisos excesivos). Máximo un subagente a la vez. Antes de abrir cualquier PR, ejecuta además `/security-review` sobre la rama frente a `develop`, corrige lo que encuentre y anota el resultado en el PR.
 - **Asesor honesto, no complaciente.** Sin halagos ni suavizar: cuestiona suposiciones, señala puntos ciegos y tiempo malgastado. Directo y respetuoso.
 - **`NOTES.md` (raíz, no versionado) guarda lo que una sesión futura debe saber y no se puede hacer ya.** Puede incluir riesgos de seguridad: por eso nunca se versiona. Léelo al empezar cada sesión. Antes de anotar algo, pregúntate si puede hacerse ahora: si puede, hazlo y no lo anotes; si dudas, pregunta a Luis. Cada nota: una o dos líneas y la condición en que se cumple. Al cumplirse, bórrala. Nada de historial, decisiones ni lo que ya esté en `QUEUE.md`, `HANDOFF.md` o el código. Menos es más; si Luis pide revisarlo, deja solo lo imprescindible.
-- **Código en inglés.** Identificadores, comentarios, nombres de tests, descripciones de `Cargo.toml` y mensajes de log van en inglés. Siguen en español la documentación (`.docs/`, `CLAUDE.md`), los commits y los textos que ve el usuario final (por ahora, los mensajes de `Error`) hasta que haya i18n. El código anterior no se traduce salvo que Luis lo pida.
+- **Código en inglés.** Identificadores, comentarios, nombres de tests, descripciones de `Cargo.toml` y mensajes de log van en inglés. Siguen en español la documentación (`.docs/`, `CLAUDE.md`), los commits y los textos que ve el usuario final: en `ui/` se escriben en español y su versión inglesa va en `ui/src/en.ts`. Los mensajes de `Error` van en inglés y la ventana los traduce en `ui/src/errors.ts`. El código anterior no se traduce salvo que Luis lo pida.
 - **Las reglas viven aquí.** Toda regla, convención o decisión de estructura nueva se propone a Luis y, con su visto bueno, se añade a este archivo. No inventes reglas por tu cuenta.
 
 ## Ramas y flujo con GitHub
@@ -33,7 +33,7 @@ Cliente de correo de escritorio en Rust + Tauri. Repo privado: `github.com/luiis
 - **`chore/<nombre>`**: configuración, documentación o limpieza que no es función ni corrección, desde `develop` y de vuelta a `develop`.
 - **`hotfix/<nombre>`**: corrección urgente sobre `main`, desde `main`; se integra en `main` y también en `develop`.
 - Nombres en minúscula y con guiones. Nunca `push --force` a `main` ni `develop`.
-- **Releases:** un tag `v*` sobre un commit de `main` dispara la construcción de instaladores (cuando exista `tauri/`). Solo Windows por ahora; el diseño debe permitir añadir Linux.
+- **Releases:** un tag `v*` sobre un commit de `main` dispara la construcción de instaladores. Solo Windows por ahora; el diseño debe permitir añadir Linux.
 - La CI (`.github/workflows/ci.yml`) debe pasar antes de integrar un PR.
 - **Los PR se integran con merge commit** («Create a merge commit», `gh pr merge --merge`), nunca con squash ni rebase: el grafo debe mostrar cada rama y su unión.
 - Subir ramas, abrir PR, mergear, crear tags o tocar ajustes de GitHub requiere confirmación explícita de Luis.
@@ -44,8 +44,8 @@ Workspace de Cargo, un crate por capa. Detalle y reglas completas en `.docs/plan
 
 - `crates/domain`: modelo, errores y puertos (traits). Sin I/O ni dependencias del proyecto.
 - `crates/app`: casos de uso. Depende solo de `domain` y es genérico sobre los puertos.
-- `crates/mail`, `store`, `auth`, `gmail`: adaptadores. Dependen de `domain`, no entre sí (salvo `gmail` → `mail` si hace falta).
-- `crates/cli` (y `tauri/` más adelante): entradas y ensamblado. Sin lógica de negocio.
+- `crates/mail`, `store`, `auth`, `gmail`, `spell`: adaptadores. Dependen de `domain`, no entre sí (salvo `gmail` → `mail` si hace falta).
+- `crates/cli` y `tauri/`: entradas y ensamblado. Sin lógica de negocio.
 - **Nunca** importes un adaptador desde `domain` o `app`.
 - **Genérico antes que específico.** Lo propio de un proveedor vive solo en su crate (`gmail/`), y solo `cli` y `tauri` lo nombran. Si algo no puede ser genérico, va en un crate especializado y separado.
 - Dónde va lo nuevo: proveedor = crate nuevo; operación = método del puerto en `domain` + implementación en el adaptador; tabla = migración en `store/migrations/`.
@@ -57,7 +57,7 @@ Workspace de Cargo, un crate por capa. Detalle y reglas completas en `.docs/plan
 - Los tests de CI no usan red ni credenciales. Los que tocan Gmail real llevan `#[ignore]` y se ejecutan a mano.
 - No publiques en `.docs/plan/` nada personal.
 - **Licencia:** todos los derechos reservados sobre el código propio (`LICENSE`). Las dependencias conservan su licencia. Solo se aceptan dependencias compatibles con un producto propietario (MIT, Apache-2.0, BSD, MPL…); **nada GPL/AGPL**. La lista exacta de licencias permitidas, y sus excepciones por crate, está en `deny.toml` (la CI la hace cumplir con `cargo-deny`); si una dependencia nueva falla por licencia, se revisa y, si es permisiva, se añade allí. Sin PRs externos sin un acuerdo de cesión de derechos.
-- **Nada de código GPL, tampoco el propio de Luis que lo sea.** `nido-electron` (fork de Mailspring) es GPL-3.0: no se copia ni se adapta código suyo ni de Mailspring a este repo. De allí solo se reutilizan el diseño (especificaciones, tokens, maqueta) y los recursos propios o con licencia permisiva (fuentes OFL, iconos Lucide). Los componentes se reescriben contra la API de nido. Cuando exista `package.json`, la CI comprobará también las licencias de npm (como `cargo-deny` hace con Rust).
+- **Nada de código GPL, tampoco el propio de Luis que lo sea.** `nido-electron` (fork de Mailspring) es GPL-3.0: no se copia ni se adapta código suyo ni de Mailspring a este repo. De allí solo se reutilizan el diseño (especificaciones, tokens, maqueta) y los recursos propios o con licencia permisiva (fuentes OFL, iconos Lucide). Los componentes se reescriben contra la API de nido. La CI comprueba también las licencias de npm (como `cargo-deny` hace con Rust).
 - Los instaladores de release llevarán incrustados el `client_id`/`client_secret` de la app de escritorio (extraíbles; Google lo asume). Por eso la cuenta de Google Cloud solo debe servir a este cliente.
 
 ## Archivos y carpetas

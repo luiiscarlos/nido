@@ -158,7 +158,7 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
         role={selecting ? "checkbox" : undefined}
         aria-checked={selecting ? marked : undefined}
         onClick={onOpen}
-        className={`relative flex w-full border-b border-border pr-[18px] text-left group-hover:bg-muted aria-[current]:bg-accent ${marked ? "bg-accent" : ""} ${wide ? "h-11 items-center gap-3 pl-[68px]" : `flex-col pl-[43px] pt-[11px] ${snippet ? "h-[104px]" : "h-[69px]"}`}`}
+        className={`relative flex w-full pr-[18px] text-left after:absolute after:bottom-0 after:right-0 after:h-px after:bg-border aria-[current]:bg-accent ${marked ? "bg-accent" : "group-hover:bg-muted/45"} ${wide ? "h-11 items-center gap-3 pl-[68px] after:left-[68px]" : `flex-col pl-[43px] after:left-[43px] pt-[11px] ${snippet ? "h-[104px]" : "h-[69px]"}`}`}
       >
         {selecting && (
           <span aria-hidden className={`absolute left-[17px] ${wide ? "top-3.5" : "top-[16px]"} grid size-4 place-items-center rounded-[5px] border ${marked ? "border-primary bg-primary text-primary-foreground" : "border-subtle-foreground"}`}>
@@ -356,7 +356,7 @@ export function ThreadList(props: Props) {
   }, []);
   return (
     <section className={`flex min-h-0 min-w-0 flex-col ${props.wide ? "" : "border-r border-border"}`} aria-label={title}>
-      <header data-tauri-drag-region className="border-b border-border px-[18px] pb-3 pt-3">
+      <header data-tauri-drag-region className="border-b border-border bg-header px-[18px] pb-3 pt-3">
         <div data-tauri-drag-region className="flex h-7 items-center">
           {/* Always here: it slides in and out, and coming back from the settings does not replay it. */}
           <div
@@ -389,7 +389,7 @@ export function ThreadList(props: Props) {
         </p>
         <form
           role="search"
-          className="group/search mt-3 flex h-[34px] max-w-[460px] items-center gap-3 rounded-full border border-transparent bg-muted px-3 text-subtle-foreground focus-within:border-accent"
+          className="group/search mt-3 flex h-[34px] max-w-[460px] items-center gap-3 rounded-full border border-input px-3 text-subtle-foreground focus-within:border-subtle-foreground"
           onSubmit={(e) => { e.preventDefault(); props.onSubmit(); }}
         >
           <Search size={16} strokeWidth={1.7} aria-hidden />
@@ -419,10 +419,10 @@ export function ThreadList(props: Props) {
                 />
                 {more ? tr("Seleccionar las cargadas") : tr("Seleccionar todo")}
               </label>
-              <button className="h-7 rounded-full px-2.5 hover:bg-muted hover:text-foreground" onClick={() => props.onSelecting(false)}>{tr("Cancelar")}</button>
+              <button className="h-7 rounded-full px-2.5 hover:bg-accent hover:text-foreground" onClick={() => props.onSelecting(false)}>{tr("Cancelar")}</button>
             </>
           ) : (
-            <button className="h-7 rounded-full px-2.5 hover:bg-muted hover:text-foreground disabled:opacity-45" disabled={visible.length === 0} onClick={() => props.onSelecting(true)}>{tr("Seleccionar")}</button>
+            <button className="h-7 rounded-full px-2.5 hover:bg-accent hover:text-foreground disabled:opacity-45" disabled={visible.length === 0} onClick={() => props.onSelecting(true)}>{tr("Seleccionar")}</button>
           )}
           {/* Results come by date, from the server too. */}
           {!props.selecting && !props.query.trim() && <ListTools sort={props.sort} filters={props.filters} onSort={props.onSort} onFilters={props.onFilters} />}

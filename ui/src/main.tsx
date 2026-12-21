@@ -582,7 +582,7 @@ function App() {
       />
       </div>
       <div className={`row-start-1 min-w-0 ${pane === "right" ? "col-start-3" : "col-start-2"}`}>
-        <div data-tauri-drag-region className="@container relative flex h-[52px] shrink-0 items-center gap-1 border-b border-border pl-3 pr-[124px]">
+        <div data-tauri-drag-region className="@container relative flex h-[52px] shrink-0 items-center gap-1 border-b border-border bg-header pl-3 pr-[124px]">
           {covering && open && !draft && (
             <IconButton label={t("Volver a la lista")} onClick={() => setOpen(null)}><ArrowLeft size={16} aria-hidden /></IconButton>
           )}

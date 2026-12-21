@@ -14,7 +14,7 @@ import { filing, type Open, restore } from "./ThreadList";
 // NEVER add `allow-scripts` next to `allow-same-origin`: the frame would then have the app's origin.
 // A message without colours of its own takes the theme's; one that has them keeps them, on a light page.
 const frameHead = (images: boolean, dark: boolean, ownColors: boolean) => {
-  const [text, link, page] = dark && !ownColors ? ["#ececec", "#82a7cc", "transparent"] : ["#1d1c19", "#2a5db0", ownColors ? "#fbfaf7" : "transparent"];
+  const [text, link, page] = dark && !ownColors ? ["#ececec", "#82a7cc", "transparent"] : ["#1a1a1a", "#2a5db0", ownColors ? "#ffffff" : "transparent"];
   return (
     `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'${images ? "; img-src https:" : ""}">` +
     // The frame is see-through only if its colour scheme is the one of the window.

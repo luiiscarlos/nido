@@ -6,7 +6,7 @@ Cliente de correo de escritorio hecho con Rust y Tauri.
 
 ## Estructura
 
-- `crates/`: arquitectura hexagonal. `domain` (modelo y puertos), `app` (casos de uso), adaptadores `mail`, `store`, `auth`, `gmail`, y `cli` para probar sin interfaz.
+- `crates/`: arquitectura hexagonal. `domain` (modelo y puertos), `app` (casos de uso), adaptadores `mail`, `store`, `auth`, `gmail`, `spell` (corrector), y `cli` para probar sin interfaz.
 - `tauri/` y `ui/`: la app de escritorio (Tauri) y su interfaz (React, TypeScript, Tailwind).
 - `.docs/plan/`: planes de trabajo. `.docs/QUEUE.md`: cola de tareas.
 - `CLAUDE.md`: reglas del proyecto (ramas, commits, convenciones).
