@@ -13,6 +13,12 @@
   article, input, textarea { user-select: text; }
   * { scrollbar-width: thin; scrollbar-color: var(--accent) transparent; }
   :focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+  /* What the format buttons make, in the message being written. */
+  .written :is(ul, ol) { margin-block: 4px; padding-left: 26px; }
+  .written ul { list-style: disc; }
+  .written ol { list-style: decimal; }
+  .written a { text-decoration: underline; text-underline-offset: 3px; }
+  .written blockquote { padding-left: 12px; border-left: 1px solid var(--input); }
   ::highlight(spelling) { text-decoration: underline wavy 1px var(--destructive); text-underline-offset: 3px; text-decoration-skip-ink: none; }
   ::selection { background: color-mix(in srgb, var(--ring) 35%, transparent); }
   [role=alert] { color: var(--destructive); }

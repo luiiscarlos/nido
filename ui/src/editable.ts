@@ -6,7 +6,10 @@ type Place = [node: Node, offset: number];
 /** What the text comes from, in order, and where each piece starts in it. */
 type Pieces = { node: Text | HTMLBRElement; start: number }[];
 
-const isBlock = (node: Node) => node instanceof HTMLDivElement || node instanceof HTMLParagraphElement;
+const isBlock = (node: Node): node is Element => node instanceof Element && /^(DIV|P|UL|OL|LI|BLOCKQUOTE)$/.test(node.tagName);
+
+/** What goes before an item of a list when there is only text. */
+const bullet = (item: Element) => (item.parentElement?.tagName === "OL" ? `${[...item.parentElement.children].indexOf(item) + 1}. ` : "- ");
 
 /** `at`: where `point` is in the text, if it was asked. */
 export function read(root: HTMLElement, point?: Place) {
@@ -34,6 +37,7 @@ export function read(root: HTMLElement, point?: Place) {
         open = false;
       } else if (isBlock(node)) {
         end();
+        if (node.tagName === "LI") text += bullet(node);
         walk(node);
         end();
       } else walk(node);
@@ -78,8 +82,31 @@ export function select(root: HTMLElement, start: number, end = start) {
   selection?.addRange(rangeOf(root, read(root).pieces, start, end));
 }
 
-/** Shows `text`, one block per line as the browser writes them. */
-export function fill(root: HTMLElement, text: string) {
+/** Sanitised HTML as elements for `fill`, in a document where nothing loads or runs. */
+function parse(html: string): HTMLElement {
+  const { body } = new DOMParser().parseFromString(html, "text/html");
+  // The field shows each break and space as written, and the ones between tags mean nothing.
+  const texts = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+  const empty: Node[] = [];
+  while (texts.nextNode()) {
+    const node = texts.currentNode as Text;
+    if (!/[\r\n]/.test(node.data)) continue;
+    if (node.data.trim() === "") empty.push(node);
+    else node.data = node.data.replace(/\s*[\r\n]\s*/g, " ");
+  }
+  empty.forEach((node) => node.parentNode!.removeChild(node));
+  // What wraps it all (nido's own, or Gmail's) would pile up each time it is opened.
+  let root: HTMLElement = body;
+  while (root.childNodes.length === 1 && root.firstChild instanceof HTMLDivElement && !root.firstChild.hasAttribute("style") && [...root.firstChild.children].some(isBlock)) root = root.firstChild;
+  return root;
+}
+
+/** The text of sanitised HTML, as it will be in the field. */
+export const textOf = (html: string) => read(parse(html)).text;
+
+/** Shows `html` or, without it, `text`, one block per line as the browser writes them. */
+export function fill(root: HTMLElement, text: string, html: string | null) {
+  if (html) return root.replaceChildren(...parse(html).childNodes);
   root.replaceChildren(
     ...(text === "" ? [] : text.split("\n")).map((line) => {
       const block = document.createElement("div");
