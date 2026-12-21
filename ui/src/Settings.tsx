@@ -1,12 +1,12 @@
 import { type LanguageChoice, type Text, t, viewName } from "./i18n";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Inbox, LogOut, type LucideIcon, Plus, RefreshCw, Search, Shield, Square, Sun, User } from "lucide-react";
+import { ArrowLeft, Inbox, LogOut, type LucideIcon, PenLine, Plus, RefreshCw, Search, Shield, Square, Sun, User } from "lucide-react";
 import { type View, type Waiting, api } from "./api";
 import { Confirm, IconButton, Toggle, btn } from "./components/ui";
-import type { Pane, Theme } from "./preferences";
+import { type Pane, type Theme, type useWriting, dictionaryOf } from "./preferences";
 import { fold } from "./format";
 
-export type Tab = "accounts" | "appearance" | "views" | "privacy";
+export type Tab = "accounts" | "appearance" | "views" | "writing" | "privacy";
 
 type Group = Extract<Text, "Correo" | "Interfaz">;
 
@@ -14,6 +14,7 @@ type Group = Extract<Text, "Correo" | "Interfaz">;
 const tabs: { id: Tab; name: Text; group: Group; icon: LucideIcon; items: Text[] }[] = [
   { id: "accounts", name: "Cuentas", group: "Correo", icon: User, items: ["Añadir cuenta de Gmail", "Cerrar sesión", "Sincronizar ahora", "Nombre del remitente"] },
   { id: "views", name: "Bandejas", group: "Correo", icon: Inbox, items: ["Bandejas visibles en la barra lateral"] },
+  { id: "writing", name: "Redacción", group: "Correo", icon: PenLine, items: ["Revisar la ortografía", "Idioma de los mensajes"] },
   { id: "privacy", name: "Privacidad", group: "Correo", icon: Shield, items: ["Bloquear imágenes remotas", "Confirmar antes de abrir un enlace"] },
   { id: "appearance", name: "Apariencia", group: "Interfaz", icon: Sun, items: ["Idioma de la app", "Tema", "Panel de lectura", "Extracto en la lista"] },
 ];
@@ -114,6 +115,7 @@ interface Props {
   outbox: Waiting[];
   language: LanguageChoice;
   onLanguage: (language: LanguageChoice) => void;
+  writing: ReturnType<typeof useWriting>;
   theme: Theme;
   onTheme: (theme: Theme) => void;
   pane: Pane;
@@ -409,6 +411,21 @@ export function Settings(p: Props) {
                   </Row>
                 </Section>
               </>
+            )}
+            {p.tab === "writing" && (
+              <Section title={t("Ortografía")}>
+                <Row name={t("Revisar la ortografía")} description={t("Subraya las faltas del mensaje. El clic derecho sobre una palabra da sugerencias. El texto no sale de tu equipo.")}>
+                  <Toggle label={t("Revisar la ortografía")} checked={p.writing.spelling} onChange={p.writing.setSpelling} />
+                </Row>
+                <Row
+                  name={t("Idioma de los mensajes")}
+                  description={dictionaryOf(p.writing.language) ? t("Aparte del idioma de la app. Sistema: el de tu equipo.") : t("Nido aún no tiene el diccionario del idioma de tu equipo, así que no revisa nada. Elige otro.")}
+                >
+                  <Radios label={t("Idioma de los mensajes")} options={languages()} value={p.writing.language} onChange={p.writing.setLanguage} className="h-7 rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground">
+                    {(o) => o.name}
+                  </Radios>
+                </Row>
+              </Section>
             )}
             {p.tab === "views" && (
               <Section title={t("Barra lateral")}>

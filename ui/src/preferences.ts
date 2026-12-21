@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { type Language, type LanguageChoice, readLanguage } from "./i18n";
 
 export type Theme = "system" | "dark" | "light";
 
@@ -41,3 +42,19 @@ export function useAppearance() {
   useEffect(() => localStorage.setItem("snippet", snippet ? "on" : "off"), [snippet]);
   return { theme, setTheme, snippet, setSnippet, pane, setPane };
 }
+
+/** How the messages are checked while they are written. Its language is apart from the one of the window. */
+export function useWriting() {
+  const [spelling, setSpelling] = useState(() => localStorage.getItem("spelling") !== "off");
+  const [language, setLanguage] = useState(() => readLanguage("writing-language"));
+  useEffect(() => localStorage.setItem("spelling", spelling ? "on" : "off"), [spelling]);
+  useEffect(() => localStorage.setItem("writing-language", language), [language]);
+  return { spelling, setSpelling, language, setLanguage, dictionary: spelling ? dictionaryOf(language) : null };
+}
+
+/** `null`: nido does not have the one of the system, and another would mark everything. */
+export const dictionaryOf = (choice: LanguageChoice): Language | null => {
+  if (choice !== "system") return choice;
+  const system = navigator.language.slice(0, 2).toLowerCase();
+  return system === "es" || system === "en" ? system : null;
+};

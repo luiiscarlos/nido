@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { explain, type Failure } from "./errors";
-import { language } from "./i18n";
+import { type Language, language } from "./i18n";
 
 /** The views whose messages the others leave out: reading and acting there only reaches what is in them. */
 export type Place = "trash" | "spam" | null;
@@ -205,6 +205,11 @@ export const api = {
   threadLabels: (account: string, ids: string[], place: Place) => call<Label[]>("thread_labels", { account, ids, place }),
   search: (query: string, remote: boolean): Promise<SearchResults> =>
     call<Omit<SearchResults, "notice"> & { notice: Failure | null }>("search", { query, remote }).then((r) => ({ ...r, notice: r.notice && explain(r.notice) })),
+  /** Where each misspelled word starts and ends. */
+  checkSpelling: (text: string, language: Language) => call<[number, number][]>("check_spelling", { text, language }),
+  suggestSpelling: (word: string, language: Language) => call<string[]>("suggest_spelling", { word, language }),
+  /** To the person's own dictionary, for every language. */
+  addWord: (word: string) => call<void>("add_word", { word }),
   openLink: (url: string) => call<void>("open_link", { url }),
   cancelLogin: () => call<void>("cancel_login"),
   thread: (account: string, id: string, place: Place) => call<Message[]>("thread", { account, id, place }),

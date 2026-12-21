@@ -35,6 +35,9 @@ fn main() {
             "release_queued",
             "edit_queued",
             "discard_queued",
+            "check_spelling",
+            "suggest_spelling",
+            "add_word",
         ]),
     ))
     .expect("failed to run tauri-build");

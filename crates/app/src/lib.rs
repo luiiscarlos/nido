@@ -7,6 +7,7 @@ pub mod outbox;
 pub mod prefetch;
 pub mod read;
 pub mod search;
+pub mod spelling;
 pub mod sync;
 pub mod text;
 
