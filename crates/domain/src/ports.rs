@@ -228,6 +228,19 @@ pub trait MessageStore {
     fn search(&self, account: &AccountId, query: &str, limit: usize) -> Result<Vec<MessageHeader>>;
 }
 
+/// Muted conversations (`ThreadSummary::id`): what arrives in them leaves the inbox. Kept only on
+/// this computer.
+pub trait Mutes {
+    /// What is already in the conversation counts as dealt with.
+    fn set_muted(&self, account: &AccountId, thread: &str, muted: bool) -> Result<()>;
+    fn is_muted(&self, account: &AccountId, thread: &str) -> Result<bool>;
+    /// Messages in the inbox that arrived in a muted conversation and are not dealt with yet,
+    /// oldest first.
+    fn muted_arrivals(&self, account: &AccountId) -> Result<Vec<MessageKey>>;
+    /// Deals with a message, and with the older ones of its conversation.
+    fn settle_muted(&self, key: &MessageKey) -> Result<()>;
+}
+
 /// Mail waiting to be sent, kept until the provider has taken it. Never logged: it is whole messages.
 pub trait Outbox {
     /// `draft`: the provider's draft it finishes, if there is one. Returns its id.

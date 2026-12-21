@@ -422,6 +422,7 @@ function App() {
         case "read": return { ...o, unread: false };
         case "star": case "unstar": return { ...o, starred: action.kind === "star" };
         case "label": return o;
+        case "unmute": return { ...o, muted: false };
         case "pin": case "unpin": return { ...o, pinned: action.kind === "pin" };
         default: return null;
       }
@@ -644,7 +645,7 @@ function App() {
           <Toolbar
             key={open ? `${open.account}/${open.id}` : ""}
             open={draft ? null : open}
-            marked={draft ? [] : [...marks.values()].map((t) => ({ account: t.account, id: t.id, message: t.message, pinned: false, starred: t.starred, unread: t.unread > 0, place, filed: t.filed }))}
+            marked={draft ? [] : [...marks.values()].map((t) => ({ account: t.account, id: t.id, message: t.message, pinned: false, starred: t.starred, muted: t.muted, unread: t.unread > 0, place, filed: t.filed }))}
             acting={acting}
             onChanged={changed}
             onBatch={(done) => {

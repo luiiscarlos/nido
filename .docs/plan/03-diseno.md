@@ -44,6 +44,13 @@ Bandejas nuevas (2026-12-20), todas sin papelera ni spam, y sin borradores:
 - **La entrada de cada cuenta:** solo con más de una. Es la misma vista que en el grupo de su cuenta, así que solo se marca una de las dos. Con varias cuentas, los nombres pasan a «Todas las entradas», «Todos los enviados»…
 - Con un orden ya guardado, las bandejas nuevas salen al final; «Restablecer» las pone en su sitio.
 
+Silenciar hilos (2026-12-20):
+- La API de Gmail no tiene «silenciar», así que lo hace nido: guarda en este equipo qué hilos están silenciados (`muted_threads`) y, tras cada sincronización, archiva en Gmail lo que haya llegado a ellos. En el móvil desaparece también, pero solo cuando nido sincroniza.
+- No se comparte con el «Silenciar» de Gmail: ni se ve allí ni se lee de allí. Al volver a añadir la cuenta, se pierde.
+- Gmail deja pasar algunas respuestas, como las que solo van a ti; nido, ninguna.
+- Si se silencia con la primera descarga a medias, lo anterior del hilo que aún no haya bajado se queda en la bandeja.
+- Lo silenciado sin leer sigue contando en «No leídos». «Dejar de silenciar» no devuelve nada a la bandeja; lo que devuelvas tú se queda allí.
+
 ### C. Recuento de mensajes
 Hecho: «N mensajes, N sin leer» en la cabecera de la lista. Los mensajes son los del buzón; «sin leer» cuenta conversaciones, como la barra lateral, y solo si el mensaje sin leer está en ese buzón. La fila sigue resumiendo la conversación entera.
 

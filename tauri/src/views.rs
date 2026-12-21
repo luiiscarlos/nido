@@ -7,7 +7,7 @@ use nido_domain::model::{
     AccountId, Address, Mailbox, MailboxRole, MessageHeader, Scope, SmartMailbox, SortBy,
     StoredMessage, ThreadSummary,
 };
-use nido_domain::ports::{MessageStore, Preferences};
+use nido_domain::ports::{MessageStore, Mutes, Preferences};
 use serde::{Deserialize, Serialize};
 
 use crate::failure::Failure;
@@ -18,7 +18,7 @@ pub const PAGE: usize = 50;
 
 /// The views of all the accounts, in order: id used by the window, which names them, and what they
 /// list.
-const VIEWS: [(&str, Scope); 11] = [
+const VIEWS: [(&str, Scope); 12] = [
     (
         "inbox",
         Scope::Smart(SmartMailbox::Role(MailboxRole::Inbox)),
@@ -37,6 +37,7 @@ const VIEWS: [(&str, Scope); 11] = [
         "archive",
         Scope::Smart(SmartMailbox::Role(MailboxRole::Archive)),
     ),
+    ("muted", Scope::Smart(SmartMailbox::Muted)),
     (
         "trash",
         Scope::Smart(SmartMailbox::Role(MailboxRole::Trash)),
@@ -440,6 +441,7 @@ pub struct ThreadDto {
     pub messages: usize,
     pub unread: usize,
     pub starred: bool,
+    pub muted: bool,
     pub filed: Option<Filed>,
     /// The latest message has more people to answer than its sender.
     pub reply_all: bool,
@@ -487,7 +489,7 @@ fn everyone(h: &MessageHeader) -> Option<Recipients> {
 
 /// The rows of a list. `filed` looks at the whole conversation: a row may know only one message.
 pub fn thread_dtos(
-    store: &impl MessageStore,
+    store: &(impl MessageStore + Mutes),
     threads: &[ThreadSummary],
 ) -> Result<Vec<ThreadDto>, Failure> {
     let mut boxes: HashMap<&AccountId, Vec<Mailbox>> = HashMap::new();
@@ -505,6 +507,7 @@ pub fn thread_dtos(
             }
             Ok(ThreadDto {
                 filed: filed(&messages, &boxes[account]),
+                muted: store.is_muted(account, &t.id)?,
                 ..thread_dto(t)
             })
         })
@@ -540,6 +543,7 @@ fn thread_dto(t: &ThreadSummary) -> ThreadDto {
         unread: t.unread,
         starred: t.latest.flags.flagged,
         filed: None,
+        muted: false,
         reply_all: everyone(&t.latest).is_some(),
     }
 }

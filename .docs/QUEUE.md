@@ -5,10 +5,11 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga
 - [~] Primer release (`v0.1.0`, solo para Luis): fijar las acciones de la CI a SHA, tope de lectura de las respuestas de Gmail, datos de desarrollo aparte (`app.nido.dev`) y probar `release.yml` con un tag real
 - [ ] Antes de la primera release para otras personas: avisos de licencias de terceros (incluidas las fuentes, OFL-1.1)
-- [ ] Silenciar hilos (petición de Luis, 2026-12-19): un hilo silenciado no vuelve a la bandeja con cada respuesta. Comprobar antes qué permite la API de Gmail. Lo necesita la bandeja «Hilos silenciados»
 
 ## Hechas
 
+- [x] Quitar el botón «Seleccionar» de debajo del buscador; se selecciona desde el menú contextual de cada correo · `feat/silenciar-hilos`
+- [x] Silenciar hilos, con la bandeja «Hilos silenciados»: se archivan, y las respuestas nuevas también, en cada sincronización · `feat/silenciar-hilos`
 - [x] Más bandejas en la barra lateral: «Para mí o en copia», «Adjuntos» y «Hoy»; con varias cuentas, la entrada de cada una y los nombres con «Todos». Se ordenan y ocultan en el mismo diálogo. «Marcados» queda en «Destacados» (en Gmail son lo mismo) y «Hilos silenciados» va con la tarea de silenciar · `feat/mas-bandejas`
 - [x] Botones que salen al pasar el ratón por un correo: sin pastilla, con el extracto desvanecido hasta el color de la fila (propuesta A de la página «Botones de fila» del artefacto) · `feat/botones-fila`
 - [x] Formato de texto en el redactor, con citas con formato al responder y reenviar (`plan/06-formato.md`)

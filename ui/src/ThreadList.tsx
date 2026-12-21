@@ -1,6 +1,6 @@
 import { type Text, t as tr } from "./i18n";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Archive, ArchiveRestore, Check, Ellipsis, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, PanelLeftOpen, Paperclip, Pin, PinOff, RefreshCw, Reply, ReplyAll, Search, Settings, SlidersHorizontal, Square, SquareCheck, SquareMinus, Star, StarOff, Tag, Trash2, X } from "lucide-react";
+import { Archive, ArchiveRestore, Bell, BellOff, Check, Ellipsis, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, PanelLeftOpen, Paperclip, Pin, PinOff, RefreshCw, Reply, ReplyAll, Search, Settings, SlidersHorizontal, Square, SquareCheck, SquareMinus, Star, StarOff, Tag, Trash2, X } from "lucide-react";
 import { IconButton, Menu, type MenuItem, RightClick, btn } from "./components/ui";
 import type { Action, Filed, Filters, Place, Sort, Thread } from "./api";
 import { slide } from "./components/frame";
@@ -17,6 +17,7 @@ export interface Open {
   message: string;
   pinned: boolean;
   starred: boolean;
+  muted: boolean;
   unread: boolean;
   /** Where it was opened from. */
   place: Place;
@@ -155,6 +156,7 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
     <>
       {origin && <span className={`truncate text-[13px] ${wide ? "max-w-32 shrink-0" : "min-w-0"} ${meta}`}>{origin}</span>}
       {pinned && <Pin size={12} aria-label={tr("Fijada")} className={`shrink-0 self-center ${meta}`} />}
+      {t.muted && <BellOff size={12} aria-label={tr("Silenciada")} className={`shrink-0 self-center ${meta}`} />}
       <time className={`shrink-0 text-[13px] tabular-nums ${meta}`}>{shortDate(t.date)}</time>
     </>
   );
@@ -277,6 +279,7 @@ export function ThreadList(props: Props) {
         on.every((x) => x.unread === 0) ? act("Marcar como no leído", Mail, { kind: "unread" }) : act("Marcar como leído", MailOpen, { kind: "read" }),
         on.every((x) => x.starred) ? act("Quitar estrella", StarOff, { kind: "unstar" }) : act("Destacar", Star, { kind: "star" }),
         one && !place && (pinned.includes(t) ? act("Desfijar", PinOff, { kind: "unpin" }) : act("Fijar arriba", Pin, { kind: "pin" })),
+        !place && (on.every((x) => x.muted) ? act("Dejar de silenciar", Bell, { kind: "unmute" }) : act("Silenciar", BellOff, { kind: "mute" })),
         // Each account has its own labels. After the menu closes, or it would take the focus back.
         on.every((x) => x.account === t.account) && { label: tr("Etiquetar como…"), Icon: Tag, select: () => setTimeout(() => setLabelling({ on, ...pointer.current })) },
       ],
@@ -303,7 +306,7 @@ export function ThreadList(props: Props) {
       wide={props.wide}
       selected={open?.account === t.account && open.id === t.id}
       onOpen={() =>
-        props.selecting ? props.onMark(t) : onOpen({ account: t.account, id: t.id, message: t.message, pinned: pinned.includes(t), starred: t.starred, unread: t.unread > 0, place: props.place, filed: t.filed })
+        props.selecting ? props.onMark(t) : onOpen({ account: t.account, id: t.id, message: t.message, pinned: pinned.includes(t), starred: t.starred, muted: t.muted, unread: t.unread > 0, place: props.place, filed: t.filed })
       }
     />
   );
@@ -423,25 +426,19 @@ export function ThreadList(props: Props) {
           />
           <kbd className="rounded border border-accent px-1.5 font-sans text-[11px] group-focus-within/search:hidden">Ctrl K</kbd>
         </form>
-        {!props.instead && <div className="mt-2 flex h-7 items-center justify-between text-[13px] text-muted-foreground">
-          {props.selecting ? (
-            <>
-              <label className="flex items-center gap-2 pl-0.5">
-                <input
-                  type="checkbox"
-                  className="size-4 accent-primary"
-                  checked={all}
-                  ref={(el) => { if (el) el.indeterminate = some && !all; }}
-                  disabled={visible.length === 0}
-                  onChange={() => props.onMarkAll(visible)}
-                />
-                {more ? tr("Seleccionar las cargadas") : tr("Seleccionar todo")}
-              </label>
-              <button className="h-7 rounded-full px-2.5 hover:bg-accent hover:text-foreground" onClick={() => props.onSelecting(false)}>{tr("Cancelar")}</button>
-            </>
-          ) : (
-            <button className="h-7 rounded-full px-2.5 hover:bg-accent hover:text-foreground disabled:opacity-45" disabled={visible.length === 0} onClick={() => props.onSelecting(true)}>{tr("Seleccionar")}</button>
-          )}
+        {!props.instead && props.selecting && <div className="mt-2 flex h-7 items-center justify-between text-[13px] text-muted-foreground">
+          <label className="flex items-center gap-2 pl-0.5">
+            <input
+              type="checkbox"
+              className="size-4 accent-primary"
+              checked={all}
+              ref={(el) => { if (el) el.indeterminate = some && !all; }}
+              disabled={visible.length === 0}
+              onChange={() => props.onMarkAll(visible)}
+            />
+            {more ? tr("Seleccionar las cargadas") : tr("Seleccionar todo")}
+          </label>
+          <button className="h-7 rounded-full px-2.5 hover:bg-accent hover:text-foreground" onClick={() => props.onSelecting(false)}>{tr("Cancelar")}</button>
         </div>}
         {props.notice && <p role="status" className="mt-2 text-xs text-muted-foreground">{props.notice}</p>}
       </header>

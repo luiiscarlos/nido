@@ -188,6 +188,8 @@ pub enum SmartMailbox {
     Attachments,
     /// Dated since midnight, in the time zone of the computer.
     Today,
+    /// The conversations the person muted (see `Mutes`).
+    Muted,
 }
 
 /// Qué conversaciones muestra una lista.
