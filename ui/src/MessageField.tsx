@@ -1,7 +1,8 @@
-import { type UIEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BookPlus, EyeOff } from "lucide-react";
 import { t } from "./i18n";
 import { api } from "./api";
+import { fill, rangeOf, read, select, selected } from "./editable";
 import { RightClick } from "./components/ui";
 
 /** Without typing, before the text is checked. */
@@ -26,21 +27,38 @@ function moved(marks: Range[], before: string, now: string): Range[] {
 /** Without what surrounds it, to compare it. */
 const bare = (typed: string) => typed.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, "").toLowerCase();
 
-// The field and its copy have to break the lines at the same places.
-const shared = "w-full whitespace-pre-wrap py-[18px] leading-[1.7] [overflow-wrap:break-word] [scrollbar-gutter:stable]";
+const shared = "w-full whitespace-pre-wrap py-[18px] leading-[1.7] [overflow-wrap:break-word]";
 
-/** Where the message is written. A textarea cannot underline, so a copy of the text behind it does. */
-export function MessageField({ value, onChange, autoFocus, spelling, correcting, onError }: {
+/** Where the message is written. The element keeps the text: `value` is only what it starts with. */
+export function MessageField({ value, onChange, disabled, autoFocus, spelling, correcting, onError }: {
   value: string;
   onChange: (text: string) => void;
+  disabled: boolean;
   autoFocus: boolean;
   /** The code of the dictionary. `null`: not checked. */
   spelling: string | null;
   correcting: boolean;
   onError: (error: string) => void;
 }) {
-  const field = useRef<HTMLTextAreaElement>(null);
-  const copy = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const root = field.current!;
+    fill(root, value);
+    if (autoFocus) root.focus();
+    const before = (e: InputEvent) => {
+      // shortcut: plain text only, until the message can be sent with formatting.
+      if (e.inputType.startsWith("format")) return e.preventDefault();
+      if (!e.dataTransfer && !/^insertFrom(Paste|Drop)/.test(e.inputType)) return;
+      // What comes from elsewhere brings styles and images of its own: only its text goes in.
+      e.preventDefault();
+      const [to] = e.getTargetRanges();
+      if (to) getSelection()?.setBaseAndExtent(to.startContainer, to.startOffset, to.endContainer, to.endOffset);
+      const text = e.dataTransfer?.getData("text/plain").replace(/\r\n?/g, "\n");
+      if (text) document.execCommand("insertText", false, text);
+    };
+    root.addEventListener("beforeinput", before);
+    return () => root.removeEventListener("beforeinput", before);
+  }, []);
   const [checked, setChecked] = useState<{ text: string; marks: Range[] }>({ text: "", marks: [] });
   // In lower case. Only for this message.
   const [skipped, setSkipped] = useState<string[]>([]);
@@ -57,7 +75,7 @@ export function MessageField({ value, onChange, autoFocus, spelling, correcting,
 
   /** Writes over a range as if it was typed. Obsolete, but the only way that Ctrl Z undoes. */
   const replace = ([start, end]: Range, text: string) => {
-    field.current?.setSelectionRange(start, end);
+    if (field.current) select(field.current, start, end);
     document.execCommand("insertText", false, text);
   };
   /** Corrects the word before the space that was just typed. */
@@ -71,20 +89,21 @@ export function MessageField({ value, onChange, autoFocus, spelling, correcting,
     const f = field.current;
     // Meanwhile more may have been written, or the person be somewhere else.
     if (right === null || !f || document.activeElement !== f || composing.current) return;
-    const now = f.selectionStart;
-    if (now !== f.selectionEnd || now < caret || f.value.slice(start, caret - 1) !== typed) return;
+    const [now, to] = selected(f) ?? [-1, -1];
+    if (now !== to || now < caret || read(f).text.slice(start, caret - 1) !== typed) return;
     fixes.current.unshift({ start, typed, caret: now });
     const scroll = f.scrollTop;
     replace([start, start + typed.length], right);
-    f.setSelectionRange(now + right.length - typed.length, now + right.length - typed.length);
+    select(f, now + right.length - typed.length);
     f.scrollTop = scroll;
   };
   /** Undoing a correction leaves its word selected, and the next letter would erase it. */
-  const undone = (f: HTMLTextAreaElement) => {
-    const fix = fixes.current.find((x) => x.start === f.selectionStart && f.value.slice(f.selectionStart, f.selectionEnd) === x.typed);
+  const undone = (root: HTMLElement, text: string) => {
+    const [start, end] = selected(root) ?? [0, 0];
+    const fix = fixes.current.find((x) => x.start === start && text.slice(start, end) === x.typed);
     if (!fix) return;
     refused.current.add(bare(fix.typed));
-    f.setSelectionRange(fix.caret, fix.caret);
+    select(root, fix.caret);
   };
 
   useEffect(() => {
@@ -104,21 +123,15 @@ export function MessageField({ value, onChange, autoFocus, spelling, correcting,
     ([start, end]) => end !== typing && !skipped.includes(value.slice(start, end).toLowerCase()),
   );
 
-  // The copy does not scroll on its own.
-  const follow = (e?: UIEvent) => {
-    if (copy.current && field.current && (!e || e.target === field.current)) copy.current.scrollTop = field.current.scrollTop;
-  };
-  useEffect(() => follow(), [value, marks.length]);
-
   /** The marked word under the pointer or, from the keyboard, under the cursor. */
   const pointed = (e: React.MouseEvent) => {
     if (e.button === 2) {
-      const at = [...(copy.current?.querySelectorAll("mark") ?? [])].findIndex((m) =>
+      const at = ranges.current.findIndex((m) =>
         [...m.getClientRects()].some((r) => e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom),
       );
       return marks[at];
     }
-    const caret = field.current?.selectionStart ?? -1;
+    const caret = (field.current && selected(field.current)?.[0]) ?? -1;
     return marks.find(([start, end]) => start <= caret && caret <= end);
   };
   const open = (e: React.MouseEvent) => {
@@ -139,19 +152,20 @@ export function MessageField({ value, onChange, autoFocus, spelling, correcting,
     replace(word.range, next);
   };
 
-  const pieces = marks.map(([start, end], i) => (
-    <span key={i}>
-      {value.slice(i ? marks[i - 1][1] : 0, start)}
-      <mark className="bg-transparent text-transparent underline decoration-destructive decoration-wavy decoration-1 underline-offset-[3px] [text-decoration-skip-ink:none]">{value.slice(start, end)}</mark>
-    </span>
-  ));
+  // Over the text without touching it: what is written stays clean.
+  const ranges = useRef<globalThis.Range[]>([]);
+  useLayoutEffect(() => {
+    const root = field.current;
+    if (!root) return;
+    const { pieces } = read(root);
+    ranges.current = marks.map(([start, end]) => rangeOf(root, pieces, start, end));
+    CSS.highlights?.set("spelling", new Highlight(...ranges.current));
+  });
+  useEffect(() => () => void CSS.highlights?.delete("spelling"), []);
+
   return (
     <div className="relative flex min-h-40 flex-1">
-      <div ref={copy} aria-hidden className={`${shared} pointer-events-none absolute inset-0 select-none overflow-hidden text-transparent`}>
-        {pieces}
-        {/* A last line that is empty counts too. */}
-        {value.slice(marks.at(-1)?.[1] ?? 0)}{"\n"}
-      </div>
+      {value === "" && <p aria-hidden className={`${shared} pointer-events-none absolute inset-0 text-subtle-foreground`}>{t("Escribe el mensaje")}</p>}
       <RightClick
         // Until the suggestions arrive: the items would move under the pointer or the keyboard.
         disabled={!word?.suggestions}
@@ -173,25 +187,30 @@ export function MessageField({ value, onChange, autoFocus, spelling, correcting,
           ],
         ]}
       >
-        <textarea
+        <div
           ref={field}
-          className={`${shared} relative resize-none bg-transparent outline-none! placeholder:text-subtle-foreground`}
+          role="textbox"
+          aria-multiline
           aria-label={t("Mensaje")}
-          placeholder={t("Escribe el mensaje")}
-          value={value}
-          autoFocus={autoFocus}
-          onChange={(e) => {
-            setTyping(e.target.selectionStart);
-            onChange(e.target.value);
+          aria-placeholder={t("Escribe el mensaje")}
+          aria-disabled={disabled}
+          contentEditable={!disabled}
+          tabIndex={0}
+          className={`${shared} relative select-text overflow-y-auto outline-none!`}
+          onInput={(e) => {
+            const root = e.currentTarget;
+            const { text } = read(root);
+            const caret = selected(root)?.[1] ?? text.length;
+            setTyping(caret);
+            onChange(text);
             const { inputType } = e.nativeEvent as InputEvent;
-            if (inputType === "historyUndo") undone(e.target);
-            else if (correcting && (inputType === "insertText" || inputType === "insertLineBreak")) void correct(e.target.value, e.target.selectionStart);
+            if (inputType === "historyUndo") undone(root, text);
+            else if (correcting && ["insertText", "insertParagraph", "insertLineBreak"].includes(inputType)) void correct(text, caret);
           }}
           onCompositionStart={() => { composing.current = true; }}
           onCompositionEnd={() => { composing.current = false; }}
-          onSelect={(e) => e.currentTarget.selectionStart !== typing && setTyping(null)}
+          onSelect={(e) => selected(e.currentTarget)?.[0] !== typing && setTyping(null)}
           onBlur={() => setTyping(null)}
-          onScroll={follow}
           onContextMenu={open}
         />
       </RightClick>
