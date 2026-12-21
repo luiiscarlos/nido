@@ -11,6 +11,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 ## Hechas
 
+- [x] Filtro, orden y sentido en un solo menú junto a «···»; buscadores con el fondo de los botones, sin borde y a todo el ancho; punto de no leído algo mayor y línea entre correos a la altura del texto por los dos lados · `feat/filtro-y-orden`
 - [x] Cuándo marcar un correo como leído, en Ajustes → Lectura: al abrirlo (de serie), a los 5 segundos, a los 2 minutos o solo a mano · `feat/marcar-leido`
 - [x] Colores nuevos: oscuro más gris y claro en blanco y grises, sin crema, con tres tonos en cada uno; línea entre correos a la altura del texto y resaltado más suave al pasar el ratón · `feat/colores`
 - [x] Corrector en el redactor, propio y sin depender del sistema: subrayado y sugerencias (#75), «Corregir al escribir» (#76) y más idiomas que se descargan al elegirlos · `feat/idiomas-corrector`

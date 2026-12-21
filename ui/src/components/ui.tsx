@@ -2,7 +2,7 @@
 import { t } from "../i18n";
 import { AlertDialog, ContextMenu, DropdownMenu, Switch, Tooltip } from "radix-ui";
 import { Check, type LucideProps } from "lucide-react";
-import { type ComponentProps, type ComponentType, Fragment, type ReactNode, useState } from "react";
+import { type ComponentProps, type ComponentType, type ReactNode, useState } from "react";
 
 const pill = "inline-flex items-center gap-2 rounded-full disabled:pointer-events-none disabled:opacity-45";
 export const btn = {
@@ -67,20 +67,26 @@ type Groups = (MenuItem | false)[][];
 export const menuBox = "z-50 w-60 overflow-y-auto rounded-xl border border-border bg-popover p-[5px] text-foreground shadow-lg";
 
 // What both kinds of menu show inside. A component, so the items are only worked out while it is open.
-function Items({ M, groups, disabled }: {
-  M: Pick<typeof DropdownMenu, "Item" | "CheckboxItem" | "Separator">;
+function Items({ M, groups, headings, keepOpen, disabled }: {
+  M: Pick<typeof DropdownMenu, "Item" | "CheckboxItem" | "Separator" | "Label" | "Group">;
   groups: () => Groups;
+  headings?: string[];
+  keepOpen?: boolean;
   disabled?: boolean;
 }) {
   const shown = groups().map((g) => g.filter((i) => i !== false)).filter((g) => g.length > 0);
   return shown.map((group, n) => (
-    <Fragment key={n}>
+    <M.Group key={n} aria-label={headings?.[n]}>
       {n > 0 && <M.Separator className="mx-1.5 my-1 h-px shrink-0 bg-border" />}
+      {headings?.[n] && <M.Label className="px-2.5 pb-1.5 pt-1 text-xs text-subtle-foreground">{headings[n]}</M.Label>}
       {group.map(({ label, Icon, checked, disabled: off, select }, i) => {
         const props = {
           title: label,
           disabled: disabled || off,
-          onSelect: select,
+          onSelect: (e: Event) => {
+            if (keepOpen) e.preventDefault();
+            select();
+          },
           className: "mb-px flex h-8 cursor-default items-center gap-2.5 rounded-lg px-2.5 text-[13px] outline-none last:mb-0 data-[disabled]:opacity-45 data-[highlighted]:bg-accent",
           children: (
             <>
@@ -92,16 +98,21 @@ function Items({ M, groups, disabled }: {
         };
         return checked === undefined ? <M.Item key={i} {...props} /> : <M.CheckboxItem key={i} checked={checked} {...props} />;
       })}
-    </Fragment>
+    </M.Group>
   ));
 }
 
-/** A button that opens a menu. `heading`: the label is also written on top of the items. */
-export function Menu({ label, icon, disabled, heading, groups, className = btn.icon, align = "center" }: {
+/**
+ * A button that opens a menu. `heading`: the label is also written on top of the items. `headings`:
+ * one on top of each group, in order. `keepOpen`: choosing does not close it.
+ */
+export function Menu({ label, icon, disabled, heading, headings, keepOpen, groups, className = btn.icon, align = "center" }: {
   label: string;
   icon: ReactNode;
   disabled?: boolean;
   heading?: boolean;
+  headings?: string[];
+  keepOpen?: boolean;
   groups: Groups;
   className?: string;
   align?: "start" | "center" | "end";
@@ -118,7 +129,7 @@ export function Menu({ label, icon, disabled, heading, groups, className = btn.i
       <DropdownMenu.Portal>
         <DropdownMenu.Content align={align} sideOffset={4} collisionPadding={8} className={`${menuBox} max-h-80`}>
           {heading && <DropdownMenu.Label className="px-2.5 pb-1.5 pt-1 text-xs text-subtle-foreground">{label}</DropdownMenu.Label>}
-          <Items M={DropdownMenu} groups={() => groups} />
+          <Items M={DropdownMenu} groups={() => groups} headings={headings} keepOpen={keepOpen} />
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>

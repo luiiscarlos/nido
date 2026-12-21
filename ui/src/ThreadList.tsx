@@ -139,7 +139,6 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
   const unread = t.unread > 0;
   const meta = selected ? "text-muted-foreground" : "text-subtle-foreground";
   const icon = { size: 16, "aria-hidden": true } as const;
-  const action = "size-7! h-[26px]!";
   const to = filing([t]);
   const back = place ? restore[place] : to === "restore" ? restore.archive : null;
   const subject = unread ? "font-[660] text-foreground" : "text-foreground dark:text-muted-foreground";
@@ -152,13 +151,13 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
   );
   return (
     <RightClick groups={menu} disabled={acting}>
-    <li className="group relative data-[state=open]:bg-muted">
+    <li className="group relative">
       <button
         aria-current={!selecting && selected ? true : undefined}
         role={selecting ? "checkbox" : undefined}
         aria-checked={selecting ? marked : undefined}
         onClick={onOpen}
-        className={`relative flex w-full pr-[18px] text-left after:absolute after:bottom-0 after:right-0 after:h-px after:bg-border aria-[current]:bg-accent ${marked ? "bg-accent" : "group-hover:bg-muted/45"} ${wide ? "h-11 items-center gap-3 pl-[68px] after:left-[68px]" : `flex-col pl-[43px] after:left-[43px] pt-[11px] ${snippet ? "h-[104px]" : "h-[69px]"}`}`}
+        className={`relative isolate flex w-full pr-[18px] text-left before:absolute before:inset-x-2 before:bottom-px before:top-0 before:-z-10 before:rounded-xl after:absolute after:bottom-0 after:right-[18px] after:h-px after:bg-border group-data-[state=open]:before:bg-muted aria-[current]:before:bg-accent ${marked ? "before:bg-accent" : "group-hover:before:bg-muted/45"} ${wide ? "h-11 items-center gap-3 pl-[68px] after:left-[68px]" : `flex-col pl-[43px] after:left-[43px] pt-[11px] ${snippet ? "h-[104px]" : "h-[69px]"}`}`}
       >
         {selecting && (
           <span aria-hidden className={`absolute left-[17px] ${wide ? "top-3.5" : "top-[16px]"} grid size-4 place-items-center rounded-[5px] border ${marked ? "border-primary bg-primary text-primary-foreground" : "border-subtle-foreground"}`}>
@@ -166,7 +165,7 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
           </span>
         )}
         {unread && !selecting && (
-          <span role="img" aria-label={tr("No leída")} className={`absolute left-[21px] ${wide ? "top-[18px]" : "top-[19px]"} size-[7px] rounded-full bg-primary`} />
+          <span role="img" aria-label={tr("No leída")} className="absolute left-[21px] top-[18px] size-2 rounded-full bg-primary" />
         )}
         {wide ? (
           <>
@@ -203,17 +202,17 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
       >
         <Star size={14} aria-hidden className={t.starred ? "fill-current" : undefined} />
       </button>
-      {!selecting && <div className="pointer-events-none absolute right-3 top-1/2 flex -translate-y-1/2 gap-0.5 rounded-full border border-border bg-background p-[3px] opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
+      {!selecting && <div className={`${btn.group} bg-secondary! pointer-events-none absolute ${wide ? "bottom-1.5" : "bottom-[5px]"} right-3 opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100`}>
         {back ? (
-          <IconButton label={tr(back.label)} className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "restore" })}><back.Icon {...icon} /></IconButton>
+          <IconButton label={tr(back.label)} disabled={acting} onClick={() => onAct({ kind: "restore" })}><back.Icon {...icon} /></IconButton>
         ) : to && (
-          <IconButton label={tr("Archivar")} className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "archive" })}><Archive {...icon} /></IconButton>
+          <IconButton label={tr("Archivar")} disabled={acting} onClick={() => onAct({ kind: "archive" })}><Archive {...icon} /></IconButton>
         )}
-        {place !== "trash" && <IconButton label={tr("Mover a la papelera")} className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "trash" })}><Trash2 {...icon} /></IconButton>}
+        {place !== "trash" && <IconButton label={tr("Mover a la papelera")} disabled={acting} onClick={() => onAct({ kind: "trash" })}><Trash2 {...icon} /></IconButton>}
         {unread ? (
-          <IconButton label={tr("Marcar como leído")} className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "read" })}><MailOpen {...icon} /></IconButton>
+          <IconButton label={tr("Marcar como leído")} disabled={acting} onClick={() => onAct({ kind: "read" })}><MailOpen {...icon} /></IconButton>
         ) : (
-          <IconButton label={tr("Marcar como no leído")} className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "unread" })}><Mail {...icon} /></IconButton>
+          <IconButton label={tr("Marcar como no leído")} disabled={acting} onClick={() => onAct({ kind: "unread" })}><Mail {...icon} /></IconButton>
         )}
       </div>}
     </li>
@@ -233,7 +232,7 @@ const OVERSCAN = 8;
 const summary = (total: number | null, unread: number, filters: string[]) =>
   [total !== null && (total === 1 ? tr("1 mensaje") : tr("{n} mensajes", { n: number(total) })), ...(filters.length > 0 ? filters : [unread > 0 && tr("{n} sin leer", { n: number(unread) })])]
     .filter(Boolean)
-    .join(" · ") || "\u00a0";
+    .join(", ") || "\u00a0";
 
 export function ThreadList(props: Props) {
   const { title, open, onOpen, pinned, threads, more, loading, onMore } = props;
@@ -368,28 +367,31 @@ export function ThreadList(props: Props) {
           {/* The more unread mail there is, the heavier the title. */}
           <h1
             data-tauri-drag-region
-            className="min-w-0 flex-1 truncate font-display text-2xl leading-7 tracking-[-0.02em] transition-[font-weight] duration-[400ms]"
+            className="min-w-0 flex-1 truncate font-display text-xl leading-7 tracking-[-0.02em] transition-[font-weight] duration-[400ms]"
             style={{ fontWeight: Math.round(300 + 450 * (1 - Math.exp(-props.unread / 30))) }}
           >
             {title}
           </h1>
+          <div className={`${btn.group} ml-2`}>
+          {/* Results come by date, from the server too. */}
+          {!props.instead && !props.selecting && !props.query.trim() && <ListTools sort={props.sort} filters={props.filters} onSort={props.onSort} onFilters={props.onFilters} />}
           <Menu
             label={tr("Opciones")}
             icon={<Ellipsis size={16} aria-hidden />}
             align="end"
-            className={`${btn.round} ml-2 shrink-0`}
             groups={[[
               { label: tr("Ajustes"), Icon: Settings, select: props.onSettings },
               { label: tr("Organizar bandejas"), Icon: SlidersHorizontal, select: props.onOrganize },
             ]]}
           />
+          </div>
         </div>
         <p data-tauri-drag-region className="mt-1 text-xs tabular-nums text-subtle-foreground">
           {props.query.trim() ? tr("En todo el correo") : summary(props.total, props.unread, active(props.filters))}
         </p>
         <form
           role="search"
-          className="group/search mt-3 flex h-[34px] max-w-[460px] items-center gap-3 rounded-full border border-input px-3 text-subtle-foreground focus-within:border-subtle-foreground"
+          className="group/search mt-3 flex h-[34px] items-center gap-3 rounded-full bg-primary/6 px-3 text-subtle-foreground focus-within:bg-primary/14"
           onSubmit={(e) => { e.preventDefault(); props.onSubmit(); }}
         >
           <Search size={16} strokeWidth={1.7} aria-hidden />
@@ -424,13 +426,11 @@ export function ThreadList(props: Props) {
           ) : (
             <button className="h-7 rounded-full px-2.5 hover:bg-accent hover:text-foreground disabled:opacity-45" disabled={visible.length === 0} onClick={() => props.onSelecting(true)}>{tr("Seleccionar")}</button>
           )}
-          {/* Results come by date, from the server too. */}
-          {!props.selecting && !props.query.trim() && <ListTools sort={props.sort} filters={props.filters} onSort={props.onSort} onFilters={props.onFilters} />}
         </div>}
         {props.notice && <p role="status" className="mt-2 text-xs text-muted-foreground">{props.notice}</p>}
       </header>
       {props.instead}
-      <div ref={scroller} className={props.instead ? "hidden" : "min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]"} onContextMenuCapture={(e) => { pointer.current = { x: e.clientX, y: e.clientY }; }} onScroll={(e) => {
+      <div ref={scroller} className={props.instead ? "hidden" : "min-h-0 flex-1 overflow-y-auto pt-3 [overflow-anchor:none]"} onContextMenuCapture={(e) => { pointer.current = { x: e.clientX, y: e.clientY }; }} onScroll={(e) => {
         if (e.currentTarget.clientHeight === 0) return;
         saved.current = e.currentTarget.scrollTop;
         setScrollTop(saved.current);

@@ -46,9 +46,9 @@
 
 [data-theme=dark] {
   color-scheme: dark;
-  --background: #1f1f1f;
-  --sidebar: #232323;
-  --header: #252525;
+  --background: #1a1a1a;
+  --sidebar: #1e1e1e;
+  --header: #202020;
   --foreground: #ececec;
   --accent: #383838;
   --muted: #282828;

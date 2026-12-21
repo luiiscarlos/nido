@@ -38,13 +38,14 @@ Hecho. Lo que no se deduce de la referencia:
 Hecho: diálogo con arrastre y flechas, desde «Organizar bandejas» en el menú «···» de la cabecera de la lista. El orden se guarda en las preferencias del núcleo (`views.order`). Solo las bandejas de todas las cuentas; la de entrada se mueve, pero no se oculta.
 
 ### C. Recuento de mensajes
-Hecho: «N mensajes · N sin leer» en la cabecera de la lista. Los mensajes son los del buzón; «sin leer» cuenta conversaciones, como la barra lateral, y solo si el mensaje sin leer está en ese buzón. La fila sigue resumiendo la conversación entera.
+Hecho: «N mensajes, N sin leer» en la cabecera de la lista. Los mensajes son los del buzón; «sin leer» cuenta conversaciones, como la barra lateral, y solo si el mensaje sin leer está en ese buzón. La fila sigue resumiendo la conversación entera.
 
 ### D. Etiquetar
 Hecho: «Etiquetar como» en la franja, con búsqueda por inicio de palabra. Una conversación lleva la etiqueta si la lleva alguno de sus mensajes; al ponerla va a todos menos a los borradores, que en Gmail no la admiten. Con conversaciones de varias cuentas queda desactivado, como «Mover a». Fuera: «Crear “nombre”» (el núcleo no sabe crear etiquetas) y el menú contextual (bloque E).
 
 ### E. Orden, filtros y menú contextual
 Hecho. Lo que no se deduce de la referencia:
+- Filtro, orden y sentido van en un solo menú, a la izquierda de «···», que no se cierra al elegir (decisión de Luis, 2026-12-19).
 - Orden por fecha, tamaño (el del mensaje más grande) y asunto (sin «Re:», mayúsculas ni acentos), cada uno con sus dos direcciones. Se recuerda por vista en las preferencias del núcleo (`list.sorts`).
 - Filtros «No leídos» y «Adjuntos»: consultas en `store`, no fichas en el buscador. Se quitan al cambiar de vista.
 - «Adjuntos» solo conoce los correos cuyo cuerpo está guardado (los recientes y los abiertos): Gmail no dice en las cabeceras si los hay. La lista lo avisa.
@@ -93,9 +94,9 @@ Elegidos por Luis (2026-12-19) en el artefacto del diseño; sustituyen a los de 
 
 | Zona | Token | Oscuro | Claro |
 |---|---|---|---|
-| Barra lateral | `sidebar` | `#232323` (medio) | `#e9e9e9` (el más oscuro) |
-| Cabecera de la lista y franja de acciones | `header` | `#252525` (el más claro) | `#f4f4f4` (medio) |
-| Lista y correo abierto | `background` | `#1f1f1f` (el más oscuro) | `#ffffff` (el más claro) |
+| Barra lateral | `sidebar` | `#1e1e1e` (medio) | `#e9e9e9` (el más oscuro) |
+| Cabecera de la lista y franja de acciones | `header` | `#202020` (el más claro) | `#f4f4f4` (medio) |
+| Lista y correo abierto | `background` | `#1a1a1a` (el más oscuro) | `#ffffff` (el más claro) |
 
 - Grises neutros, sin azul ni crema.
 - El buscador no tiene fondo propio: solo un borde fino.

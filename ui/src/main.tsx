@@ -229,6 +229,7 @@ function App() {
     setFilters(NO_FILTERS);
   }, [view]);
   const order = (next: Sort) => {
+    current.current++; // a list asked for before would bring the old order back
     setSort(next);
     setActError(null);
     saving.current = saving.current
