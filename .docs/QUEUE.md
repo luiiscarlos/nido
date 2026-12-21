@@ -4,7 +4,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 - [ ] Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga. También enviar una respuesta y un reenvío, y silenciar un hilo y ver que la respuesta siguiente se archiva al sincronizar; responder a un correo que pida otra dirección; las notificaciones y sus botones, también desde el centro de notificaciones; y cerrar la ventana con cada una de las tres opciones y volver desde el icono
 - [~] Primer release (`v0.1.0`, solo para Luis): fijar las acciones de la CI a SHA, tope de lectura de las respuestas de Gmail, datos de desarrollo aparte (`app.nido.dev`) y probar `release.yml` con un tag real. Cuando vuelva la CI, publicar el tag `v0.1.0` ya subido
-- [ ] Release `v0.2.1`, después de la `v0.1.0` (decisión de Luis, 2026-12-20): integrar los PR pendientes, pasar `develop` a `main` y poner el tag. Las notas, de `CHANGELOG.md`
+- [ ] Release `v0.2.2`, después de la `v0.1.0` (decisión de Luis, 2026-12-20): integrar los PR pendientes, pasar `develop` a `main` y poner el tag. Las notas, de `CHANGELOG.md`
 - [ ] Autocompletar destinatarios con las direcciones de la base local
 - [ ] Deshacer envío: retener unos segundos en la bandeja de salida
 - [ ] Firmas: varias por cuenta, una por defecto
