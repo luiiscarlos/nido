@@ -9,6 +9,8 @@ use nido_domain::model::{
 };
 use nido_domain::ports::{MessageStore, Preferences};
 use serde::{Deserialize, Serialize};
+
+use crate::failure::Failure;
 use std::collections::{BTreeMap, HashMap};
 
 /// Conversations per page (the store caps it too).
@@ -165,21 +167,15 @@ fn role_slot(role: MailboxRole) -> Option<(usize, &'static str)> {
 
 /// The mailboxes of every account: the standard ones in a fixed order, then the person's own labels
 /// (provider-internal mailboxes are named like their id and stay out).
-pub fn account_boxes(store: &impl MessageStore) -> Result<Vec<AccountBoxes>, String> {
-    let err = |e: nido_domain::error::Error| e.to_string();
+pub fn account_boxes(store: &impl MessageStore) -> Result<Vec<AccountBoxes>, Failure> {
     store
-        .accounts()
-        .map_err(err)?
+        .accounts()?
         .into_iter()
         .map(|account| {
-            let unread: HashMap<String, usize> = store
-                .unread_counts(&account.id)
-                .map_err(err)?
-                .into_iter()
-                .collect();
+            let unread: HashMap<String, usize> =
+                store.unread_counts(&account.id)?.into_iter().collect();
             let mut boxes: Vec<(usize, BoxDto)> = store
-                .mailboxes(&account.id)
-                .map_err(err)?
+                .mailboxes(&account.id)?
                 .into_iter()
                 .filter_map(|m| {
                     let (rank, name) = match m.role {
@@ -211,18 +207,14 @@ pub fn account_boxes(store: &impl MessageStore) -> Result<Vec<AccountBoxes>, Str
 }
 
 /// The scope of a view id from the window: one of ours, or a mailbox that exists in the store.
-pub fn view_scope(store: &impl MessageStore, id: &str) -> Result<Scope, String> {
+pub fn view_scope(store: &impl MessageStore, id: &str) -> Result<Scope, Failure> {
     if let Some(scope) = scope_of(id) {
         return Ok(scope.clone());
     }
-    let unknown = || "vista desconocida".to_owned();
+    let unknown = || Failure::from("unknownView");
     let (account, mailbox) = split_box_id(id).ok_or_else(unknown)?;
     let account = AccountId(account.to_owned());
-    let known = store
-        .mailboxes(&account)
-        .map_err(|e| e.to_string())?
-        .iter()
-        .any(|m| m.id == mailbox);
+    let known = store.mailboxes(&account)?.iter().any(|m| m.id == mailbox);
     if !known {
         return Err(unknown());
     }
@@ -262,14 +254,14 @@ pub struct Sort {
 /// database and not in the window: the ids of mailbox views have the address of the account.
 const SORTS: &str = "list.sorts";
 
-fn sorts(store: &impl Preferences) -> Result<BTreeMap<String, Sort>, String> {
-    let saved = store.preference(SORTS).map_err(|e| e.to_string())?;
+fn sorts(store: &impl Preferences) -> Result<BTreeMap<String, Sort>, Failure> {
+    let saved = store.preference(SORTS)?;
     Ok(saved
         .and_then(|json| serde_json::from_str(&json).ok())
         .unwrap_or_default())
 }
 
-pub fn sort_of(store: &impl Preferences, view: &str) -> Result<Sort, String> {
+pub fn sort_of(store: &impl Preferences, view: &str) -> Result<Sort, Failure> {
     Ok(sorts(store)?.get(view).copied().unwrap_or_default())
 }
 
@@ -277,7 +269,7 @@ pub fn set_sort(
     store: &(impl MessageStore + Preferences),
     view: String,
     sort: Sort,
-) -> Result<(), String> {
+) -> Result<(), Failure> {
     view_scope(store, &view)?;
     let mut all = sorts(store)?;
     all.insert(view, sort);
@@ -285,19 +277,17 @@ pub fn set_sort(
 }
 
 /// Forgets the sort of the views that no longer exist.
-pub fn prune_sorts(store: &(impl MessageStore + Preferences)) -> Result<(), String> {
+pub fn prune_sorts(store: &(impl MessageStore + Preferences)) -> Result<(), Failure> {
     save_sorts(store, sorts(store)?)
 }
 
 fn save_sorts(
     store: &(impl MessageStore + Preferences),
     mut all: BTreeMap<String, Sort>,
-) -> Result<(), String> {
+) -> Result<(), Failure> {
     all.retain(|view, sort| *sort != Sort::default() && view_scope(store, view).is_ok());
-    let json = serde_json::to_string(&all).map_err(|e| e.to_string())?;
-    store
-        .set_preference(SORTS, &json)
-        .map_err(|e| e.to_string())
+    let json = serde_json::to_string(&all).map_err(Failure::storage)?;
+    store.set_preference(SORTS, &json).map_err(Failure::from)
 }
 
 #[derive(Serialize, Debug, PartialEq)]
@@ -398,21 +388,16 @@ fn everyone(h: &MessageHeader) -> Option<Recipients> {
 pub fn thread_dtos(
     store: &impl MessageStore,
     threads: &[ThreadSummary],
-) -> Result<Vec<ThreadDto>, String> {
+) -> Result<Vec<ThreadDto>, Failure> {
     let mut boxes: HashMap<&AccountId, Vec<Mailbox>> = HashMap::new();
     threads
         .iter()
         .map(|t| {
             let account = &t.latest.key.account;
             if !boxes.contains_key(account) {
-                boxes.insert(
-                    account,
-                    store.mailboxes(account).map_err(|e| e.to_string())?,
-                );
+                boxes.insert(account, store.mailboxes(account)?);
             }
-            let mut messages = store
-                .thread(account, &t.id, None)
-                .map_err(|e| e.to_string())?;
+            let mut messages = store.thread(account, &t.id, None)?;
             if messages.is_empty() {
                 // A result of the server that is not in the local copy.
                 messages.push(t.latest.clone());

@@ -13,6 +13,7 @@ use nido_domain::ports::{MailBackend, MailDrafts, MailSender, MessageStore};
 use nido_store::Store;
 use serde::{Deserialize, Serialize};
 
+use crate::failure::Failure;
 use crate::session::{Backend, backend_of};
 
 /// Gmail takes 25 MiB and attachments grow by a third when encoded.
@@ -67,7 +68,7 @@ pub struct Draft {
 }
 
 /// `a@b.c, Name <d@e.f>` as addresses. Display names are dropped.
-fn addresses(list: &str) -> impl Iterator<Item = Result<Address, String>> {
+fn addresses(list: &str) -> impl Iterator<Item = Result<Address, Failure>> {
     list.split([',', ';'])
         .map(str::trim)
         .filter(|item| !item.is_empty())
@@ -81,7 +82,7 @@ fn addresses(list: &str) -> impl Iterator<Item = Result<Address, String>> {
                 .is_some_and(|(user, domain)| !user.is_empty() && !domain.is_empty())
                 && !email.chars().any(|c| c.is_whitespace() || c.is_control());
             if !valid {
-                return Err("hay una dirección que no es válida".to_owned());
+                return Err("badAddress".into());
             }
             Ok(Address {
                 name: None,
@@ -115,25 +116,22 @@ async fn outgoing(
     store: &Store,
     draft: Draft,
     finished: bool,
-) -> Result<(Backend, OutgoingMessage), String> {
-    let text = |e: Error| e.to_string();
+) -> Result<(Backend, OutgoingMessage), Failure> {
     let account = account_of(store, &draft.account)?;
-    let list = |field: &str| -> Result<Vec<Address>, String> {
+    let list = |field: &str| -> Result<Vec<Address>, Failure> {
         addresses(field).filter(|a| finished || a.is_ok()).collect()
     };
     let (to, cc, bcc) = (list(&draft.to)?, list(&draft.cc)?, list(&draft.bcc)?);
     if finished && to.is_empty() {
-        return Err("falta el destinatario".into());
+        return Err("noRecipient".into());
     }
     let mut files = Vec::new();
     let mut total = 0;
     for file in draft.files {
-        let data = STANDARD
-            .decode(&file.data)
-            .map_err(|_| "no se pudo leer un adjunto")?;
+        let data = STANDARD.decode(&file.data).map_err(|_| "unreadableFile")?;
         total += data.len();
         if total > MAX_FILES {
-            return Err("los adjuntos pasan de 18 MB".into());
+            return Err("filesTooLarge".into());
         }
         files.push(OutgoingAttachment {
             filename: file.name,
@@ -143,7 +141,7 @@ async fn outgoing(
     }
     let backend = backend_of(store, &account.id.0)?;
     let from = Address {
-        name: store.sender_name(&account.id).map_err(text)?,
+        name: store.sender_name(&account.id)?,
         email: account.email.clone(),
     };
     let key = |id: String| MessageKey {
@@ -154,23 +152,21 @@ async fn outgoing(
         Mode::New => written(from, draft.text),
         Mode::Reply { id } => {
             // A reply quotes the text: the original attachments are not needed.
-            let original = nido_app::read::read_message(&backend, store, &key(id))
-                .await
-                .map_err(text)?;
+            let original = nido_app::read::read_message(&backend, store, &key(id)).await?;
             let original = Message {
                 header: original.header,
                 body: original.body,
                 attachments: vec![],
             };
-            nido_app::compose::reply(&original, from, &draft.text).map_err(text)?
+            nido_app::compose::reply(&original, from, &draft.text)?
         }
         Mode::Forward { id } => {
-            let original = backend.fetch_message(&key(id)).await.map_err(text)?;
+            let original = backend.fetch_message(&key(id)).await?;
             // The recipients are set below.
             nido_app::compose::forward(&original, from.clone(), from, &draft.text)
         }
         Mode::ForwardAttached { id } => {
-            let original = backend.fetch_original(&key(id)).await.map_err(text)?;
+            let original = backend.fetch_original(&key(id)).await?;
             OutgoingMessage {
                 attachments: vec![OutgoingAttachment {
                     filename: original.filename.unwrap_or_else(|| "mensaje.eml".into()),
@@ -200,7 +196,7 @@ async fn outgoing(
 
 /// Sends it, as the final version of the draft `saved` if there is one. `false`: that draft is no
 /// longer in Gmail and nothing was sent.
-pub async fn send(store: &Store, draft: Draft, saved: Option<&str>) -> Result<bool, String> {
+pub async fn send(store: &Store, draft: Draft, saved: Option<&str>) -> Result<bool, Failure> {
     let (backend, message) = outgoing(store, draft, true).await?;
     let sent = match saved {
         Some(id) => backend.send_draft(id, &message).await,
@@ -213,11 +209,9 @@ pub async fn send(store: &Store, draft: Draft, saved: Option<&str>) -> Result<bo
             let unsure = matches!(&e, Error::Network(_))
                 || matches!(&e, Error::Protocol(m) if m.contains("HTTP 5"));
             Err(if unsure {
-                format!(
-                    "{e}. Puede que el mensaje haya salido: mira en Enviados antes de reintentar"
-                )
+                Failure::from("maybeSent").because(e)
             } else {
-                e.to_string()
+                e.into()
             })
         }
     }
@@ -228,58 +222,56 @@ pub async fn save_draft(
     store: &Store,
     draft: Draft,
     saved: Option<&str>,
-) -> Result<String, String> {
+) -> Result<String, Failure> {
     let (backend, message) = outgoing(store, draft, false).await?;
     let result = match backend.save_draft(saved, &message).await {
         // Deleted or sent from elsewhere: what is being written is kept all the same.
         Err(Error::NotFound) if saved.is_some() => backend.save_draft(None, &message).await,
         other => other,
     };
-    result.map_err(|e| e.to_string())
+    result.map_err(Failure::from)
 }
 
-pub async fn delete_draft(store: &Store, account: &str, id: &str) -> Result<(), String> {
+pub async fn delete_draft(store: &Store, account: &str, id: &str) -> Result<(), Failure> {
     let account = account_of(store, account)?;
     match backend_of(store, &account.id.0)?.delete_draft(id).await {
         Ok(()) | Err(Error::NotFound) => Ok(()),
-        Err(e) => Err(e.to_string()),
+        Err(e) => Err(e.into()),
     }
 }
 
 /// Longest sender name, in characters.
 const MAX_SENDER_NAME: usize = 100;
 
-pub fn sender_name(store: &Store, account: &str) -> Result<String, String> {
+pub fn sender_name(store: &Store, account: &str) -> Result<String, Failure> {
     let account = account_of(store, account)?;
-    let name = store.sender_name(&account.id).map_err(|e| e.to_string())?;
+    let name = store.sender_name(&account.id)?;
     Ok(name.unwrap_or_default())
 }
 
 /// Returns the name as it was kept: without hidden characters nor spaces around. Empty: none.
-pub fn set_sender_name(store: &Store, account: &str, name: &str) -> Result<String, String> {
+pub fn set_sender_name(store: &Store, account: &str, name: &str) -> Result<String, Failure> {
     let account = account_of(store, account)?;
     let name = plain_name(name)?;
-    store
-        .set_sender_name(&account.id, (!name.is_empty()).then_some(&name))
-        .map_err(|e| e.to_string())?;
+    store.set_sender_name(&account.id, (!name.is_empty()).then_some(&name))?;
     Ok(name)
 }
 
-fn plain_name(name: &str) -> Result<String, String> {
+fn plain_name(name: &str) -> Result<String, Failure> {
     let name = printable(name).trim().to_owned();
     if name.chars().count() > MAX_SENDER_NAME {
-        return Err("el nombre es demasiado largo".into());
+        return Err("nameTooLong".into());
     }
     Ok(name)
 }
 
 /// `account`: its id, or its address as the sidebar shows it.
-fn account_of(store: &Store, account: &str) -> Result<Account, String> {
-    let accounts = store.accounts().map_err(|e| e.to_string())?;
+fn account_of(store: &Store, account: &str) -> Result<Account, Failure> {
+    let accounts = store.accounts()?;
     accounts
         .into_iter()
         .find(|a| a.id.0 == account || printable(&a.email) == account)
-        .ok_or_else(|| "cuenta desconocida".into())
+        .ok_or_else(|| "unknownAccount".into())
 }
 
 /// A draft as the form takes it.
@@ -291,13 +283,11 @@ pub struct OpenDraft {
     draft: Draft,
 }
 
-pub async fn open_draft(store: &Store, key: &MessageKey) -> Result<OpenDraft, String> {
+pub async fn open_draft(store: &Store, key: &MessageKey) -> Result<OpenDraft, Failure> {
     let backend = backend_of(store, &key.account.0)?;
     let (id, m) = backend.open_draft(key).await.map_err(|e| match e {
-        Error::NotFound => {
-            "este borrador ha cambiado o ya no está; sincroniza y ábrelo otra vez".into()
-        }
-        e => e.to_string(),
+        Error::NotFound => Failure::from("draftChanged"),
+        e => e.into(),
     })?;
     let list = |all: &[Address]| {
         let emails: Vec<_> = all.iter().map(|a| a.email.as_str()).collect();
@@ -337,23 +327,17 @@ pub async fn save_attachment(
     key: &MessageKey,
     index: usize,
     dir: &Path,
-) -> Result<String, String> {
+) -> Result<String, Failure> {
     let backend = backend_of(store, &key.account.0)?;
     let listed = store
-        .body(key)
-        .map_err(|e| e.to_string())?
+        .body(key)?
         .and_then(|m| m.attachments.into_iter().nth(index));
-    let attachment = nido_app::read::read_attachment(&backend, key, index)
-        .await
-        .map_err(|e| e.to_string())?;
+    let attachment = nido_app::read::read_attachment(&backend, key, index).await?;
     // A list kept by an older version may be numbered differently: never save another file.
     if listed.is_some_and(|l| l.filename != attachment.filename) {
-        return Err(
-            "la lista de adjuntos no coincide con la de Gmail; no se ha guardado nada".into(),
-        );
+        return Err("attachmentsChanged".into());
     }
-    let path =
-        nido_app::attachments::save_attachment(dir, &attachment).map_err(|e| e.to_string())?;
+    let path = nido_app::attachments::save_attachment(dir, &attachment)?;
     Ok(printable(
         &path.file_name().unwrap_or_default().to_string_lossy(),
     ))

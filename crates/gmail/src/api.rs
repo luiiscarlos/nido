@@ -55,10 +55,10 @@ impl From<ApiError> for Error {
             ApiError::Other(e) => e,
             ApiError::Status(401) => Error::InvalidCredentials,
             ApiError::Status(403) => Error::Protocol(
-                "Gmail denegó el acceso (403); comprueba que Gmail API está activada".into(),
+                "Gmail denied access (403); check that the Gmail API is enabled".into(),
             ),
             ApiError::Status(404) => Error::NotFound,
-            ApiError::Status(s) => Error::Protocol(format!("Gmail respondió con HTTP {s}")),
+            ApiError::Status(s) => Error::Protocol(format!("Gmail answered HTTP {s}")),
         }
     }
 }
@@ -77,7 +77,7 @@ impl Api {
             .redirect(redirect::Policy::none())
             .timeout(Duration::from_secs(30))
             .build()
-            .map_err(|_| Error::Network("no se pudo preparar el cliente HTTPS".into()))?;
+            .map_err(|_| Error::Network("cannot set up the HTTPS client".into()))?;
         Ok(Self {
             http,
             base: Url::parse(BASE_URL).expect("URL constante"),
@@ -115,7 +115,7 @@ impl Api {
         query: &[(&str, &str)],
         json: Option<&serde_json::Value>,
     ) -> std::result::Result<T, ApiError> {
-        let network = |_| Error::Network("no se pudo contactar con Gmail".into());
+        let network = |_| Error::Network("cannot reach Gmail".into());
         let mut url = self.base.clone();
         url.path_segments_mut()
             .expect("URL con ruta")
@@ -142,7 +142,7 @@ impl Api {
             let mut body = Vec::new();
             while let Some(chunk) = response.chunk().await.map_err(network)? {
                 if body.len() + chunk.len() > MAX_RESPONSE {
-                    let large = Error::Protocol("respuesta de Gmail demasiado grande".into());
+                    let large = Error::Protocol("Gmail response too large".into());
                     return Err(large.into());
                 }
                 body.extend_from_slice(&chunk);
@@ -154,7 +154,7 @@ impl Api {
             if matches!(status, 200 | 204) {
                 // Sin el error original: podría citar el contenido del correo.
                 return serde_json::from_slice(&body)
-                    .map_err(|_| Error::Protocol("respuesta de Gmail ilegible".into()).into());
+                    .map_err(|_| Error::Protocol("unreadable Gmail response".into()).into());
             }
             let ambiguous = method == Method::POST && matches!(status, 500 | 502..=504);
             if attempt == MAX_RETRIES || ambiguous || !is_temporary(status, &body) {
@@ -387,7 +387,7 @@ impl Cursor {
 fn history_id(value: &str) -> Result<u64> {
     value
         .parse()
-        .map_err(|_| Error::Protocol("historyId de Gmail no válido".into()))
+        .map_err(|_| Error::Protocol("invalid Gmail historyId".into()))
 }
 
 /// Parámetros de una petición paginada; `page` vacío pide la primera página.
@@ -533,10 +533,10 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
         let meta: MessageMeta = self
             .get(&["messages", &key.id], &[("format", "raw")])
             .await?;
-        let unreadable = || Error::Protocol("mensaje de Gmail ilegible".into());
+        let unreadable = || Error::Protocol("unreadable Gmail message".into());
         let encoded = meta.raw.as_deref().ok_or_else(unreadable)?;
         if encoded.len() > MAX_RAW {
-            return Err(Error::Protocol("mensaje de Gmail demasiado grande".into()));
+            return Err(Error::Protocol("Gmail message too large".into()));
         }
         let raw = URL_SAFE_NO_PAD
             .decode(encoded.trim_end_matches('='))
@@ -567,9 +567,9 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
             }
             (None, None) => return Ok(Vec::new()),
         };
-        let unreadable = || Error::Protocol("mensaje de Gmail ilegible".into());
+        let unreadable = || Error::Protocol("unreadable Gmail message".into());
         if encoded.len() > MAX_RAW {
-            return Err(Error::Protocol("mensaje de Gmail demasiado grande".into()));
+            return Err(Error::Protocol("Gmail message too large".into()));
         }
         URL_SAFE_NO_PAD
             .decode(encoded.trim_end_matches('='))
@@ -584,7 +584,7 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
         let payload = meta
             .payload
             .take()
-            .ok_or_else(|| Error::Protocol("mensaje de Gmail ilegible".into()))?;
+            .ok_or_else(|| Error::Protocol("unreadable Gmail message".into()))?;
         Ok((meta, payload))
     }
 
@@ -840,7 +840,7 @@ impl<A: Authenticator + Send + Sync> MailBackend for GmailBackend<A> {
             return Ok(vec![]);
         }
         if query.chars().count() > MAX_QUERY {
-            return Err(Error::Protocol("la búsqueda es demasiado larga".into()));
+            return Err(Error::Protocol("the search is too long".into()));
         }
         // Una petición por mensaje: se acota para no agotar la cuota.
         let max = limit.clamp(1, MAX_SEARCH).to_string();
@@ -866,7 +866,7 @@ impl<A: Authenticator + Send + Sync> MailSender for GmailBackend<A> {
 /// A message as Gmail takes it.
 fn encoded(message: &OutgoingMessage, raw: Vec<u8>) -> Result<serde_json::Value> {
     if raw.len() > MAX_SEND {
-        return Err(Error::Protocol("mensaje demasiado grande".into()));
+        return Err(Error::Protocol("message too large".into()));
     }
     let mut body = serde_json::json!({ "raw": URL_SAFE_NO_PAD.encode(raw) });
     if let Some(thread) = &message.thread_id {

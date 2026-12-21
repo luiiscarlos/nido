@@ -64,12 +64,12 @@ impl OAuth {
             .redirect(redirect::Policy::none())
             .timeout(HTTP_TIMEOUT)
             .build()
-            .map_err(|_| Error::Network("no se pudo preparar el cliente HTTPS".into()))?;
+            .map_err(|_| Error::Network("cannot set up the HTTPS client".into()))?;
         Self::with_http(config, http)
     }
 
     fn with_http(config: OAuthConfig, http: reqwest::Client) -> Result<Self> {
-        let bad_url = |_| Error::Protocol("URL de OAuth mal configurada".into());
+        let bad_url = |_| Error::Protocol("bad OAuth URL".into());
         let mut client = BasicClient::new(ClientId::new(config.client_id))
             .set_auth_uri(AuthUrl::new(config.auth_url).map_err(bad_url)?)
             .set_token_uri(TokenUrl::new(config.token_url).map_err(bad_url)?)
@@ -87,14 +87,14 @@ impl OAuth {
 
     /// Inicio de sesión completo. `show_url` recibe la dirección que el usuario debe abrir.
     pub async fn login(&self, show_url: impl FnOnce(&str)) -> Result<Tokens> {
-        let local_error = |_| Error::Network("no se pudo abrir el puerto local".into());
+        let local_error = |_| Error::Network("cannot open the local port".into());
         let listener = TcpListener::bind(("127.0.0.1", 0))
             .await
             .map_err(local_error)?;
         let port = listener.local_addr().map_err(local_error)?.port();
         let client = self.client.clone().set_redirect_uri(
             RedirectUrl::new(format!("http://127.0.0.1:{port}/"))
-                .map_err(|_| Error::Protocol("URL de redirección no válida".into()))?,
+                .map_err(|_| Error::Protocol("invalid redirect URL".into()))?,
         );
 
         let (challenge, verifier) = PkceCodeChallenge::new_random_sha256();
@@ -130,7 +130,7 @@ impl OAuth {
         }
         let refresh = response
             .refresh_token()
-            .ok_or_else(|| Error::Protocol("el servidor no entregó refresh token".into()))?;
+            .ok_or_else(|| Error::Protocol("the server gave no refresh token".into()))?;
         Ok(Tokens {
             access: Secret::new(response.access_token().secret()),
             refresh: Secret::new(refresh.secret()),
@@ -219,9 +219,9 @@ fn token_error(e: BasicRequestTokenError<reqwest::Error>) -> Error {
     use oauth2::RequestTokenError as E;
     match e {
         E::ServerResponse(r) if is_invalid_grant(&r) => Error::InvalidCredentials,
-        E::ServerResponse(_) => Error::Protocol("el servidor rechazó la petición de token".into()),
-        E::Request(_) => Error::Network("no se pudo contactar con el servidor de tokens".into()),
-        _ => Error::Protocol("respuesta de token ilegible".into()),
+        E::ServerResponse(_) => Error::Protocol("the server refused the token request".into()),
+        E::Request(_) => Error::Network("cannot reach the token server".into()),
+        _ => Error::Protocol("unreadable token response".into()),
     }
 }
 

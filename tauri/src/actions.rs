@@ -9,6 +9,7 @@ use nido_domain::ports::MessageStore;
 use nido_store::Store;
 use serde::{Deserialize, Serialize};
 
+use crate::failure::Failure;
 use crate::session::backend_of;
 use crate::views::{Place, ThreadDto, thread_dtos};
 
@@ -48,12 +49,12 @@ fn to_label<'a>(
     mailboxes: &[Mailbox],
     mailbox: &String,
     on: bool,
-) -> Result<Vec<&'a MessageHeader>, String> {
+) -> Result<Vec<&'a MessageHeader>, Failure> {
     if !mailboxes.iter().any(|m| m.id == *mailbox && is_label(m)) {
-        return Err("etiqueta desconocida".into());
+        return Err("unknownLabel".into());
     }
     if on && messages.iter().all(|h| h.flags.draft) {
-        return Err("los borradores no admiten etiquetas".into());
+        return Err("draftsTakeNoLabels".into());
     }
     Ok(messages
         .iter()
@@ -67,15 +68,15 @@ fn relocation(
     mailboxes: &[Mailbox],
     action: &Action,
     place: Option<Place>,
-) -> Result<Change, String> {
+) -> Result<Change, Failure> {
     let of = |role| mailboxes.iter().find(|m| m.role == Some(role));
     let target = match action {
         Action::Move { mailbox } => mailboxes
             .iter()
             .find(|m| m.id == *mailbox)
-            .ok_or("buzón desconocido")?,
-        Action::Spam => of(MailboxRole::Junk).ok_or("esta cuenta no tiene carpeta de spam")?,
-        _ => of(MailboxRole::Inbox).ok_or("esta cuenta no tiene bandeja de entrada")?,
+            .ok_or("unknownMailbox")?,
+        Action::Spam => of(MailboxRole::Junk).ok_or("noSpamFolder")?,
+        _ => of(MailboxRole::Inbox).ok_or("noInbox")?,
     };
     let leaves = [Some(MailboxRole::Inbox), place.map(Place::role)];
     Ok(Change {
@@ -100,22 +101,18 @@ pub async fn act(
     thread: &str,
     action: Action,
     place: Option<Place>,
-) -> Result<bool, String> {
+) -> Result<bool, Failure> {
     let id = AccountId(account);
     if let Action::Pin | Action::Unpin = action {
-        store
-            .set_pinned(&id, thread, matches!(action, Action::Pin))
-            .map_err(|e| e.to_string())?;
+        store.set_pinned(&id, thread, matches!(action, Action::Pin))?;
         return Ok(true);
     }
     let backend = backend_of(store, &id.0)?;
-    let messages = store
-        .thread(&id, thread, place.map(Place::role))
-        .map_err(|e| e.to_string())?;
+    let messages = store.thread(&id, thread, place.map(Place::role))?;
     let Some(latest) = messages.last() else {
-        return Err("la conversación no está en este equipo; sincroniza primero".into());
+        return Err("notOnThisComputer".into());
     };
-    let mailboxes = store.mailboxes(&id).map_err(|e| e.to_string())?;
+    let mailboxes = store.mailboxes(&id)?;
     let inbox = mailboxes
         .iter()
         .find(|m| m.role == Some(MailboxRole::Inbox))
@@ -183,12 +180,10 @@ pub async fn act(
         };
         match result {
             Ok(local) => synced &= local,
-            Err(e) if done == 0 => return Err(e.to_string()),
+            Err(e) if done == 0 => return Err(e.into()),
             Err(e) => {
-                return Err(format!(
-                    "solo se aplicó a {done} de {} mensajes: {e}",
-                    targets.len()
-                ));
+                let count = format!("{done}/{}", targets.len());
+                return Err(Failure::with("partlyDone", count).because(e));
             }
         }
     }
@@ -202,10 +197,8 @@ pub struct MailboxDto {
 }
 
 /// Where a conversation can be moved: the inbox and the person's own mailboxes.
-pub fn move_targets(store: &Store, account: String) -> Result<Vec<MailboxDto>, String> {
-    let mailboxes = store
-        .mailboxes(&AccountId(account))
-        .map_err(|e| e.to_string())?;
+pub fn move_targets(store: &Store, account: String) -> Result<Vec<MailboxDto>, Failure> {
+    let mailboxes = store.mailboxes(&AccountId(account))?;
     Ok(mailboxes
         .into_iter()
         .filter_map(|m| match m.role {
@@ -237,16 +230,14 @@ pub fn thread_labels(
     account: String,
     ids: &[String],
     place: Option<Place>,
-) -> Result<Vec<LabelDto>, String> {
+) -> Result<Vec<LabelDto>, Failure> {
     let account = AccountId(account);
     let threads = ids
         .iter()
         .map(|id| store.thread(&account, id, place.map(Place::role)))
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| e.to_string())?;
+        .collect::<Result<Vec<_>, _>>()?;
     Ok(store
-        .mailboxes(&account)
-        .map_err(|e| e.to_string())?
+        .mailboxes(&account)?
         .into_iter()
         .filter(is_label)
         .map(|m| LabelDto {
@@ -264,43 +255,34 @@ pub fn thread_labels(
 pub struct SearchDto {
     threads: Vec<ThreadDto>,
     /// Why the server could not be asked, if it could not.
-    notice: Option<String>,
+    notice: Option<Failure>,
 }
 
 const LIMIT: usize = 50;
 
 /// Searches every account: only the local copy, or also the server if `remote`.
-pub async fn search(store: &Store, query: &str, remote: bool) -> Result<SearchDto, String> {
+pub async fn search(store: &Store, query: &str, remote: bool) -> Result<SearchDto, Failure> {
     let mut headers = Vec::new();
     let mut notice = None;
-    for account in store.accounts().map_err(|e| e.to_string())? {
+    for account in store.accounts()? {
         if !remote {
-            headers.extend(
-                store
-                    .search(&account.id, query, LIMIT)
-                    .map_err(|e| e.to_string())?,
-            );
+            headers.extend(store.search(&account.id, query, LIMIT)?);
             continue;
         }
         let backend = match backend_of(store, &account.id.0) {
             Ok(backend) => backend,
             // One account that cannot connect must not hide the others' results.
             Err(e) => {
-                headers.extend(
-                    store
-                        .search(&account.id, query, LIMIT)
-                        .map_err(|e| e.to_string())?,
-                );
+                headers.extend(store.search(&account.id, query, LIMIT)?);
                 notice = Some(e);
                 continue;
             }
         };
-        let found = search_account(&backend, store, &account.id, query, LIMIT, Server::Always)
-            .await
-            .map_err(|e| e.to_string())?;
+        let found =
+            search_account(&backend, store, &account.id, query, LIMIT, Server::Always).await?;
         headers.extend(found.headers);
         if let Some(e) = found.server_error {
-            notice = Some(e.to_string());
+            notice = Some(e.into());
         }
     }
     Ok(SearchDto {

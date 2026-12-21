@@ -12,19 +12,21 @@ use nido_gmail::{ClientCredentials, GmailBackend};
 use nido_store::Store;
 use tokio::task::JoinSet;
 
+use crate::failure::Failure;
+
 /// The client embedded at build time (from the `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`
 /// variables, or the secrets of the same name in CI; extractable, Google accepts that for desktop
 /// clients). In development, set them before `npm run tauri -- dev`.
 const EMBEDDED_ID: Option<&str> = option_env!("GOOGLE_CLIENT_ID");
 const EMBEDDED_SECRET: Option<&str> = option_env!("GOOGLE_CLIENT_SECRET");
 
-fn oauth() -> Result<OAuth, String> {
+fn oauth() -> Result<OAuth, Failure> {
     let credentials = match (EMBEDDED_ID, EMBEDDED_SECRET) {
         (Some(id), Some(secret)) => ClientCredentials {
             client_id: id.into(),
             client_secret: Secret::new(secret),
         },
-        _ => return Err("esta compilación no incluye las credenciales de Google".into()),
+        _ => return Err("noGoogleClient".into()),
     };
     OAuth::new(OAuthConfig {
         client_id: credentials.client_id,
@@ -36,7 +38,7 @@ fn oauth() -> Result<OAuth, String> {
             .map(|(k, v)| (k.into(), v.into()))
             .into(),
     })
-    .map_err(|e| e.to_string())
+    .map_err(Failure::from)
 }
 
 /// Only one sign-in at a time (each one listens on its own local port for 5 minutes).
@@ -96,8 +98,8 @@ impl Drop for Busy {
 /// Signs in with Gmail in the system browser, keeps the refresh token in the keyring and saves the
 /// account. Downloads nothing: the window starts a sync afterwards, which can take hours the first
 /// time. Returns the account's address.
-pub async fn add_account(store: &Store) -> Result<String, String> {
-    let _busy = Busy::take(&SIGNING_IN).ok_or("ya hay un inicio de sesión en curso")?;
+pub async fn add_account(store: &Store) -> Result<String, Failure> {
+    let _busy = Busy::take(&SIGNING_IN).ok_or("alreadySigningIn")?;
     let oauth = oauth()?;
     let login = oauth.login(|url| {
         // The URL is built by us from the provider's constants; check it anyway before handing it
@@ -107,55 +109,46 @@ pub async fn add_account(store: &Store) -> Result<String, String> {
         }
     });
     let tokens = tokio::select! {
-        result = login => result.map_err(|e| e.to_string())?,
-        () = CANCEL.notified() => return Err("inicio de sesión cancelado".into()),
+        result = login => result?,
+        () = CANCEL.notified() => return Err("signInCancelled".into()),
     };
-    let email = nido_gmail::profile_email(&tokens.access)
-        .await
-        .map_err(|e| e.to_string())?;
-    KeyringTokenStore
-        .save(&nido_gmail::account_id(&email), &tokens.refresh)
-        .map_err(|e| e.to_string())?;
-    store
-        .save_account(&account(&email))
-        .map_err(|e| e.to_string())?;
+    let email = nido_gmail::profile_email(&tokens.access).await?;
+    KeyringTokenStore.save(&nido_gmail::account_id(&email), &tokens.refresh)?;
+    store.save_account(&account(&email))?;
     Ok(email)
 }
 
 /// Signs an account out: deletes its token and everything kept of it on this computer. Nothing
 /// changes in Gmail. `shown` is the address as the sidebar shows it.
-pub fn remove_account(store: &Store, shown: &str) -> Result<(), String> {
-    let accounts = store.accounts().map_err(|e| e.to_string())?;
+pub fn remove_account(store: &Store, shown: &str) -> Result<(), Failure> {
+    let accounts = store.accounts()?;
     let account = accounts
         .iter()
         .find(|a| nido_app::text::printable(&a.email) == shown)
-        .ok_or("cuenta desconocida")?;
+        .ok_or("unknownAccount")?;
     // A running sync would write the account back.
-    let _claim =
-        Claim::take(&mut claimed(), &account.id).ok_or("espera a que termine la sincronización")?;
-    KeyringTokenStore
-        .delete(&account.id)
-        .map_err(|e| e.to_string())?;
-    store.remove_account(&account.id).map_err(|e| e.to_string())
+    let _claim = Claim::take(&mut claimed(), &account.id).ok_or("syncRunning")?;
+    KeyringTokenStore.delete(&account.id)?;
+    store.remove_account(&account.id).map_err(Failure::from)
 }
 
 pub type Backend = GmailBackend<OAuthAuthenticator<KeyringTokenStore>>;
 
-fn backend(email: &str) -> Result<Backend, String> {
+fn backend(email: &str) -> Result<Backend, Failure> {
     GmailBackend::new(
         OAuthAuthenticator::new(oauth()?, KeyringTokenStore),
         nido_gmail::account_id(email),
     )
-    .map_err(|e| e.to_string())
+    .map_err(Failure::from)
 }
 
 /// The backend of a connected account, by the id the window sends; unknown ids are refused.
-pub fn backend_of(store: &Store, id: &str) -> Result<Backend, String> {
-    let accounts = store.accounts().map_err(|e| e.to_string())?;
+pub fn backend_of(store: &Store, id: &str) -> Result<Backend, Failure> {
+    let accounts = store.accounts()?;
     let account = accounts
         .iter()
         .find(|a| a.id.0 == id)
-        .ok_or("cuenta desconocida")?;
+        .ok_or("unknownAccount")?;
     backend(&account.email)
 }
 
@@ -167,11 +160,9 @@ fn account(email: &str) -> Account {
     }
 }
 
-async fn sync_one(store: &Store, account: &Account) -> Result<(), String> {
+async fn sync_one(store: &Store, account: &Account) -> Result<(), Failure> {
     let backend = backend(&account.email)?;
-    nido_app::sync::sync_account(&backend, store, account)
-        .await
-        .map_err(|e| e.to_string())?;
+    nido_app::sync::sync_account(&backend, store, account).await?;
     // Best effort: the mail is already here, and a body that is missing downloads when opened.
     let _ = nido_app::prefetch::prefetch_recent(&backend, store, &account.id).await;
     Ok(())
@@ -179,11 +170,11 @@ async fn sync_one(store: &Store, account: &Account) -> Result<(), String> {
 
 /// The accounts no one else is syncing or removing, claimed. Listed with the claims locked: an
 /// account being removed is either still claimed or already gone, never written back.
-fn claim_free(store: &Store) -> Result<Vec<(Account, Claim)>, String> {
+fn claim_free(store: &Store) -> Result<Vec<(Account, Claim)>, Failure> {
     let mut claimed = claimed();
-    let accounts = store.accounts().map_err(|e| e.to_string())?;
+    let accounts = store.accounts()?;
     if accounts.is_empty() {
-        return Err("no hay cuentas que sincronizar".into());
+        return Err("noAccounts".into());
     }
     Ok(accounts
         .into_iter()
@@ -194,7 +185,7 @@ fn claim_free(store: &Store) -> Result<Vec<(Account, Claim)>, String> {
 /// Syncs every account at once, so a long first download holds back no other, and keeps their
 /// recent bodies. An account already syncing is left to the sync that has it. One account failing
 /// does not stop the others. `false`: `stop_sync` cut it short.
-pub async fn sync_all(store: &Arc<Store>) -> Result<bool, String> {
+pub async fn sync_all(store: &Arc<Store>) -> Result<bool, Failure> {
     let mut stop = std::pin::pin!(STOP_SYNC.notified());
     let mut tasks = JoinSet::new();
     for (account, claim) in claim_free(store)? {
@@ -222,7 +213,7 @@ pub async fn sync_all(store: &Arc<Store>) -> Result<bool, String> {
     }
     match failed {
         0 => Ok(true),
-        n => Err(format!("{n} cuentas no se sincronizaron")),
+        n => Err(Failure::with("notSynced", n)),
     }
 }
 

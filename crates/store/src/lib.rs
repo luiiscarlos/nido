@@ -49,7 +49,7 @@ pub struct Store {
 /// No copia el error original: puede citar SQL o nombres de columnas.
 fn db_error(e: rusqlite::Error) -> Error {
     let code = e.sqlite_error_code();
-    Error::Storage(format!("fallo de la base de datos ({code:?})"))
+    Error::Storage(format!("database failure ({code:?})"))
 }
 
 impl Store {
@@ -62,14 +62,14 @@ impl Store {
         let hex = key.expose();
         // La clave se interpola en el PRAGMA: solo se admite hexadecimal de 256 bits.
         if hex.len() != 64 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
-            return Err(Error::Storage("la clave de la base no es válida".into()));
+            return Err(Error::Storage("invalid database key".into()));
         }
         conn.execute_batch(&format!("PRAGMA key = \"x'{hex}'\";"))
             .map_err(db_error)?;
         // Con clave incorrecta, la primera lectura falla.
         conn.execute_batch("PRAGMA foreign_keys = ON; PRAGMA temp_store = MEMORY;")
             .and_then(|()| conn.query_row("SELECT count(*) FROM sqlite_master", [], |_| Ok(())))
-            .map_err(|_| Error::Storage("no se puede abrir la base (¿clave incorrecta?)".into()))?;
+            .map_err(|_| Error::Storage("cannot open the database (wrong key?)".into()))?;
         conn.create_scalar_function(
             "subject_key",
             1,
@@ -90,7 +90,7 @@ impl Store {
     fn conn(&self) -> Result<std::sync::MutexGuard<'_, Connection>> {
         self.conn
             .lock()
-            .map_err(|_| Error::Storage("la base quedó en un estado inconsistente".into()))
+            .map_err(|_| Error::Storage("the database was left in an inconsistent state".into()))
     }
 }
 
@@ -101,7 +101,7 @@ fn migrate(conn: &mut Connection) -> Result<()> {
     let done = usize::try_from(done).unwrap_or(usize::MAX);
     if done > MIGRATIONS.len() {
         return Err(Error::Storage(
-            "la base es de una versión más nueva de nido".into(),
+            "the database is from a newer version of nido".into(),
         ));
     }
     for (i, sql) in MIGRATIONS.iter().enumerate().skip(done) {
@@ -176,7 +176,7 @@ fn fts_query(text: &str) -> Option<String> {
 }
 
 fn corrupt() -> Error {
-    Error::Storage("datos locales con formato inesperado".into())
+    Error::Storage("unexpected format in the local data".into())
 }
 
 fn parse_addresses(text: &str) -> Result<Vec<Address>> {
@@ -292,7 +292,7 @@ impl MessageStore for Store {
             || page.removed.iter().any(|k| &k.account != account)
         {
             return Err(Error::Storage(
-                "la página contiene mensajes de otra cuenta".into(),
+                "the page has messages of another account".into(),
             ));
         }
         let mut conn = self.conn()?;
@@ -433,7 +433,7 @@ impl MessageStore for Store {
 
     fn set_pinned(&self, account: &AccountId, thread: &str, pinned: bool) -> Result<()> {
         if thread.is_empty() || thread.len() > 256 || thread.chars().any(char::is_control) {
-            return Err(Error::Storage("conversación no válida".into()));
+            return Err(Error::Storage("invalid conversation".into()));
         }
         let sql = if pinned {
             "INSERT OR IGNORE INTO pinned_threads (account, thread) VALUES (?1, ?2)"
@@ -459,7 +459,7 @@ impl MessageStore for Store {
                 .map_err(db_error)?
                 .is_some();
             if n >= MAX_PINNED && !already {
-                return Err(Error::Storage("demasiadas conversaciones fijadas".into()));
+                return Err(Error::Storage("too many pinned conversations".into()));
             }
         }
         // A pin for an account that does not exist violates the foreign key and fails.
@@ -789,7 +789,7 @@ impl Preferences for Store {
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'));
         if !valid || value.len() > MAX_PREFERENCE {
-            return Err(Error::Storage("preferencia no válida".into()));
+            return Err(Error::Storage("invalid preference".into()));
         }
         self.conn()?
             .execute(

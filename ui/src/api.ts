@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { explain, type Failure } from "./errors";
 
 /** The views whose messages the others leave out: reading and acting there only reaches what is in them. */
 export type Place = "trash" | "spam" | null;
@@ -131,47 +132,54 @@ export interface Draft {
   files: { name: string; contentType: string; data: string }[];
 }
 
+/** A command. It fails with the text to show. */
+const call = <T>(command: string, args?: Record<string, unknown>): Promise<T> =>
+  invoke<T>(command, args).catch((e) => {
+    throw explain(e);
+  });
+
 export const api = {
   /** `saved`: id of the draft it finishes. `false`: that draft is gone and nothing was sent. */
-  send: (draft: Draft, saved: string | null) => invoke<boolean>("send", { draft, saved }),
+  send: (draft: Draft, saved: string | null) => call<boolean>("send", { draft, saved }),
   /** Returns the id of the draft, which may not be `saved`. */
-  saveDraft: (draft: Draft, saved: string | null) => invoke<string>("save_draft", { draft, saved }),
+  saveDraft: (draft: Draft, saved: string | null) => call<string>("save_draft", { draft, saved }),
   /** For good: it does not go to the trash. */
-  deleteDraft: (account: string, id: string) => invoke<void>("delete_draft", { account, id }),
+  deleteDraft: (account: string, id: string) => call<void>("delete_draft", { account, id }),
   /** The draft the message `id` belongs to. `formatted`: saving it keeps only the text. */
   openDraft: (account: string, id: string) =>
-    invoke<{ id: string; formatted: boolean; draft: Draft }>("open_draft", { account, id }),
+    call<{ id: string; formatted: boolean; draft: Draft }>("open_draft", { account, id }),
   /** Saves it in Downloads and returns the file name. */
   saveAttachment: (account: string, id: string, index: number) =>
-    invoke<string>("save_attachment", { account, id, index }),
-  removeAccount: (email: string) => invoke<void>("remove_account", { email }),
+    call<string>("save_attachment", { account, id, index }),
+  removeAccount: (email: string) => call<void>("remove_account", { email }),
   /** `false`: done on the server, the local copy catches up with the next sync. */
-  act: (account: string, id: string, action: Action, place: Place) => invoke<boolean>("act", { account, id, action, place }),
-  moveTargets: (account: string) => invoke<Mailbox[]>("move_targets", { account }),
+  act: (account: string, id: string, action: Action, place: Place) => call<boolean>("act", { account, id, action, place }),
+  moveTargets: (account: string) => call<Mailbox[]>("move_targets", { account }),
   /** The labels of the account, and how many of the conversations `ids` carry each one. */
-  threadLabels: (account: string, ids: string[], place: Place) => invoke<Label[]>("thread_labels", { account, ids, place }),
-  search: (query: string, remote: boolean) => invoke<SearchResults>("search", { query, remote }),
-  openLink: (url: string) => invoke<void>("open_link", { url }),
-  cancelLogin: () => invoke<void>("cancel_login"),
-  thread: (account: string, id: string, place: Place) => invoke<Message[]>("thread", { account, id, place }),
+  threadLabels: (account: string, ids: string[], place: Place) => call<Label[]>("thread_labels", { account, ids, place }),
+  search: (query: string, remote: boolean): Promise<SearchResults> =>
+    call<Omit<SearchResults, "notice"> & { notice: Failure | null }>("search", { query, remote }).then((r) => ({ ...r, notice: r.notice && explain(r.notice) })),
+  openLink: (url: string) => call<void>("open_link", { url }),
+  cancelLogin: () => call<void>("cancel_login"),
+  thread: (account: string, id: string, place: Place) => call<Message[]>("thread", { account, id, place }),
   messageBody: (account: string, id: string, images = false) =>
-    invoke<Message>("message_body", { account, id, images }),
-  accounts: () => invoke<string[]>("accounts"),
+    call<Message>("message_body", { account, id, images }),
+  accounts: () => call<string[]>("accounts"),
   /** Goes with the address on what the account sends; empty if it has none. */
-  senderName: (account: string) => invoke<string>("sender_name", { account }),
+  senderName: (account: string) => call<string>("sender_name", { account }),
   /** Returns the name as it was kept. */
-  setSenderName: (account: string, name: string) => invoke<string>("set_sender_name", { account, name }),
-  addAccount: () => invoke<string>("add_account"),
+  setSenderName: (account: string, name: string) => call<string>("set_sender_name", { account, name }),
+  addAccount: () => call<string>("add_account"),
   /** `false`: stopped with `stopSync`. */
-  sync: () => invoke<boolean>("sync"),
-  stopSync: () => invoke<void>("stop_sync"),
-  views: () => invoke<UnifiedView[]>("views"),
-  setViewOrder: (ids: string[]) => invoke<void>("set_view_order", { ids }),
-  accountMailboxes: () => invoke<AccountBoxes[]>("account_mailboxes"),
-  hiddenViews: () => invoke<string[]>("hidden_views"),
-  setHiddenViews: (ids: string[]) => invoke<void>("set_hidden_views", { ids }),
+  sync: () => call<boolean>("sync"),
+  stopSync: () => call<void>("stop_sync"),
+  views: () => call<UnifiedView[]>("views"),
+  setViewOrder: (ids: string[]) => call<void>("set_view_order", { ids }),
+  accountMailboxes: () => call<AccountBoxes[]>("account_mailboxes"),
+  hiddenViews: () => call<string[]>("hidden_views"),
+  setHiddenViews: (ids: string[]) => call<void>("set_hidden_views", { ids }),
   /** In the order kept for the view. */
   threads: (view: string, offset: number, filters: Filters) =>
-    invoke<ThreadsPage>("threads", { view, offset, ...filters }),
-  setSort: (view: string, sort: Sort) => invoke<void>("set_sort", { view, sort }),
+    call<ThreadsPage>("threads", { view, offset, ...filters }),
+  setSort: (view: string, sort: Sort) => call<void>("set_sort", { view, sort }),
 };

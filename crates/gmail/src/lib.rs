@@ -25,7 +25,7 @@ impl ClientCredentials {
     pub fn from_env() -> Result<Self> {
         let var = |name: &str| {
             std::env::var(name)
-                .map_err(|_| Error::Storage(format!("falta la variable de entorno {name}")))
+                .map_err(|_| Error::Storage(format!("missing environment variable {name}")))
         };
         Ok(Self {
             client_id: var("GOOGLE_CLIENT_ID")?,
