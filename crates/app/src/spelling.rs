@@ -8,6 +8,8 @@ use nido_domain::ports::{Preferences, SpellChecker};
 const OWN_WORDS: &str = "spelling.words";
 /// Longest word that is checked or kept, in characters: past it, it is not one.
 const MAX_WORD: usize = 50;
+/// Longest text that is corrected at once, in bytes.
+const MAX_TYPED: usize = 200;
 const MAX_SUGGESTIONS: usize = 5;
 
 /// Where each misspelled word starts and ends, in UTF-16 units (how the window counts).
@@ -49,6 +51,78 @@ pub fn suggestions(checker: &impl SpellChecker, word: &str) -> Vec<String> {
     let mut found = checker.suggest(word);
     found.truncate(MAX_SUGGESTIONS);
     found
+}
+
+/// `typed`, something between two spaces, with its misspelled words fixed. `None`: nothing in it is
+/// a safe fix, see [`safe_fix`].
+pub fn corrected(
+    checker: &impl SpellChecker,
+    own: &impl Preferences,
+    typed: &str,
+) -> Result<Option<String>> {
+    // Suggestions are slow: a pasted wall of text would keep the dictionary busy for long.
+    if typed.len() > MAX_TYPED {
+        return Ok(None);
+    }
+    let units: Vec<u16> = typed.encode_utf16().collect();
+    let mut fixed = String::new();
+    let mut at = 0;
+    for (start, end) in misspelled(checker, own, typed)? {
+        let word = String::from_utf16_lossy(&units[start..end]);
+        if let Some(right) = safe_fix(checker, &word) {
+            fixed += &String::from_utf16_lossy(&units[at..start]);
+            fixed += &right;
+            at = end;
+        }
+    }
+    fixed += &String::from_utf16_lossy(&units[at..]);
+    Ok((at > 0).then_some(fixed))
+}
+
+/// What the person surely meant: the only word that differs just in its accents or, if there is
+/// none, the best suggestion when it only has two letters in another order. Nothing that
+/// starts with a capital: it may be a name, and «Martin» may be right.
+fn safe_fix(checker: &impl SpellChecker, word: &str) -> Option<String> {
+    if word.starts_with(char::is_uppercase) {
+        return None;
+    }
+    let found = checker.suggest(word);
+    let plain = without_accents(word);
+    let mut accents = found.iter().filter(|s| without_accents(s) == plain);
+    match (accents.next(), accents.next()) {
+        (Some(only), None) => Some(only.clone()),
+        (None, _) => found.first().filter(|s| is_swap(word, s)).cloned(),
+        _ => None,
+    }
+}
+
+/// shortcut: only the accents of western languages, add the rest with their dictionaries.
+fn without_accents(word: &str) -> String {
+    let plain = |c| match c {
+        'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' => 'a',
+        'é' | 'è' | 'ê' | 'ë' => 'e',
+        'í' | 'ì' | 'î' | 'ï' => 'i',
+        'ó' | 'ò' | 'ô' | 'ö' | 'õ' => 'o',
+        'ú' | 'ù' | 'û' | 'ü' => 'u',
+        'ñ' => 'n',
+        'ç' => 'c',
+        _ => c,
+    };
+    word.chars().map(plain).collect()
+}
+
+/// Two letters in a row that changed places, and nothing else.
+fn is_swap(a: &str, b: &str) -> bool {
+    let mut a: Vec<char> = a.chars().collect();
+    let b: Vec<char> = b.chars().collect();
+    let Some(at) = a.iter().zip(&b).position(|(x, y)| x != y) else {
+        return false;
+    };
+    if at + 1 >= a.len() {
+        return false;
+    }
+    a.swap(at, at + 1);
+    a == b
 }
 
 /// From now on the word is right, in any language. What is not a word is ignored.
@@ -184,6 +258,48 @@ mod tests {
         }
         assert_eq!(own.0.borrow().as_deref(), Some("nido\nzeta"));
         assert_eq!(marked("nido Nido zeta mal", &own), ["mal"]);
+    }
+
+    #[test]
+    fn only_what_is_surely_meant_is_corrected() {
+        /// Offers these for any word, and knows only them.
+        struct Offers(&'static [&'static str]);
+        impl SpellChecker for Offers {
+            fn knows(&self, word: &str) -> bool {
+                self.0.contains(&word)
+            }
+            fn suggest(&self, _: &str) -> Vec<String> {
+                self.0.iter().map(|s| s.to_string()).collect()
+            }
+        }
+        let fix =
+            |typed: &str, offers| corrected(&Offers(offers), &Kept::default(), typed).unwrap();
+        for (typed, offers, right) in [
+            ("reunion", &["reunión"][..], "reunión"),
+            ("«tambien»,", &["cambien", "también"], "«también»,"),
+            ("qeu", &["que", "qu"], "que"),
+            ("👋qeu-qeu", &["que"], "👋que-que"),
+        ] {
+            assert_eq!(fix(typed, offers).as_deref(), Some(right), "{typed}");
+        }
+        for (typed, offers) in [
+            ("envio", &["envío", "envió"][..]),
+            ("tenmos", &["tenemos"]),
+            ("thier", &["tier", "their"]),
+            ("Martin", &["Martín", "martín"]),
+            ("reunion.com", &["reunión"]),
+            ("email", &[]),
+            ("reunión", &["reunión"]),
+        ] {
+            assert_eq!(fix(typed, offers), None, "{typed}");
+        }
+        assert_eq!(fix(&"qeu-".repeat(MAX_TYPED), &["que"]), None);
+        let own = Kept::default();
+        add_word(&own, "reunion").unwrap();
+        assert_eq!(
+            corrected(&Offers(&["reunión"]), &own, "reunion").unwrap(),
+            None
+        );
     }
 
     #[test]

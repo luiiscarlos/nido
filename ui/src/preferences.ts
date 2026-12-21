@@ -46,10 +46,12 @@ export function useAppearance() {
 /** How the messages are checked while they are written. Its language is apart from the one of the window. */
 export function useWriting() {
   const [spelling, setSpelling] = useState(() => localStorage.getItem("spelling") !== "off");
+  const [correcting, setCorrecting] = useState(() => localStorage.getItem("correct-typing") === "on");
   const [language, setLanguage] = useState(() => readLanguage("writing-language"));
   useEffect(() => localStorage.setItem("spelling", spelling ? "on" : "off"), [spelling]);
+  useEffect(() => localStorage.setItem("correct-typing", correcting ? "on" : "off"), [correcting]);
   useEffect(() => localStorage.setItem("writing-language", language), [language]);
-  return { spelling, setSpelling, language, setLanguage, dictionary: spelling ? dictionaryOf(language) : null };
+  return { spelling, setSpelling, correcting, setCorrecting, language, setLanguage, dictionary: spelling ? dictionaryOf(language) : null };
 }
 
 /** `null`: nido does not have the one of the system, and another would mark everything. */

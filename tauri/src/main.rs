@@ -564,6 +564,7 @@ fn main() {
             discard_queued,
             spelling::check_spelling,
             spelling::suggest_spelling,
+            spelling::correct_spelling,
             spelling::add_word
         ])
         .run(tauri::generate_context!())

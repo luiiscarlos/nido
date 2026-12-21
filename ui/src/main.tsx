@@ -630,7 +630,7 @@ function App() {
           </div>
         )}
         {draft && (
-          <Composer start={draft} accounts={accounts ?? []} onClose={closeDraft} onLeave={mayLeave} onUnqueued={loadOutbox} spelling={proofing.dictionary} />
+          <Composer start={draft} accounts={accounts ?? []} onClose={closeDraft} onLeave={mayLeave} onUnqueued={loadOutbox} spelling={proofing.dictionary} correcting={proofing.correcting} />
         )}
         {!draft && accounts?.length !== 0 && (
           <Reader

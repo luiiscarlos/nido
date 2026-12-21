@@ -1,6 +1,6 @@
 # 05 · Corrector en el redactor
 
-Subraya las faltas al escribir y la persona elige la sugerencia. Estado (2026-12-19): bloque 1 hecho (`feat/corrector`); faltan el 2 y el 3.
+Subraya las faltas al escribir y la persona elige la sugerencia. Estado (2026-12-19): hechos el 1 (`feat/corrector`) y el 2 (`feat/corregir-al-escribir`); falta el 3.
 
 ## Qué corrector
 Va dentro de nido y es igual en Windows y en Linux (decisión de Luis, 2026-12-19: no depender del sistema).
@@ -35,7 +35,13 @@ Cuándo se descarga y se carga cada uno (decisión de Luis, 2026-12-19):
 - **Ajustes > Redacción** (página nueva): «Revisar la ortografía» (encendido), «Idioma» (el del sistema por defecto, aparte del de la app) y «Corregir al escribir» (apagado).
 
 ## Corregir al escribir
-Solo lo muy seguro: cuando hay una única sugerencia y cambia solo las tildes o dos letras de sitio («reunion», «tambien»), al terminar la palabra. Ctrl Z lo deshace. «envio» no se toca: puede ser «envío» o «envió».
+Solo lo muy seguro, al escribir un espacio o Intro tras la palabra:
+- Una única palabra del diccionario cambia solo en las tildes («reunion», «tambien»). «envio» no se toca: puede ser «envío» o «envió».
+- Si no hay ninguna, la mejor sugerencia, si solo tiene dos letras seguidas cambiadas de sitio («qeu»).
+
+No toca lo que empieza por mayúscula: puede ser un nombre («Martin»), y el diccionario no los distingue. Ctrl Z lo deshace y nido no vuelve a corregir esa palabra en el mensaje.
+
+Límite: una palabra de otro idioma puede cambiar («cafe» pasa a «café» al escribir en español).
 
 ## Arquitectura
 - Puerto `SpellChecker` en `domain`: revisar y sugerir.
@@ -44,5 +50,5 @@ Solo lo muy seguro: cuando hay una única sugerencia y cambia solo las tildes o 
 
 ## Bloques
 1. **Corrector (hecho):** crate, español e inglés, subrayado, menú y ajustes.
-2. **Corregir al escribir.**
+2. **Corregir al escribir (hecho).**
 3. **Más idiomas:** descargarlos al elegirlos y quitarlos desde Ajustes.

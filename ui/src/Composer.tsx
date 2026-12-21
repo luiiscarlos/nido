@@ -75,9 +75,11 @@ interface Props {
   onUnqueued: () => Promise<void>;
   /** The language the message is checked in. `null`: it is not. */
   spelling: Language | null;
+  /** The surest mistakes are fixed while typing. */
+  correcting: boolean;
 }
 
-export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelling }: Props) {
+export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelling, correcting }: Props) {
   const [account, setAccount] = useState(start.account);
   const [to, setTo] = useState(start.to);
   const [cc, setCc] = useState(start.cc ?? "");
@@ -241,7 +243,7 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
         <label className={field}><span className={name}>{t("Cc")}</span><input className={input} value={cc} onChange={(e) => setCc(e.target.value)} /></label>
         <label className={field}><span className={name}>{t("Cco")}</span><input className={input} value={bcc} onChange={(e) => setBcc(e.target.value)} /></label>
         <label className={field}><span className={name}>{t("Asunto")}</span><input className={input} value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
-        <MessageField value={text} onChange={setText} autoFocus={!!to} spelling={spelling} onError={setError} />
+        <MessageField value={text} onChange={setText} autoFocus={!!to} spelling={spelling} correcting={correcting} onError={setError} />
         {start.formatted && <p className="pb-3 text-xs text-muted-foreground">{t("Este borrador tiene formato. Si lo cambias o lo envías desde aquí, se quedará solo el texto.")}</p>}
         {start.mode.kind === "reply" && <p className="pb-3 text-xs text-muted-foreground">{t("Si el mensaje original tiene texto plano, se cita al enviar.")}</p>}
         {start.mode.kind === "forward" && <p className="pb-3 text-xs text-muted-foreground">{t("El mensaje original y sus adjuntos se incluyen al enviar.")}</p>}

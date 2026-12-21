@@ -44,6 +44,23 @@ pub fn check_spelling(
     )?)
 }
 
+/// What was just typed with its surest mistakes fixed, or nothing to change.
+#[tauri::command(async)]
+pub fn correct_spelling(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    speller: tauri::State<Speller>,
+    typed: String,
+    language: String,
+) -> Result<Option<String>, Failure> {
+    let dictionary = speller.dictionary(language_of(&language))?;
+    Ok(spelling::corrected(
+        &*dictionary,
+        &*core.store(&app)?,
+        &typed,
+    )?)
+}
+
 #[tauri::command(async)]
 pub fn suggest_spelling(
     speller: tauri::State<Speller>,
