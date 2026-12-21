@@ -1,7 +1,7 @@
 //! Sends the mail of the outbox: once each, and none lost.
 
 use nido_domain::error::{Error, Result};
-use nido_domain::model::{AccountId, Held};
+use nido_domain::model::{AccountId, Delivery, Held, OutgoingMessage};
 use nido_domain::ports::{MailDrafts, Outbox};
 
 /// Sends what the account has waiting, oldest first, and returns how many went out. An error means
@@ -61,6 +61,72 @@ where
     Ok(sent)
 }
 
+/// How a message just written ended up.
+#[derive(Debug)]
+pub enum Outcome {
+    Sent,
+    /// It stays in the outbox, and why if it is known.
+    Waiting(Option<Error>),
+    /// Not sent, and not in the outbox either: the draft it finished is gone.
+    DraftGone,
+    /// Not taken by the provider, and not in the outbox either. `draft`: what is left of it there.
+    Rejected {
+        draft: Option<String>,
+    },
+}
+
+/// Sends a message through the outbox, so that closing or losing the connection halfway does not
+/// lose it. `draft`: the provider's draft it finishes. Not at once with another `deliver`.
+pub async fn send<B, S>(
+    backend: &B,
+    store: &S,
+    account: &AccountId,
+    message: &OutgoingMessage,
+    draft: Option<&str>,
+) -> Result<Outcome>
+where
+    B: MailDrafts + Sync,
+    S: Outbox + Sync,
+{
+    let id = store.enqueue(account, message, draft)?;
+    let why = deliver(backend, store, account).await.err();
+    // From here on it may have been sent: never an error, which would invite to send it again.
+    let item = match store.queued(id) {
+        Ok(Some(item)) => item,
+        Ok(None) => return Ok(Outcome::Sent),
+        Err(e) => return Ok(Outcome::Waiting(Some(e))),
+    };
+    let Some(held) = item.delivery.held else {
+        return Ok(Outcome::Waiting(why));
+    };
+    // Who wrote it is still there to put it right.
+    if let Err(e) = store.dequeue(id) {
+        return Ok(Outcome::Waiting(Some(e)));
+    }
+    Ok(match held {
+        Held::DraftGone => Outcome::DraftGone,
+        Held::Rejected | Held::Editing => Outcome::Rejected {
+            draft: item.delivery.draft,
+        },
+    })
+}
+
+/// Lets a held message be tried again. If its draft is gone it goes out from a new one: only when
+/// the person has said so.
+pub fn release(store: &impl Outbox, id: i64) -> Result<()> {
+    let mut delivery = store.queued(id)?.ok_or(Error::NotFound)?.delivery;
+    if delivery.held == Some(Held::DraftGone) {
+        delivery = Delivery::default();
+    }
+    delivery.held = None;
+    store.set_delivery(id, &delivery)
+}
+
+/// It may have been sent and the next try will tell: until then it cannot be changed nor dropped.
+pub fn unsure(delivery: &Delivery) -> bool {
+    delivery.tried && delivery.held.is_none()
+}
+
 /// Failures that are not about the message.
 fn waits(e: &Error) -> bool {
     matches!(
@@ -72,12 +138,12 @@ fn waits(e: &Error) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nido_domain::model::{Address, Delivery, MessageBody, MessageKey, OutgoingMessage, Queued};
+    use nido_domain::model::{Address, MessageBody, MessageKey, Queued, Waiting};
     use std::collections::BTreeSet;
     use std::sync::Mutex;
 
     /// What goes wrong in the next request.
-    #[derive(Clone, Copy, PartialEq)]
+    #[derive(Clone, Copy, Debug, PartialEq)]
     enum Fault {
         Offline,
         /// Done, but the answer never arrives.
@@ -164,6 +230,12 @@ mod tests {
             let items = self.0.lock().unwrap();
             let next = |i: &&Queued| i.id > after && i.delivery.held.is_none();
             Ok(items.iter().find(next).cloned())
+        }
+        fn queued(&self, id: i64) -> Result<Option<Queued>> {
+            Ok(self.0.lock().unwrap().iter().find(|i| i.id == id).cloned())
+        }
+        fn waiting(&self) -> Result<Vec<Waiting>> {
+            unimplemented!()
         }
         fn set_delivery(&self, id: i64, delivery: &Delivery) -> Result<()> {
             let mut items = self.0.lock().unwrap();
@@ -288,6 +360,49 @@ mod tests {
             assert_eq!(left[0].1.held, Some(Held::Rejected));
             assert!(!left[0].1.tried);
         }
+    }
+
+    #[tokio::test]
+    async fn what_is_written_goes_out_waits_or_comes_back() {
+        let (gone, lost) = (Some("gone"), vec![None, Some(Fault::AnswerLost)]);
+        type Check = fn(&Outcome) -> bool;
+        let cases: [(_, _, Check, usize); 5] = [
+            (vec![], None, |o| matches!(o, Outcome::Sent), 0),
+            (
+                vec![Some(Fault::Offline)],
+                None,
+                |o| matches!(o, Outcome::Waiting(Some(Error::Network(_)))),
+                1,
+            ),
+            (lost, None, |o| matches!(o, Outcome::Waiting(Some(_))), 1),
+            (vec![], gone, |o| matches!(o, Outcome::DraftGone), 0),
+            (
+                vec![None, Some(Fault::Refused)],
+                None,
+                |o| matches!(o, Outcome::Rejected { draft: Some(d) } if d == "d1"),
+                0,
+            ),
+        ];
+        for (faults, draft, expected, left) in cases {
+            let (server, local) = (Server::failing(&faults), Local::default());
+            let outcome = send(&server, &local, &account(), &message("one"), draft)
+                .await
+                .unwrap();
+            assert!(expected(&outcome), "{faults:?} {outcome:?}");
+            assert_eq!(local.left().len(), left);
+        }
+    }
+
+    #[tokio::test]
+    async fn a_held_message_goes_out_again_only_when_released() {
+        let server = Server::default();
+        let local = Local::with(&["one"], Some("gone"));
+        assert_eq!(deliver(&server, &local, &account()).await.unwrap(), 0);
+        assert_eq!(deliver(&server, &local, &account()).await.unwrap(), 0);
+        release(&local, 1).unwrap();
+        assert_eq!(deliver(&server, &local, &account()).await.unwrap(), 1);
+        assert_eq!(server.sent(), ["one"]);
+        assert!(matches!(release(&local, 1), Err(Error::NotFound)));
     }
 
     #[tokio::test]

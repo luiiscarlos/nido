@@ -30,6 +30,11 @@ fn main() {
             "set_sender_name",
             "add_account",
             "sync",
+            "outbox",
+            "deliver_outbox",
+            "release_queued",
+            "edit_queued",
+            "discard_queued",
         ]),
     ))
     .expect("failed to run tauri-build");

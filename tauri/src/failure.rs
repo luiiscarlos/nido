@@ -85,6 +85,7 @@ mod tests {
             include_str!("compose.rs"),
             include_str!("failure.rs"),
             include_str!("main.rs"),
+            include_str!("outbox.rs"),
             include_str!("session.rs"),
             include_str!("views.rs"),
         ];

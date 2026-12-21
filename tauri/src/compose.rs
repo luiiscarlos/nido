@@ -9,11 +9,12 @@ use nido_domain::error::Error;
 use nido_domain::model::{
     Account, Address, Message, MessageBody, MessageKey, OutgoingAttachment, OutgoingMessage,
 };
-use nido_domain::ports::{MailBackend, MailDrafts, MailSender, MessageStore};
+use nido_domain::ports::{MailBackend, MailDrafts, MessageStore, Outbox};
 use nido_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::failure::Failure;
+use crate::outbox::{self, Fate};
 use crate::session::{Backend, backend_of};
 
 /// Gmail takes 25 MiB and attachments grow by a third when encoded.
@@ -116,7 +117,7 @@ async fn outgoing(
     store: &Store,
     draft: Draft,
     finished: bool,
-) -> Result<(Backend, OutgoingMessage), Failure> {
+) -> Result<(Account, Backend, OutgoingMessage), Failure> {
     let account = account_of(store, &draft.account)?;
     let list = |field: &str| -> Result<Vec<Address>, Failure> {
         addresses(field).filter(|a| finished || a.is_ok()).collect()
@@ -191,26 +192,19 @@ async fn outgoing(
     (message.to, message.cc, message.bcc) = (to, cc, bcc);
     message.subject = draft.subject;
     message.attachments.extend(files);
-    Ok((backend, message))
+    Ok((account, backend, message))
 }
 
-/// Sends it, as the final version of the draft `saved` if there is one. `false`: that draft is no
-/// longer in Gmail and nothing was sent.
-pub async fn send(store: &Store, draft: Draft, saved: Option<&str>) -> Result<bool, Failure> {
-    let (backend, message) = outgoing(store, draft, true).await?;
-    let sent = match saved {
-        Some(id) => backend.send_draft(id, &message).await,
-        None => backend.send(&message).await,
-    };
-    match sent {
-        Ok(()) => Ok(true),
-        Err(Error::NotFound) if saved.is_some() => Ok(false),
-        Err(e) => Err(if matches!(e, Error::Network(_)) {
-            Failure::from("maybeSent").because(e)
-        } else {
-            e.into()
-        }),
-    }
+/// Sends it, as the final version of the draft `saved` if there is one. Without a connection it
+/// waits in the outbox. `replaces`: the message of the outbox it was opened from.
+pub async fn send(
+    store: &Store,
+    draft: Draft,
+    saved: Option<&str>,
+    replaces: Option<i64>,
+) -> Result<Fate, Failure> {
+    let (account, backend, message) = outgoing(store, draft, true).await?;
+    outbox::send(store, &backend, &account, &message, saved, replaces).await
 }
 
 /// Keeps the form in Gmail, over the draft `saved` if there is one. Returns the id of the draft.
@@ -219,7 +213,7 @@ pub async fn save_draft(
     draft: Draft,
     saved: Option<&str>,
 ) -> Result<String, Failure> {
-    let (backend, message) = outgoing(store, draft, false).await?;
+    let (_, backend, message) = outgoing(store, draft, false).await?;
     let result = match backend.save_draft(saved, &message).await {
         // Deleted or sent from elsewhere: what is being written is kept all the same.
         Err(Error::NotFound) if saved.is_some() => backend.save_draft(None, &message).await,
@@ -273,7 +267,8 @@ fn account_of(store: &Store, account: &str) -> Result<Account, Failure> {
 /// A draft as the form takes it.
 #[derive(Serialize)]
 pub struct OpenDraft {
-    id: String,
+    /// `None`: it is not in Gmail yet.
+    id: Option<String>,
     /// It has formatting, which saving it from here would lose.
     formatted: bool,
     draft: Draft,
@@ -285,15 +280,24 @@ pub async fn open_draft(store: &Store, key: &MessageKey) -> Result<OpenDraft, Fa
         Error::NotFound => Failure::from("draftChanged"),
         e => e.into(),
     })?;
+    // Written here, it would go out as it was when it was sent.
+    let drafts = store.waiting()?.into_iter().map(|w| w.delivery.draft);
+    if drafts.flatten().any(|draft| draft == id) {
+        return Err("inOutbox".into());
+    }
+    Ok(as_form(Some(id), key.account.0.clone(), m))
+}
+
+pub fn as_form(id: Option<String>, account: String, m: OutgoingMessage) -> OpenDraft {
     let list = |all: &[Address]| {
         let emails: Vec<_> = all.iter().map(|a| a.email.as_str()).collect();
         emails.join(", ")
     };
-    Ok(OpenDraft {
+    OpenDraft {
         id,
         formatted: m.body.html.is_some(),
         draft: Draft {
-            account: key.account.0.clone(),
+            account,
             mode: Mode::Draft {
                 in_reply_to: m.in_reply_to,
                 references: m.references,
@@ -314,7 +318,7 @@ pub async fn open_draft(store: &Store, key: &MessageKey) -> Result<OpenDraft, Fa
                 })
                 .collect(),
         },
-    })
+    }
 }
 
 /// Downloads attachment number `index` of a message into `dir`. Returns the name it was saved as.

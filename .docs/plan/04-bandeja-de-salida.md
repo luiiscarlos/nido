@@ -1,6 +1,6 @@
 # 04 · Bandeja de salida (envío sin conexión)
 
-Pulsar «Enviar» sin red guarda el mensaje en este equipo y sale solo al volver la conexión. Estado (2026-12-19): bloque 1 hecho; falta el bloque 2.
+Pulsar «Enviar» sin red guarda el mensaje en este equipo y sale solo al volver la conexión. Estado (2026-12-19): hechos los dos bloques; falta probarlo en la app real.
 
 ## Lo que no puede pasar
 1. **Enviar dos veces.** Si la respuesta de Gmail se pierde, no se sabe si el correo salió.
@@ -34,6 +34,13 @@ Se reintenta al volver la red, al abrir la app y con cada sincronización (5 min
 - «Bandeja de salida» aparece en la barra lateral solo si hay algo dentro, con el número.
 - Cada mensaje muestra para quién es y por qué espera, con «Enviar ahora», «Editar» y «Descartar». Con un envío «intentado» sin resolver, editar y descartar se bloquean hasta saber si salió. Nunca dos entregas a la vez por cuenta: lo garantiza la ventana, con la misma reserva que la sincronización.
 - Al cerrar la app o quitar una cuenta con mensajes esperando, se avisa.
+
+### Cómo quedó
+- Todo envío pasa por la bandeja, también con red: si nido se cierra a medias, el mensaje sigue ahí y sale al abrirlo.
+- «Editar» no saca el mensaje: queda apartado hasta que la versión nueva se envía, se guarda en Gmail o se descarta. Con red, a los 3 segundos pasa a ser un borrador normal.
+- Un borrador que espera en la bandeja no se puede abrir desde «Borradores».
+- Las entregas van de una en una para todas las cuentas.
+- Si Gmail rechaza lo que se acaba de escribir, el redactor sigue abierto, sin el detalle del error.
 
 ## Fuera
 - Enviar con la app cerrada.

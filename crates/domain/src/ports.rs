@@ -11,7 +11,7 @@ use crate::error::{Error, Result};
 use crate::model::{
     Account, AccountId, Attachment, AttachmentInfo, Change, Delivery, Listing, Mailbox,
     MailboxRole, Message, MessageBody, MessageHeader, MessageKey, OutgoingMessage, Queued, Scope,
-    Secret, StoredMessage, SyncCursor, SyncPage, ThreadSummary, Timestamp,
+    Secret, StoredMessage, SyncCursor, SyncPage, ThreadSummary, Timestamp, Waiting,
 };
 
 /// Entrega un access token válido para una cuenta, renovándolo si hace falta.
@@ -239,6 +239,9 @@ pub trait Outbox {
     ) -> Result<i64>;
     /// The oldest one of the account after `after` (0: from the start) that is not held.
     fn next_queued(&self, account: &AccountId, after: i64) -> Result<Option<Queued>>;
+    fn queued(&self, id: i64) -> Result<Option<Queued>>;
+    /// Everything in it, held or not, oldest first.
+    fn waiting(&self) -> Result<Vec<Waiting>>;
     fn set_delivery(&self, id: i64, delivery: &Delivery) -> Result<()>;
     /// Sent or discarded.
     fn dequeue(&self, id: i64) -> Result<()>;

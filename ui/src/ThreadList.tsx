@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Archive, ArchiveRestore, Check, Ellipsis, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, PanelLeftOpen, Paperclip, Pin, PinOff, Reply, ReplyAll, Search, Settings, SlidersHorizontal, SquareCheck, SquareMinus, Star, StarOff, Tag, Trash2 } from "lucide-react";
 import { IconButton, Menu, type MenuItem, RightClick, btn } from "./components/ui";
 import type { Action, Filed, Filters, Place, Sort, Thread } from "./api";
@@ -28,6 +28,8 @@ interface Props {
   unread: number;
   /** The rows come from more than one account, so each says which. */
   severalAccounts: boolean;
+  /** Shown in place of the conversations. */
+  instead: ReactNode;
   /** The sidebar is hidden: the button that brings it back goes here. */
   collapsed: boolean;
   onExpand: () => void;
@@ -402,7 +404,7 @@ export function ThreadList(props: Props) {
           />
           <kbd className="rounded border border-accent px-1.5 font-sans text-[11px] group-focus-within/search:hidden">Ctrl K</kbd>
         </form>
-        <div className="mt-2 flex h-7 items-center justify-between text-[13px] text-muted-foreground">
+        {!props.instead && <div className="mt-2 flex h-7 items-center justify-between text-[13px] text-muted-foreground">
           {props.selecting ? (
             <>
               <label className="flex items-center gap-2 pl-0.5">
@@ -423,10 +425,11 @@ export function ThreadList(props: Props) {
           )}
           {/* Results come by date, from the server too. */}
           {!props.selecting && !props.query.trim() && <ListTools sort={props.sort} filters={props.filters} onSort={props.onSort} onFilters={props.onFilters} />}
-        </div>
+        </div>}
         {props.notice && <p role="status" className="mt-2 text-xs text-muted-foreground">{props.notice}</p>}
       </header>
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]" onContextMenuCapture={(e) => { pointer.current = { x: e.clientX, y: e.clientY }; }} onScroll={(e) => {
+      {props.instead}
+      <div ref={scroller} className={props.instead ? "hidden" : "min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]"} onContextMenuCapture={(e) => { pointer.current = { x: e.clientX, y: e.clientY }; }} onScroll={(e) => {
         if (e.currentTarget.clientHeight === 0) return;
         saved.current = e.currentTarget.scrollTop;
         setScrollTop(saved.current);
