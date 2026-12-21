@@ -16,40 +16,28 @@ use std::collections::{BTreeMap, HashMap};
 /// Conversations per page (the store caps it too).
 pub const PAGE: usize = 50;
 
-/// The views of the sidebar, in order: id used by the window, label, and what they list.
-const VIEWS: [(&str, &str, Scope); 8] = [
+/// The views of the sidebar, in order: id used by the window, which names them, and what they list.
+const VIEWS: [(&str, Scope); 8] = [
     (
         "inbox",
-        "Bandeja de entrada",
         Scope::Smart(SmartMailbox::Role(MailboxRole::Inbox)),
     ),
-    ("unread", "Sin leer", Scope::Smart(SmartMailbox::Unread)),
-    ("starred", "Destacados", Scope::Smart(SmartMailbox::Starred)),
-    (
-        "sent",
-        "Enviados",
-        Scope::Smart(SmartMailbox::Role(MailboxRole::Sent)),
-    ),
+    ("unread", Scope::Smart(SmartMailbox::Unread)),
+    ("starred", Scope::Smart(SmartMailbox::Starred)),
+    ("sent", Scope::Smart(SmartMailbox::Role(MailboxRole::Sent))),
     (
         "drafts",
-        "Borradores",
         Scope::Smart(SmartMailbox::Role(MailboxRole::Drafts)),
     ),
     (
         "archive",
-        "Archivados",
         Scope::Smart(SmartMailbox::Role(MailboxRole::Archive)),
     ),
     (
         "trash",
-        "Papelera",
         Scope::Smart(SmartMailbox::Role(MailboxRole::Trash)),
     ),
-    (
-        "spam",
-        "Spam",
-        Scope::Smart(SmartMailbox::Role(MailboxRole::Junk)),
-    ),
+    ("spam", Scope::Smart(SmartMailbox::Role(MailboxRole::Junk))),
 ];
 
 /// The two mailboxes whose messages every other view leaves out. The window says when it is in one
@@ -81,7 +69,6 @@ impl Place {
 #[derive(Serialize)]
 pub struct ViewDto {
     pub id: &'static str,
-    pub name: &'static str,
     pub unread: usize,
     pub place: Option<Place>,
     /// Its place in the default order.
@@ -99,7 +86,7 @@ pub fn place_of(scope: &Scope) -> Option<Place> {
 /// no id from the window or the database can add a view or lose it. With its default position.
 pub fn ordered<'a>(
     ids: impl IntoIterator<Item = &'a str>,
-) -> Vec<(usize, &'static (&'static str, &'static str, Scope))> {
+) -> Vec<(usize, &'static (&'static str, Scope))> {
     let ids: Vec<&str> = ids.into_iter().collect();
     let mut views: Vec<_> = VIEWS.iter().enumerate().collect();
     views.sort_by_key(|(_, (id, ..))| ids.iter().position(|i| i == id).unwrap_or(usize::MAX));
@@ -122,7 +109,7 @@ pub fn scope_of(id: &str) -> Option<&'static Scope> {
     VIEWS
         .iter()
         .find(|(v, ..)| *v == id)
-        .map(|(_, _, scope)| scope)
+        .map(|(_, scope)| scope)
 }
 
 /// A mailbox of one account, listed under it in the sidebar.
@@ -130,6 +117,9 @@ pub fn scope_of(id: &str) -> Option<&'static Scope> {
 pub struct BoxDto {
     /// View id (`mb:<account>/<mailbox>`), the same the window sends to `threads`.
     pub id: String,
+    /// The view of all the accounts it is part of: the window names it alike. `None`: a label.
+    pub role: Option<&'static str>,
+    /// Of a label.
     pub name: String,
     pub unread: usize,
     pub place: Option<Place>,
@@ -152,15 +142,15 @@ fn split_box_id(id: &str) -> Option<(&str, &str)> {
     id.strip_prefix(BOX_PREFIX)?.split_once('/')
 }
 
-/// Name and sidebar position of a role; `All` ("all mail") is not shown, the unified views cover it.
+/// Sidebar position and view id of a role; `All` ("all mail") is not shown, the unified views cover it.
 fn role_slot(role: MailboxRole) -> Option<(usize, &'static str)> {
     Some(match role {
-        MailboxRole::Inbox => (0, "Bandeja de entrada"),
-        MailboxRole::Drafts => (1, "Borradores"),
-        MailboxRole::Sent => (2, "Enviados"),
-        MailboxRole::Archive => (3, "Archivados"),
-        MailboxRole::Junk => (4, "Spam"),
-        MailboxRole::Trash => (5, "Papelera"),
+        MailboxRole::Inbox => (0, "inbox"),
+        MailboxRole::Drafts => (1, "drafts"),
+        MailboxRole::Sent => (2, "sent"),
+        MailboxRole::Archive => (3, "archive"),
+        MailboxRole::Junk => (4, "spam"),
+        MailboxRole::Trash => (5, "trash"),
         MailboxRole::All => return None,
     })
 }
@@ -178,12 +168,12 @@ pub fn account_boxes(store: &impl MessageStore) -> Result<Vec<AccountBoxes>, Fai
                 .mailboxes(&account.id)?
                 .into_iter()
                 .filter_map(|m| {
-                    let (rank, name) = match m.role {
+                    let (rank, role, name) = match m.role {
                         Some(role) => {
-                            let (rank, name) = role_slot(role)?;
-                            (rank, name.to_owned())
+                            let (rank, role) = role_slot(role)?;
+                            (rank, Some(role), String::new())
                         }
-                        None if m.name != m.id => (usize::MAX, printable(&m.name)),
+                        None if m.name != m.id => (usize::MAX, None, printable(&m.name)),
                         None => return None,
                     };
                     Some((
@@ -191,6 +181,7 @@ pub fn account_boxes(store: &impl MessageStore) -> Result<Vec<AccountBoxes>, Fai
                         BoxDto {
                             id: box_id(&account.id, &m.id),
                             unread: unread.get(&m.id).copied().unwrap_or(0),
+                            role,
                             name,
                             place: Place::of(m.role),
                         },
@@ -432,7 +423,7 @@ fn thread_dto(t: &ThreadSummary) -> ThreadDto {
         message: t.latest.key.id.clone(),
         from,
         address,
-        subject: printable(t.latest.subject.as_deref().unwrap_or("(sin asunto)")),
+        subject: printable(t.latest.subject.as_deref().unwrap_or("")),
         snippet: printable(t.latest.snippet.as_deref().unwrap_or("")),
         date: t.latest.date,
         messages: t.messages,
@@ -495,7 +486,7 @@ pub fn message_dto(h: &MessageHeader, body: Option<&StoredMessage>, images: bool
         reply_to: bare(&reply_to(h, own_address(&h.key.account))),
         reply_all: everyone(h),
         date: h.date,
-        subject: printable(h.subject.as_deref().unwrap_or("(sin asunto)")),
+        subject: printable(h.subject.as_deref().unwrap_or("")),
         snippet: printable(h.snippet.as_deref().unwrap_or("")),
         unread: !h.flags.seen,
         draft: h.flags.draft,
@@ -513,7 +504,7 @@ pub fn message_dto(h: &MessageHeader, body: Option<&StoredMessage>, images: bool
             b.attachments
                 .iter()
                 .map(|a| AttachmentDto {
-                    name: printable(a.filename.as_deref().unwrap_or("(sin nombre)")),
+                    name: printable(a.filename.as_deref().unwrap_or("")),
                     kind: printable(&a.content_type),
                     size: a.size,
                 })
@@ -574,7 +565,7 @@ mod tests {
             email: "b@x.com".into(),
         };
         assert_eq!(thread_dto(&summary(Some(bare), None)).from, "b@x.com");
-        assert_eq!(thread_dto(&summary(None, None)).subject, "(sin asunto)");
+        assert_eq!(thread_dto(&summary(None, None)).subject, "");
     }
 
     #[test]

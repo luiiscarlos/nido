@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { useState } from "react";
 import { PenLine, SendHorizontal, Trash2 } from "lucide-react";
 import type { Waiting } from "./api";
@@ -6,15 +7,15 @@ import { Confirm, btn } from "./components/ui";
 /** Why it has not gone out. `why`: what kept the mail of its account waiting the last time. */
 const reason = (w: Waiting, why: string | undefined) => {
   switch (w.held) {
-    case "rejected": return "El servidor no lo ha aceptado. Revísalo y envíalo otra vez.";
-    case "editing": return "Se quedó a medio editar.";
+    case "rejected": return t("El servidor no lo ha aceptado. Revísalo y envíalo otra vez.");
+    case "editing": return t("Se quedó a medio editar.");
     case "draftGone":
       return w.tried
-        ? "Puede que ya se haya enviado. Mira en Enviados antes de enviarlo otra vez."
-        : "Su borrador ya no está en Gmail: se borró o se envió desde otro sitio. Mira en Enviados.";
+        ? t("Puede que ya se haya enviado. Mira en Enviados antes de enviarlo otra vez.")
+        : t("Su borrador ya no está en Gmail: se borró o se envió desde otro sitio. Mira en Enviados.");
   }
-  if (w.tried) return "La conexión se cortó al enviarlo. Se sabrá si salió cuando vuelva.";
-  return why ? `En espera: ${why}.` : "En espera de enviarse.";
+  if (w.tried) return t("La conexión se cortó al enviarlo. Se sabrá si salió cuando vuelva.");
+  return why ? t("En espera: {why}.", { why }) : t("En espera de enviarse.");
 };
 
 interface Props {
@@ -43,21 +44,21 @@ export function Outbox({ items, reasons, editing, writing, busy, onSend, onEdit,
           const off = busy || open;
           return (
             <li key={w.id} className="border-b border-border px-[18px] py-3">
-              <p className="truncate text-[13px] font-semibold" title={w.to}>Para {w.to}</p>
-              <p className="mt-0.5 truncate text-[13px]" title={w.subject}>{w.subject || "(sin asunto)"}</p>
-              <p className="mt-1 text-xs text-muted-foreground [overflow-wrap:anywhere]">{open ? "Lo estás editando." : reason(w, reasons[w.account])}</p>
+              <p className="truncate text-[13px] font-semibold" title={w.to}>{t("Para {people}", { people: w.to })}</p>
+              <p className="mt-0.5 truncate text-[13px]" title={w.subject}>{w.subject || t("(sin asunto)")}</p>
+              <p className="mt-1 text-xs text-muted-foreground [overflow-wrap:anywhere]">{open ? t("Lo estás editando.") : reason(w, reasons[w.account])}</p>
               <div className="-ml-2.5 mt-1.5 flex flex-wrap gap-0.5 text-muted-foreground">
-                <button className={`${btn.ghost} h-7! px-2.5!`} disabled={off} onClick={() => onSend(w.id)}><SendHorizontal size={14} aria-hidden />{w.held === "draftGone" ? "Enviar otra vez" : "Enviar ahora"}</button>
-                <button className={`${btn.ghost} h-7! px-2.5!`} disabled={off || unsure || writing} onClick={() => onEdit(w.id)}><PenLine size={14} aria-hidden />Editar</button>
-                <button className={`${btn.ghost} h-7! px-2.5!`} disabled={off || unsure} onClick={() => setDiscarding(w)}><Trash2 size={14} aria-hidden />Descartar</button>
+                <button className={`${btn.ghost} h-7! px-2.5!`} disabled={off} onClick={() => onSend(w.id)}><SendHorizontal size={14} aria-hidden />{w.held === "draftGone" ? t("Enviar otra vez") : t("Enviar ahora")}</button>
+                <button className={`${btn.ghost} h-7! px-2.5!`} disabled={off || unsure || writing} onClick={() => onEdit(w.id)}><PenLine size={14} aria-hidden />{t("Editar")}</button>
+                <button className={`${btn.ghost} h-7! px-2.5!`} disabled={off || unsure} onClick={() => setDiscarding(w)}><Trash2 size={14} aria-hidden />{t("Descartar")}</button>
               </div>
             </li>
           );
         })}
       </ul>
       {discarding && (
-        <Confirm title="¿Descartar este mensaje?" action="Descartar" destructive onClose={() => setDiscarding(null)} onConfirm={() => { onDiscard(discarding.id); setDiscarding(null); }}>
-          Se borra de este equipo y no se envía. No se puede deshacer.
+        <Confirm title={t("¿Descartar este mensaje?")} action={t("Descartar")} destructive onClose={() => setDiscarding(null)} onConfirm={() => { onDiscard(discarding.id); setDiscarding(null); }}>
+          {t("Se borra de este equipo y no se envía. No se puede deshacer.")}
         </Confirm>
       )}
     </>

@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use nido_auth::oauth::{OAuth, OAuthAuthenticator, OAuthConfig};
 use nido_auth::secrets::KeyringTokenStore;
-use nido_domain::model::{Account, AccountId, Secret};
+use nido_domain::model::{Account, AccountId, Language, Secret};
 use nido_domain::ports::{MessageStore, TokenStore};
 use nido_gmail::{ClientCredentials, GmailBackend};
 use nido_store::Store;
@@ -99,10 +99,10 @@ impl Drop for Busy {
 /// Signs in with Gmail in the system browser, keeps the refresh token in the keyring and saves the
 /// account. Downloads nothing: the window starts a sync afterwards, which can take hours the first
 /// time. Returns the account's address.
-pub async fn add_account(store: &Store) -> Result<String, Failure> {
+pub async fn add_account(store: &Store, language: Language) -> Result<String, Failure> {
     let _busy = Busy::take(&SIGNING_IN).ok_or("alreadySigningIn")?;
     let oauth = oauth()?;
-    let login = oauth.login(|url| {
+    let login = oauth.login(language, |url| {
         // The URL is built by us from the provider's constants; check it anyway before handing it
         // to the system.
         if url.starts_with("https://") {

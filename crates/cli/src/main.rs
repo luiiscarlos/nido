@@ -6,8 +6,8 @@ use nido_auth::oauth::{OAuth, OAuthAuthenticator, OAuthConfig};
 use nido_auth::secrets::{KeyringTokenStore, database_key};
 use nido_domain::error::{Error, Result};
 use nido_domain::model::{
-    Account, Address, Change, Listing, MailboxRole, MessageBody, MessageKey, OutgoingMessage,
-    Scope, SmartMailbox, SyncCursor, ThreadSummary,
+    Account, Address, Change, Language, Listing, MailboxRole, MessageBody, MessageKey,
+    OutgoingMessage, Scope, SmartMailbox, SyncCursor, ThreadSummary,
 };
 use nido_domain::ports::{Authenticator, MailBackend, MailSender, MessageStore, TokenStore};
 use nido_gmail::GmailBackend;
@@ -137,7 +137,9 @@ fn gmail_oauth() -> Result<OAuth> {
 async fn login() -> Result<()> {
     let oauth = gmail_oauth()?;
     let tokens = oauth
-        .login(|url| println!("Abre esta dirección en el navegador:\n\n{url}\n"))
+        .login(Language::Spanish, |url| {
+            println!("Abre esta dirección en el navegador:\n\n{url}\n")
+        })
         .await?;
     let email = nido_gmail::profile_email(&tokens.access).await?;
     let account = nido_gmail::account_id(&email);
@@ -556,7 +558,8 @@ async fn send(
 
 async fn reply(email: &str, id: &str) -> Result<()> {
     let original = fetch(email, id).await?;
-    let message = nido_app::compose::reply(&original, address(email), &stdin_text()?)?;
+    let message =
+        nido_app::compose::reply(&original, address(email), &stdin_text()?, Language::Spanish)?;
     backend(email)?.send(&message).await?;
     println!("Respuesta enviada.");
     Ok(())
@@ -570,8 +573,13 @@ async fn forward(
     bcc: Vec<Address>,
 ) -> Result<()> {
     let original = fetch(email, id).await?;
-    let mut message =
-        nido_app::compose::forward(&original, address(email), address(to), &stdin_text()?);
+    let mut message = nido_app::compose::forward(
+        &original,
+        address(email),
+        address(to),
+        &stdin_text()?,
+        Language::Spanish,
+    );
     (message.cc, message.bcc) = (cc, bcc);
     backend(email)?.send(&message).await?;
     println!("Mensaje reenviado.");

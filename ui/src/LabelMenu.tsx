@@ -1,3 +1,4 @@
+import { locale, t } from "./i18n";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Popover, Tooltip } from "radix-ui";
 import { Check, Tag } from "lucide-react";
@@ -32,7 +33,7 @@ function Labels({ account, ids, place, onPick }: Props & { account: string }) {
     let active = true;
     api
       .threadLabels(account, ids, place)
-      .then((all) => active && setLabels(all.sort((a, b) => a.name.localeCompare(b.name, "es"))))
+      .then((all) => active && setLabels(all.sort((a, b) => a.name.localeCompare(b.name, locale()))))
       .catch((e) => active && setError(String(e)));
     return () => {
       active = false;
@@ -46,19 +47,19 @@ function Labels({ account, ids, place, onPick }: Props & { account: string }) {
     stops[stops.indexOf(document.activeElement as HTMLElement) + step]?.focus();
   };
   const shown = labels?.filter((l) => matches(l.name, fold(query.trim())));
-  const note = labels?.length === 0 ? "Esta cuenta no tiene etiquetas" : shown?.length === 0 ? "Ninguna etiqueta coincide" : null;
+  const note = labels?.length === 0 ? t("Esta cuenta no tiene etiquetas") : shown?.length === 0 ? t("Ninguna etiqueta coincide") : null;
   return (
     <div ref={box} onKeyDown={move} className="flex min-h-0 flex-col">
       <input
-        aria-label="Buscar etiqueta"
-        placeholder="Etiquetar como…"
+        aria-label={t("Buscar etiqueta")}
+        placeholder={t("Etiquetar como…")}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         className="mb-[5px] h-8 w-full shrink-0 rounded-lg border border-border bg-muted px-2.5 text-[13px] outline-none! placeholder:text-subtle-foreground focus:border-primary"
       />
       {error && <p role="alert" className="px-2.5 py-1.5 text-[13px]">{error}</p>}
       {note && <p role="status" className="px-2.5 py-1.5 text-[13px] text-subtle-foreground">{note}</p>}
-      <div role="group" aria-label="Etiquetas" className="min-h-0 overflow-y-auto">
+      <div role="group" aria-label={t("Etiquetas")} className="min-h-0 overflow-y-auto">
         {shown?.map((l) => {
           const all = l.threads === ids.length;
           const some = l.threads > 0 && !all;
@@ -84,7 +85,7 @@ function Labels({ account, ids, place, onPick }: Props & { account: string }) {
   );
 }
 
-const content = { "aria-label": "Etiquetar como", sideOffset: 4, collisionPadding: 8, className: `${menuBox} flex max-h-[360px] flex-col` };
+const content = () => ({ "aria-label": t("Etiquetar como"), sideOffset: 4, collisionPadding: 8, className: `${menuBox} flex max-h-[360px] flex-col` });
 
 /** The labels of the conversations: ticked if all of them carry it, a dash if only some do. A popover
  *  and not a `Menu`: a Radix menu takes the keyboard away from a text field inside it. */
@@ -94,14 +95,14 @@ export function LabelMenu({ account, disabled, onPick, ...rest }: Props & { disa
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Tooltip.Root>
         <Tooltip.Trigger asChild>
-          <Popover.Trigger className={btn.icon} aria-label="Etiquetar como" disabled={disabled || !account}>
+          <Popover.Trigger className={btn.icon} aria-label={t("Etiquetar como")} disabled={disabled || !account}>
             <Tag size={16} strokeWidth={1.6} aria-hidden />
           </Popover.Trigger>
         </Tooltip.Trigger>
-        {!open && <Tip>Etiquetar como</Tip>}
+        {!open && <Tip>{t("Etiquetar como")}</Tip>}
       </Tooltip.Root>
       <Popover.Portal>
-        <Popover.Content {...content}>
+        <Popover.Content {...content()}>
           {account && <Labels account={account} {...rest} onPick={(mailbox, on) => { setOpen(false); onPick(mailbox, on); }} />}
         </Popover.Content>
       </Popover.Portal>
@@ -119,7 +120,7 @@ export function LabelsAt({ x, y, onPick, onClose, ...rest }: Props & { account: 
       <Popover.Anchor virtualRef={point} />
       <Popover.Portal>
         <Popover.Content
-          {...content}
+          {...content()}
           align="start"
           onCloseAutoFocus={(e) => {
             e.preventDefault();

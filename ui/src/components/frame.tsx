@@ -1,4 +1,5 @@
 // The window has no native title bar: these are its buttons, plus the resizable column edges.
+import { t } from "../i18n";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Minus, Square, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -10,9 +11,9 @@ export function WindowControls() {
   const icon = { size: 16, "aria-hidden": true } as const;
   return (
     <div className="fixed right-0 top-0 z-30 flex">
-      <button className={control} aria-label="Minimizar" onClick={() => void win().minimize()}><Minus {...icon} /></button>
-      <button className={control} aria-label="Maximizar o restaurar" onClick={() => void win().toggleMaximize()}><Square {...icon} size={13} /></button>
-      <button className={`${control} hover:bg-destructive! hover:text-white!`} aria-label="Cerrar" onClick={() => void win().close()}><X {...icon} /></button>
+      <button className={control} aria-label={t("Minimizar")} onClick={() => void win().minimize()}><Minus {...icon} /></button>
+      <button className={control} aria-label={t("Maximizar o restaurar")} onClick={() => void win().toggleMaximize()}><Square {...icon} size={13} /></button>
+      <button className={`${control} hover:bg-destructive! hover:text-white!`} aria-label={t("Cerrar")} onClick={() => void win().close()}><X {...icon} /></button>
     </div>
   );
 }

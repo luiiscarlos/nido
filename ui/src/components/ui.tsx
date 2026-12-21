@@ -1,4 +1,5 @@
 // shadcn-style wrappers over Radix, only for the parts with hard keyboard and focus behaviour.
+import { t } from "../i18n";
 import { AlertDialog, ContextMenu, DropdownMenu, Switch, Tooltip } from "radix-ui";
 import { Check, type LucideProps } from "lucide-react";
 import { type ComponentProps, type ComponentType, Fragment, type ReactNode, useState } from "react";
@@ -9,7 +10,11 @@ export const btn = {
   secondary: `${pill} h-8 px-4 text-[13px] font-medium bg-secondary hover:bg-accent`,
   primary: `${pill} h-8 px-5 text-[13px] font-medium bg-primary text-primary-foreground hover:opacity-90`,
   soft: `${pill} h-8 px-4 text-[13px] font-medium bg-primary/6 text-primary hover:bg-primary/14`,
-  icon: `${pill} size-8 justify-center text-muted-foreground hover:bg-accent`,
+  icon: `${pill} size-8 justify-center hover:bg-accent`,
+  /** On a background of its own, like `soft`. */
+  round: `${pill} size-8 justify-center bg-primary/6 hover:bg-primary/14`,
+  /** Around several `icon`: they share one background, and each is still a button. */
+  group: "flex shrink-0 overflow-hidden rounded-full bg-primary/6 [&>button]:w-9 [&>button]:rounded-none [&>button]:hover:bg-primary/10",
 };
 
 export function Tip({ children }: { children: ReactNode }) {
@@ -187,7 +192,7 @@ export function Confirm({ title, children, action, destructive, onConfirm, onClo
   return (
     <Modal title={title} description={children} className="w-[min(420px,calc(100%-48px))]" onClose={onClose}>
       <div className="mt-5 flex justify-end gap-2">
-        <AlertDialog.Cancel className={btn.ghost}>Cancelar</AlertDialog.Cancel>
+        <AlertDialog.Cancel className={btn.ghost}>{t("Cancelar")}</AlertDialog.Cancel>
         <button type="button" className={`${btn.primary} ${destructive ? "bg-destructive!" : ""}`} onClick={onConfirm}>{action}</button>
       </div>
     </Modal>

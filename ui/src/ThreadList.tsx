@@ -1,3 +1,4 @@
+import { type Text, t as tr } from "./i18n";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Archive, ArchiveRestore, Check, Ellipsis, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, PanelLeftOpen, Paperclip, Pin, PinOff, Reply, ReplyAll, Search, Settings, SlidersHorizontal, SquareCheck, SquareMinus, Star, StarOff, Tag, Trash2 } from "lucide-react";
 import { IconButton, Menu, type MenuItem, RightClick, btn } from "./components/ui";
@@ -5,7 +6,7 @@ import type { Action, Filed, Filters, Place, Sort, Thread } from "./api";
 import { slide } from "./components/frame";
 import { LabelsAt } from "./LabelMenu";
 import { ListTools, active } from "./ListTools";
-import { fold, shortDate } from "./format";
+import { fold, number, shortDate } from "./format";
 
 export type Answer = "reply" | "replyAll" | "forward" | "forwardAttached";
 
@@ -110,7 +111,7 @@ export const restore = {
   trash: { label: "Devolver a la bandeja de entrada", Icon: Inbox },
   spam: { label: "No es spam", Icon: NotSpam },
   archive: { label: "Devolver a la bandeja de entrada", Icon: ArchiveRestore },
-};
+} as const;
 
 /** What can be done with them: with any in the inbox, archive; if all are archived, bring back. */
 export const filing = (on: { filed: Filed }[]) =>
@@ -145,7 +146,7 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
   const end = (
     <>
       {origin && <span className={`truncate text-[13px] ${wide ? "max-w-32 shrink-0" : "min-w-0"} ${meta}`}>{origin}</span>}
-      {pinned && <Pin size={12} aria-label="Fijada" className={`shrink-0 self-center ${meta}`} />}
+      {pinned && <Pin size={12} aria-label={tr("Fijada")} className={`shrink-0 self-center ${meta}`} />}
       <time className={`shrink-0 text-[13px] tabular-nums ${meta}`}>{shortDate(t.date)}</time>
     </>
   );
@@ -165,7 +166,7 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
           </span>
         )}
         {unread && !selecting && (
-          <span role="img" aria-label="No leída" className={`absolute left-[21px] ${wide ? "top-[18px]" : "top-[19px]"} size-[7px] rounded-full bg-primary`} />
+          <span role="img" aria-label={tr("No leída")} className={`absolute left-[21px] ${wide ? "top-[18px]" : "top-[19px]"} size-[7px] rounded-full bg-primary`} />
         )}
         {wide ? (
           <>
@@ -174,7 +175,7 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
               {t.messages > 1 && <span className={`text-xs tabular-nums ${meta}`}>{t.messages}</span>}
             </span>
             <span className="flex min-w-0 flex-1 items-baseline gap-2">
-              <span className={`max-w-[60%] shrink-0 truncate ${subject}`}><Marked text={t.subject} query={query} /></span>
+              <span className={`max-w-[60%] shrink-0 truncate ${subject}`}><Marked text={t.subject || tr("(sin asunto)")} query={query} /></span>
               {snippet && t.snippet && <span className={`min-w-0 truncate text-[13px] ${meta}`}>— <Marked text={t.snippet} query={query} /></span>}
             </span>
             {end}
@@ -186,7 +187,7 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
           {t.messages > 1 && <span className={`text-xs tabular-nums ${meta}`}>{t.messages}</span>}
           {end}
         </span>
-        <span className={`block w-full truncate leading-[21px] ${subject}`}><Marked text={t.subject} query={query} /></span>
+        <span className={`block w-full truncate leading-[21px] ${subject}`}><Marked text={t.subject || tr("(sin asunto)")} query={query} /></span>
         {snippet && <span className={`line-clamp-2 text-[13px] leading-[18px] ${meta}`}><Marked text={t.snippet} query={query} /></span>}
         </>
         )}
@@ -194,8 +195,8 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
       {/* Beside the subject, in the column of marks. */}
       <button
         type="button"
-        aria-label={t.starred ? "Quitar estrella" : "Destacar"}
-        title={t.starred ? "Quitar estrella" : "Destacar"}
+        aria-label={t.starred ? tr("Quitar estrella") : tr("Destacar")}
+        title={t.starred ? tr("Quitar estrella") : tr("Destacar")}
         disabled={acting || selecting}
         onClick={() => onAct({ kind: t.starred ? "unstar" : "star" })}
         className={`absolute ${wide ? "left-9 top-2.5" : "left-[13px] top-[34px]"} grid size-6 place-items-center rounded-full text-muted-foreground hover:bg-accent ${t.starred ? "" : selecting ? "hidden" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100"}`}
@@ -204,15 +205,15 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
       </button>
       {!selecting && <div className="pointer-events-none absolute right-3 top-1/2 flex -translate-y-1/2 gap-0.5 rounded-full border border-border bg-background p-[3px] opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
         {back ? (
-          <IconButton label={back.label} className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "restore" })}><back.Icon {...icon} /></IconButton>
+          <IconButton label={tr(back.label)} className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "restore" })}><back.Icon {...icon} /></IconButton>
         ) : to && (
-          <IconButton label="Archivar" className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "archive" })}><Archive {...icon} /></IconButton>
+          <IconButton label={tr("Archivar")} className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "archive" })}><Archive {...icon} /></IconButton>
         )}
-        {place !== "trash" && <IconButton label="Mover a la papelera" className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "trash" })}><Trash2 {...icon} /></IconButton>}
+        {place !== "trash" && <IconButton label={tr("Mover a la papelera")} className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "trash" })}><Trash2 {...icon} /></IconButton>}
         {unread ? (
-          <IconButton label="Marcar como leído" className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "read" })}><MailOpen {...icon} /></IconButton>
+          <IconButton label={tr("Marcar como leído")} className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "read" })}><MailOpen {...icon} /></IconButton>
         ) : (
-          <IconButton label="Marcar como no leído" className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "unread" })}><Mail {...icon} /></IconButton>
+          <IconButton label={tr("Marcar como no leído")} className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "unread" })}><Mail {...icon} /></IconButton>
         )}
       </div>}
     </li>
@@ -230,7 +231,7 @@ const OVERSCAN = 8;
 
 // A space that does not break keeps the line in place while the count is not known.
 const summary = (total: number | null, unread: number, filters: string[]) =>
-  [total !== null && (total === 1 ? "1 mensaje" : `${total.toLocaleString("es")} mensajes`), ...(filters.length > 0 ? filters : [unread > 0 && `${unread.toLocaleString("es")} sin leer`])]
+  [total !== null && (total === 1 ? tr("1 mensaje") : tr("{n} mensajes", { n: number(total) })), ...(filters.length > 0 ? filters : [unread > 0 && tr("{n} sin leer", { n: number(unread) })])]
     .filter(Boolean)
     .join(" · ") || "\u00a0";
 
@@ -246,21 +247,21 @@ export function ThreadList(props: Props) {
     const one = on.length === 1;
     const { place, onAnswer } = props;
     const to = filing(on);
-    const act = (label: string, Icon: NonNullable<MenuItem["Icon"]>, action: Action): MenuItem => ({ label, Icon, select: () => props.onAct(on, action) });
+    const act = (label: Text, Icon: NonNullable<MenuItem["Icon"]>, action: Action): MenuItem => ({ label: tr(label), Icon, select: () => props.onAct(on, action) });
     const back = (from: keyof typeof restore) => act(restore[from].label, restore[from].Icon, { kind: "restore" });
-    const find = (text: string): MenuItem | false => one && text.trim() !== "" && { label: `Buscar «${text}»`, Icon: Search, select: () => props.onQuery(text.slice(0, 500)) };
+    const find = (text: string): MenuItem | false => one && text.trim() !== "" && { label: tr("Buscar «{text}»", { text }), Icon: Search, select: () => props.onQuery(text.slice(0, 500)) };
     return [
       [
         ticked
-          ? { label: "Deseleccionar", Icon: SquareMinus, select: () => on.forEach(props.onMark) }
-          : { label: "Seleccionar", Icon: SquareCheck, select: () => { props.onSelecting(true); props.onMark(t); } },
+          ? { label: tr("Deseleccionar"), Icon: SquareMinus, select: () => on.forEach(props.onMark) }
+          : { label: tr("Seleccionar"), Icon: SquareCheck, select: () => { props.onSelecting(true); props.onMark(t); } },
       ],
-      [find(t.address), t.subject !== "(sin asunto)" && find(t.subject)],
+      [find(t.address), find(t.subject)],
       [
-        one && onAnswer !== null && { label: "Responder", Icon: Reply, select: () => onAnswer(t, "reply") },
-        one && onAnswer !== null && t.replyAll && { label: "Responder a todos", Icon: ReplyAll, select: () => onAnswer(t, "replyAll") },
-        one && onAnswer !== null && { label: "Reenviar", Icon: Forward, select: () => onAnswer(t, "forward") },
-        one && onAnswer !== null && { label: "Reenviar como adjunto", Icon: Paperclip, select: () => onAnswer(t, "forwardAttached") },
+        one && onAnswer !== null && { label: tr("Responder"), Icon: Reply, select: () => onAnswer(t, "reply") },
+        one && onAnswer !== null && t.replyAll && { label: tr("Responder a todos"), Icon: ReplyAll, select: () => onAnswer(t, "replyAll") },
+        one && onAnswer !== null && { label: tr("Reenviar"), Icon: Forward, select: () => onAnswer(t, "forward") },
+        one && onAnswer !== null && { label: tr("Reenviar como adjunto"), Icon: Paperclip, select: () => onAnswer(t, "forwardAttached") },
       ],
       [
         place === "trash" ? back("trash") : place !== "spam" && (to === "restore" ? back("archive") : to === "archive" && act("Archivar", Archive, { kind: "archive" })),
@@ -268,7 +269,7 @@ export function ThreadList(props: Props) {
         on.every((x) => x.starred) ? act("Quitar estrella", StarOff, { kind: "unstar" }) : act("Destacar", Star, { kind: "star" }),
         one && !place && (pinned.includes(t) ? act("Desfijar", PinOff, { kind: "unpin" }) : act("Fijar arriba", Pin, { kind: "pin" })),
         // Each account has its own labels. After the menu closes, or it would take the focus back.
-        on.every((x) => x.account === t.account) && { label: "Etiquetar como…", Icon: Tag, select: () => setTimeout(() => setLabelling({ on, ...pointer.current })) },
+        on.every((x) => x.account === t.account) && { label: tr("Etiquetar como…"), Icon: Tag, select: () => setTimeout(() => setLabelling({ on, ...pointer.current })) },
       ],
       [
         place !== "trash" && act("Mover a la papelera", Trash2, { kind: "trash" }),
@@ -360,9 +361,9 @@ export function ThreadList(props: Props) {
           {/* Always here: it slides in and out, and coming back from the settings does not replay it. */}
           <div
             inert={!props.collapsed}
-            className={`-ml-2 shrink-0 overflow-hidden transition-[width,opacity] ${slide} ${props.collapsed ? "w-11" : "w-2 opacity-0"}`}
+            className={`shrink-0 overflow-hidden transition-[width,opacity] ${slide} ${props.collapsed ? "w-[42px]" : "w-0 opacity-0"}`}
           >
-            <IconButton label="Mostrar la barra lateral (Ctrl B)" onClick={props.onExpand}><PanelLeftOpen size={16} aria-hidden /></IconButton>
+            <IconButton label={tr("Mostrar la barra lateral (Ctrl B)")} className={btn.round} onClick={props.onExpand}><PanelLeftOpen size={16} aria-hidden /></IconButton>
           </div>
           {/* The more unread mail there is, the heavier the title. */}
           <h1
@@ -373,18 +374,18 @@ export function ThreadList(props: Props) {
             {title}
           </h1>
           <Menu
-            label="Opciones"
+            label={tr("Opciones")}
             icon={<Ellipsis size={16} aria-hidden />}
             align="end"
-            className={`${btn.icon} -mr-2 ml-2 shrink-0`}
+            className={`${btn.round} ml-2 shrink-0`}
             groups={[[
-              { label: "Ajustes", Icon: Settings, select: props.onSettings },
-              { label: "Organizar bandejas", Icon: SlidersHorizontal, select: props.onOrganize },
+              { label: tr("Ajustes"), Icon: Settings, select: props.onSettings },
+              { label: tr("Organizar bandejas"), Icon: SlidersHorizontal, select: props.onOrganize },
             ]]}
           />
         </div>
         <p data-tauri-drag-region className="mt-1 text-xs tabular-nums text-subtle-foreground">
-          {props.query.trim() ? "En todo el correo" : summary(props.total, props.unread, active(props.filters))}
+          {props.query.trim() ? tr("En todo el correo") : summary(props.total, props.unread, active(props.filters))}
         </p>
         <form
           role="search"
@@ -395,8 +396,8 @@ export function ThreadList(props: Props) {
           <input
             ref={search}
             type="search"
-            aria-label="Buscar en todo el correo"
-            placeholder="Buscar en todo el correo"
+            aria-label={tr("Buscar en todo el correo")}
+            placeholder={tr("Buscar en todo el correo")}
             maxLength={500}
             value={props.query}
             onChange={(e) => props.onQuery(e.target.value)}
@@ -416,12 +417,12 @@ export function ThreadList(props: Props) {
                   disabled={visible.length === 0}
                   onChange={() => props.onMarkAll(visible)}
                 />
-                {more ? "Seleccionar las cargadas" : "Seleccionar todo"}
+                {more ? tr("Seleccionar las cargadas") : tr("Seleccionar todo")}
               </label>
-              <button className="h-7 rounded-full px-2.5 hover:bg-muted hover:text-foreground" onClick={() => props.onSelecting(false)}>Cancelar</button>
+              <button className="h-7 rounded-full px-2.5 hover:bg-muted hover:text-foreground" onClick={() => props.onSelecting(false)}>{tr("Cancelar")}</button>
             </>
           ) : (
-            <button className="h-7 rounded-full px-2.5 hover:bg-muted hover:text-foreground disabled:opacity-45" disabled={visible.length === 0} onClick={() => props.onSelecting(true)}>Seleccionar</button>
+            <button className="h-7 rounded-full px-2.5 hover:bg-muted hover:text-foreground disabled:opacity-45" disabled={visible.length === 0} onClick={() => props.onSelecting(true)}>{tr("Seleccionar")}</button>
           )}
           {/* Results come by date, from the server too. */}
           {!props.selecting && !props.query.trim() && <ListTools sort={props.sort} filters={props.filters} onSort={props.onSort} onFilters={props.onFilters} />}
@@ -437,18 +438,18 @@ export function ThreadList(props: Props) {
         <ul style={{ paddingTop: above, paddingBottom: below }}>
           {(first < 0 ? [] : items.slice(first, last + 1)).map((item) =>
             item === "pinned" ? (
-              <li key="pinned" className={section}><Pin size={12} aria-hidden />Fijadas</li>
+              <li key="pinned" className={section}><Pin size={12} aria-hidden />{tr("Fijadas")}</li>
             ) : item === "rest" ? (
-              <li key="rest" className={section}>Resto</li>
+              <li key="rest" className={section}>{tr("Resto")}</li>
             ) : (
               row(item)
             ),
           )}
         </ul>
-        {empty && <p className="m-6 text-center text-muted-foreground">No hay conversaciones.</p>}
+        {empty && <p className="m-6 text-center text-muted-foreground">{tr("No hay conversaciones.")}</p>}
         {more && (
           <div className="flex justify-center p-3">
-            <button className={btn.secondary} disabled={loading} onClick={onMore}>Cargar más</button>
+            <button className={btn.secondary} disabled={loading} onClick={onMore}>{tr("Cargar más")}</button>
           </div>
         )}
       </div>

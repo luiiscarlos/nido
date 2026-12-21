@@ -763,7 +763,7 @@ impl<A: Authenticator + Send + Sync> MailBackend for GmailBackend<A> {
     async fn fetch_original(&self, key: &MessageKey) -> Result<Attachment> {
         let (_, raw, parsed) = self.raw(key).await?;
         let subject = parsed.headers.subject.as_deref().unwrap_or_default();
-        let name = nido_mail::mime::safe_filename(subject).unwrap_or_else(|| "mensaje".into());
+        let name = nido_mail::mime::safe_filename(subject).unwrap_or_else(|| "message".into());
         Ok(Attachment {
             filename: Some(format!("{name}.eml")),
             content_type: MESSAGE.into(),

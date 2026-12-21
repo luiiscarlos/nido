@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { type Draft, type Message, type OpenDraft, api } from "./api";
@@ -15,7 +16,7 @@ export type Start = Pick<Draft, "account" | "mode" | "to" | "subject"> &
   Partial<Pick<Draft, "cc" | "bcc" | "text">> & { files?: File[]; saved?: string; formatted?: boolean; /** Its message in the outbox. */ queued?: number };
 
 const prefixed = (prefix: string, subject: string) =>
-  subject.toLowerCase().startsWith(prefix.toLowerCase()) ? subject : `${prefix} ${subject}`;
+  subject.toLowerCase().startsWith(prefix.toLowerCase()) ? subject : `${prefix} ${subject}`.trim();
 
 export const replyTo = (account: string, m: Message): Start => ({
   account,
@@ -54,7 +55,7 @@ const base64 = (file: File) =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(",", 2)[1] ?? "");
-    reader.onerror = () => reject(new Error(`No se pudo leer ${file.name}`));
+    reader.onerror = () => reject(new Error(t("No se pudo leer {name}", { name: file.name })));
     reader.readAsDataURL(file);
   });
 
@@ -106,7 +107,7 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued }: Prop
   const changed = () => form.current.some((value, i) => value !== kept.current[i]);
 
   const draftOf = async ([account, to, cc, bcc, subject, text, files]: typeof fields): Promise<Draft> => {
-    if (files.reduce((n, f) => n + f.size, 0) > MAX_FILES) throw "los adjuntos pasan de 18 MB";
+    if (files.reduce((n, f) => n + f.size, 0) > MAX_FILES) throw t("los adjuntos pasan de 18 MB");
     const encoded = files.map(async (f) => ({
       name: f.name,
       contentType: f.type || "application/octet-stream",
@@ -125,7 +126,7 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued }: Prop
   // shortcut: each save uploads everything again, attachments included, until they can go apart.
   const keep = async () => {
     if (!changed()) return;
-    setStatus("Guardando borrador…");
+    setStatus(t("Guardando borrador…"));
     try {
       const now = form.current;
       const before = saved.current;
@@ -136,11 +137,11 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued }: Prop
       touched.current = true;
       // Safe in Gmail: kept in both places, the old version could still be sent.
       await unqueue();
-      setStatus("Borrador guardado");
+      setStatus(t("Borrador guardado"));
       // Written from another account: the draft moves there.
       if (before && !same) await api.deleteDraft(before.account, before.id);
     } catch (e) {
-      setStatus("Borrador sin guardar");
+      setStatus(t("Borrador sin guardar"));
       throw e;
     }
   };
@@ -155,7 +156,7 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued }: Prop
   // Closing the window waits for the draft. If it cannot be saved, closing again leaves anyway.
   const leaving = useRef(onLeave);
   leaving.current = onLeave;
-  const unsaved = (e: unknown) => `No se ha podido guardar el borrador: ${String(e)}.`;
+  const unsaved = (e: unknown) => t("No se ha podido guardar el borrador: {error}.", { error: String(e) });
   useEffect(() => {
     const listening = getCurrentWindow().onCloseRequested(async (event) => {
       if (closing.current) return;
@@ -167,7 +168,7 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued }: Prop
         event.preventDefault();
       } catch (e) {
         event.preventDefault();
-        setError(`${unsaved(e)} Si cierras otra vez la ventana, se perderá lo último que has escrito.`);
+        setError(`${unsaved(e)} ${t("Si cierras otra vez la ventana, se perderá lo último que has escrito.")}`);
       }
     });
     return () => void listening.then((stop) => stop());
@@ -193,12 +194,12 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued }: Prop
       if (sent.kind === "rejected") {
         saved.current = sent.draft === null ? null : { id: sent.draft, account };
         touched.current ||= sent.draft !== null;
-        throw "El servidor no ha aceptado el mensaje. Revisa los destinatarios y los adjuntos.";
+        throw t("El servidor no ha aceptado el mensaje. Revisa los destinatarios y los adjuntos.");
       }
       if (sent.kind === "draftGone") {
         saved.current = null;
         kept.current = []; // nothing of it is kept any more: closing has to save it again
-        throw "El borrador ya no está en Gmail: puede que ya se haya enviado. Mira en Enviados y, si no está, pulsa Enviar otra vez.";
+        throw t("El borrador ya no está en Gmail: puede que ya se haya enviado. Mira en Enviados y, si no está, pulsa Enviar otra vez.");
       }
       if (sent.kind === "waiting") waiting.current = sent;
       touched.current ||= saved.current !== null;
@@ -215,7 +216,7 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued }: Prop
       kept.current = form.current;
     });
   const dirty = saved.current !== null || changed();
-  const title = { new: "Mensaje nuevo", reply: "Responder", forward: "Reenviar", forwardAttached: "Reenviar como adjunto", draft: "Borrador" }[start.mode.kind];
+  const title = t(({ new: "Mensaje nuevo", reply: "Responder", forward: "Reenviar", forwardAttached: "Reenviar como adjunto", draft: "Borrador" } as const)[start.mode.kind]);
 
   return (
     <form className="flex min-h-0 flex-1 flex-col overflow-y-auto px-[46px] pb-6 pt-8 group-data-[pane=hidden]/mail:px-[max(46px,calc((100%-800px)/2))]" onSubmit={(e) => { e.preventDefault(); void send(); }}>
@@ -223,9 +224,9 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued }: Prop
       <fieldset disabled={sending} className="flex min-h-0 min-w-0 flex-1 flex-col">
         {start.mode.kind === "new" && accounts.length > 1 && (
           <div className={field}>
-            <span className={name} aria-hidden>De</span>
+            <span className={name} aria-hidden>{t("De")}</span>
             <Menu
-              label={`De: ${account}`}
+              label={t("De: {account}", { account })}
               align="start"
               className="-ml-3 flex h-[30px] min-w-0 max-w-[280px] items-center gap-1.5 rounded-full pl-3 pr-2.5 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40"
               icon={<><span className="truncate">{account}</span><ChevronDown size={12} aria-hidden className="shrink-0 opacity-70" /></>}
@@ -233,32 +234,32 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued }: Prop
             />
           </div>
         )}
-        <label className={field}><span className={name}>Para</span><input className={input} value={to} onChange={(e) => setTo(e.target.value)} required autoFocus={!to} /></label>
-        <label className={field}><span className={name}>Cc</span><input className={input} value={cc} onChange={(e) => setCc(e.target.value)} /></label>
-        <label className={field}><span className={name}>Cco</span><input className={input} value={bcc} onChange={(e) => setBcc(e.target.value)} /></label>
-        <label className={field}><span className={name}>Asunto</span><input className={input} value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
-        <textarea className="min-h-40 flex-1 resize-none py-[18px] leading-[1.7] placeholder:text-subtle-foreground" aria-label="Mensaje" placeholder="Escribe el mensaje" value={text} onChange={(e) => setText(e.target.value)} autoFocus={!!to} />
-        {start.formatted && <p className="pb-3 text-xs text-muted-foreground">Este borrador tiene formato. Si lo cambias o lo envías desde aquí, se quedará solo el texto.</p>}
-        {start.mode.kind === "reply" && <p className="pb-3 text-xs text-muted-foreground">Si el mensaje original tiene texto plano, se cita al enviar.</p>}
-        {start.mode.kind === "forward" && <p className="pb-3 text-xs text-muted-foreground">El mensaje original y sus adjuntos se incluyen al enviar.</p>}
-        {start.mode.kind === "forwardAttached" && <p className="pb-3 text-xs text-muted-foreground">El mensaje original se adjunta entero al enviar, con sus datos técnicos y sin los destinatarios en copia oculta.</p>}
+        <label className={field}><span className={name}>{t("Para")}</span><input className={input} value={to} onChange={(e) => setTo(e.target.value)} required autoFocus={!to} /></label>
+        <label className={field}><span className={name}>{t("Cc")}</span><input className={input} value={cc} onChange={(e) => setCc(e.target.value)} /></label>
+        <label className={field}><span className={name}>{t("Cco")}</span><input className={input} value={bcc} onChange={(e) => setBcc(e.target.value)} /></label>
+        <label className={field}><span className={name}>{t("Asunto")}</span><input className={input} value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
+        <textarea className="min-h-40 flex-1 resize-none py-[18px] leading-[1.7] placeholder:text-subtle-foreground" aria-label={t("Mensaje")} placeholder={t("Escribe el mensaje")} value={text} onChange={(e) => setText(e.target.value)} autoFocus={!!to} />
+        {start.formatted && <p className="pb-3 text-xs text-muted-foreground">{t("Este borrador tiene formato. Si lo cambias o lo envías desde aquí, se quedará solo el texto.")}</p>}
+        {start.mode.kind === "reply" && <p className="pb-3 text-xs text-muted-foreground">{t("Si el mensaje original tiene texto plano, se cita al enviar.")}</p>}
+        {start.mode.kind === "forward" && <p className="pb-3 text-xs text-muted-foreground">{t("El mensaje original y sus adjuntos se incluyen al enviar.")}</p>}
+        {start.mode.kind === "forwardAttached" && <p className="pb-3 text-xs text-muted-foreground">{t("El mensaje original se adjunta entero al enviar, con sus datos técnicos y sin los destinatarios en copia oculta.")}</p>}
         {files.length > 0 && (
           <ul className="flex flex-wrap gap-2 pb-3">
             {files.map((f, i) => (
               <li key={i} className="flex max-w-full items-center gap-2 rounded-xl border border-input py-1 pl-3 pr-1 text-[13px]">
                 <span className="min-w-0 truncate">{f.name}</span>
                 <span className="shrink-0 text-xs text-subtle-foreground">{size(f.size)}</span>
-                <button type="button" className={`${btn.icon} size-7`} aria-label={`Quitar ${f.name}`} onClick={() => setFiles(files.filter((_, j) => j !== i))}><X size={14} aria-hidden /></button>
+                <button type="button" className={`${btn.icon} size-7`} aria-label={t("Quitar {name}", { name: f.name })} onClick={() => setFiles(files.filter((_, j) => j !== i))}><X size={14} aria-hidden /></button>
               </li>
             ))}
           </ul>
         )}
         {error && <p role="alert" className="pb-3 text-[13px]">{error}</p>}
         <div className="flex items-center gap-2 border-t border-border pt-3">
-          <button className={btn.primary} type="submit">Enviar</button>
+          <button className={btn.primary} type="submit">{t("Enviar")}</button>
           <label className={`${btn.ghost} cursor-pointer text-muted-foreground focus-within:outline-2 focus-within:outline-ring`}>
             <Paperclip size={16} strokeWidth={1.7} aria-hidden />
-            Adjuntar
+            {t("Adjuntar")}
             <input
               type="file"
               multiple
@@ -271,9 +272,9 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued }: Prop
           </label>
           <span role="status" className="ml-auto min-w-0 truncate text-xs text-subtle-foreground">{status}</span>
           <button className={`${btn.ghost} shrink-0 text-muted-foreground`} type="button" onClick={dirty && !discarding ? () => setDiscarding(true) : () => void discard()}>
-            {discarding ? "Se perderá lo escrito. Descartar" : "Descartar"}
+            {discarding ? t("Se perderá lo escrito. Descartar") : t("Descartar")}
           </button>
-          {dirty && <button className={`${btn.ghost} shrink-0 text-muted-foreground`} type="button" onClick={() => void leave()}>Guardar y cerrar</button>}
+          {dirty && <button className={`${btn.ghost} shrink-0 text-muted-foreground`} type="button" onClick={() => void leave()}>{t("Guardar y cerrar")}</button>}
         </div>
       </fieldset>
     </form>
