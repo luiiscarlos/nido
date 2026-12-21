@@ -6,14 +6,15 @@ export type Clock = "24" | "12";
 const KEY = "clock";
 let clock: Clock = localStorage.getItem(KEY) === "12" ? "12" : "24";
 
+// `hourCycle` and not `hour12: false`, which shows midnight as 24:00 in some regions.
+const hours = { "24": { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }, "12": { hour: "numeric", minute: "2-digit", hourCycle: "h12" } } as const;
 const make = (tag: string) => ({
   tag,
   clock,
-  // `hourCycle` and not `hour12: false`, which shows midnight as 24:00 in some regions.
-  time: new Intl.DateTimeFormat(tag, clock === "12" ? { hour: "numeric", minute: "2-digit", hourCycle: "h12" } : { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
+  time: new Intl.DateTimeFormat(tag, hours[clock]),
   day: new Intl.DateTimeFormat(tag, { day: "numeric", month: "short" }),
   year: new Intl.DateTimeFormat(tag, { day: "numeric", month: "short", year: "2-digit" }),
-  full: new Intl.DateTimeFormat(tag, { dateStyle: "medium", timeStyle: "short", hourCycle: clock === "12" ? "h12" : "h23" }),
+  full: new Intl.DateTimeFormat(tag, { day: "numeric", month: "short", year: "numeric", ...hours[clock] }),
   number: new Intl.NumberFormat(tag),
 });
 let made = make(locale());
