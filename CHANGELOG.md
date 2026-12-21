@@ -20,6 +20,9 @@ De la más nueva a la más antigua. Cada versión publicada tiene su tag `v*` y 
 - Sincroniza cada minuto y al volver a la ventana, y lo indica en la cabecera de la lista.
 - «Sin leer» pasa a llamarse «No leídos», y seleccionar se empieza con el clic derecho.
 
+### Arreglos
+- «Responder» va a la dirección que pide el mensaje, si no es la de quien lo envió.
+
 ### Antes de actualizar
 - La base local se actualiza al abrir esta versión y la 0.1.0 ya no puede leerla.
 

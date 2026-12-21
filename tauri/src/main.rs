@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex};
 use failure::Failure;
 use nido_app::text::printable;
 use nido_domain::model::{AccountId, Language, Listing, MessageKey};
-use nido_domain::ports::MessageStore;
+use nido_domain::ports::{MailBackend, MessageStore};
 use nido_store::Store;
 use serde::Serialize;
 use tauri::Manager;
@@ -206,12 +206,33 @@ async fn message_body(
     };
     let message = nido_app::read::read_message(&backend, &*store, &key).await?;
     // The local header has the current flags; a message only known to the server has its own.
-    let local = store.header(&key)?;
-    Ok(message_dto(
-        local.as_ref().unwrap_or(&message.header),
-        Some(&message),
-        images,
-    ))
+    let mut header = store
+        .header(&key)?
+        .unwrap_or_else(|| message.header.clone());
+    if header.reply_to.is_none() {
+        header.reply_to.clone_from(&message.header.reply_to);
+    }
+    Ok(message_dto(&header, Some(&message), images))
+}
+
+/// Who the replies to a message go to, asking the server. For those kept before nido noted it.
+/// shortcut: the answer is not kept, so each reply to one asks again. Keep it if that is noticed.
+#[tauri::command]
+async fn reply_recipients(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    account: String,
+    id: String,
+) -> Result<views::ReplyDto, Failure> {
+    if !plain_id(&account) || !plain_id(&id) {
+        return Err("badMessage".into());
+    }
+    let backend = session::backend_of(&*core.store(&app)?, &account)?;
+    let key = MessageKey {
+        account: AccountId(account),
+        id,
+    };
+    Ok(views::reply_dto(&backend.fetch_body(&key).await?.header))
 }
 
 #[tauri::command]
@@ -518,6 +539,7 @@ fn main() {
             thread,
             set_sort,
             message_body,
+            reply_recipients,
             act,
             move_targets,
             thread_labels,

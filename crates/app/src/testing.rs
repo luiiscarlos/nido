@@ -27,6 +27,7 @@ pub fn header(id: &str) -> MessageHeader {
         references: vec![],
         subject: None,
         from: None,
+        reply_to: None,
         to: vec![],
         cc: vec![],
         date: Some(1),

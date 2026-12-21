@@ -150,6 +150,9 @@ pub struct MessageHeader {
     pub references: Vec<String>,
     pub subject: Option<String>,
     pub from: Option<Address>,
+    /// `Reply-To` header, empty if it has none. `None` if not known: the message was kept before
+    /// nido asked for it. Not to be trusted: the sender writes it.
+    pub reply_to: Option<Vec<Address>>,
     pub to: Vec<Address>,
     pub cc: Vec<Address>,
     pub date: Option<Timestamp>,
@@ -449,6 +452,7 @@ mod tests {
             references: vec!["privado".into()],
             subject: Some("privado".into()),
             from: Some(ana.clone()),
+            reply_to: Some(vec![ana.clone()]),
             to: vec![ana.clone()],
             cc: vec![ana.clone()],
             date: None,

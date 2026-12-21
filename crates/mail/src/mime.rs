@@ -8,6 +8,7 @@ use nido_domain::model::{Address, Attachment, MessageBody};
 pub struct Headers {
     pub subject: Option<String>,
     pub from: Option<Address>,
+    pub reply_to: Vec<Address>,
     pub to: Vec<Address>,
     pub cc: Vec<Address>,
     /// Only in the person's own drafts and sent messages.
@@ -141,6 +142,7 @@ fn headers_of(message: &mail_parser::Message<'_>) -> Headers {
     Headers {
         subject: message.subject().map(Into::into),
         from: addresses(message.from()).into_iter().next(),
+        reply_to: addresses(message.reply_to()),
         to: addresses(message.to()),
         cc: addresses(message.cc()),
         bcc: addresses(message.bcc()),
@@ -189,6 +191,7 @@ mod tests {
     fn interpreta_direcciones_asunto_e_hilo() {
         let h = parse_headers([
             ("From", "\"Pérez, Ana\" <ana@example.com>"),
+            ("Reply-To", "Ventas <ventas@example.com>, e@example.com"),
             (
                 "To",
                 "b@example.com, Equipo: c@example.com, D <d@example.com>;",
@@ -200,6 +203,8 @@ mod tests {
         let from = h.from.unwrap();
         assert_eq!(from.name.as_deref(), Some("Pérez, Ana"));
         assert_eq!(from.email, "ana@example.com");
+        let reply_to: Vec<_> = h.reply_to.iter().map(|a| a.email.as_str()).collect();
+        assert_eq!(reply_to, ["ventas@example.com", "e@example.com"]);
         let to: Vec<_> = h.to.iter().map(|a| a.email.as_str()).collect();
         assert_eq!(to, ["b@example.com", "c@example.com", "d@example.com"]);
         assert_eq!(h.subject.as_deref(), Some("Reunión del martes"));

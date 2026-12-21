@@ -20,15 +20,28 @@ export type Start = Pick<Draft, "account" | "mode" | "to" | "subject"> &
 const prefixed = (prefix: string, subject: string) =>
   subject.toLowerCase().startsWith(prefix.toLowerCase()) ? subject : `${prefix} ${subject}`.trim();
 
-export const replyTo = (account: string, m: Message): Start => ({
+/** Who to answer: known or, for a message kept before nido noted it, what the server says. With no
+ * answer soon the reply opens all the same, to the sender. */
+const recipients = async (account: string, m: Message) => {
+  if (m.replyKnown) return m;
+  const late = new Promise<null>((done) => setTimeout(done, 5000, null));
+  return { ...m, ...(await Promise.race([api.replyRecipients(account, m.id).catch(() => null), late])) };
+};
+
+const replyWith = (account: string, m: Message): Start => ({
   account,
   mode: { kind: "reply", id: m.id },
   to: m.replyTo,
   subject: prefixed("Re:", m.subject),
 });
 
+export const replyTo = async (account: string, m: Message) => replyWith(account, await recipients(account, m));
+
 /** A plain reply if there is no one else. */
-export const replyAllTo = (account: string, m: Message): Start => ({ ...replyTo(account, m), ...m.replyAll });
+export const replyAllTo = async (account: string, m: Message): Promise<Start> => {
+  const known = await recipients(account, m);
+  return { ...replyWith(account, known), ...known.replyAll };
+};
 
 export const forwardOf = (account: string, m: Message): Start => ({
   account,

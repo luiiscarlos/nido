@@ -115,13 +115,16 @@ fn others<'a>(list: impl IntoIterator<Item = &'a Address>, skip: &[&str]) -> Vec
     kept
 }
 
-/// Who a reply goes to: the sender or, for a message sent from `own`, the people it was sent to.
-/// Empty if the message has no sender.
-pub fn reply_to(h: &MessageHeader, own: &str) -> Vec<Address> {
-    if h.from
+fn sent_from(h: &MessageHeader, own: &str) -> bool {
+    h.from
         .as_ref()
         .is_some_and(|a| a.email.eq_ignore_ascii_case(own))
-    {
+}
+
+/// Who a reply goes to: whoever the sender asks (`Reply-To`) or the sender and, for a message sent
+/// from `own`, the people it was sent to. Empty if the message has no sender.
+pub fn reply_to(h: &MessageHeader, own: &str) -> Vec<Address> {
+    if sent_from(h, own) {
         // Sent only to copies: they are the ones to answer.
         for list in [&h.to, &h.cc] {
             let found = others(list, &[own]);
@@ -130,8 +133,17 @@ pub fn reply_to(h: &MessageHeader, own: &str) -> Vec<Address> {
             }
         }
     }
+    let asked = others(h.reply_to.iter().flatten(), &[own]);
+    if !asked.is_empty() && !sent_from(h, own) {
+        return asked;
+    }
     // Also a note to oneself.
     others(&h.from, &[])
+}
+
+/// `false` if the message may ask to be answered at an address that is not known here.
+pub fn knows_reply_to(h: &MessageHeader, own: &str) -> bool {
+    h.reply_to.is_some() || sent_from(h, own)
 }
 
 /// Who a reply to everyone goes to, as `(to, cc)`: those of a plain reply, and the rest in copy.
@@ -230,6 +242,7 @@ mod tests {
                 references: vec!["<m1@x>".into()],
                 subject: Some(subject.into()),
                 from: Some(addr("ana@example.com")),
+                reply_to: None,
                 to: vec![],
                 cc: vec![],
                 date: None,
@@ -295,6 +308,43 @@ mod tests {
         let mut nobody = original("x").header;
         nobody.from = None;
         assert_eq!(reply_all(&nobody, "me@x.com"), None);
+    }
+
+    #[test]
+    fn a_reply_goes_where_the_message_asks() {
+        let emails = |l: &[Address]| l.iter().map(|a| a.email.clone()).collect::<Vec<_>>();
+        let case = |from: &str, asked: &[&str]| {
+            let mut o = original("x");
+            o.header.from = Some(addr(from));
+            o.header.reply_to = Some(asked.iter().map(|e| addr(e)).collect());
+            o.header.to = vec![addr("me@x.com"), addr("b@x.com")];
+            let sent = reply(&o, addr("me@x.com"), "", None, Language::English).unwrap();
+            let (to, cc) = reply_all(&o.header, "me@x.com").unwrap_or_default();
+            assert!(cc.is_empty() || to == sent.to);
+            (emails(&sent.to).join(","), emails(&cc).join(","))
+        };
+        assert_eq!(
+            case("no@x.com", &["shop@x.com", "Shop@x.com"]),
+            ("shop@x.com".into(), "b@x.com".into())
+        );
+        // A list: everyone else is already in it.
+        assert_eq!(
+            case("no@x.com", &["b@x.com"]),
+            ("b@x.com".into(), String::new())
+        );
+        // Nothing asked, only me, the sender too, or my own message.
+        for asked in [&[][..], &["me@x.com"], &["NO@x.com"]] {
+            let (to, _) = case("no@x.com", asked);
+            assert!(to.eq_ignore_ascii_case("no@x.com"), "{asked:?}");
+        }
+        assert_eq!(
+            case("me@x.com", &["shop@x.com"]),
+            ("b@x.com".into(), String::new())
+        );
+        let mut old = original("x").header;
+        assert!(!knows_reply_to(&old, "me@x.com") && knows_reply_to(&old, "ana@example.com"));
+        old.reply_to = Some(vec![]);
+        assert!(knows_reply_to(&old, "me@x.com"));
     }
 
     #[test]

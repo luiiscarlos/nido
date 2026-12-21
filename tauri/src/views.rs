@@ -1,7 +1,7 @@
 //! What the window shows: DTOs for the views and the conversation list. Thin conversion only; text
 //! that comes from outside (senders, subjects, snippets) is cleaned here, once, before it leaves Rust.
 
-use nido_app::compose::{reply_all, reply_to};
+use nido_app::compose::{knows_reply_to, reply_all, reply_to};
 use nido_app::text::{body_text, has_own_colors, printable, sanitize_html};
 use nido_domain::model::{
     AccountId, Address, Mailbox, MailboxRole, MessageHeader, Scope, SmartMailbox, SortBy,
@@ -487,6 +487,26 @@ fn everyone(h: &MessageHeader) -> Option<Recipients> {
     })
 }
 
+/// Who the replies to a message go to.
+#[derive(Serialize, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ReplyDto {
+    /// Bare addresses a plain reply goes to.
+    pub reply_to: String,
+    pub reply_all: Option<Recipients>,
+    /// `false` if it may ask for it and it is not known yet (`reply_recipients`).
+    pub reply_known: bool,
+}
+
+pub fn reply_dto(h: &MessageHeader) -> ReplyDto {
+    let own = own_address(&h.key.account);
+    ReplyDto {
+        reply_to: bare(&reply_to(h, own)),
+        reply_all: everyone(h),
+        reply_known: knows_reply_to(h, own),
+    }
+}
+
 /// The rows of a list. `filed` looks at the whole conversation: a row may know only one message.
 pub fn thread_dtos(
     store: &(impl MessageStore + Mutes),
@@ -562,9 +582,8 @@ pub struct MessageDto {
     pub id: String,
     pub from: String,
     pub to: Vec<String>,
-    /// Bare addresses a plain reply goes to.
-    pub reply_to: String,
-    pub reply_all: Option<Recipients>,
+    #[serde(flatten)]
+    pub reply: ReplyDto,
     pub date: Option<i64>,
     pub subject: String,
     pub snippet: String,
@@ -597,8 +616,7 @@ pub fn message_dto(h: &MessageHeader, body: Option<&StoredMessage>, images: bool
         id: h.key.id.clone(),
         from: h.from.as_ref().map(who).unwrap_or_default(),
         to: h.to.iter().map(who).collect(),
-        reply_to: bare(&reply_to(h, own_address(&h.key.account))),
-        reply_all: everyone(h),
+        reply: reply_dto(h),
         date: h.date,
         subject: printable(h.subject.as_deref().unwrap_or("")),
         snippet: printable(h.snippet.as_deref().unwrap_or("")),
@@ -645,6 +663,7 @@ mod tests {
                 references: vec![],
                 subject: subject.map(Into::into),
                 from,
+                reply_to: None,
                 to: vec![],
                 cc: vec![],
                 date: Some(5),
@@ -739,8 +758,10 @@ mod tests {
         t.latest.key.account = AccountId("gmail:me@x.com".into());
         t.latest.to = vec![who("Yo", "me@x.com"), who("Gil, Eva", "eva@x.com")];
         let dto = message_dto(&t.latest, None, false);
-        assert_eq!(dto.reply_to, "ana@x.com");
-        let all = dto.reply_all.unwrap();
+        let json = serde_json::to_value(&dto).unwrap();
+        assert_eq!(json["replyTo"], "ana@x.com");
+        assert_eq!(json["replyKnown"], false);
+        let all = dto.reply.reply_all.unwrap();
         assert_eq!((&*all.to, &*all.cc), ("ana@x.com", "eva@x.com"));
         assert!(thread_dto(&t).reply_all);
         t.latest.flags.draft = true;
