@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { type Dictionary, api } from "./api";
+import { type Clock, currentClock, saveClock } from "./format";
 
 export type Theme = "system" | "dark" | "light";
 
@@ -40,7 +41,12 @@ export function useAppearance() {
     return () => dark.removeEventListener("change", apply);
   }, [theme]);
   useEffect(() => localStorage.setItem("snippet", snippet ? "on" : "off"), [snippet]);
-  return { theme, setTheme, snippet, setSnippet, pane, setPane };
+  const [clock, setClock] = useState(currentClock);
+  const chooseClock = (next: Clock) => {
+    saveClock(next);
+    setClock(next);
+  };
+  return { theme, setTheme, snippet, setSnippet, pane, setPane, clock, setClock: chooseClock };
 }
 
 /** When an open conversation is marked as read: after these seconds, or only by hand. */

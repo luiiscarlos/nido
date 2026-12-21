@@ -4,7 +4,7 @@ import { ArrowLeft, BookOpen, ChevronDown, Inbox, LogOut, type LucideIcon, PenLi
 import { type View, type Waiting, api } from "./api";
 import { Confirm, IconButton, Menu, Toggle, btn } from "./components/ui";
 import { type MarkRead, type Pane, type Theme, type useReading, type useWriting } from "./preferences";
-import { fold, size } from "./format";
+import { type Clock, fold, size } from "./format";
 
 export type Tab = "accounts" | "appearance" | "views" | "reading" | "writing" | "privacy";
 
@@ -17,7 +17,7 @@ const tabs: { id: Tab; name: Text; group: Group; icon: LucideIcon; items: Text[]
   { id: "reading", name: "Lectura", group: "Correo", icon: BookOpen, items: ["Marcar como leído"] },
   { id: "writing", name: "Redacción", group: "Correo", icon: PenLine, items: ["Revisar la ortografía", "Corregir al escribir", "Idioma de los mensajes"] },
   { id: "privacy", name: "Privacidad", group: "Correo", icon: Shield, items: ["Bloquear imágenes remotas", "Confirmar antes de abrir un enlace"] },
-  { id: "appearance", name: "Apariencia", group: "Interfaz", icon: Sun, items: ["Idioma de la app", "Tema", "Panel de lectura", "Extracto en la lista"] },
+  { id: "appearance", name: "Apariencia", group: "Interfaz", icon: Sun, items: ["Idioma de la app", "Formato de hora", "Tema", "Panel de lectura", "Extracto en la lista"] },
 ];
 const groups: Group[] = ["Correo", "Interfaz"];
 
@@ -32,6 +32,11 @@ const themes: { id: Theme; name: Text }[] = [
   { id: "system", name: "Sistema" },
   { id: "light", name: "Claro" },
   { id: "dark", name: "Oscuro" },
+];
+
+const clocks: { id: Clock; name: Text }[] = [
+  { id: "24", name: "24 horas" },
+  { id: "12", name: "12 horas (AM/PM)" },
 ];
 
 const panes: { id: Pane; name: Text }[] = [
@@ -140,6 +145,8 @@ interface Props {
   writing: ReturnType<typeof useWriting>;
   theme: Theme;
   onTheme: (theme: Theme) => void;
+  clock: Clock;
+  onClock: (clock: Clock) => void;
   pane: Pane;
   onPane: (pane: Pane) => void;
   snippet: boolean;
@@ -394,9 +401,14 @@ export function Settings(p: Props) {
             {p.error && <p role="alert" className="mb-4 text-[13px]">{p.error}</p>}
             {p.tab === "appearance" && (
               <>
-                <Section title={t("Idioma")}>
+                <Section title={t("Idioma y hora")}>
                   <Row name={t("Idioma de la app")} description={t("Sistema: el de tu equipo o, si nido no lo tiene, inglés.")}>
                     <Radios label={t("Idioma de la app")} options={languages()} value={p.language} onChange={p.onLanguage} className="h-7 rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground">
+                      {(o) => o.name}
+                    </Radios>
+                  </Row>
+                  <Row name={t("Formato de hora")} description={t("Cómo se ven las horas en la lista y en los correos.")}>
+                    <Radios label={t("Formato de hora")} options={clocks.map((o) => ({ ...o, name: t(o.name) }))} value={p.clock} onChange={p.onClock} className="h-7 whitespace-nowrap rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground">
                       {(o) => o.name}
                     </Radios>
                   </Row>
