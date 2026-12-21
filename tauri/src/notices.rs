@@ -10,6 +10,7 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::failure::Failure;
 use crate::session::backend_of;
+use crate::tray::to_front;
 
 /// What a notice says: who writes and the subject, only that there is mail, or no notices.
 #[derive(Deserialize, Clone, Copy, PartialEq)]
@@ -97,13 +98,6 @@ async fn change(store: &Store, key: &MessageKey, trash: bool) -> Result<bool, Fa
         nido_app::actions::modify(&backend, store, key, &read).await
     };
     Ok(done?)
-}
-
-fn to_front(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.unminimize();
-        let _ = window.set_focus();
-    }
 }
 
 /// `pressed` gets what the button does, or nothing if it was the notice itself.

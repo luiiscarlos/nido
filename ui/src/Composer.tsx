@@ -1,6 +1,7 @@
 import { t } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { held, stays } from "./closing";
 import { type Draft, type Message, type OpenDraft, api } from "./api";
 import { ChevronDown, Paperclip, X } from "lucide-react";
 import { Menu, btn } from "./components/ui";
@@ -181,15 +182,17 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
   const unsaved = (e: unknown) => t("No se ha podido guardar el borrador: {error}.", { error: String(e) });
   useEffect(() => {
     const listening = getCurrentWindow().onCloseRequested(async (event) => {
-      if (closing.current) return;
+      if (stays(event) || closing.current) return;
       closing.current = true;
       try {
         await queued(keep);
         if (leaving.current()) return;
         closing.current = false;
         event.preventDefault();
+        void held();
       } catch (e) {
         event.preventDefault();
+        void held();
         setError(`${unsaved(e)} ${t("Si cierras otra vez la ventana, se perderá lo último que has escrito.")}`);
       }
     });

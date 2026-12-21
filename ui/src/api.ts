@@ -254,6 +254,8 @@ export const api = {
   /** `false`: stopped with `stopSync`. */
   /** `connected`: the server has answered, for each account. */
   sync: (connected: () => void, notices: Notices) => call<boolean>("sync", { connected: new Channel<null>(connected), notices, language: language() }),
+  /** The icon next to the clock. */
+  trayIcon: (shown: boolean) => call<void>("tray_icon", { shown, language: language() }),
   stopSync: () => call<void>("stop_sync"),
   views: () => call<UnifiedView[]>("views"),
   setViewOrder: (ids: string[]) => call<void>("set_view_order", { ids }),
