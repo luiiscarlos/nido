@@ -2414,7 +2414,7 @@ checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
 
 [[package]]
 name = "nido-app"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "ammonia",
  "nido-domain",
@@ -2423,7 +2423,7 @@ dependencies = [
 
 [[package]]
 name = "nido-auth"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "getrandom 0.4.4",
  "keyring",
@@ -2435,7 +2435,7 @@ dependencies = [
 
 [[package]]
 name = "nido-cli"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "nido-app",
  "nido-auth",
@@ -2447,7 +2447,7 @@ dependencies = [
 
 [[package]]
 name = "nido-desktop"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "base64 0.22.1",
  "nido-app",
@@ -2468,14 +2468,14 @@ dependencies = [
 
 [[package]]
 name = "nido-domain"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "nido-gmail"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "base64 0.22.1",
  "nido-domain",
@@ -2488,7 +2488,7 @@ dependencies = [
 
 [[package]]
 name = "nido-mail"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "lettre",
  "mail-parser",
@@ -2497,7 +2497,7 @@ dependencies = [
 
 [[package]]
 name = "nido-spell"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "nido-domain",
  "reqwest",
@@ -2508,7 +2508,7 @@ dependencies = [
 
 [[package]]
 name = "nido-store"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "nido-domain",
  "rusqlite",

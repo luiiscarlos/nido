@@ -2,7 +2,7 @@
 
 De la más nueva a la más antigua. Cada versión publicada tiene su tag `v*` y su página en *Releases* de GitHub.
 
-## 0.2.0 (sin publicar)
+## 0.2.1 (sin publicar)
 
 ### Nuevo
 - Bandeja de salida: los correos escritos sin conexión se envían al volver.
