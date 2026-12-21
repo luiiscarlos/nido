@@ -11,6 +11,8 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 ## Hechas
 
+- [x] Aviso de «Modo desarrollo» en la barra lateral, justo encima de la sincronización, solo al arrancar la app en desarrollo · `feat/cabecera-lista`
+- [x] Cabecera de la lista: menú «···» con Ajustes y Organizar bandejas en lugar del nombre de la cuenta, y el botón de plegar a la derecha de la barra lateral, que al plegarla pasa a la izquierda del título con una animación · `feat/cabecera-lista`
 - [x] Errores traducibles: la ventana recibe los errores como código y los traduce en `ui/src/errors.ts`; los textos de `Error` pasan a inglés · `feat/errores-traducibles` (#69)
 - [x] Marca: el pájaro de origami de nido-electron en el favicon, la pantalla sin cuentas, la app y el instalador · `feat/marca` (#66)
 - [x] «Archivar» solo se ofrece si la conversación está en la bandeja, y «Devolver a la bandeja de entrada» si está archivada, en cualquier vista · `fix/archivar-archivadas` (#65)

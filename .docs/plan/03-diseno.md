@@ -9,7 +9,7 @@ Recrear en nido el diseño propio de Luis de `nido-electron`, solo correo y ajus
 - Textos en español.
 
 ## Criterios
-- Sin rail de apps de momento (decisión de Luis, 2026-12-17): solo hay correo y ajustes. Ajustes se abre desde la barra lateral.
+- Sin rail de apps de momento (decisión de Luis, 2026-12-17): solo hay correo y ajustes. Ajustes se abre desde el menú «···» de la cabecera de la lista (2026-12-19).
 - No se pinta un control hasta que funciona.
 - Un bloque por rama y por PR, y Luis lo ve en la app antes de empezar el siguiente.
 - Un bloque está hecho cuando está todo lo que lista. Lo que se deje fuera se anota aquí y en la cola.
@@ -35,7 +35,7 @@ Hecho. Lo que no se deduce de la referencia:
 - Nombre de la cuenta: lo de antes de la @, hasta que se le pueda poner uno.
 
 ### B. Elegir y reordenar bandejas
-Hecho: diálogo con arrastre y flechas, desde «Organizar bandejas» en la barra lateral. El orden se guarda en las preferencias del núcleo (`views.order`). Solo las bandejas de todas las cuentas; la de entrada se mueve, pero no se oculta.
+Hecho: diálogo con arrastre y flechas, desde «Organizar bandejas» en el menú «···» de la cabecera de la lista. El orden se guarda en las preferencias del núcleo (`views.order`). Solo las bandejas de todas las cuentas; la de entrada se mueve, pero no se oculta.
 
 ### C. Recuento de mensajes
 Hecho: «N mensajes · N sin leer» en la cabecera de la lista. Los mensajes son los del buzón; «sin leer» cuenta conversaciones, como la barra lateral, y solo si el mensaje sin leer está en ese buzón. La fila sigue resumiendo la conversación entera.

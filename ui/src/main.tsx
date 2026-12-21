@@ -5,8 +5,8 @@ import { Sidebar } from "./Sidebar";
 import { Settings, type Tab } from "./Settings";
 import { useAppearance } from "./preferences";
 import { Tooltip } from "radix-ui";
-import { ArrowLeft, PanelLeftOpen, SquarePen } from "lucide-react";
-import { Resizer, WindowControls, useColumns } from "./components/frame";
+import { ArrowLeft, SquarePen } from "lucide-react";
+import { Resizer, WindowControls, slide, useColumns } from "./components/frame";
 import { Organize } from "./Organize";
 import { Reader, Toolbar } from "./Reader";
 import { IconButton, btn } from "./components/ui";
@@ -400,7 +400,7 @@ function App() {
     {/* Stays mounted behind the settings: a message being written is not lost. */}
     <div
       data-pane={pane}
-      className={settings ? "hidden" : "group/mail relative grid h-full"}
+      className={settings ? "hidden" : `group/mail relative grid h-full ${columns.sliding ? `transition-[grid-template-columns] ${slide}` : ""}`}
       // The same elements in every layout, only placed elsewhere: a message being written is kept.
       style={{
         gridTemplateColumns: `${columns.sidebar.width}px ${pane === "right" ? `${columns.list.width}px ` : ""}minmax(0,1fr)`,
@@ -409,8 +409,10 @@ function App() {
     >
       {!columns.collapsed && <Resizer label="Ancho de la barra lateral" left={columns.sidebar.width} column={columns.sidebar} />}
       {pane === "right" && <Resizer label="Ancho de la lista" left={columns.sidebar.width + columns.list.width} column={columns.list} />}
-      <div className="row-span-full grid min-h-0 grid-cols-[minmax(0,1fr)]">
-      {!columns.collapsed && <Sidebar
+      {/* Keeps its width and slides out to the left. Out of reach once it is gone. */}
+      <div className={`row-span-full grid min-h-0 min-w-0 justify-end overflow-hidden transition-[visibility] ${slide} ${columns.collapsed ? "invisible" : ""}`}>
+      <div className="grid min-h-0 grid-cols-[minmax(0,1fr)]" style={{ width: columns.sidebar.shown }}>
+      <Sidebar
         onCollapse={columns.toggle}
         views={views.filter((v) => !hidden.includes(v.id))}
         accounts={groups}
@@ -426,16 +428,19 @@ function App() {
         onSync={() => run(() => sync("sync"))}
         onCancelLogin={() => void api.cancelLogin()}
         onStopSync={() => void api.stopSync()}
-        onSettings={() => setSettings("accounts")}
-        onOrganize={() => setOrganizing(true)}
-      />}
+      />
+      </div>
       </div>
       <div className={covering ? "hidden" : `grid min-h-0 grid-cols-[minmax(0,1fr)] ${pane === "right" ? "col-start-2 row-span-full" : "col-start-2 row-start-2"}`}>
       <ThreadList
         title={searching ? "Búsqueda" : title}
         total={total}
         unread={searching ? 0 : (selected?.unread ?? 0)}
-        accounts={!searching && group ? [group.email] : (accounts ?? [])}
+        severalAccounts={(searching || !group) && (accounts?.length ?? 0) > 1}
+        collapsed={columns.collapsed}
+        onExpand={columns.toggle}
+        onSettings={() => setSettings("accounts")}
+        onOrganize={() => setOrganizing(true)}
         onAct={act}
         onAnswer={draft ? null : answer}
         acting={acting}
@@ -470,9 +475,6 @@ function App() {
       </div>
       <div className={`row-start-1 min-w-0 ${pane === "right" ? "col-start-3" : "col-start-2"}`}>
         <div data-tauri-drag-region className="@container relative flex h-[52px] shrink-0 items-center gap-1 border-b border-border pl-3 pr-[124px]">
-          {columns.collapsed && (
-            <IconButton label="Mostrar la barra lateral (Ctrl B)" onClick={columns.toggle}><PanelLeftOpen size={16} aria-hidden /></IconButton>
-          )}
           {covering && open && !draft && (
             <IconButton label="Volver a la lista" onClick={() => setOpen(null)}><ArrowLeft size={16} aria-hidden /></IconButton>
           )}

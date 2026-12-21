@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import { Archive, ChevronRight, Tag, X, FileText, Flag, Inbox, type LucideIcon, Mail, OctagonAlert, PanelLeftClose, RefreshCw, Send, Settings, SlidersHorizontal, Square, Star, Trash2 } from "lucide-react";
+import { Archive, ChevronRight, Tag, X, FileText, Flag, Inbox, Info, type LucideIcon, Mail, OctagonAlert, PanelLeftClose, RefreshCw, Send, Square, Star, Trash2 } from "lucide-react";
 import type { AccountBoxes, View } from "./api";
 import { IconButton } from "./components/ui";
 import { ago } from "./format";
@@ -19,9 +19,7 @@ interface Props {
   onSync: () => void;
   onCancelLogin: () => void;
   onStopSync: () => void;
-  onSettings: () => void;
   onCollapse: () => void;
-  onOrganize: () => void;
 }
 
 export const icons: Record<string, LucideIcon> = {
@@ -81,15 +79,12 @@ function Synced({ at }: { at: number }) {
   return `Sincronizado ${ago(at)}`;
 }
 
-export function Sidebar({ views, accounts, current, onSelect, hasAccounts, busy, syncEnd, syncedAt, onSync, onCancelLogin, onStopSync, onSettings, onOrganize, onCollapse }: Props) {
+export function Sidebar({ views, accounts, current, onSelect, hasAccounts, busy, syncEnd, syncedAt, onSync, onCancelLogin, onStopSync, onCollapse }: Props) {
   const icon = { size: 16, strokeWidth: 1.7, "aria-hidden": true } as const;
   return (
     <nav className="flex min-h-0 flex-col border-r border-border px-2 pt-2.5" aria-label="Bandejas">
-      <div data-tauri-drag-region className="flex h-[42px] shrink-0 justify-end gap-0.5">
+      <div data-tauri-drag-region className="flex h-[42px] shrink-0 justify-end">
         <IconButton label="Ocultar la barra lateral (Ctrl B)" onClick={onCollapse}><PanelLeftClose {...icon} /></IconButton>
-        <span data-tauri-drag-region className="flex-1" />
-        <IconButton label="Organizar bandejas" onClick={onOrganize}><SlidersHorizontal {...icon} /></IconButton>
-        <IconButton label="Ajustes" onClick={onSettings}><Settings {...icon} /></IconButton>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto">
         {views.map((v) => {
@@ -110,6 +105,16 @@ export function Sidebar({ views, accounts, current, onSelect, hasAccounts, busy,
         })}
         {accounts.map((a) => <Group key={a.email} account={a} current={current} onSelect={onSelect} />)}
       </div>
+      {/* Only with the dev server: a build leaves it out. */}
+      {import.meta.env.DEV && (
+        <div className="mx-1 mb-2 mt-1 flex shrink-0 gap-2.5 rounded-xl bg-muted px-3 py-2.5 text-xs">
+          <Info size={14} aria-hidden className="mt-px shrink-0 text-subtle-foreground" />
+          <div className="min-w-0">
+            <p className="font-medium">Modo desarrollo</p>
+            <p className="mt-0.5 text-muted-foreground">No es la app instalada.</p>
+          </div>
+        </div>
+      )}
       {(hasAccounts || busy !== null) && (
         <div className="flex items-center justify-between gap-1.5 border-t border-border py-2 pl-3 pr-1 text-xs text-subtle-foreground">
           <span className="min-w-0 flex-1 truncate">
