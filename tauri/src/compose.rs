@@ -154,22 +154,28 @@ async fn outgoing(
         id,
     };
     let text = draft.text;
+    let html = draft.html.as_deref();
+    let alone = |from| {
+        let mut message = written(from, text.clone());
+        message.body.html = html.and_then(nido_app::format::to_send);
+        message
+    };
     let mut message = match draft.mode {
-        Mode::New => written(from, text.clone()),
+        Mode::New => alone(from),
         Mode::Reply { id } => {
-            // A reply quotes the text: the original attachments are not needed.
+            // A reply quotes the message: the original attachments are not needed.
             let original = nido_app::read::read_message(&backend, store, &key(id)).await?;
             let original = Message {
                 header: original.header,
                 body: original.body,
                 attachments: vec![],
             };
-            nido_app::compose::reply(&original, from, &text, language)?
+            nido_app::compose::reply(&original, from, &text, html, language)?
         }
         Mode::Forward { id } => {
             let original = backend.fetch_message(&key(id)).await?;
             // The recipients are set below.
-            nido_app::compose::forward(&original, from.clone(), from, &text, language)
+            nido_app::compose::forward(&original, from.clone(), from, &text, html, language)
         }
         Mode::ForwardAttached { id } => {
             let original = backend.fetch_original(&key(id)).await?;
@@ -179,7 +185,7 @@ async fn outgoing(
                     content_type: original.content_type,
                     data: original.data,
                 }],
-                ..written(from, text.clone())
+                ..alone(from)
             }
         }
         Mode::Draft {
@@ -190,13 +196,9 @@ async fn outgoing(
             in_reply_to,
             references,
             thread_id,
-            ..written(from, text.clone())
+            ..alone(from)
         },
     };
-    let full = message.body.text.as_deref().unwrap_or_default();
-    message.body.html = draft
-        .html
-        .and_then(|html| nido_app::format::to_send(&html, &text, full));
     // What the person sees in the form is what is sent.
     (message.to, message.cc, message.bcc) = (to, cc, bcc);
     message.subject = draft.subject;

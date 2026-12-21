@@ -5,13 +5,13 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga
 - [~] Primer release (`v0.1.0`, solo para Luis): fijar las acciones de la CI a SHA, tope de lectura de las respuestas de Gmail, datos de desarrollo aparte (`app.nido.dev`) y probar `release.yml` con un tag real
 - [ ] Antes de la primera release para otras personas: avisos de licencias de terceros (incluidas las fuentes, OFL-1.1)
-- [~] (plan en `plan/06-formato.md`; hechos el bloque 1, el campo nuevo, y el 2, los botones y el envío; falta el 3, las citas con formato) Formato de texto en el redactor: botones de negrita, cursiva, tamaño del texto, alineación y justificado, y lo que encaje (petición de Luis, 2026-12-19). Hoy se escribe y se envía solo texto: hará falta enviar también HTML y conservar el formato en borradores, citas y bandeja de salida, y que el corrector funcione sobre el campo nuevo. Antes, plan corto
 - [ ] Más bandejas en la barra lateral y cambios en el diálogo de reordenarlas (petición de Luis, 2026-12-19): No leídos, Marcados, Para mí o en copia, Adjuntos, Seguimiento, Hoy, Borradores, Enviados, Spam, Archivo, Destacados, Todas las entradas, Hilos silenciados y la entrada de cada cuenta. Con una sola cuenta, los nombres van sin «Todos» y no sale la bandeja de esa cuenta. Debajo siguen los desplegables por cuenta, como ahora. Antes, plan corto, con dos dudas para Luis: «Marcados» y «Destacados» son lo mismo en Gmail, y qué entra en «Seguimiento»
 - [ ] Silenciar hilos (petición de Luis, 2026-12-19): un hilo silenciado no vuelve a la bandeja con cada respuesta. Comprobar antes qué permite la API de Gmail. Lo necesita la bandeja «Hilos silenciados»
 - [ ] Rediseñar los botones que salen al pasar el ratón por un correo de la lista: no encajan con el resto (petición de Luis, 2026-12-19). Propuestas en el artefacto del diseño, para que elija
 
 ## Hechas
 
+- [x] Formato de texto en el redactor, con citas con formato al responder y reenviar (`plan/06-formato.md`)
 - [x] Sincronización más automática: cada minuto y al volver a la ventana; el estado sale unos segundos en el sitio de «N mensajes, N sin leer», con animación, y el botón pasa al menú «···» · `feat/sincronizar-discreta`
 - [x] Formato de hora en Ajustes → Apariencia: 24 horas (de serie) o 12 horas (AM/PM) · `feat/formato-hora`
 - [x] Filtro, orden y sentido en un solo menú junto a «···»; buscadores con el fondo de los botones, sin borde y a todo el ancho; punto de no leído algo mayor y línea entre correos a la altura del texto por los dos lados · `feat/filtro-y-orden`

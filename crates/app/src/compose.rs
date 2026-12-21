@@ -1,5 +1,6 @@
 //! Responder y reenviar: arma el mensaje saliente a partir de uno recibido.
 
+use crate::format;
 use nido_domain::error::{Error, Result};
 use nido_domain::model::{
     Address, Language, MESSAGE, Message, MessageBody, MessageHeader, OutgoingAttachment,
@@ -22,22 +23,38 @@ fn with_prefix(prefix: &str, subject: Option<&str>) -> String {
     }
 }
 
-fn quoted(original: &Message) -> String {
-    let text = original.body.text.as_deref().unwrap_or_default();
-    text.lines().map(|l| format!("> {l}\n")).collect()
+/// What was written (`text` and, with its formatting, `html`), `intro` and the original.
+fn quoting(original: &Message, text: &str, html: Option<&str>, intro: &str) -> MessageBody {
+    let body = &original.body;
+    let rich = body.html.as_deref().map(format::quotable);
+    let plain = match (&body.text, &rich) {
+        (Some(text), _) if !text.trim().is_empty() => text.clone(),
+        (_, Some(rich)) => format::plain(rich),
+        _ => String::new(),
+    };
+    let quoted: String = plain.lines().map(|l| format!("> {l}\n")).collect();
+    let rich = rich
+        .filter(|rich| !rich.is_empty())
+        .unwrap_or_else(|| format::lines(&plain));
+    MessageBody {
+        text: Some(format!("{text}\n\n{intro}\n{quoted}")),
+        html: format::to_send_quoting(html, text, intro, &rich),
+    }
 }
 
-fn outgoing(from: Address, to: Vec<Address>, subject: String, text: String) -> OutgoingMessage {
+fn outgoing(
+    from: Address,
+    to: Vec<Address>,
+    subject: String,
+    body: MessageBody,
+) -> OutgoingMessage {
     OutgoingMessage {
         from,
         to,
         cc: vec![],
         bcc: vec![],
         subject,
-        body: MessageBody {
-            text: Some(text),
-            html: None,
-        },
+        body,
         in_reply_to: None,
         references: vec![],
         thread_id: None,
@@ -45,11 +62,13 @@ fn outgoing(from: Address, to: Vec<Address>, subject: String, text: String) -> O
     }
 }
 
-/// Respuesta a quien toca (`reply_to`), dentro del hilo y citando el texto original.
+/// Respuesta a quien toca (`reply_to`), dentro del hilo y citando el original. `html`: lo escrito
+/// con su formato, si lo tiene.
 pub fn reply(
     original: &Message,
     from: Address,
     text: &str,
+    html: Option<&str>,
     language: Language,
 ) -> Result<OutgoingMessage> {
     let h = &original.header;
@@ -66,7 +85,7 @@ pub fn reply(
         from,
         to,
         with_prefix("Re:", h.subject.as_deref()),
-        format!("{text}\n\n{} {wrote}:\n{}", sender.email, quoted(original)),
+        quoting(original, text, html, &format!("{} {wrote}:", sender.email)),
     );
     m.in_reply_to = h.message_id.clone();
     m.thread_id = h.thread_id.clone();
@@ -138,12 +157,13 @@ pub fn sendable(content_type: &str) -> String {
     }
 }
 
-/// Reenvío con el texto original citado y los adjuntos originales.
+/// Reenvío con el original citado y sus adjuntos. `html`: lo escrito con su formato, si lo tiene.
 pub fn forward(
     original: &Message,
     from: Address,
     to: Address,
     text: &str,
+    html: Option<&str>,
     language: Language,
 ) -> OutgoingMessage {
     let h = &original.header;
@@ -156,9 +176,11 @@ pub fn forward(
         from,
         vec![to],
         with_prefix("Fwd:", h.subject.as_deref()),
-        format!(
-            "{text}\n\n---------- {title} ----------\n{by}: {sender}\n\n{}",
-            quoted(original)
+        quoting(
+            original,
+            text,
+            html,
+            &format!("---------- {title} ----------\n{by}: {sender}\n"),
         ),
     );
     m.attachments = original
@@ -225,7 +247,14 @@ mod tests {
     fn responde_en_el_hilo_sin_repetir_el_prefijo() {
         let mut plan = original("RE: Plan");
         plan.header.thread_id = Some("t1".into());
-        let r = reply(&plan, addr("yo@example.com"), "vale", Language::Spanish).unwrap();
+        let r = reply(
+            &plan,
+            addr("yo@example.com"),
+            "vale",
+            None,
+            Language::Spanish,
+        )
+        .unwrap();
         assert_eq!(r.thread_id.as_deref(), Some("t1"));
         assert_eq!(r.subject, "RE: Plan");
         assert_eq!(r.to, [addr("ana@example.com")]);
@@ -275,10 +304,10 @@ mod tests {
             let mut o = original("x");
             o.header.from = Some(addr("Me@x.com"));
             (o.header.to, o.header.cc) = (to, cc);
-            let r = reply(&o, me(), "", Language::Spanish).unwrap();
+            let r = reply(&o, me(), "", None, Language::Spanish).unwrap();
             // The quote is still of who wrote it.
             assert!(r.body.text.unwrap().contains("Me@x.com escribió:"));
-            let r = reply(&o, me(), "", Language::English).unwrap();
+            let r = reply(&o, me(), "", None, Language::English).unwrap();
             assert!(r.body.text.unwrap().contains("Me@x.com wrote:"));
             let emails: Vec<_> = r.to.into_iter().map(|a| a.email).collect();
             emails.join(",")
@@ -291,6 +320,30 @@ mod tests {
     }
 
     #[test]
+    fn the_original_is_quoted_with_its_formatting() {
+        let mut o = original("Plan");
+        let send = |o: &Message, html| {
+            let r = reply(o, addr("me@x.com"), "ok", html, Language::English).unwrap();
+            (r.body.text.unwrap(), r.body.html)
+        };
+        // Only text on both sides.
+        assert_eq!(send(&o, None).1, None);
+        o.body.html = Some("<p>hola</p><p><b>adiós</b></p>".into());
+        let (text, html) = send(&o, None);
+        assert_eq!(text, "ok\n\nana@example.com wrote:\n> hola\n> adiós\n");
+        let html = html.unwrap();
+        assert!(html.contains("<div>ok</div>") && html.contains("<b>adiós</b></p></blockquote>"));
+        // With no text of its own, it comes from the HTML.
+        o.body.text = None;
+        assert_eq!(send(&o, None).0, text);
+        // Only an image: there is nothing to quote, and what was written still goes.
+        o.body.html = Some("<img src='https://t.example/p.gif'>".into());
+        let (text, html) = send(&o, Some("<b>ok</b>"));
+        assert_eq!(text, "ok\n\nana@example.com wrote:\n");
+        assert!(html.unwrap().contains("<b>ok</b>"));
+    }
+
+    #[test]
     fn un_asunto_con_acentos_no_hace_panic() {
         for s in ["éé", "aéé", "é"] {
             let f = forward(
@@ -298,6 +351,7 @@ mod tests {
                 addr("a@x.com"),
                 addr("b@x.com"),
                 "",
+                None,
                 Language::Spanish,
             );
             assert!(f.subject.starts_with("Fwd:"));
@@ -308,7 +362,7 @@ mod tests {
     fn acota_las_references() {
         let mut o = original("x");
         o.header.references = (0..100).map(|i| format!("<{i}@x>")).collect();
-        let r = reply(&o, addr("yo@example.com"), "", Language::Spanish).unwrap();
+        let r = reply(&o, addr("yo@example.com"), "", None, Language::Spanish).unwrap();
         assert_eq!(r.references.len(), MAX_REFERENCES);
         assert_eq!(r.references.last().unwrap(), "<m2@x>");
     }
@@ -320,6 +374,7 @@ mod tests {
             addr("yo@example.com"),
             addr("luis@example.com"),
             "mira",
+            None,
             Language::Spanish,
         );
         assert_eq!(f.subject, "Fwd: Plan");
@@ -347,6 +402,7 @@ mod tests {
             addr("yo@example.com"),
             addr("b@x.com"),
             "",
+            None,
             Language::English,
         );
         assert!(

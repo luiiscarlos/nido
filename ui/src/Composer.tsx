@@ -249,8 +249,8 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
         <label className={field}><span className={name}>{t("Asunto")}</span><input className={input} value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
         <MessageField value={text} html={start.html ?? null} onChange={(text, html) => { setText(text); setHtml(html); }} disabled={sending} autoFocus={!!to} spelling={spelling} correcting={correcting} onError={setError} />
         {start.formatted && <p className="pb-3 text-xs text-muted-foreground">{t("Este borrador tiene formato que nido no puede editar, como tablas, colores o imágenes. Si lo cambias o lo envías desde aquí, se perderá.")}</p>}
-        {start.mode.kind === "reply" && <p className="pb-3 text-xs text-muted-foreground">{t("Si el mensaje original tiene texto plano, se cita al enviar.")}</p>}
-        {start.mode.kind === "forward" && <p className="pb-3 text-xs text-muted-foreground">{t("El mensaje original y sus adjuntos se incluyen al enviar.")}</p>}
+        {start.mode.kind === "reply" && <p className="pb-3 text-xs text-muted-foreground">{t("El mensaje original se cita al enviar, sin imágenes ni colores.")}</p>}
+        {start.mode.kind === "forward" && <p className="pb-3 text-xs text-muted-foreground">{t("El mensaje original se cita al enviar, sin imágenes ni colores, y van sus adjuntos. Para mandarlo tal cual, reenvíalo como adjunto.")}</p>}
         {start.mode.kind === "forwardAttached" && <p className="pb-3 text-xs text-muted-foreground">{t("El mensaje original se adjunta entero al enviar, con sus datos técnicos y sin los destinatarios en copia oculta.")}</p>}
         {files.length > 0 && (
           <ul className="flex flex-wrap gap-2 pb-3">
