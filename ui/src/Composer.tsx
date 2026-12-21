@@ -1,4 +1,4 @@
-import { type Language, t } from "./i18n";
+import { t } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { type Draft, type Message, type OpenDraft, api } from "./api";
@@ -73,8 +73,8 @@ interface Props {
   onLeave: () => boolean;
   /** Its message left the outbox. */
   onUnqueued: () => Promise<void>;
-  /** The language the message is checked in. `null`: it is not. */
-  spelling: Language | null;
+  /** The code of the dictionary the message is checked with. `null`: it is not. */
+  spelling: string | null;
   /** The surest mistakes are fixed while typing. */
   correcting: boolean;
 }

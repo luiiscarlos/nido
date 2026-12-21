@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { explain, type Failure } from "./errors";
-import { type Language, language } from "./i18n";
+import { language } from "./i18n";
 
 /** The views whose messages the others leave out: reading and acting there only reaches what is in them. */
 export type Place = "trash" | "spam" | null;
@@ -137,6 +137,15 @@ export interface Draft {
   files: { name: string; contentType: string; data: string }[];
 }
 
+/** For checking what is written. */
+export interface Dictionary {
+  /** As in `es` or `pt-BR`. */
+  code: string;
+  /** Of its download. `null`: it comes with nido. */
+  size: number | null;
+  ready: boolean;
+}
+
 /** A message of the outbox. */
 export interface Waiting {
   id: number;
@@ -206,12 +215,15 @@ export const api = {
   search: (query: string, remote: boolean): Promise<SearchResults> =>
     call<Omit<SearchResults, "notice"> & { notice: Failure | null }>("search", { query, remote }).then((r) => ({ ...r, notice: r.notice && explain(r.notice) })),
   /** Where each misspelled word starts and ends. */
-  checkSpelling: (text: string, language: Language) => call<[number, number][]>("check_spelling", { text, language }),
-  suggestSpelling: (word: string, language: Language) => call<string[]>("suggest_spelling", { word, language }),
+  checkSpelling: (text: string, language: string) => call<[number, number][]>("check_spelling", { text, language }),
+  suggestSpelling: (word: string, language: string) => call<string[]>("suggest_spelling", { word, language }),
   /** `typed`, a word as it was written, with its surest mistakes fixed. `null`: leave it. */
-  correctSpelling: (typed: string, language: Language) => call<string | null>("correct_spelling", { typed, language }),
+  correctSpelling: (typed: string, language: string) => call<string | null>("correct_spelling", { typed, language }),
   /** To the person's own dictionary, for every language. */
   addWord: (word: string) => call<void>("add_word", { word }),
+  dictionaries: () => call<Dictionary[]>("dictionaries"),
+  downloadDictionary: (code: string) => call<void>("download_dictionary", { code }),
+  removeDictionary: (code: string) => call<void>("remove_dictionary", { code }),
   openLink: (url: string) => call<void>("open_link", { url }),
   cancelLogin: () => call<void>("cancel_login"),
   thread: (account: string, id: string, place: Place) => call<Message[]>("thread", { account, id, place }),

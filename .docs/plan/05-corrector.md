@@ -1,6 +1,6 @@
 # 05 · Corrector en el redactor
 
-Subraya las faltas al escribir y la persona elige la sugerencia. Estado (2026-12-19): hechos el 1 (`feat/corrector`) y el 2 (`feat/corregir-al-escribir`); falta el 3.
+Subraya las faltas al escribir y la persona elige la sugerencia. Estado (2026-12-19): hecho: bloque 1 (`feat/corrector`), 2 (`feat/corregir-al-escribir`) y 3 (`feat/idiomas-corrector`).
 
 ## Qué corrector
 Va dentro de nido y es igual en Windows y en Linux (decisión de Luis, 2026-12-19: no depender del sistema).
@@ -17,12 +17,13 @@ Solo con licencia permisiva. Con varias a elegir, se toma la MPL.
 | | Idiomas |
 |---|---|
 | Dentro de nido (unos 0,4 MB en total) | Español (MPL), inglés de EE. UU. (MIT y BSD) |
-| Para descargar | Inglés británico, francés, portugués, neerlandés, polaco, danés, rumano, griego, ruso, turco |
+| Para descargar | Inglés británico, francés, portugués (Brasil y Portugal), neerlandés, polaco, rumano, griego, ruso |
 | Fuera, por GPL o LGPL | Alemán, italiano, catalán, gallego, euskera, sueco, noruego, checo, ucraniano |
+| Fuera, porque el motor no los lee | Danés, turco |
 
 La licencia es la que declara cada paquete: antes de incluir uno se comprueba en sus propios archivos. La del español y la del inglés ya están vistas; sus avisos van con la app.
 
-Las descargas salen de una lista fija dentro de nido, con versión y SHA-256 de cada archivo. Nido rechaza lo que no coincida.
+Las descargas salen de GitHub (`wooorm/dictionaries`, fijado a un commit), de una lista fija dentro de nido, con versión y SHA-256 de cada archivo. Nido rechaza lo que no coincida.
 
 Cuándo se descarga y se carga cada uno (decisión de Luis, 2026-12-19):
 - Nada se descarga por adelantado: un idioma se descarga al elegirlo en Ajustes.
@@ -51,4 +52,4 @@ Límite: una palabra de otro idioma puede cambiar («cafe» pasa a «café» al 
 ## Bloques
 1. **Corrector (hecho):** crate, español e inglés, subrayado, menú y ajustes.
 2. **Corregir al escribir (hecho).**
-3. **Más idiomas:** descargarlos al elegirlos y quitarlos desde Ajustes.
+3. **Más idiomas (hecho):** descargarlos al elegirlos y quitarlos desde Ajustes.

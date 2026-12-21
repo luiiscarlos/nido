@@ -10,4 +10,9 @@ workspace = true
 
 [dependencies]
 nido-domain = { path = "../domain" }
+reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
+sha2 = "0.11"
 spellbook = "0.4.2"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt"] }

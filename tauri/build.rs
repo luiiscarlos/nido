@@ -39,6 +39,9 @@ fn main() {
             "suggest_spelling",
             "correct_spelling",
             "add_word",
+            "dictionaries",
+            "download_dictionary",
+            "remove_dictionary",
         ]),
     ))
     .expect("failed to run tauri-build");

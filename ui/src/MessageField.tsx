@@ -1,6 +1,6 @@
 import { type UIEvent, useEffect, useRef, useState } from "react";
 import { BookPlus, EyeOff } from "lucide-react";
-import { type Language, t } from "./i18n";
+import { t } from "./i18n";
 import { api } from "./api";
 import { RightClick } from "./components/ui";
 
@@ -34,8 +34,8 @@ export function MessageField({ value, onChange, autoFocus, spelling, correcting,
   value: string;
   onChange: (text: string) => void;
   autoFocus: boolean;
-  /** `null`: not checked. */
-  spelling: Language | null;
+  /** The code of the dictionary. `null`: not checked. */
+  spelling: string | null;
   correcting: boolean;
   onError: (error: string) => void;
 }) {
