@@ -92,7 +92,8 @@ function App() {
   const saving = useRef(Promise.resolve());
   const hide = (ids: string[]) => {
     setHidden(ids);
-    setView((v) => (ids.includes(v) ? "inbox" : v));
+    // The mailbox of an account is still below.
+    setView((v) => (ids.includes(v) && !v.startsWith("mb:") ? "inbox" : v));
     saving.current = saving.current
       .then(() => api.setHiddenViews(ids))
       .catch((e) => setError(String(e)));
@@ -613,7 +614,7 @@ function App() {
         query={query}
         onQuery={setQuery}
         onSubmit={() => searching && find(query, true)}
-        notice={searching ? (found?.notice ?? null) : filters.attachments ? t("De los correos cuyo contenido ya está en este equipo: los recientes y los que has abierto.") : null}
+        notice={searching ? (found?.notice ?? null) : filters.attachments || view === "attachments" ? t("De los correos cuyo contenido ya está en este equipo: los recientes y los que has abierto.") : null}
         sort={sort}
         onSort={order}
         filters={filters}

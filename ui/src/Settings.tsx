@@ -507,7 +507,7 @@ export function Settings(p: Props) {
             {p.tab === "views" && (
               <Section title={t("Barra lateral")}>
                 {p.views.filter((v) => v.id !== "inbox").map((v) => (
-                  <Row key={v.id} name={viewName(v)} description={t("De todas las cuentas.")}>
+                  <Row key={v.id} name={viewName(v)} description={v.name ? t("Bandeja de entrada") : t("De todas las cuentas.")}>
                     <Toggle
                       label={viewName(v)}
                       checked={!p.hidden.includes(v.id)}

@@ -9,6 +9,14 @@ export const en = {
   Archivados: "Archived",
   Papelera: "Trash",
   Spam: "Spam",
+  "Para mí o en copia": "To or Cc me",
+  Hoy: "Today",
+  "Todas las entradas": "All inboxes",
+  "Todos los enviados": "All sent",
+  "Todos los borradores": "All drafts",
+  "Todos los archivados": "All archived",
+  "Toda la papelera": "All trash",
+  "Todo el spam": "All spam",
   "Bandeja de salida": "Outbox",
 
   // Shared

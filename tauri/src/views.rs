@@ -16,14 +16,18 @@ use std::collections::{BTreeMap, HashMap};
 /// Conversations per page (the store caps it too).
 pub const PAGE: usize = 50;
 
-/// The views of the sidebar, in order: id used by the window, which names them, and what they list.
-const VIEWS: [(&str, Scope); 8] = [
+/// The views of all the accounts, in order: id used by the window, which names them, and what they
+/// list.
+const VIEWS: [(&str, Scope); 11] = [
     (
         "inbox",
         Scope::Smart(SmartMailbox::Role(MailboxRole::Inbox)),
     ),
     ("unread", Scope::Smart(SmartMailbox::Unread)),
     ("starred", Scope::Smart(SmartMailbox::Starred)),
+    ("me", Scope::Smart(SmartMailbox::ToMe)),
+    ("attachments", Scope::Smart(SmartMailbox::Attachments)),
+    ("today", Scope::Smart(SmartMailbox::Today)),
     ("sent", Scope::Smart(SmartMailbox::Role(MailboxRole::Sent))),
     (
         "drafts",
@@ -68,7 +72,11 @@ impl Place {
 
 #[derive(Serialize)]
 pub struct ViewDto {
-    pub id: &'static str,
+    pub id: String,
+    /// The account, if it is the inbox of one; the window names the others.
+    pub name: Option<String>,
+    /// It gathers more than one account.
+    pub together: bool,
     pub unread: usize,
     pub place: Option<Place>,
     /// Its place in the default order.
@@ -82,26 +90,120 @@ pub fn place_of(scope: &Scope) -> Option<Place> {
     }
 }
 
-/// Every view once: first those in `ids`, in that order, and then the rest in the default one, so
-/// no id from the window or the database can add a view or lose it. With its default position.
-pub fn ordered<'a>(
-    ids: impl IntoIterator<Item = &'a str>,
-) -> Vec<(usize, &'static (&'static str, Scope))> {
-    let ids: Vec<&str> = ids.into_iter().collect();
-    let mut views: Vec<_> = VIEWS.iter().enumerate().collect();
-    views.sort_by_key(|(_, (id, ..))| ids.iter().position(|i| i == id).unwrap_or(usize::MAX));
-    views
+/// A view of the top of the sidebar.
+struct TopView {
+    id: String,
+    scope: Scope,
+    name: Option<String>,
 }
 
-/// The ids among `ids` that the person may hide: known views other than the inbox, each once and
-/// in sidebar order. What comes from the window or from the database goes through here.
-pub fn hideable<'a>(ids: impl IntoIterator<Item = &'a str>) -> Vec<&'static str> {
-    let ids: Vec<&str> = ids.into_iter().collect();
-    VIEWS
+/// The views of the top of the sidebar, in the default order. With several accounts, the inbox of
+/// each one follows the one that gathers them all.
+fn top_views(store: &impl MessageStore) -> Result<Vec<TopView>, Failure> {
+    let mut views: Vec<TopView> = VIEWS
         .iter()
-        .map(|(id, ..)| *id)
-        .filter(|id| *id != "inbox" && ids.contains(id))
+        .map(|(id, scope)| TopView {
+            id: (*id).into(),
+            scope: scope.clone(),
+            name: None,
+        })
+        .collect();
+    let accounts = store.accounts()?;
+    if accounts.len() > 1 {
+        let mut inboxes = vec![];
+        for account in accounts {
+            let boxes = store.mailboxes(&account.id)?;
+            let inbox = boxes
+                .into_iter()
+                .find(|m| m.role == Some(MailboxRole::Inbox));
+            // None until its first sync.
+            inboxes.extend(inbox.map(|m| TopView {
+                id: box_id(&account.id, &m.id),
+                name: Some(printable(&account.email)),
+                scope: Scope::Mailbox {
+                    account: account.id,
+                    mailbox: m.id,
+                },
+            }));
+        }
+        views.splice(1..1, inboxes);
+    }
+    Ok(views)
+}
+
+const VIEW_ORDER: &str = "views.order";
+const HIDDEN_VIEWS: &str = "views.hidden";
+
+/// The views with their unread counts, in the order the person chose. The ones it does not have
+/// go last, in the default order.
+pub fn views(store: &(impl MessageStore + Preferences)) -> Result<Vec<ViewDto>, Failure> {
+    let together = store.accounts()?.len() > 1;
+    let saved = store.preference(VIEW_ORDER)?.unwrap_or_default();
+    let order: Vec<&str> = saved.split(',').collect();
+    let mut views: Vec<_> = top_views(store)?.into_iter().enumerate().collect();
+    views.sort_by_key(|(_, v)| {
+        order
+            .iter()
+            .position(|id| *id == v.id)
+            .unwrap_or(usize::MAX)
+    });
+    views
+        .into_iter()
+        .map(|(rank, v)| {
+            Ok(ViewDto {
+                unread: store.unread_count(&v.scope)?,
+                place: place_of(&v.scope),
+                together: together && v.name.is_none(),
+                id: v.id,
+                name: v.name,
+                rank,
+            })
+        })
         .collect()
+}
+
+/// The known views among `ids`, each once: what comes from the window or from the database goes
+/// through here.
+fn known<'a>(
+    store: &impl MessageStore,
+    ids: impl IntoIterator<Item = &'a str>,
+) -> Result<Vec<&'a str>, Failure> {
+    let views = top_views(store)?;
+    let mut kept = vec![];
+    for id in ids {
+        if !kept.contains(&id) && views.iter().any(|v| v.id == id) {
+            kept.push(id);
+        }
+    }
+    Ok(kept)
+}
+
+pub fn set_view_order(
+    store: &(impl MessageStore + Preferences),
+    ids: &[String],
+) -> Result<(), Failure> {
+    let order = known(store, ids.iter().map(String::as_str))?.join(",");
+    store
+        .set_preference(VIEW_ORDER, &order)
+        .map_err(Failure::from)
+}
+
+/// The views the person took out of the sidebar; never the inbox.
+pub fn hidden_views(store: &(impl MessageStore + Preferences)) -> Result<Vec<String>, Failure> {
+    let saved = store.preference(HIDDEN_VIEWS)?.unwrap_or_default();
+    let hidden = known(store, saved.split(',').filter(|id| *id != "inbox"))?;
+    Ok(hidden.into_iter().map(str::to_owned).collect())
+}
+
+pub fn set_hidden_views(
+    store: &(impl MessageStore + Preferences),
+    ids: &[String],
+) -> Result<(), Failure> {
+    let ids = ids.iter().map(String::as_str).filter(|id| *id != "inbox");
+    let hidden = known(store, ids)?.join(",");
+    store
+        .set_preference(HIDDEN_VIEWS, &hidden)
+        .map_err(Failure::from)
 }
 
 /// The scope of a view id from the window; `None` if it is not one of ours.
@@ -267,9 +369,17 @@ pub fn set_sort(
     save_sorts(store, all)
 }
 
-/// Forgets the sort of the views that no longer exist.
-pub fn prune_sorts(store: &(impl MessageStore + Preferences)) -> Result<(), Failure> {
-    save_sorts(store, sorts(store)?)
+/// Forgets what is kept about the views that no longer exist: their ids have the address of an
+/// account.
+pub fn prune_views(store: &(impl MessageStore + Preferences)) -> Result<(), Failure> {
+    save_sorts(store, sorts(store)?)?;
+    for key in [VIEW_ORDER, HIDDEN_VIEWS] {
+        if let Some(saved) = store.preference(key)? {
+            let kept = known(store, saved.split(','))?.join(",");
+            store.set_preference(key, &kept)?;
+        }
+    }
+    Ok(())
 }
 
 fn save_sorts(
@@ -664,7 +774,7 @@ mod tests {
         assert!(set_sort(&store, "nope".into(), by_size).is_err());
 
         store.remove_account(&id).unwrap();
-        prune_sorts(&store).unwrap();
+        prune_views(&store).unwrap();
         let kept = store.preference(SORTS).unwrap().unwrap();
         assert_eq!(kept, r#"{"sent":{"by":"size","reversed":true}}"#);
         // Back to the default one: nothing to keep.
@@ -674,10 +784,6 @@ mod tests {
 
     #[test]
     fn only_our_view_ids_are_accepted() {
-        assert_eq!(
-            hideable(["trash", "inbox", "../x", "sent", "trash"]),
-            ["sent", "trash"]
-        );
         assert!(scope_of("inbox").is_some());
         assert!(scope_of("trash").is_some());
         assert!(scope_of("../x").is_none());
@@ -685,17 +791,62 @@ mod tests {
     }
 
     #[test]
-    fn a_saved_order_never_adds_or_loses_a_view() {
-        let order = |ids: &[&str]| -> Vec<&str> {
-            let views = ordered(ids.iter().copied());
-            views.iter().map(|(_, (id, ..))| *id).collect()
+    fn the_order_and_the_hidden_views_only_have_the_ones_that_exist() {
+        use nido_domain::model::{Account, Mailbox, Secret};
+        let store =
+            nido_store::Store::open(":memory:".as_ref(), &Secret::new("0".repeat(64))).unwrap();
+        let add = |email: &str| {
+            let id = AccountId(format!("gmail:{email}"));
+            store
+                .save_account(&Account {
+                    id: id.clone(),
+                    email: email.into(),
+                    provider: "gmail".into(),
+                })
+                .unwrap();
+            let inbox = Mailbox {
+                id: "INBOX".into(),
+                name: "INBOX".into(),
+                role: Some(MailboxRole::Inbox),
+            };
+            store.save_mailboxes(&id, &[inbox]).unwrap();
+            id
         };
-        let default = order(&[""]);
-        assert_eq!(default[..2], ["inbox", "unread"]);
-        let mine = order(&["spam", "../x", "sent", "spam"]);
-        assert_eq!(mine[..4], ["spam", "sent", "inbox", "unread"]);
-        assert_eq!(mine.len(), default.len());
-        assert_eq!(ordered(["spam"])[0].0, default.len() - 1);
+        let order =
+            || -> Vec<String> { views(&store).unwrap().into_iter().map(|v| v.id).collect() };
+        let strings = |ids: &[&str]| ids.iter().map(|i| i.to_string()).collect::<Vec<_>>();
+
+        // One account: no inbox of its own, and nothing is called «all».
+        add("a@x.com");
+        assert_eq!(order()[..2], ["inbox", "unread"]);
+        assert_eq!(order().len(), VIEWS.len());
+        assert!(views(&store).unwrap().iter().all(|v| !v.together));
+
+        let b = add("b@x.com");
+        let (mine, other) = ("mb:gmail:a@x.com/INBOX", "mb:gmail:b@x.com/INBOX");
+        assert_eq!(order()[..4], ["inbox", mine, other, "unread"]);
+        let all = views(&store).unwrap();
+        assert!(all[0].together && !all[1].together);
+        assert_eq!(all[2].name.as_deref(), Some("b@x.com"));
+
+        set_view_order(&store, &strings(&["spam", "../x", other, "spam"])).unwrap();
+        assert_eq!(order()[..4], ["spam", other, "inbox", mine]);
+        assert_eq!(order().len(), VIEWS.len() + 2);
+        assert_eq!(views(&store).unwrap()[0].rank, VIEWS.len() + 1);
+
+        set_hidden_views(
+            &store,
+            &strings(&["trash", "inbox", "../x", other, "trash"]),
+        )
+        .unwrap();
+        assert_eq!(hidden_views(&store).unwrap(), ["trash", other]);
+
+        store.remove_account(&b).unwrap();
+        prune_views(&store).unwrap();
+        let saved = |key| store.preference(key).unwrap().unwrap();
+        assert_eq!(saved(VIEW_ORDER), "spam");
+        assert_eq!(saved(HIDDEN_VIEWS), "trash");
+        assert_eq!(order()[..3], ["spam", "inbox", "unread"]);
     }
 
     #[test]

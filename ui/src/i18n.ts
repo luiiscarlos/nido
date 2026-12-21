@@ -52,11 +52,18 @@ export function t(text: Text, values: Record<string, string | number> = {}): str
 
 const standard: Record<string, Text> = {
   inbox: "Bandeja de entrada", unread: "Sin leer", starred: "Destacados", sent: "Enviados",
+  me: "Para mí o en copia", attachments: "Adjuntos", today: "Hoy",
   drafts: "Borradores", archive: "Archivados", trash: "Papelera", spam: "Spam",
 };
 
-/** A view of all the accounts goes by its id, a mailbox of one by its role, and a label by its own name. */
-export const viewName = (v: { id: string; role?: string | null; name?: string }) => {
-  const ours = standard[v.role ?? v.id];
+/** The ones each account has too, when they gather those of several. */
+const all: Record<string, Text> = {
+  inbox: "Todas las entradas", sent: "Todos los enviados", drafts: "Todos los borradores",
+  archive: "Todos los archivados", trash: "Toda la papelera", spam: "Todo el spam",
+};
+
+/** A view of all the accounts goes by its id, a mailbox of one by its role, and a label or the inbox of an account by its own name. */
+export const viewName = (v: { id: string; role?: string | null; name?: string | null; together?: boolean }) => {
+  const ours = (v.together && all[v.id]) || standard[v.role ?? v.id];
   return ours ? t(ours) : (v.name ?? "");
 };

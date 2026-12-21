@@ -1,5 +1,5 @@
 import { t, viewName } from "./i18n";
-import { GripVertical } from "lucide-react";
+import { GripVertical, Inbox } from "lucide-react";
 import { AlertDialog } from "radix-ui";
 import { useRef, useState } from "react";
 import type { UnifiedView } from "./api";
@@ -50,7 +50,7 @@ export function Organize({ views, hidden, onSave, onClose }: {
         onLostPointerCapture={() => setDragged(null)}
       >
         {rows.map((v) => {
-          const Icon = icons[v.id];
+          const Icon = icons[v.id] ?? Inbox;
           const visible = !off.includes(v.id);
           return (
             <li key={v.id} className={`flex h-[38px] items-center gap-2 rounded-[10px] pl-1 pr-2 text-[13px] ${dragged === v.id ? "bg-accent shadow-md" : "hover:bg-muted"} ${visible ? "" : "text-subtle-foreground"}`}>

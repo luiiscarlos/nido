@@ -9,14 +9,16 @@ export interface View {
   id: string;
   /** The view it is part of, for a mailbox of one account; `null`: a label. `viewName` names them all. */
   role?: string | null;
-  /** Of a label. */
-  name?: string;
+  /** Of a label, or the address of an account when this is its inbox. */
+  name?: string | null;
   unread: number;
   place: Place;
 }
 
-/** A view of all the accounts. They come in the order the person chose. */
+/** A view of the top of the sidebar. They come in the order the person chose. */
 export interface UnifiedView extends View {
+  /** It gathers more than one account. */
+  together: boolean;
   /** Its place in the default order. */
   rank: number;
 }

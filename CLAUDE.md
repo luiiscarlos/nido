@@ -63,7 +63,7 @@ Workspace de Cargo, un crate por capa. Detalle y reglas completas en `.docs/plan
 ## Archivos y carpetas
 
 - `.docs/` se versiona: `QUEUE.md` y `plan/` (todos los planes van en `plan/`).
-- `HANDOFF.md`, `NOTES.md` y `.local/` no se versionan. `.local/` es para diseños y recursos temporales.
+- `HANDOFF.md`, `NOTES.md`, `PREMIUM.md` y `.local/` no se versionan. `.local/` es para diseños y recursos temporales; `PREMIUM.md`, para las funcionalidades que Luis reserve a una suscripción.
 - `.claude/skills/<skill>/` contiene las skills. Las skills de UI se revisan cuando empiece la UI.
 
 ## Convención de mensajes de commit

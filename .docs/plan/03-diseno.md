@@ -37,6 +37,13 @@ Hecho. Lo que no se deduce de la referencia:
 ### B. Elegir y reordenar bandejas
 Hecho: diálogo con arrastre y flechas, desde «Organizar bandejas» en el menú «···» de la cabecera de la lista. El orden se guarda en las preferencias del núcleo (`views.order`). Solo las bandejas de todas las cuentas; la de entrada se mueve, pero no se oculta.
 
+Bandejas nuevas (2026-12-20), todas sin papelera ni spam, y sin borradores:
+- **Para mí o en copia:** la dirección de la cuenta está en «Para» o «Cc». No cuenta los alias (`nombre+algo@`) ni las listas.
+- **Adjuntos:** los correos cuyo contenido ya está en el equipo, igual que el filtro; la lista lo avisa.
+- **Hoy:** desde la medianoche, en la hora del ordenador. Incluye lo enviado hoy.
+- **La entrada de cada cuenta:** solo con más de una. Es la misma vista que en el grupo de su cuenta, así que solo se marca una de las dos. Con varias cuentas, los nombres pasan a «Todas las entradas», «Todos los enviados»…
+- Con un orden ya guardado, las bandejas nuevas salen al final; «Restablecer» las pone en su sitio.
+
 ### C. Recuento de mensajes
 Hecho: «N mensajes, N sin leer» en la cabecera de la lista. Los mensajes son los del buzón; «sin leer» cuenta conversaciones, como la barra lateral, y solo si el mensaje sin leer está en ese buzón. La fila sigue resumiendo la conversación entera.
 
