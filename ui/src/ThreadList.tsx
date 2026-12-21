@@ -1,12 +1,13 @@
 import { type Text, t as tr } from "./i18n";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Archive, ArchiveRestore, Check, Ellipsis, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, PanelLeftOpen, Paperclip, Pin, PinOff, Reply, ReplyAll, Search, Settings, SlidersHorizontal, SquareCheck, SquareMinus, Star, StarOff, Tag, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Check, Ellipsis, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, PanelLeftOpen, Paperclip, Pin, PinOff, RefreshCw, Reply, ReplyAll, Search, Settings, SlidersHorizontal, Square, SquareCheck, SquareMinus, Star, StarOff, Tag, Trash2, X } from "lucide-react";
 import { IconButton, Menu, type MenuItem, RightClick, btn } from "./components/ui";
 import type { Action, Filed, Filters, Place, Sort, Thread } from "./api";
 import { slide } from "./components/frame";
 import { LabelsAt } from "./LabelMenu";
 import { ListTools, active } from "./ListTools";
 import { fold, number, shortDate } from "./format";
+import { type Busy, SyncStatus } from "./SyncStatus";
 
 export type Answer = "reply" | "replyAll" | "forward" | "forwardAttached";
 
@@ -34,6 +35,14 @@ interface Props {
   /** The sidebar is hidden: the button that brings it back goes here. */
   collapsed: boolean;
   onExpand: () => void;
+  hasAccounts: boolean;
+  busy: Busy;
+  connected: boolean;
+  syncEnd: "failed" | "stopped" | null;
+  syncedAt: number | null;
+  onSync: () => void;
+  onStopSync: () => void;
+  onCancelLogin: () => void;
   onSettings: () => void;
   onOrganize: () => void;
   onAct: (ts: Thread[], action: Action) => void;
@@ -380,15 +389,21 @@ export function ThreadList(props: Props) {
             icon={<Ellipsis size={16} aria-hidden />}
             align="end"
             groups={[[
+              { label: tr("Sincronizar ahora"), Icon: RefreshCw, disabled: props.busy !== null || !props.hasAccounts, select: props.onSync },
+            ], [
               { label: tr("Ajustes"), Icon: Settings, select: props.onSettings },
               { label: tr("Organizar bandejas"), Icon: SlidersHorizontal, select: props.onOrganize },
+            ], [
+              // Last, so nothing moves under the pointer when an automatic sync starts with the menu open.
+              (props.busy === "sync" || props.busy === "download") && { label: tr("Parar la sincronización"), Icon: Square, select: props.onStopSync },
+              props.busy === "login" && { label: tr("Cancelar el inicio de sesión"), Icon: X, select: props.onCancelLogin },
             ]]}
           />
           </div>
         </div>
-        <p data-tauri-drag-region className="mt-1 text-xs tabular-nums text-subtle-foreground">
+        <SyncStatus busy={props.busy} connected={props.connected} syncEnd={props.syncEnd} syncedAt={props.syncedAt}>
           {props.query.trim() ? tr("En todo el correo") : summary(props.total, props.unread, active(props.filters))}
-        </p>
+        </SyncStatus>
         <form
           role="search"
           className="group/search mt-3 flex h-[34px] items-center gap-3 rounded-full bg-primary/6 px-3 text-subtle-foreground focus-within:bg-primary/14"

@@ -31,7 +31,7 @@ Hecho. Lo que no se deduce de la referencia:
 - Spam: `OctagonAlert` en franja, barra lateral y menús, y el mismo tachado en diagonal para «No es spam» (decisión de Luis, 2026-12-17).
 - «⋯» del mensaje: fijar y papelera actúan sobre la conversación entera, como en la franja.
 - Etiquetas del hilo: las de todos sus mensajes que tienen fila en la barra lateral, también «Enviados».
-- «Sincronizado hace X» cuenta desde la última sincronización buena desde que se abrió la app; no se guarda.
+- El estado de la sincronización ocupa el sitio de «N mensajes, N sin leer»: «Conectando…» hasta que Google da acceso, «Buscando correo…» hasta que acaba y el resultado cuatro segundos más; cada texto dura al menos 0,7 segundos. El cambio se desliza hacia arriba en 200 ms.
 - Nombre de la cuenta: lo de antes de la @, hasta que se le pueda poner uno.
 
 ### B. Elegir y reordenar bandejas
@@ -72,7 +72,7 @@ Lo que le falta a nido para usarse a diario como `nido-electron`. La lógica es 
 
 ### Imprescindibles
 1. **Recuperar de la papelera y del spam.** Hecho: «Devolver a la bandeja de entrada», «No es spam» y vista de spam. Leer y actuar desde esas vistas solo toca los mensajes que están en ellas.
-2. **Sincronizar sola.** Hecho: al abrir (reanuda una descarga cortada) y 5 minutos después de cada una. Si falla lo dice la barra lateral, sin alerta.
+2. **Sincronizar sola.** Hecho: al abrir (reanuda una descarga cortada) un minuto después de empezar cada una y al volver a la ventana (si han pasado 15 segundos). Si falla se dice en la cabecera de la lista, sin alerta; sincronizar a mano o parar, en el menú «···».
 3. **Precarga de cuerpos en la app.** Hecho: tras sincronizar cada cuenta se guardan los cuerpos de los últimos 30 días (hasta 1 MiB por mensaje y 300 por vez).
 4. **Responder a todos.** Hecho: en «Para», a quien va «Responder» (el remitente o, en un mensaje propio, quienes lo recibieron); el resto en «Cc», sin la propia cuenta ni repetidos. Solo se ofrece si hay alguien más. No tiene en cuenta los alias ni la cabecera `Reply-To`.
 5. **No perder lo escrito.** Cerrar la ventana con un mensaje a medias lo pierde sin avisar. Se guardan borradores en Gmail (decisión de Luis, 2026-12-17): método nuevo en el puerto, guardar mientras se escribe, y abrir y seguir un borrador desde «Borradores». Hecho en `feat/borradores`: tres segundos después de la última tecla; un borrador con formato hecho en otro sitio pasa a solo texto al guardarlo, y se avisa.

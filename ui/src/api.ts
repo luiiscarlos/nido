@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import { explain, type Failure } from "./errors";
 import { language } from "./i18n";
 
@@ -236,7 +236,8 @@ export const api = {
   setSenderName: (account: string, name: string) => call<string>("set_sender_name", { account, name }),
   addAccount: () => call<string>("add_account", { language: language() }),
   /** `false`: stopped with `stopSync`. */
-  sync: () => call<boolean>("sync"),
+  /** `connected`: the server has answered, for each account. */
+  sync: (connected: () => void) => call<boolean>("sync", { connected: new Channel<null>(connected) }),
   stopSync: () => call<void>("stop_sync"),
   views: () => call<UnifiedView[]>("views"),
   setViewOrder: (ids: string[]) => call<void>("set_view_order", { ids }),
