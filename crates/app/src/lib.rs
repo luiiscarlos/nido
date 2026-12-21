@@ -3,6 +3,7 @@
 pub mod actions;
 pub mod attachments;
 pub mod compose;
+pub mod outbox;
 pub mod prefetch;
 pub mod read;
 pub mod search;

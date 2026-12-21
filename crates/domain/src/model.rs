@@ -331,6 +331,33 @@ pub struct OutgoingMessage {
     pub attachments: Vec<OutgoingAttachment>,
 }
 
+/// A message of the outbox.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Queued {
+    pub id: i64,
+    pub message: OutgoingMessage,
+    pub delivery: Delivery,
+}
+
+/// How far a message of the outbox has got.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Delivery {
+    /// The provider's draft it is sent from. Sending uses it up, so it cannot go out twice.
+    pub draft: Option<String>,
+    /// The draft may have been sent without the answer getting here.
+    pub tried: bool,
+    /// It is not tried again until the person decides.
+    pub held: Option<Held>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Held {
+    /// The provider does not take the message.
+    Rejected,
+    /// Its draft is gone: deleted or sent from elsewhere, or sent by us if it was `tried`.
+    DraftGone,
+}
+
 /// Type of an attachment that is a whole message.
 pub const MESSAGE: &str = "message/rfc822";
 

@@ -9,9 +9,9 @@
 
 use crate::error::{Error, Result};
 use crate::model::{
-    Account, AccountId, Attachment, AttachmentInfo, Change, Listing, Mailbox, MailboxRole, Message,
-    MessageBody, MessageHeader, MessageKey, OutgoingMessage, Scope, Secret, StoredMessage,
-    SyncCursor, SyncPage, ThreadSummary, Timestamp,
+    Account, AccountId, Attachment, AttachmentInfo, Change, Delivery, Listing, Mailbox,
+    MailboxRole, Message, MessageBody, MessageHeader, MessageKey, OutgoingMessage, Queued, Scope,
+    Secret, StoredMessage, SyncCursor, SyncPage, ThreadSummary, Timestamp,
 };
 
 /// Entrega un access token válido para una cuenta, renovándolo si hace falta.
@@ -226,6 +226,22 @@ pub trait MessageStore {
     /// mayúsculas ni acentos) en asunto, remitente y destinatarios. Deja fuera la papelera y el
     /// spam. De más reciente a más antiguo, como mucho `limit`.
     fn search(&self, account: &AccountId, query: &str, limit: usize) -> Result<Vec<MessageHeader>>;
+}
+
+/// Mail waiting to be sent, kept until the provider has taken it. Never logged: it is whole messages.
+pub trait Outbox {
+    /// `draft`: the provider's draft it finishes, if there is one. Returns its id.
+    fn enqueue(
+        &self,
+        account: &AccountId,
+        message: &OutgoingMessage,
+        draft: Option<&str>,
+    ) -> Result<i64>;
+    /// The oldest one of the account after `after` (0: from the start) that is not held.
+    fn next_queued(&self, account: &AccountId, after: i64) -> Result<Option<Queued>>;
+    fn set_delivery(&self, id: i64, delivery: &Delivery) -> Result<()>;
+    /// Sent or discarded.
+    fn dequeue(&self, id: i64) -> Result<()>;
 }
 
 /// Preferencias locales de la persona (orden y visibilidad de las bandejas, por ejemplo): pares

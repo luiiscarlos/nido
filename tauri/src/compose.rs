@@ -205,15 +205,11 @@ pub async fn send(store: &Store, draft: Draft, saved: Option<&str>) -> Result<bo
     match sent {
         Ok(()) => Ok(true),
         Err(Error::NotFound) if saved.is_some() => Ok(false),
-        Err(e) => {
-            let unsure = matches!(&e, Error::Network(_))
-                || matches!(&e, Error::Protocol(m) if m.contains("HTTP 5"));
-            Err(if unsure {
-                Failure::from("maybeSent").because(e)
-            } else {
-                e.into()
-            })
-        }
+        Err(e) => Err(if matches!(e, Error::Network(_)) {
+            Failure::from("maybeSent").because(e)
+        } else {
+            e.into()
+        }),
     }
 }
 

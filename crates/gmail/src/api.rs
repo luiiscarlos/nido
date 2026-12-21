@@ -166,6 +166,15 @@ impl Api {
     }
 }
 
+/// For what is sent or saved: a failure of Gmail itself is worth another try later, as if there
+/// were no connection.
+fn outage(e: ApiError) -> Error {
+    match e {
+        ApiError::Status(s @ (429 | 500..)) => Error::Network(format!("Gmail answered HTTP {s}")),
+        e => e.into(),
+    }
+}
+
 /// Gmail usa el mismo 403 para la cuota agotada y para la falta de permisos.
 fn is_temporary(status: u16, body: &[u8]) -> bool {
     #[derive(Deserialize)]
@@ -523,7 +532,7 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
 
     async fn act(&self, path: &[&str], body: &serde_json::Value) -> Result<()> {
         let token = self.auth.access_token(&self.account).await?;
-        let _: serde::de::IgnoredAny = self.api.post(&token, path, body).await?;
+        let _: serde::de::IgnoredAny = self.api.post(&token, path, body).await.map_err(outage)?;
         Ok(())
     }
 
@@ -942,7 +951,8 @@ impl<A: Authenticator + Send + Sync> MailDrafts for GmailBackend<A> {
         let saved: DraftRef = self
             .api
             .request(method, &token, &path, &[], Some(&body))
-            .await?;
+            .await
+            .map_err(outage)?;
         Ok(saved.id)
     }
 
@@ -1132,7 +1142,8 @@ mod tests {
         };
         backend.send(&m).await.unwrap();
         *status.lock().unwrap() = 503;
-        assert!(backend.send(&m).await.is_err());
+        // To be tried later; a read that fails the same way is only about that message.
+        assert!(matches!(backend.send(&m).await, Err(Error::Network(_))));
         let seen = seen.lock().unwrap();
         assert_eq!(seen.len(), 2, "{seen:?}");
         let raw = seen[0]

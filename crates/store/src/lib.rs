@@ -17,6 +17,8 @@ use rusqlite::functions::FunctionFlags;
 use rusqlite::types::Value;
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
+mod outbox;
+
 /// Migraciones en orden; `PRAGMA user_version` guarda cuántas se han aplicado.
 const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0001_inicial.sql"),
@@ -26,6 +28,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0005_bodies.sql"),
     include_str!("../migrations/0006_sender_name.sql"),
     include_str!("../migrations/0007_search_rowid.sql"),
+    include_str!("../migrations/0008_outbox.sql"),
 ];
 
 /// Largest body (text plus HTML, in bytes) that is kept; bigger ones are fetched every time.
@@ -1231,13 +1234,13 @@ mod tests {
 
     const KEY: &str = "2dd29ca851e7b56e4697b0e1f08507293d761a05ce4d1b628663f411a8086d99";
 
-    fn store() -> Store {
+    pub(crate) fn store() -> Store {
         let s = Store::init(Connection::open_in_memory().unwrap(), &Secret::new(KEY)).unwrap();
         s.save_account(&account()).unwrap();
         s
     }
 
-    fn account() -> Account {
+    pub(crate) fn account() -> Account {
         Account {
             id: AccountId("gmail:a@example.com".into()),
             email: "a@example.com".into(),
