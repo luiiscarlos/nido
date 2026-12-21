@@ -23,8 +23,9 @@ const shipped = [];
 
 // The crates that end up in the app, without what only builds or tests it. The `-src` ones are
 // build dependencies, but the C they carry is compiled into the app.
-const host = /^host: (.+)$/m.exec(run("rustc", "-vV"))[1];
-const { packages, resolve } = JSON.parse(run("cargo", "metadata", "--locked", "--format-version", "1", "--filter-platform", host));
+// shortcut: the notices are always those of Windows, the only system nido is released for.
+const platform = "x86_64-pc-windows-msvc";
+const { packages, resolve } = JSON.parse(run("cargo", "metadata", "--locked", "--format-version", "1", "--filter-platform", platform));
 const crates = new Map(packages.map((p) => [p.id, p]));
 const nodes = new Map(resolve.nodes.map((n) => [n.id, n]));
 const reached = new Set();
