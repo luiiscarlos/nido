@@ -6,10 +6,10 @@ Recrear en nido el diseño propio de Luis de `nido-electron`, solo correo y ajus
 - Especificación (valores, medidas, estados, interacciones): `.local/diseno-electron.md` y `.local/diseno-electron-2.md`, no versionadas.
 - Si se contradicen, manda en este orden: decisión de Luis con fecha (`anotaciones.md` de `nido-electron`, la más reciente), captura, especificación.
 - De `nido-electron` se toma solo el diseño. Ni código, ni su CSS, ni `nido-muestra.html` (copia del DOM, GPL), ni nada heredado de Mailspring.
-- Textos en español.
+- Textos en español e inglés (`ui/src/en.ts`).
 
 ## Criterios
-- Sin rail de apps de momento (decisión de Luis, 2026-12-17): solo hay correo y ajustes. Ajustes se abre desde la barra lateral.
+- Sin rail de apps de momento (decisión de Luis, 2026-12-17): solo hay correo y ajustes. Ajustes se abre desde el menú «···» de la cabecera de la lista (2026-12-19).
 - No se pinta un control hasta que funciona.
 - Un bloque por rama y por PR, y Luis lo ve en la app antes de empezar el siguiente.
 - Un bloque está hecho cuando está todo lo que lista. Lo que se deje fuera se anota aquí y en la cola.
@@ -31,20 +31,39 @@ Hecho. Lo que no se deduce de la referencia:
 - Spam: `OctagonAlert` en franja, barra lateral y menús, y el mismo tachado en diagonal para «No es spam» (decisión de Luis, 2026-12-17).
 - «⋯» del mensaje: fijar y papelera actúan sobre la conversación entera, como en la franja.
 - Etiquetas del hilo: las de todos sus mensajes que tienen fila en la barra lateral, también «Enviados».
-- «Sincronizado hace X» cuenta desde la última sincronización buena desde que se abrió la app; no se guarda.
+- El estado de la sincronización ocupa el sitio de «N mensajes, N sin leer»: «Conectando…» hasta que Google da acceso, «Buscando correo…» hasta que acaba y el resultado cuatro segundos más; cada texto dura al menos 0,7 segundos. El cambio se desliza hacia arriba en 200 ms.
 - Nombre de la cuenta: lo de antes de la @, hasta que se le pueda poner uno.
 
 ### B. Elegir y reordenar bandejas
-Hecho: diálogo con arrastre y flechas, desde «Organizar bandejas» en la barra lateral. El orden se guarda en las preferencias del núcleo (`views.order`). Solo las bandejas de todas las cuentas; la de entrada se mueve, pero no se oculta.
+Hecho: diálogo con arrastre y flechas, desde «Organizar bandejas» en el menú «···» de la cabecera de la lista. El orden se guarda en las preferencias del núcleo (`views.order`). Solo las bandejas de todas las cuentas; la de entrada se mueve, pero no se oculta.
+
+Bandejas nuevas (2026-12-20), todas sin papelera ni spam, y sin borradores:
+- **Para mí o en copia:** la dirección de la cuenta está en «Para» o «Cc». No cuenta los alias (`nombre+algo@`) ni las listas.
+- **Adjuntos:** los correos cuyo contenido ya está en el equipo, igual que el filtro; la lista lo avisa.
+- **Hoy:** desde la medianoche, en la hora del ordenador. Incluye lo enviado hoy.
+- **La entrada de cada cuenta:** solo con más de una. Es la misma vista que en el grupo de su cuenta, así que solo se marca una de las dos. Con varias cuentas, los nombres pasan a «Todas las entradas», «Todos los enviados»…
+- Con un orden ya guardado, las bandejas nuevas salen al final; «Restablecer» las pone en su sitio.
+
+Silenciar hilos (2026-12-20):
+- La API de Gmail no tiene «silenciar», así que lo hace nido: guarda en este equipo qué hilos están silenciados (`muted_threads`) y, tras cada sincronización, archiva en Gmail lo que haya llegado a ellos. En el móvil desaparece también, pero solo cuando nido sincroniza.
+- No se comparte con el «Silenciar» de Gmail: ni se ve allí ni se lee de allí. Al volver a añadir la cuenta, se pierde.
+- Gmail deja pasar algunas respuestas, como las que solo van a ti; nido, ninguna.
+- Si se silencia con la primera descarga a medias, lo anterior del hilo que aún no haya bajado se queda en la bandeja.
+- Lo silenciado sin leer sigue contando en «No leídos». «Dejar de silenciar» no devuelve nada a la bandeja; lo que devuelvas tú se queda allí.
+
+Seleccionar (2026-12-20): se empieza desde el menú contextual de un correo; el botón que había debajo del buscador se quitó. «Seleccionar todo» y «Cancelar» salen ahí solo mientras se selecciona.
+
+Ajustes → Acerca de (2026-12-20): página nueva en «Interfaz», con las licencias de terceros.
 
 ### C. Recuento de mensajes
-Hecho: «N mensajes · N sin leer» en la cabecera de la lista. Los mensajes son los del buzón; «sin leer» cuenta conversaciones, como la barra lateral, y solo si el mensaje sin leer está en ese buzón. La fila sigue resumiendo la conversación entera.
+Hecho: «N mensajes, N sin leer» en la cabecera de la lista. Los mensajes son los del buzón; «sin leer» cuenta conversaciones, como la barra lateral, y solo si el mensaje sin leer está en ese buzón. La fila sigue resumiendo la conversación entera.
 
 ### D. Etiquetar
 Hecho: «Etiquetar como» en la franja, con búsqueda por inicio de palabra. Una conversación lleva la etiqueta si la lleva alguno de sus mensajes; al ponerla va a todos menos a los borradores, que en Gmail no la admiten. Con conversaciones de varias cuentas queda desactivado, como «Mover a». Fuera: «Crear “nombre”» (el núcleo no sabe crear etiquetas) y el menú contextual (bloque E).
 
 ### E. Orden, filtros y menú contextual
 Hecho. Lo que no se deduce de la referencia:
+- Filtro, orden y sentido van en un solo menú, a la izquierda de «···», que no se cierra al elegir (decisión de Luis, 2026-12-19).
 - Orden por fecha, tamaño (el del mensaje más grande) y asunto (sin «Re:», mayúsculas ni acentos), cada uno con sus dos direcciones. Se recuerda por vista en las preferencias del núcleo (`list.sorts`).
 - Filtros «No leídos» y «Adjuntos»: consultas en `store`, no fichas en el buscador. Se quitan al cambiar de vista.
 - «Adjuntos» solo conoce los correos cuyo cuerpo está guardado (los recientes y los abiertos): Gmail no dice en las cabeceras si los hay. La lista lo avisa.
@@ -63,7 +82,7 @@ Hecho: derecha, abajo u oculto, en Ajustes → Apariencia. Lo que no se deduce d
 
 ### G. Formato de los correos HTML
 Hecho. `sanitize_html` deja pasar una lista de propiedades (`STYLE_PROPERTIES`: colores, fuentes, medidas y bordes) con valores sin más funciones que las de color: nada de `url()`, `position` ni `transform`. Las hojas `<style>` se siguen quitando, así que los boletines que dependen de ellas pierden parte del formato.
-El correo sin colores propios es transparente y usa los del tema; el que los tiene va sobre página clara (#fbfaf7) sin tocarlos (`has_own_colors`). El cambio manual claro/oscuro (en el «⋯», solo con la app en oscuro, global) queda para después.
+El correo sin colores propios es transparente y usa los del tema; el que los tiene va sobre página blanca sin tocarlos (`has_own_colors`). El cambio manual claro/oscuro (en el «⋯», solo con la app en oscuro, global) queda para después.
 
 ## Funciones
 
@@ -71,14 +90,17 @@ Lo que le falta a nido para usarse a diario como `nido-electron`. La lógica es 
 
 ### Imprescindibles
 1. **Recuperar de la papelera y del spam.** Hecho: «Devolver a la bandeja de entrada», «No es spam» y vista de spam. Leer y actuar desde esas vistas solo toca los mensajes que están en ellas.
-2. **Sincronizar sola.** Hecho: al abrir (reanuda una descarga cortada) y 5 minutos después de cada una. Si falla lo dice la barra lateral, sin alerta.
+2. **Sincronizar sola.** Hecho: al abrir (reanuda una descarga cortada) un minuto después de empezar cada una y al volver a la ventana (si han pasado 15 segundos). Si falla se dice en la cabecera de la lista, sin alerta; sincronizar a mano o parar, en el menú «···».
 3. **Precarga de cuerpos en la app.** Hecho: tras sincronizar cada cuenta se guardan los cuerpos de los últimos 30 días (hasta 1 MiB por mensaje y 300 por vez).
-4. **Responder a todos.** Hecho: en «Para», a quien va «Responder» (el remitente o, en un mensaje propio, quienes lo recibieron); el resto en «Cc», sin la propia cuenta ni repetidos. Solo se ofrece si hay alguien más. No tiene en cuenta los alias ni la cabecera `Reply-To`.
+4. **Responder a todos.** Hecho: en «Para», a quien va «Responder» (el remitente o, en un mensaje propio, quienes lo recibieron); el resto en «Cc», sin la propia cuenta ni repetidos. Solo se ofrece si hay alguien más. No tiene en cuenta los alias. Si el mensaje pide otra dirección (`Reply-To`), la respuesta va allí en lugar de al remitente, sin texto que lo explique (Luis, 2026-12-20); si esa dirección es solo la propia cuenta, va al remitente.
 5. **No perder lo escrito.** Cerrar la ventana con un mensaje a medias lo pierde sin avisar. Se guardan borradores en Gmail (decisión de Luis, 2026-12-17): método nuevo en el puerto, guardar mientras se escribe, y abrir y seguir un borrador desde «Borradores». Hecho en `feat/borradores`: tres segundos después de la última tecla; un borrador con formato hecho en otro sitio pasa a solo texto al guardarlo, y se avisa.
 6. **Nombre del remitente.** Hecho: uno por cuenta, en su ficha de Ajustes; se guarda con la cuenta y se borra al cerrar sesión. Vacío, el correo sale solo con la dirección. No se lee de Gmail, y el CLI no lo usa.
 
 ### Después
-- Aviso de correo nuevo (depende de 2), autocompletar destinatarios, firmas (varias por cuenta, una por defecto: decisión de Luis), formato en el redactor, deshacer envío, abrir enlaces `mailto:` en el redactor.
+- **Notificación de correo nuevo.** Hecha, solo en Windows: una por cuenta tras cada sincronización, si nido no está delante. No avisa de la primera descarga, lo propio, lo leído, lo silenciado ni lo de más de un día. Sus botones (marcar como leído, mover a la papelera si es un solo correo, y cerrar) actúan solo sobre los correos que anuncia, no sobre su conversación.
+- **Segundo plano.** Hecho: «Al cerrar la ventana» en Ajustes → Apariencia: seguir en segundo plano (de serie), minimizar o cerrar por completo. Salir desde el icono guarda antes el borrador y avisa si hay correo por enviar; sin icono, la ventana se minimiza en vez de ocultarse.
+- **Formato en el redactor.** Hecho (`plan/06-formato.md`).
+- Falta, en este orden: autocompletar destinatarios, deshacer envío, firmas (varias por cuenta, una por defecto: decisión de Luis), abrir enlaces `mailto:` en el redactor.
 
 ### Fuera de este plan
 - **Posponer y recordatorios:** no existen en el núcleo y la Gmail API no expone posponer. Es una función nueva, se decide aparte.
@@ -88,4 +110,17 @@ Lo que le falta a nido para usarse a diario como `nido-electron`. La lógica es 
 ## Sin referencia, hay que diseñarlo
 Redactor completo (en `nido-electron` es el de Mailspring con retoques: solo son propios los botones en píldora, el desplegable «De» y la barra de formato), adjuntos, toast de deshacer, estados de error, banners dentro del mensaje, buscar dentro del hilo.
 
-**Modo claro:** la paleta de la spec no está aprobada. Está implementada y Luis la revisa al final.
+## Colores
+Elegidos por Luis (2026-12-19) en el artefacto del diseño; sustituyen a los de la especificación. Valores en `ui/src/theme.css`.
+
+| Zona | Token | Oscuro | Claro |
+|---|---|---|---|
+| Barra lateral | `sidebar` | `#1e1e1e` (medio) | `#e9e9e9` (el más oscuro) |
+| Cabecera de la lista y franja de acciones | `header` | `#202020` (el más claro) | `#f4f4f4` (medio) |
+| Lista y correo abierto | `background` | `#1a1a1a` (el más oscuro) | `#ffffff` (el más claro) |
+
+- Grises neutros, sin azul ni crema.
+- El buscador no tiene fondo propio: solo un borde fino.
+- La línea entre correos empieza donde empieza el texto. Al pasar el ratón, la fila cambia muy poco (`muted` al 45 %).
+- Los botones que salen al pasar el ratón por un correo no llevan fondo propio: el texto se desvanece hasta el color de la fila (`--row`).
+- Textos: contraste de 4,5:1 o más sobre cualquiera de estos fondos.

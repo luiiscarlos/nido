@@ -12,7 +12,7 @@ const MAX_ATTACHMENTS: usize = 25 << 20;
 
 fn invalid(what: &str) -> Error {
     // Sin el valor: podría ser contenido del correo.
-    Error::Protocol(format!("{what} no válido"))
+    Error::Protocol(format!("invalid {what}"))
 }
 
 /// Rechaza CR/LF: lo escribe el remitente y, en una cabecera, inyectaría otras.
@@ -24,18 +24,18 @@ fn clean<'a>(value: &'a str, what: &str) -> Result<&'a str> {
 }
 
 fn mailbox(a: &Address) -> Result<Mailbox> {
-    let email: LettreAddress = clean(&a.email, "dirección")?
+    let email: LettreAddress = clean(&a.email, "address")?
         .parse()
-        .map_err(|_| invalid("dirección"))?;
-    let name = a.name.as_deref().map(|n| clean(n, "nombre")).transpose()?;
+        .map_err(|_| invalid("address"))?;
+    let name = a.name.as_deref().map(|n| clean(n, "name")).transpose()?;
     Ok(Mailbox::new(name.map(Into::into), email))
 }
 
 /// Un `Message-ID` va entre `<>` y sin espacios; lettre no lo comprueba.
 fn message_id(id: &str) -> Result<String> {
-    let id = clean(id, "identificador de mensaje")?.trim();
+    let id = clean(id, "message id")?.trim();
     if id.is_empty() || id.contains(char::is_whitespace) {
-        return Err(invalid("identificador de mensaje"));
+        return Err(invalid("message id"));
     }
     Ok(if id.starts_with('<') {
         id.into()
@@ -68,7 +68,7 @@ fn unencoded(data: &[u8]) -> Option<ContentTransferEncoding> {
 /// (SMTP) debe sacarlo antes de enviar, o todos los destinatarios verían los `Bcc`.
 pub fn build_message(m: &OutgoingMessage) -> Result<Vec<u8>> {
     if m.to.is_empty() && m.cc.is_empty() && m.bcc.is_empty() {
-        return Err(Error::Protocol("el mensaje no tiene destinatarios".into()));
+        return Err(Error::Protocol("the message has no recipients".into()));
     }
     build_draft(m)
 }
@@ -78,12 +78,12 @@ pub fn build_draft(m: &OutgoingMessage) -> Result<Vec<u8>> {
     let from = mailbox(&m.from)?;
     // Not part of the text; given here because lettre refuses to work it out without recipients.
     let envelope = Envelope::new(Some(from.email.clone()), vec![from.email.clone()])
-        .map_err(|_| invalid("dirección"))?;
+        .map_err(|_| invalid("address"))?;
     let mut b = Message::builder()
         .envelope(envelope)
         .keep_bcc()
         .from(from)
-        .subject(clean(&m.subject, "asunto")?);
+        .subject(clean(&m.subject, "subject")?);
     for a in &m.to {
         b = b.to(mailbox(a)?);
     }
@@ -112,15 +112,15 @@ pub fn build_draft(m: &OutgoingMessage) -> Result<Vec<u8>> {
     };
     let size: usize = m.attachments.iter().map(|a| a.data.len()).sum();
     if size > MAX_ATTACHMENTS {
-        return Err(Error::Protocol("adjuntos demasiado grandes".into()));
+        return Err(Error::Protocol("attachments too large".into()));
     }
     let message = if m.attachments.is_empty() {
         b.multipart(body)
     } else {
         let mut parts = MultiPart::mixed().multipart(body);
         for a in &m.attachments {
-            let kind = clean(&a.content_type, "tipo de adjunto")?;
-            let file = Attachment::new(clean(&a.filename, "nombre de adjunto")?.into());
+            let kind = clean(&a.content_type, "attachment type")?;
+            let file = Attachment::new(clean(&a.filename, "attachment name")?.into());
             let lower = kind.to_ascii_lowercase();
             if lower == MESSAGE {
                 // Not to be encoded (RFC 2046 §5.2.1): if it cannot go as it is, it goes as a file.
@@ -129,21 +129,21 @@ pub fn build_draft(m: &OutgoingMessage) -> Result<Vec<u8>> {
                     Some(encoding) => (Body::dangerous_pre_encoded(data, encoding), MESSAGE),
                     None => (Body::new(data), "application/octet-stream"),
                 };
-                let kind = ContentType::parse(kind).map_err(|_| invalid("tipo de adjunto"))?;
+                let kind = ContentType::parse(kind).map_err(|_| invalid("attachment type"))?;
                 parts = parts.singlepart(file.body(body, kind));
                 continue;
             }
             // Un adjunto no puede ser otro contenedor MIME: vendría de un mensaje ajeno.
             if lower.starts_with("multipart/") || lower.starts_with("message/") {
-                return Err(invalid("tipo de adjunto"));
+                return Err(invalid("attachment type"));
             }
-            let kind = ContentType::parse(kind).map_err(|_| invalid("tipo de adjunto"))?;
+            let kind = ContentType::parse(kind).map_err(|_| invalid("attachment type"))?;
             parts = parts.singlepart(file.body(a.data.clone(), kind));
         }
         b.multipart(parts)
     };
     Ok(message
-        .map_err(|_| Error::Protocol("no se pudo construir el mensaje".into()))?
+        .map_err(|_| Error::Protocol("cannot build the message".into()))?
         .formatted())
 }
 

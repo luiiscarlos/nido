@@ -12,10 +12,12 @@ use nido_domain::model::{
     MessageBody, MessageHeader, MessageKey, Scope, Secret, SmartMailbox, SortBy, StoredMessage,
     SyncCursor, SyncPage, ThreadSummary, Timestamp,
 };
-use nido_domain::ports::{MessageStore, Preferences};
+use nido_domain::ports::{MessageStore, Mutes, Preferences};
 use rusqlite::functions::FunctionFlags;
 use rusqlite::types::Value;
 use rusqlite::{Connection, OptionalExtension, Row, params};
+
+mod outbox;
 
 /// Migraciones en orden; `PRAGMA user_version` guarda cuántas se han aplicado.
 const MIGRATIONS: &[&str] = &[
@@ -26,6 +28,9 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0005_bodies.sql"),
     include_str!("../migrations/0006_sender_name.sql"),
     include_str!("../migrations/0007_search_rowid.sql"),
+    include_str!("../migrations/0008_outbox.sql"),
+    include_str!("../migrations/0009_muted.sql"),
+    include_str!("../migrations/0010_reply_to.sql"),
 ];
 
 /// Largest body (text plus HTML, in bytes) that is kept; bigger ones are fetched every time.
@@ -49,27 +54,27 @@ pub struct Store {
 /// No copia el error original: puede citar SQL o nombres de columnas.
 fn db_error(e: rusqlite::Error) -> Error {
     let code = e.sqlite_error_code();
-    Error::Storage(format!("fallo de la base de datos ({code:?})"))
+    Error::Storage(format!("database failure ({code:?})"))
 }
 
 impl Store {
     /// Abre (o crea) la base cifrada en `path`. Falla si la clave no es la de la base.
     pub fn open(path: &Path, key: &Secret) -> Result<Self> {
-        Self::init(Connection::open(path).map_err(db_error)?, key)
+        Self::init(connect(path).map_err(db_error)?, key)
     }
 
     fn init(mut conn: Connection, key: &Secret) -> Result<Self> {
         let hex = key.expose();
         // La clave se interpola en el PRAGMA: solo se admite hexadecimal de 256 bits.
         if hex.len() != 64 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
-            return Err(Error::Storage("la clave de la base no es válida".into()));
+            return Err(Error::Storage("invalid database key".into()));
         }
         conn.execute_batch(&format!("PRAGMA key = \"x'{hex}'\";"))
             .map_err(db_error)?;
         // Con clave incorrecta, la primera lectura falla.
         conn.execute_batch("PRAGMA foreign_keys = ON; PRAGMA temp_store = MEMORY;")
             .and_then(|()| conn.query_row("SELECT count(*) FROM sqlite_master", [], |_| Ok(())))
-            .map_err(|_| Error::Storage("no se puede abrir la base (¿clave incorrecta?)".into()))?;
+            .map_err(|_| Error::Storage("cannot open the database (wrong key?)".into()))?;
         conn.create_scalar_function(
             "subject_key",
             1,
@@ -90,8 +95,16 @@ impl Store {
     fn conn(&self) -> Result<std::sync::MutexGuard<'_, Connection>> {
         self.conn
             .lock()
-            .map_err(|_| Error::Storage("la base quedó en un estado inconsistente".into()))
+            .map_err(|_| Error::Storage("the database was left in an inconsistent state".into()))
     }
+}
+
+/// SQLCipher gets ready with the first connection, and another one opened meanwhile fails: the first
+/// goes alone.
+fn connect(path: &Path) -> rusqlite::Result<Connection> {
+    static READY: std::sync::Once = std::sync::Once::new();
+    READY.call_once(|| drop(Connection::open_in_memory()));
+    Connection::open(path)
 }
 
 fn migrate(conn: &mut Connection) -> Result<()> {
@@ -101,7 +114,7 @@ fn migrate(conn: &mut Connection) -> Result<()> {
     let done = usize::try_from(done).unwrap_or(usize::MAX);
     if done > MIGRATIONS.len() {
         return Err(Error::Storage(
-            "la base es de una versión más nueva de nido".into(),
+            "the database is from a newer version of nido".into(),
         ));
     }
     for (i, sql) in MIGRATIONS.iter().enumerate().skip(done) {
@@ -176,7 +189,7 @@ fn fts_query(text: &str) -> Option<String> {
 }
 
 fn corrupt() -> Error {
-    Error::Storage("datos locales con formato inesperado".into())
+    Error::Storage("unexpected format in the local data".into())
 }
 
 fn parse_addresses(text: &str) -> Result<Vec<Address>> {
@@ -189,7 +202,7 @@ fn parse_addresses(text: &str) -> Result<Vec<Address>> {
 fn header_from_row(
     account: &AccountId,
     row: &Row<'_>,
-) -> rusqlite::Result<(MessageHeader, [String; 4])> {
+) -> rusqlite::Result<(MessageHeader, [String; 5])> {
     // Los JSON se devuelven en bruto y se interpretan fuera, para poder usar `Error` propio.
     let header = MessageHeader {
         key: MessageKey {
@@ -201,6 +214,7 @@ fn header_from_row(
         references: vec![],
         subject: row.get("subject")?,
         from: None,
+        reply_to: None,
         to: vec![],
         cc: vec![],
         date: row.get("date")?,
@@ -221,6 +235,8 @@ fn header_from_row(
         row.get::<_, Option<String>>("sender")?.unwrap_or_default(),
         row.get("to_list")?,
         row.get("cc_list")?,
+        row.get::<_, Option<String>>("reply_to")?
+            .unwrap_or_default(),
     ];
     Ok((header, json))
 }
@@ -292,7 +308,7 @@ impl MessageStore for Store {
             || page.removed.iter().any(|k| &k.account != account)
         {
             return Err(Error::Storage(
-                "la página contiene mensajes de otra cuenta".into(),
+                "the page has messages of another account".into(),
             ));
         }
         let mut conn = self.conn()?;
@@ -304,12 +320,13 @@ impl MessageStore for Store {
             let row: i64 = tx
                 .query_row(
                     "INSERT INTO messages (account, id, message_id, refs, subject, sender, to_list,
-                    cc_list, date, seen, answered, flagged, draft, thread_id, snippet, size)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
+                    cc_list, date, seen, answered, flagged, draft, thread_id, snippet, size,
+                    reply_to)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)
                  ON CONFLICT(account, id) DO UPDATE SET
                     message_id = ?3, refs = ?4, subject = ?5, sender = ?6, to_list = ?7,
                     cc_list = ?8, date = ?9, seen = ?10, answered = ?11, flagged = ?12, draft = ?13,
-                    thread_id = ?14, snippet = ?15, size = ?16
+                    thread_id = ?14, snippet = ?15, size = ?16, reply_to = ?17
                  RETURNING rowid",
                     params![
                         account.0,
@@ -328,6 +345,7 @@ impl MessageStore for Store {
                         h.thread_id,
                         h.snippet,
                         h.size.and_then(|n| i64::try_from(n).ok()),
+                        h.reply_to.as_deref().map(json),
                     ],
                     |r| r.get(0),
                 )
@@ -432,9 +450,7 @@ impl MessageStore for Store {
     }
 
     fn set_pinned(&self, account: &AccountId, thread: &str, pinned: bool) -> Result<()> {
-        if thread.is_empty() || thread.len() > 256 || thread.chars().any(char::is_control) {
-            return Err(Error::Storage("conversación no válida".into()));
-        }
+        check_thread(thread)?;
         let sql = if pinned {
             "INSERT OR IGNORE INTO pinned_threads (account, thread) VALUES (?1, ?2)"
         } else {
@@ -459,7 +475,7 @@ impl MessageStore for Store {
                 .map_err(db_error)?
                 .is_some();
             if n >= MAX_PINNED && !already {
-                return Err(Error::Storage("demasiadas conversaciones fijadas".into()));
+                return Err(Error::Storage("too many pinned conversations".into()));
             }
         }
         // A pin for an account that does not exist violates the foreign key and fails.
@@ -789,7 +805,7 @@ impl Preferences for Store {
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'));
         if !valid || value.len() > MAX_PREFERENCE {
-            return Err(Error::Storage("preferencia no válida".into()));
+            return Err(Error::Storage("invalid preference".into()));
         }
         self.conn()?
             .execute(
@@ -811,6 +827,78 @@ impl Store {
     ) -> Result<Vec<MessageHeader>> {
         load(&*self.conn()?, account, sql, params)
     }
+}
+
+impl Mutes for Store {
+    fn set_muted(&self, account: &AccountId, thread: &str, muted: bool) -> Result<()> {
+        check_thread(thread)?;
+        let sql = if muted {
+            "INSERT INTO muted_threads (account, thread, settled)
+             SELECT ?1, ?2, COALESCE(MAX(date), 0) FROM messages
+             WHERE account = ?1 AND COALESCE(thread_id, id) = ?2
+             ON CONFLICT (account, thread) DO UPDATE SET settled = excluded.settled"
+        } else {
+            "DELETE FROM muted_threads WHERE account = ?1 AND thread = ?2"
+        };
+        self.conn()?
+            .execute(sql, params![account.0, thread])
+            .map(drop)
+            .map_err(db_error)
+    }
+
+    fn is_muted(&self, account: &AccountId, thread: &str) -> Result<bool> {
+        self.conn()?
+            .query_row(
+                "SELECT EXISTS (SELECT 1 FROM muted_threads WHERE account = ?1 AND thread = ?2)",
+                params![account.0, thread],
+                |r| r.get(0),
+            )
+            .map_err(db_error)
+    }
+
+    fn muted_arrivals(&self, account: &AccountId) -> Result<Vec<MessageKey>> {
+        let conn = self.conn()?;
+        let mut stmt = conn
+            .prepare(
+                "SELECT DISTINCT m.id, m.date FROM muted_threads mt
+                 JOIN messages m ON m.account = mt.account AND COALESCE(m.thread_id, m.id) = mt.thread
+                 JOIN message_mailboxes mm ON mm.account = m.account AND mm.message = m.id
+                 JOIN mailboxes b ON b.account = mm.account AND b.id = mm.mailbox
+                 WHERE mt.account = ?1 AND b.role = 'inbox' AND m.date > mt.settled
+                 ORDER BY m.date, m.id",
+            )
+            .map_err(db_error)?;
+        stmt.query_map([&account.0], |r| {
+            Ok(MessageKey {
+                account: account.clone(),
+                id: r.get(0)?,
+            })
+        })
+        .and_then(Iterator::collect)
+        .map_err(db_error)
+    }
+
+    fn settle_muted(&self, key: &MessageKey) -> Result<()> {
+        self.conn()?
+            .execute(
+                "UPDATE muted_threads SET settled = MAX(settled, m.date)
+                 FROM messages m
+                 WHERE m.account = ?1 AND m.id = ?2 AND m.date IS NOT NULL
+                   AND muted_threads.account = m.account
+                   AND muted_threads.thread = COALESCE(m.thread_id, m.id)",
+                params![key.account.0, key.id],
+            )
+            .map(drop)
+            .map_err(db_error)
+    }
+}
+
+/// A conversation id that can be kept: it comes from the window.
+fn check_thread(thread: &str) -> Result<()> {
+    if thread.is_empty() || thread.len() > 256 || thread.chars().any(char::is_control) {
+        return Err(Error::Storage("invalid conversation".into()));
+    }
+    Ok(())
 }
 
 enum Pins {
@@ -856,6 +944,34 @@ fn scope_sql(
             ("WHERE m.seen = 0 AND m.draft = 0".into(), vec![], None)
         }
         Scope::Smart(SmartMailbox::Starred) => ("WHERE m.flagged = 1".into(), vec![], None),
+        Scope::Smart(SmartMailbox::Muted) => (
+            "JOIN muted_threads mt
+               ON mt.account = m.account AND mt.thread = COALESCE(m.thread_id, m.id)
+             WHERE m.draft = 0"
+                .into(),
+            vec![],
+            None,
+        ),
+        Scope::Smart(SmartMailbox::ToMe) => (
+            "JOIN accounts me ON me.id = m.account
+             WHERE m.draft = 0 AND EXISTS (
+                 SELECT 1 FROM (SELECT value FROM json_each(m.to_list)
+                                UNION ALL SELECT value FROM json_each(m.cc_list))
+                 WHERE lower(json_extract(value, '$[1]')) = lower(me.email))"
+                .into(),
+            vec![],
+            None,
+        ),
+        Scope::Smart(SmartMailbox::Attachments) => {
+            (format!("WHERE m.draft = 0 {HAS_ATTACHMENTS}"), vec![], None)
+        }
+        Scope::Smart(SmartMailbox::Today) => (
+            "WHERE m.draft = 0
+               AND m.date >= unixepoch('now', 'localtime', 'start of day', 'utc')"
+                .into(),
+            vec![],
+            None,
+        ),
     })
 }
 
@@ -867,11 +983,14 @@ fn count(conn: &Connection, sql: &str, args: Vec<Value>) -> Result<usize> {
     .map_err(db_error)
 }
 
+const HAS_ATTACHMENTS: &str = "AND EXISTS (
+    SELECT 1 FROM attachments fa WHERE fa.account = m.account AND fa.message = m.id)";
+
 /// SQL that leaves only the messages (`m`) that pass the filters of `listing`.
 fn filter_clause(listing: &Listing) -> String {
     let unread = if listing.unread { "AND m.seen = 0" } else { "" };
     let attachments = if listing.attachments {
-        "AND EXISTS (SELECT 1 FROM attachments fa WHERE fa.account = m.account AND fa.message = m.id)"
+        HAS_ATTACHMENTS
     } else {
         ""
     };
@@ -1205,7 +1324,7 @@ fn load(
         .prepare("SELECT mailbox FROM message_mailboxes WHERE account = ?1 AND message = ?2 ORDER BY mailbox")
         .map_err(db_error)?;
     rows.into_iter()
-        .map(|(mut h, [refs, from, to, cc])| {
+        .map(|(mut h, [refs, from, to, cc, reply_to])| {
             h.mailboxes = labels
                 .query_map(params![account.0, h.key.id], |r| r.get(0))
                 .and_then(Iterator::collect)
@@ -1220,6 +1339,9 @@ fn load(
             };
             h.to = parse_addresses(&to)?;
             h.cc = parse_addresses(&cc)?;
+            if !reply_to.is_empty() {
+                h.reply_to = Some(parse_addresses(&reply_to)?);
+            }
             Ok(h)
         })
         .collect()
@@ -1231,13 +1353,13 @@ mod tests {
 
     const KEY: &str = "2dd29ca851e7b56e4697b0e1f08507293d761a05ce4d1b628663f411a8086d99";
 
-    fn store() -> Store {
-        let s = Store::init(Connection::open_in_memory().unwrap(), &Secret::new(KEY)).unwrap();
+    pub(crate) fn store() -> Store {
+        let s = Store::init(connect(":memory:".as_ref()).unwrap(), &Secret::new(KEY)).unwrap();
         s.save_account(&account()).unwrap();
         s
     }
 
-    fn account() -> Account {
+    pub(crate) fn account() -> Account {
         Account {
             id: AccountId("gmail:a@example.com".into()),
             email: "a@example.com".into(),
@@ -1262,6 +1384,10 @@ mod tests {
                 name: Some("Ana".into()),
                 email: "ana@example.com".into(),
             }),
+            reply_to: Some(vec![Address {
+                name: None,
+                email: "r@example.com".into(),
+            }]),
             to: vec![Address {
                 name: None,
                 email: "b@example.com".into(),
@@ -1417,7 +1543,7 @@ mod tests {
             &format!("{}\"; DROP", &KEY[..56]),
             &"g".repeat(64),
         ] {
-            let r = Store::init(Connection::open_in_memory().unwrap(), &Secret::new(k));
+            let r = Store::init(connect(":memory:".as_ref()).unwrap(), &Secret::new(k));
             assert!(r.is_err(), "{k}");
         }
     }
@@ -1607,7 +1733,7 @@ mod tests {
 
     #[test]
     fn the_search_migration_indexes_messages_that_already_exist() {
-        let mut conn = Connection::open_in_memory().unwrap();
+        let mut conn = connect(":memory:".as_ref()).unwrap();
         conn.execute_batch(MIGRATIONS[0]).unwrap();
         conn.pragma_update(None, "user_version", 1).unwrap();
         conn.execute_batch(
@@ -1889,7 +2015,7 @@ mod tests {
 
     #[test]
     fn the_threads_migration_forgets_cursors_so_the_next_sync_fills_the_new_columns() {
-        let mut conn = Connection::open_in_memory().unwrap();
+        let mut conn = connect(":memory:".as_ref()).unwrap();
         conn.execute_batch(MIGRATIONS[0]).unwrap();
         conn.execute_batch(MIGRATIONS[1]).unwrap();
         conn.pragma_update(None, "user_version", 2).unwrap();
@@ -2063,6 +2189,121 @@ mod tests {
             )
             .unwrap()
             .len(),
+            2
+        );
+    }
+
+    #[test]
+    fn a_muted_conversation_gives_up_only_what_arrives_after() {
+        let s = store();
+        s.save_account(&account()).unwrap();
+        let a = account().id;
+        let inbox = Mailbox {
+            id: "INBOX".into(),
+            name: "INBOX".into(),
+            role: Some(MailboxRole::Inbox),
+        };
+        s.save_mailboxes(&a, &[inbox]).unwrap();
+        let arrive = |messages: Vec<MessageHeader>| {
+            s.apply_page(&a, &page(messages, vec![], "1")).unwrap();
+        };
+        let arrivals = || -> Vec<String> {
+            let keys = s.muted_arrivals(&a).unwrap();
+            keys.into_iter().map(|k| k.id).collect()
+        };
+        arrive(vec![
+            threaded("m1", "t1", 10, &["INBOX"], true),
+            threaded("n1", "t2", 11, &["INBOX"], true),
+        ]);
+        s.set_muted(&a, "t1", true).unwrap();
+        assert!(s.is_muted(&a, "t1").unwrap() && !s.is_muted(&a, "t2").unwrap());
+        assert!(arrivals().is_empty());
+
+        // Replies, one of them already archived, and another conversation.
+        arrive(vec![
+            threaded("m3", "t1", 30, &["INBOX"], false),
+            threaded("m2", "t1", 20, &["INBOX"], false),
+            threaded("m4", "t1", 40, &[], false),
+            threaded("n2", "t2", 41, &["INBOX"], false),
+        ]);
+        assert_eq!(arrivals(), ["m2", "m3"]);
+        s.settle_muted(&MessageKey {
+            account: a.clone(),
+            id: "m2".into(),
+        })
+        .unwrap();
+        // Cut short there: the rest is still to do. `m2`, back in the inbox, stays.
+        assert_eq!(arrivals(), ["m3"]);
+
+        let muted = Scope::Smart(SmartMailbox::Muted);
+        let list = s.threads(&muted, &Listing::default(), 10, 0).unwrap();
+        assert_eq!((list.len(), list[0].id.as_str()), (1, "t1"));
+        s.set_muted(&a, "t1", false).unwrap();
+        assert!(arrivals().is_empty() && !s.is_muted(&a, "t1").unwrap());
+        assert!(s.set_muted(&a, "", true).is_err());
+    }
+
+    #[test]
+    fn the_views_to_me_with_attachments_and_of_today() {
+        let s = store();
+        s.save_account(&account()).unwrap();
+        let a = account().id;
+        let trash = Mailbox {
+            id: "TRASH".into(),
+            name: "TRASH".into(),
+            role: Some(MailboxRole::Trash),
+        };
+        s.save_mailboxes(&a, &[trash]).unwrap();
+        let to = |email: &str| Address {
+            name: None,
+            email: email.into(),
+        };
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as i64;
+        let mut direct = threaded("m1", "t1", now, &["INBOX"], false);
+        direct.to = vec![to("other@example.com"), to("A@Example.com")];
+        let mut copied = threaded("m2", "t2", now - 2 * 86_400, &["Label_1"], true);
+        copied.to = vec![to("other@example.com")];
+        copied.cc = vec![to("a@example.com")];
+        // A list, a longer address that contains mine, and one that is in the trash.
+        let mut list = threaded("m3", "t3", 3, &["INBOX"], true);
+        list.to = vec![to("xa@example.com"), to("a@example.com.org")];
+        let mut trashed = threaded("m4", "t4", now, &["TRASH"], false);
+        trashed.to = vec![to("a@example.com")];
+        s.apply_page(&a, &page(vec![direct, copied, list, trashed], vec![], "1"))
+            .unwrap();
+        s.save_body(
+            &MessageKey {
+                account: a.clone(),
+                id: "m3".into(),
+            },
+            &MessageBody::default(),
+            &[AttachmentInfo {
+                filename: Some("f.pdf".into()),
+                content_type: "application/pdf".into(),
+                size: 1,
+            }],
+        )
+        .unwrap();
+        let list = |view| -> Vec<String> {
+            s.threads(&Scope::Smart(view), &Listing::default(), 10, 0)
+                .unwrap()
+                .into_iter()
+                .map(|t| t.id)
+                .collect()
+        };
+        assert_eq!(list(SmartMailbox::ToMe), ["t1", "t2"]);
+        assert_eq!(list(SmartMailbox::Attachments), ["t3"]);
+        assert_eq!(list(SmartMailbox::Today), ["t1"]);
+        assert_eq!(
+            s.unread_count(&Scope::Smart(SmartMailbox::ToMe)).unwrap(),
+            1
+        );
+        assert_eq!(
+            s.message_count(&Scope::Smart(SmartMailbox::ToMe), &Listing::default())
+                .unwrap(),
             2
         );
     }
@@ -2557,7 +2798,7 @@ mod tests {
 
     #[test]
     fn the_bodies_migration_keeps_the_index_working_and_forgets_cursors() {
-        let mut conn = Connection::open_in_memory().unwrap();
+        let mut conn = connect(":memory:".as_ref()).unwrap();
         for m in &MIGRATIONS[..4] {
             conn.execute_batch(m).unwrap();
         }
@@ -2588,7 +2829,7 @@ mod tests {
 
     #[test]
     fn the_rowid_migration_keeps_every_body_with_its_message() {
-        let mut conn = Connection::open_in_memory().unwrap();
+        let mut conn = connect(":memory:".as_ref()).unwrap();
         for m in &MIGRATIONS[..6] {
             conn.execute_batch(m).unwrap();
         }

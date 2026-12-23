@@ -2,8 +2,8 @@
 //! the local copy, so a list shows the result at once instead of after the next sync.
 
 use nido_domain::error::Result;
-use nido_domain::model::{Change, MailboxRole, MessageKey};
-use nido_domain::ports::{MailBackend, MessageStore};
+use nido_domain::model::{AccountId, Change, MailboxRole, MessageKey};
+use nido_domain::ports::{MailBackend, MessageStore, Mutes};
 
 /// Applies `change` on the server and, if that works, in the local copy. An error means nothing was
 /// done. `Ok(false)` means it was done on the server but the local copy could not be updated: the
@@ -34,13 +34,40 @@ where
         .is_some_and(|trash| store.apply_trash(key, &trash.id).is_ok()))
 }
 
+/// Takes out of the inbox, on the server too, what arrived in the muted conversations: no provider
+/// does it for us. It stops at the first failure; the next sync goes on from there.
+pub async fn archive_muted<B, S>(backend: &B, store: &S, account: &AccountId) -> Result<()>
+where
+    B: MailBackend + Sync,
+    S: MessageStore + Mutes + Sync,
+{
+    let arrivals = store.muted_arrivals(account)?;
+    if arrivals.is_empty() {
+        return Ok(());
+    }
+    let inboxes = store.mailboxes(account)?;
+    let archive = Change {
+        remove: inboxes
+            .into_iter()
+            .filter(|m| m.role == Some(MailboxRole::Inbox))
+            .map(|m| m.id)
+            .collect(),
+        ..Change::default()
+    };
+    for key in &arrivals {
+        modify(backend, store, key, &archive).await?;
+    }
+    // Only now: two may have the same date, and settling one settles the other.
+    arrivals.iter().try_for_each(|key| store.settle_muted(key))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use nido_domain::error::Error;
     use nido_domain::model::{
-        Account, AccountId, AttachmentInfo, Listing, Mailbox, Message, MessageBody, MessageHeader,
-        Scope, StoredMessage, SyncCursor, SyncPage, ThreadSummary, Timestamp,
+        Account, AttachmentInfo, Listing, Mailbox, Message, MessageBody, MessageHeader, Scope,
+        StoredMessage, SyncCursor, SyncPage, ThreadSummary, Timestamp,
     };
     use std::sync::Mutex;
 
@@ -86,6 +113,25 @@ mod tests {
         }
         async fn search(&self, _: &str, _: usize) -> Result<Vec<MessageHeader>> {
             unimplemented!()
+        }
+    }
+
+    impl Mutes for Local {
+        fn set_muted(&self, _: &AccountId, _: &str, _: bool) -> Result<()> {
+            unimplemented!()
+        }
+        fn is_muted(&self, _: &AccountId, _: &str) -> Result<bool> {
+            unimplemented!()
+        }
+        fn muted_arrivals(&self, _: &AccountId) -> Result<Vec<MessageKey>> {
+            Ok(vec![key()])
+        }
+        fn settle_muted(&self, key: &MessageKey) -> Result<()> {
+            self.calls
+                .lock()
+                .unwrap()
+                .push(format!("settle {}", key.id));
+            Ok(())
         }
     }
 
@@ -240,5 +286,21 @@ mod tests {
                 .is_err()
         );
         assert!(local.calls.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn what_arrives_muted_is_dealt_with_only_once_the_server_has_archived_it() {
+        let local = Local::default();
+        let account = key().account;
+        assert!(
+            archive_muted(&Server { works: false }, &local, &account)
+                .await
+                .is_err()
+        );
+        assert!(local.calls.lock().unwrap().is_empty());
+        archive_muted(&Server { works: true }, &local, &account)
+            .await
+            .unwrap();
+        assert_eq!(*local.calls.lock().unwrap(), ["change None", "settle m1"]);
     }
 }

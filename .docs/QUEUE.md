@@ -2,13 +2,39 @@
 
 Detalle de cada bloque en `plan/03-diseno.md`.
 
-- [ ] Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga
-- [~] Primer release (`v0.1.0`, solo para Luis): fijar las acciones de la CI a SHA, tope de lectura de las respuestas de Gmail, datos de desarrollo aparte (`app.nido.dev`) y probar `release.yml` con un tag real
-- [ ] Antes de la primera release para otras personas: avisos de licencias de terceros (incluidas las fuentes, OFL-1.1)
-- [ ] i18n: que la UI traduzca por variante de `Error` (no por su texto) y pasar a inglés los textos de `Error`
+- [ ] Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga. También enviar una respuesta y un reenvío, y silenciar un hilo y ver que la respuesta siguiente se archiva al sincronizar; responder a un correo que pida otra dirección; las notificaciones y sus botones, también desde el centro de notificaciones; y cerrar la ventana con cada una de las tres opciones y volver desde el icono
+- [~] Release `v0.2.2` para Windows (x64 y x86) y Linux (`.deb`): los PR hasta el #98 están integrados. Falta integrar `feat/instaladores`, pasar `develop` a `main`, poner el tag y publicar con las notas de `CHANGELOG.md`. Aplazado por Luis el 2026-12-21: la CI está parada por la facturación de GitHub
+- [ ] Probar los instaladores: abrir nido en Linux (ventana, icono, notificaciones y sesión guardada) y en un Windows de 32 bits
+- [ ] Autocompletar destinatarios con las direcciones de la base local
+- [ ] Deshacer envío: retener unos segundos en la bandeja de salida
+- [ ] Firmas: varias por cuenta, una por defecto
+- [ ] Abrir en nido los enlaces `mailto:` de un correo; ser el programa de correo de Windows, aparte
 
 ## Hechas
 
+- [x] Release `v0.1.0` publicada el 2026-12-21, para Windows x64
+- [x] Cerrar la ventana deja nido en segundo plano, con icono junto al reloj (abrir y salir); en Ajustes → Apariencia: seguir en segundo plano, minimizar o cerrar por completo · `feat/segundo-plano`
+- [x] Aviso de correo nuevo en Windows, con nido abierto y sin estar delante; en Ajustes → Lectura: remitente y asunto, sin detalles o no avisar. Con botones: marcar como leído, mover a la papelera (solo si es un correo, y solo ese) y cerrar · `feat/aviso-correo`
+- [x] Responder a la dirección que pide el mensaje (`Reply-To`); en los correos ya descargados se pregunta a Gmail al responder · `fix/direccion-respuesta`
+- [x] Avisos de licencias de terceros: `ui/licenses.mjs` los reúne en cada `npm run build` (crates, npm, fuentes y diccionarios) y se leen en Ajustes → Acerca de. Si una dependencia no trae su licencia, la construcción falla y dice cuál · `feat/avisos-licencias`
+- [x] Quitar el botón «Seleccionar» de debajo del buscador; se selecciona desde el menú contextual de cada correo · `feat/silenciar-hilos`
+- [x] Silenciar hilos, con la bandeja «Hilos silenciados»: se archivan, y las respuestas nuevas también, en cada sincronización · `feat/silenciar-hilos`
+- [x] Más bandejas en la barra lateral: «Para mí o en copia», «Adjuntos» y «Hoy»; con varias cuentas, la entrada de cada una y los nombres con «Todos». Se ordenan y ocultan en el mismo diálogo. «Marcados» queda en «Destacados» (en Gmail son lo mismo) y «Hilos silenciados» va con la tarea de silenciar · `feat/mas-bandejas`
+- [x] Botones que salen al pasar el ratón por un correo: sin pastilla, con el extracto desvanecido hasta el color de la fila (propuesta A de la página «Botones de fila» del artefacto) · `feat/botones-fila`
+- [x] Formato de texto en el redactor, con citas con formato al responder y reenviar (`plan/06-formato.md`)
+- [x] Sincronización más automática: cada minuto y al volver a la ventana; el estado sale unos segundos en el sitio de «N mensajes, N sin leer», con animación, y el botón pasa al menú «···» · `feat/sincronizar-discreta`
+- [x] Formato de hora en Ajustes → Apariencia: 24 horas (de serie) o 12 horas (AM/PM) · `feat/formato-hora`
+- [x] Filtro, orden y sentido en un solo menú junto a «···»; buscadores con el fondo de los botones, sin borde y a todo el ancho; punto de no leído algo mayor y línea entre correos a la altura del texto por los dos lados · `feat/filtro-y-orden`
+- [x] Cuándo marcar un correo como leído, en Ajustes → Lectura: al abrirlo (de serie), a los 5 segundos, a los 2 minutos o solo a mano · `feat/marcar-leido`
+- [x] Colores nuevos: oscuro más gris y claro en blanco y grises, sin crema, con tres tonos en cada uno; línea entre correos a la altura del texto y resaltado más suave al pasar el ratón · `feat/colores`
+- [x] Corrector en el redactor, propio y sin depender del sistema: subrayado y sugerencias (#75), «Corregir al escribir» (#76) y más idiomas que se descargan al elegirlos · `feat/idiomas-corrector`
+- [x] El mensaje del redactor ya no se rodea de un recuadro pegado al texto al escribir · `feat/corregir-al-escribir`
+- [x] Idioma de la app: español e inglés, a elegir en Ajustes; por defecto el del sistema, o inglés si es otro · `feat/idioma`
+- [x] Botones de plegar, opciones y acciones con el mismo estilo: los de la franja de acciones, agrupados en una sola pastilla por cada separador, pero independientes · `feat/botones-agrupados` (#73)
+- [x] Bandeja de salida: enviar sin conexión, en dos bloques (`plan/04-bandeja-de-salida.md`) · `feat/bandeja-salida` (#70) y `feat/bandeja-salida-ventana` (#72)
+- [x] Aviso de «Modo desarrollo» en la barra lateral, justo encima de la sincronización, solo al arrancar la app en desarrollo · `feat/cabecera-lista` (#71)
+- [x] Cabecera de la lista: menú «···» con Ajustes y Organizar bandejas en lugar del nombre de la cuenta, y el botón de plegar a la derecha de la barra lateral, que al plegarla pasa a la izquierda del título con una animación · `feat/cabecera-lista` (#71)
+- [x] Errores traducibles: la ventana recibe los errores como código y los traduce en `ui/src/errors.ts`; los textos de `Error` pasan a inglés · `feat/errores-traducibles` (#69)
 - [x] Marca: el pájaro de origami de nido-electron en el favicon, la pantalla sin cuentas, la app y el instalador · `feat/marca` (#66)
 - [x] «Archivar» solo se ofrece si la conversación está en la bandeja, y «Devolver a la bandeja de entrada» si está archivada, en cualquier vista · `fix/archivar-archivadas` (#65)
 - [x] En papelera y spam, la fila de una conversación se resume solo con los mensajes que están allí · `fix/fila-papelera` (#64)

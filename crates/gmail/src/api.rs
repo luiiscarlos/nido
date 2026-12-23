@@ -21,7 +21,15 @@ use serde::de::DeserializeOwned;
 const BASE_URL: &str = "https://gmail.googleapis.com/gmail/v1/users/me";
 /// Cada cabecera es una petición de 20 unidades de cuota, de 6.000 por minuto.
 const PAGE_SIZE: &str = "50";
-const HEADERS: [&str; 6] = ["From", "To", "Cc", "Subject", "Message-ID", "References"];
+const HEADERS: [&str; 7] = [
+    "From",
+    "Reply-To",
+    "To",
+    "Cc",
+    "Subject",
+    "Message-ID",
+    "References",
+];
 /// Etiquetas que nido trata como marcas del mensaje ([`Flags`]), no como buzones.
 const FLAG_LABELS: [&str; 2] = ["UNREAD", "STARRED"];
 /// Esperas de 1, 2, 4… segundos: suman 63, lo que tarda en renovarse la cuota por minuto.
@@ -40,6 +48,8 @@ const MAX_SNIPPET: usize = 200;
 
 pub(crate) enum ApiError {
     Status(u16),
+    /// Done, but the answer makes no sense.
+    Unreadable,
     Other(Error),
 }
 
@@ -53,12 +63,13 @@ impl From<ApiError> for Error {
     fn from(e: ApiError) -> Self {
         match e {
             ApiError::Other(e) => e,
+            ApiError::Unreadable => Error::Protocol("unreadable Gmail response".into()),
             ApiError::Status(401) => Error::InvalidCredentials,
             ApiError::Status(403) => Error::Protocol(
-                "Gmail denegó el acceso (403); comprueba que Gmail API está activada".into(),
+                "Gmail denied access (403); check that the Gmail API is enabled".into(),
             ),
             ApiError::Status(404) => Error::NotFound,
-            ApiError::Status(s) => Error::Protocol(format!("Gmail respondió con HTTP {s}")),
+            ApiError::Status(s) => Error::Protocol(format!("Gmail answered HTTP {s}")),
         }
     }
 }
@@ -77,7 +88,7 @@ impl Api {
             .redirect(redirect::Policy::none())
             .timeout(Duration::from_secs(30))
             .build()
-            .map_err(|_| Error::Network("no se pudo preparar el cliente HTTPS".into()))?;
+            .map_err(|_| Error::Network("cannot set up the HTTPS client".into()))?;
         Ok(Self {
             http,
             base: Url::parse(BASE_URL).expect("URL constante"),
@@ -115,7 +126,7 @@ impl Api {
         query: &[(&str, &str)],
         json: Option<&serde_json::Value>,
     ) -> std::result::Result<T, ApiError> {
-        let network = |_| Error::Network("no se pudo contactar con Gmail".into());
+        let network = |_| Error::Network("cannot reach Gmail".into());
         let mut url = self.base.clone();
         url.path_segments_mut()
             .expect("URL con ruta")
@@ -142,7 +153,7 @@ impl Api {
             let mut body = Vec::new();
             while let Some(chunk) = response.chunk().await.map_err(network)? {
                 if body.len() + chunk.len() > MAX_RESPONSE {
-                    let large = Error::Protocol("respuesta de Gmail demasiado grande".into());
+                    let large = Error::Protocol("Gmail response too large".into());
                     return Err(large.into());
                 }
                 body.extend_from_slice(&chunk);
@@ -153,8 +164,7 @@ impl Api {
             }
             if matches!(status, 200 | 204) {
                 // Sin el error original: podría citar el contenido del correo.
-                return serde_json::from_slice(&body)
-                    .map_err(|_| Error::Protocol("respuesta de Gmail ilegible".into()).into());
+                return serde_json::from_slice(&body).map_err(|_| ApiError::Unreadable);
             }
             let ambiguous = method == Method::POST && matches!(status, 500 | 502..=504);
             if attempt == MAX_RETRIES || ambiguous || !is_temporary(status, &body) {
@@ -163,6 +173,15 @@ impl Api {
             tokio::time::sleep(self.retry_delay * 2u32.pow(attempt)).await;
             attempt += 1;
         }
+    }
+}
+
+/// For what is sent or saved: a failure of Gmail itself is worth another try later, as if there
+/// were no connection.
+fn outage(e: ApiError) -> Error {
+    match e {
+        ApiError::Status(s @ (429 | 500..)) => Error::Network(format!("Gmail answered HTTP {s}")),
+        e => e.into(),
     }
 }
 
@@ -387,7 +406,7 @@ impl Cursor {
 fn history_id(value: &str) -> Result<u64> {
     value
         .parse()
-        .map_err(|_| Error::Protocol("historyId de Gmail no válido".into()))
+        .map_err(|_| Error::Protocol("invalid Gmail historyId".into()))
 }
 
 /// Parámetros de una petición paginada; `page` vacío pide la primera página.
@@ -523,8 +542,11 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
 
     async fn act(&self, path: &[&str], body: &serde_json::Value) -> Result<()> {
         let token = self.auth.access_token(&self.account).await?;
-        let _: serde::de::IgnoredAny = self.api.post(&token, path, body).await?;
-        Ok(())
+        match self.api.post(&token, path, body).await {
+            // Gmail has done it and nothing of the answer is needed.
+            Ok(serde::de::IgnoredAny) | Err(ApiError::Unreadable) => Ok(()),
+            Err(e) => Err(outage(e)),
+        }
     }
 
     /// The whole message, attachments included.
@@ -533,10 +555,10 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
         let meta: MessageMeta = self
             .get(&["messages", &key.id], &[("format", "raw")])
             .await?;
-        let unreadable = || Error::Protocol("mensaje de Gmail ilegible".into());
+        let unreadable = || Error::Protocol("unreadable Gmail message".into());
         let encoded = meta.raw.as_deref().ok_or_else(unreadable)?;
         if encoded.len() > MAX_RAW {
-            return Err(Error::Protocol("mensaje de Gmail demasiado grande".into()));
+            return Err(Error::Protocol("Gmail message too large".into()));
         }
         let raw = URL_SAFE_NO_PAD
             .decode(encoded.trim_end_matches('='))
@@ -567,9 +589,9 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
             }
             (None, None) => return Ok(Vec::new()),
         };
-        let unreadable = || Error::Protocol("mensaje de Gmail ilegible".into());
+        let unreadable = || Error::Protocol("unreadable Gmail message".into());
         if encoded.len() > MAX_RAW {
-            return Err(Error::Protocol("mensaje de Gmail demasiado grande".into()));
+            return Err(Error::Protocol("Gmail message too large".into()));
         }
         URL_SAFE_NO_PAD
             .decode(encoded.trim_end_matches('='))
@@ -584,7 +606,7 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
         let payload = meta
             .payload
             .take()
-            .ok_or_else(|| Error::Protocol("mensaje de Gmail ilegible".into()))?;
+            .ok_or_else(|| Error::Protocol("unreadable Gmail message".into()))?;
         Ok((meta, payload))
     }
 
@@ -638,6 +660,7 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
             references: h.references,
             subject: h.subject,
             from: h.from,
+            reply_to: Some(h.reply_to),
             to: h.to,
             cc: h.cc,
             // Los ids de Gmail son hexadecimales; cualquier otra cosa no es de fiar.
@@ -749,7 +772,7 @@ impl<A: Authenticator + Send + Sync> MailBackend for GmailBackend<A> {
     async fn fetch_original(&self, key: &MessageKey) -> Result<Attachment> {
         let (_, raw, parsed) = self.raw(key).await?;
         let subject = parsed.headers.subject.as_deref().unwrap_or_default();
-        let name = nido_mail::mime::safe_filename(subject).unwrap_or_else(|| "mensaje".into());
+        let name = nido_mail::mime::safe_filename(subject).unwrap_or_else(|| "message".into());
         Ok(Attachment {
             filename: Some(format!("{name}.eml")),
             content_type: MESSAGE.into(),
@@ -840,7 +863,7 @@ impl<A: Authenticator + Send + Sync> MailBackend for GmailBackend<A> {
             return Ok(vec![]);
         }
         if query.chars().count() > MAX_QUERY {
-            return Err(Error::Protocol("la búsqueda es demasiado larga".into()));
+            return Err(Error::Protocol("the search is too long".into()));
         }
         // Una petición por mensaje: se acota para no agotar la cuota.
         let max = limit.clamp(1, MAX_SEARCH).to_string();
@@ -866,7 +889,7 @@ impl<A: Authenticator + Send + Sync> MailSender for GmailBackend<A> {
 /// A message as Gmail takes it.
 fn encoded(message: &OutgoingMessage, raw: Vec<u8>) -> Result<serde_json::Value> {
     if raw.len() > MAX_SEND {
-        return Err(Error::Protocol("mensaje demasiado grande".into()));
+        return Err(Error::Protocol("message too large".into()));
     }
     let mut body = serde_json::json!({ "raw": URL_SAFE_NO_PAD.encode(raw) });
     if let Some(thread) = &message.thread_id {
@@ -942,7 +965,8 @@ impl<A: Authenticator + Send + Sync> MailDrafts for GmailBackend<A> {
         let saved: DraftRef = self
             .api
             .request(method, &token, &path, &[], Some(&body))
-            .await?;
+            .await
+            .map_err(outage)?;
         Ok(saved.id)
     }
 
@@ -1132,7 +1156,11 @@ mod tests {
         };
         backend.send(&m).await.unwrap();
         *status.lock().unwrap() = 503;
-        assert!(backend.send(&m).await.is_err());
+        // To be tried later; a read that fails the same way is only about that message.
+        assert!(matches!(backend.send(&m).await, Err(Error::Network(_))));
+        // Done, whatever the answer says: taken for a refusal, it would be sent again.
+        let (garbled, _) = gmail(|_| (200, "<html>".into())).await;
+        garbled.send(&m).await.unwrap();
         let seen = seen.lock().unwrap();
         assert_eq!(seen.len(), 2, "{seen:?}");
         let raw = seen[0]

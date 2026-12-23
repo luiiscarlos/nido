@@ -1,11 +1,13 @@
 {
   "name": "nido-ui",
   "private": true,
-  "version": "0.1.0",
+  "license": "MPL-2.0",
+  "version": "0.2.2",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "licenses": "node licenses.mjs",
+    "dev": "npm run licenses && vite",
+    "build": "tsc --noEmit && npm run licenses && vite build",
     "tauri": "cd .. && node ui/node_modules/@tauri-apps/cli/tauri.js"
   },
   "dependencies": {

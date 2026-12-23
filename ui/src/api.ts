@@ -1,17 +1,24 @@
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
+import { explain, type Failure } from "./errors";
+import { language } from "./i18n";
 
 /** The views whose messages the others leave out: reading and acting there only reaches what is in them. */
 export type Place = "trash" | "spam" | null;
 
 export interface View {
   id: string;
-  name: string;
+  /** The view it is part of, for a mailbox of one account; `null`: a label. `viewName` names them all. */
+  role?: string | null;
+  /** Of a label, or the address of an account when this is its inbox. */
+  name?: string | null;
   unread: number;
   place: Place;
 }
 
-/** A view of all the accounts. They come in the order the person chose. */
+/** A view of the top of the sidebar. They come in the order the person chose. */
 export interface UnifiedView extends View {
+  /** It gathers more than one account. */
+  together: boolean;
   /** Its place in the default order. */
   rank: number;
 }
@@ -40,6 +47,8 @@ export interface Thread {
   messages: number;
   unread: number;
   starred: boolean;
+  /** What arrives in it leaves the inbox on each sync. */
+  muted: boolean;
   filed: Filed;
   /** The latest message has more people to answer than its sender. */
   replyAll: boolean;
@@ -72,14 +81,20 @@ export interface Attachment {
   size: number;
 }
 
-export interface Message {
-  id: string;
-  from: string;
-  to: string[];
+/** Who the replies to a message go to. */
+export interface Recipients {
   /** Who a plain reply goes to: in a message of one's own, the people it was sent to. */
   replyTo: string;
   /** Who a reply to everyone goes to; `null` if it is the same as a plain reply. */
   replyAll: { to: string; cc: string } | null;
+  /** `false` if it may ask for it and it is not known yet: `replyRecipients` finds out. */
+  replyKnown: boolean;
+}
+
+export interface Message extends Recipients {
+  id: string;
+  from: string;
+  to: string[];
   date: number | null;
   subject: string;
   snippet: string;
@@ -96,13 +111,17 @@ export interface Message {
   attachments: Attachment[];
 }
 
+/** What the notices of new mail say: who writes and the subject, only that there is mail, or no notices. */
+export type Notices = "full" | "plain" | "off";
+
 export type Action =
-  | { kind: "read" | "unread" | "star" | "unstar" | "archive" | "trash" | "spam" | "restore" | "pin" | "unpin" }
+  | { kind: "read" | "unread" | "star" | "unstar" | "archive" | "trash" | "spam" | "restore" | "pin" | "unpin" | "mute" | "unmute" }
   | { kind: "move"; mailbox: string }
   | { kind: "label"; mailbox: string; on: boolean };
 
 export interface Mailbox {
   id: string;
+  role?: string | null;
   name: string;
 }
 
@@ -128,50 +147,123 @@ export interface Draft {
   bcc: string;
   subject: string;
   text: string;
+  /** What was written with its formatting; Rust sanitises it on the way in and out. `null`: only text. */
+  html: string | null;
   files: { name: string; contentType: string; data: string }[];
 }
 
+/** For checking what is written. */
+export interface Dictionary {
+  /** As in `es` or `pt-BR`. */
+  code: string;
+  /** Of its download. `null`: it comes with nido. */
+  size: number | null;
+  ready: boolean;
+}
+
+/** A message of the outbox. */
+export interface Waiting {
+  id: number;
+  /** The address, as in `accounts`. */
+  account: string;
+  to: string;
+  subject: string;
+  /** It may have been sent. */
+  tried: boolean;
+  /** Not tried again until the person decides. `null`: it goes out by itself. */
+  held: "rejected" | "draftGone" | "editing" | null;
+}
+
+/** What became of a message just written. `waiting`: it is in the outbox. `draftGone` and `rejected`: nothing was sent nor kept. */
+export type Sent =
+  | { kind: "sent" | "draftGone" }
+  | { kind: "waiting"; why: string | null }
+  | { kind: "rejected"; draft: string | null };
+
+/** A draft for the form. `id`: its draft in Gmail. `formatted`: it has formatting that saving it from here loses. */
+export interface OpenDraft<Id> {
+  id: Id;
+  formatted: boolean;
+  draft: Draft;
+}
+
+/** A command. It fails with the text to show. */
+const call = <T>(command: string, args?: Record<string, unknown>): Promise<T> =>
+  invoke<T>(command, args).catch((e) => {
+    throw explain(e);
+  });
+
 export const api = {
-  /** `saved`: id of the draft it finishes. `false`: that draft is gone and nothing was sent. */
-  send: (draft: Draft, saved: string | null) => invoke<boolean>("send", { draft, saved }),
+  /** `saved`: id of the draft it finishes. `replaces`: the message of the outbox it is the new version of. */
+  send: (draft: Draft, saved: string | null, replaces: number | null): Promise<Sent> =>
+    call<Exclude<Sent, { kind: "waiting" }> | { kind: "waiting"; why: Failure | null }>("send", { draft, saved, replaces, language: language() }).then((r) =>
+      r.kind === "waiting" ? { ...r, why: r.why && explain(r.why) } : r,
+    ),
+  outbox: () => call<Waiting[]>("outbox"),
+  /** Sends what can be sent. `waiting`: why the mail of an account goes on waiting, by its address. */
+  deliverOutbox: (): Promise<{ sent: number; waiting: Record<string, string> }> =>
+    call<{ sent: number; waiting: [string, Failure][] }>("deliver_outbox").then((r) => ({
+      sent: r.sent,
+      waiting: Object.fromEntries(r.waiting.map(([account, why]) => [account, explain(why)])),
+    })),
+  /** Lets a held message go out with the next `deliverOutbox`. */
+  releaseQueued: (id: number) => call<void>("release_queued", { id }),
+  /** It stays in the outbox, held, until it is sent or dropped. */
+  editQueued: (id: number) => call<OpenDraft<string | null>>("edit_queued", { id }),
+  /** `draft`: its draft in Gmail goes too. */
+  discardQueued: (id: number, draft: boolean) => call<void>("discard_queued", { id, draft }),
   /** Returns the id of the draft, which may not be `saved`. */
-  saveDraft: (draft: Draft, saved: string | null) => invoke<string>("save_draft", { draft, saved }),
+  saveDraft: (draft: Draft, saved: string | null) => call<string>("save_draft", { draft, saved, language: language() }),
   /** For good: it does not go to the trash. */
-  deleteDraft: (account: string, id: string) => invoke<void>("delete_draft", { account, id }),
-  /** The draft the message `id` belongs to. `formatted`: saving it keeps only the text. */
-  openDraft: (account: string, id: string) =>
-    invoke<{ id: string; formatted: boolean; draft: Draft }>("open_draft", { account, id }),
+  deleteDraft: (account: string, id: string) => call<void>("delete_draft", { account, id }),
+  /** The draft the message `id` belongs to. */
+  openDraft: (account: string, id: string) => call<OpenDraft<string>>("open_draft", { account, id }),
   /** Saves it in Downloads and returns the file name. */
   saveAttachment: (account: string, id: string, index: number) =>
-    invoke<string>("save_attachment", { account, id, index }),
-  removeAccount: (email: string) => invoke<void>("remove_account", { email }),
+    call<string>("save_attachment", { account, id, index }),
+  removeAccount: (email: string) => call<void>("remove_account", { email }),
   /** `false`: done on the server, the local copy catches up with the next sync. */
-  act: (account: string, id: string, action: Action, place: Place) => invoke<boolean>("act", { account, id, action, place }),
-  moveTargets: (account: string) => invoke<Mailbox[]>("move_targets", { account }),
+  act: (account: string, id: string, action: Action, place: Place) => call<boolean>("act", { account, id, action, place }),
+  moveTargets: (account: string) => call<Mailbox[]>("move_targets", { account }),
   /** The labels of the account, and how many of the conversations `ids` carry each one. */
-  threadLabels: (account: string, ids: string[], place: Place) => invoke<Label[]>("thread_labels", { account, ids, place }),
-  search: (query: string, remote: boolean) => invoke<SearchResults>("search", { query, remote }),
-  openLink: (url: string) => invoke<void>("open_link", { url }),
-  cancelLogin: () => invoke<void>("cancel_login"),
-  thread: (account: string, id: string, place: Place) => invoke<Message[]>("thread", { account, id, place }),
+  threadLabels: (account: string, ids: string[], place: Place) => call<Label[]>("thread_labels", { account, ids, place }),
+  search: (query: string, remote: boolean): Promise<SearchResults> =>
+    call<Omit<SearchResults, "notice"> & { notice: Failure | null }>("search", { query, remote }).then((r) => ({ ...r, notice: r.notice && explain(r.notice) })),
+  /** Where each misspelled word starts and ends. */
+  checkSpelling: (text: string, language: string) => call<[number, number][]>("check_spelling", { text, language }),
+  suggestSpelling: (word: string, language: string) => call<string[]>("suggest_spelling", { word, language }),
+  /** `typed`, a word as it was written, with its surest mistakes fixed. `null`: leave it. */
+  correctSpelling: (typed: string, language: string) => call<string | null>("correct_spelling", { typed, language }),
+  /** To the person's own dictionary, for every language. */
+  addWord: (word: string) => call<void>("add_word", { word }),
+  dictionaries: () => call<Dictionary[]>("dictionaries"),
+  downloadDictionary: (code: string) => call<void>("download_dictionary", { code }),
+  removeDictionary: (code: string) => call<void>("remove_dictionary", { code }),
+  openLink: (url: string) => call<void>("open_link", { url }),
+  cancelLogin: () => call<void>("cancel_login"),
+  thread: (account: string, id: string, place: Place) => call<Message[]>("thread", { account, id, place }),
   messageBody: (account: string, id: string, images = false) =>
-    invoke<Message>("message_body", { account, id, images }),
-  accounts: () => invoke<string[]>("accounts"),
+    call<Message>("message_body", { account, id, images }),
+  replyRecipients: (account: string, id: string) => call<Recipients>("reply_recipients", { account, id }),
+  accounts: () => call<string[]>("accounts"),
   /** Goes with the address on what the account sends; empty if it has none. */
-  senderName: (account: string) => invoke<string>("sender_name", { account }),
+  senderName: (account: string) => call<string>("sender_name", { account }),
   /** Returns the name as it was kept. */
-  setSenderName: (account: string, name: string) => invoke<string>("set_sender_name", { account, name }),
-  addAccount: () => invoke<string>("add_account"),
+  setSenderName: (account: string, name: string) => call<string>("set_sender_name", { account, name }),
+  addAccount: () => call<string>("add_account", { language: language() }),
   /** `false`: stopped with `stopSync`. */
-  sync: () => invoke<boolean>("sync"),
-  stopSync: () => invoke<void>("stop_sync"),
-  views: () => invoke<UnifiedView[]>("views"),
-  setViewOrder: (ids: string[]) => invoke<void>("set_view_order", { ids }),
-  accountMailboxes: () => invoke<AccountBoxes[]>("account_mailboxes"),
-  hiddenViews: () => invoke<string[]>("hidden_views"),
-  setHiddenViews: (ids: string[]) => invoke<void>("set_hidden_views", { ids }),
+  /** `connected`: the server has answered, for each account. */
+  sync: (connected: () => void, notices: Notices) => call<boolean>("sync", { connected: new Channel<null>(connected), notices, language: language() }),
+  /** The icon next to the clock. */
+  trayIcon: (shown: boolean) => call<void>("tray_icon", { shown, language: language() }),
+  stopSync: () => call<void>("stop_sync"),
+  views: () => call<UnifiedView[]>("views"),
+  setViewOrder: (ids: string[]) => call<void>("set_view_order", { ids }),
+  accountMailboxes: () => call<AccountBoxes[]>("account_mailboxes"),
+  hiddenViews: () => call<string[]>("hidden_views"),
+  setHiddenViews: (ids: string[]) => call<void>("set_hidden_views", { ids }),
   /** In the order kept for the view. */
   threads: (view: string, offset: number, filters: Filters) =>
-    invoke<ThreadsPage>("threads", { view, offset, ...filters }),
-  setSort: (view: string, sort: Sort) => invoke<void>("set_sort", { view, sort }),
+    call<ThreadsPage>("threads", { view, offset, ...filters }),
+  setSort: (view: string, sort: Sort) => call<void>("set_sort", { view, sort }),
 };

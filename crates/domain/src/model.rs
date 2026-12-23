@@ -57,6 +57,13 @@ impl fmt::Debug for Secret {
     }
 }
 
+/// What nido writes on its own in a message or a page.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Language {
+    Spanish,
+    English,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MailboxRole {
     Inbox,
@@ -143,6 +150,9 @@ pub struct MessageHeader {
     pub references: Vec<String>,
     pub subject: Option<String>,
     pub from: Option<Address>,
+    /// `Reply-To` header, empty if it has none. `None` if not known: the message was kept before
+    /// nido asked for it. Not to be trusted: the sender writes it.
+    pub reply_to: Option<Vec<Address>>,
     pub to: Vec<Address>,
     pub cc: Vec<Address>,
     pub date: Option<Timestamp>,
@@ -175,6 +185,14 @@ pub enum SmartMailbox {
     Unread,
     /// Conversaciones con algún mensaje destacado.
     Starred,
+    /// With the address of the account itself among the recipients, not an alias or a list.
+    ToMe,
+    /// With attachments, of the messages whose body is kept (as `Listing::attachments`).
+    Attachments,
+    /// Dated since midnight, in the time zone of the computer.
+    Today,
+    /// The conversations the person muted (see `Mutes`).
+    Muted,
 }
 
 /// Qué conversaciones muestra una lista.
@@ -331,6 +349,45 @@ pub struct OutgoingMessage {
     pub attachments: Vec<OutgoingAttachment>,
 }
 
+/// A message of the outbox.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Queued {
+    pub id: i64,
+    pub message: OutgoingMessage,
+    pub delivery: Delivery,
+}
+
+/// A message of the outbox as it is listed, without its content.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Waiting {
+    pub id: i64,
+    pub account: AccountId,
+    pub to: Vec<Address>,
+    pub subject: String,
+    pub delivery: Delivery,
+}
+
+/// How far a message of the outbox has got.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Delivery {
+    /// The provider's draft it is sent from. Sending uses it up, so it cannot go out twice.
+    pub draft: Option<String>,
+    /// The draft may have been sent without the answer getting here.
+    pub tried: bool,
+    /// It is not tried again until the person decides.
+    pub held: Option<Held>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Held {
+    /// The provider does not take the message.
+    Rejected,
+    /// Its draft is gone: deleted or sent from elsewhere, or sent by us if it was `tried`.
+    DraftGone,
+    /// It is being written again. It stays here until the new version is safe.
+    Editing,
+}
+
 /// Type of an attachment that is a whole message.
 pub const MESSAGE: &str = "message/rfc822";
 
@@ -395,6 +452,7 @@ mod tests {
             references: vec!["privado".into()],
             subject: Some("privado".into()),
             from: Some(ana.clone()),
+            reply_to: Some(vec![ana.clone()]),
             to: vec![ana.clone()],
             cc: vec![ana.clone()],
             date: None,

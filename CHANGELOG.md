@@ -1,0 +1,53 @@
+# Changelog
+
+Newest first. Each published version has its `v*` tag and its page on GitHub *Releases*.
+
+## 0.2.2 (unreleased)
+
+### New
+- Closing the window keeps nido running in the background with an icon next to the clock; in Settings → Appearance you can choose to minimize or quit instead.
+- Installers for 32-bit Windows (x86) and 64-bit Linux (`.deb`: Debian 12, Ubuntu 22.04 or later).
+- New-mail notifications on Linux too.
+
+## 0.2.1 (unreleased)
+
+### New
+- A Windows notification when mail arrives while nido is open and idle, with buttons to mark it as read or move it to the trash; choose what it shows, or turn it off, in Settings → Reading.
+
+### Fixes
+- "Reply" goes to the address the message asks for, when it isn't the sender's.
+
+### Before updating
+- The local database is upgraded when this version opens, and earlier versions can no longer read it.
+
+## 0.2.0 (unreleased)
+
+### New
+- Outbox: messages written offline are sent when you're back online.
+- Text formatting while writing, and quotes that keep their formatting when replying and forwarding.
+- Built-in spell checker in English and Spanish, with more languages to download.
+- The app in English or Spanish, and 24- or 12-hour time.
+- Muting threads, with their own mailbox.
+- More mailboxes: "To or Cc", "Attachments", "Today" and, with several accounts, each account's inbox.
+- Choosing when a message is marked as read.
+- Version and third-party licenses in Settings → About.
+
+### Changes
+- New colors in both themes.
+- Filter and sort in a single menu; redesigned list and action buttons.
+- Syncs every minute and when you come back to the window, and shows it in the list header.
+- Selecting starts with a right-click.
+
+### Before updating
+- The local database is upgraded when this version opens, and 0.1.0 can no longer read it.
+
+## 0.1.0 (released 2026-12-21)
+
+First version, Windows only and with Gmail accounts.
+
+- Several accounts at once, with unified mailboxes that can be reordered and hidden.
+- Encrypted local copy, to read offline what has already been downloaded.
+- Read, search, archive, star, label, move, spam and trash, also on several messages at once.
+- Write, reply, reply all and forward, with attachments and drafts in Gmail.
+- Remote images blocked and confirmation before opening a link.
+- Light and dark themes, and a reading pane on the right, at the bottom or hidden.

@@ -9,9 +9,9 @@
 
 use crate::error::{Error, Result};
 use crate::model::{
-    Account, AccountId, Attachment, AttachmentInfo, Change, Listing, Mailbox, MailboxRole, Message,
-    MessageBody, MessageHeader, MessageKey, OutgoingMessage, Scope, Secret, StoredMessage,
-    SyncCursor, SyncPage, ThreadSummary, Timestamp,
+    Account, AccountId, Attachment, AttachmentInfo, Change, Delivery, Listing, Mailbox,
+    MailboxRole, Message, MessageBody, MessageHeader, MessageKey, OutgoingMessage, Queued, Scope,
+    Secret, StoredMessage, SyncCursor, SyncPage, ThreadSummary, Timestamp, Waiting,
 };
 
 /// Entrega un access token válido para una cuenta, renovándolo si hace falta.
@@ -228,6 +228,38 @@ pub trait MessageStore {
     fn search(&self, account: &AccountId, query: &str, limit: usize) -> Result<Vec<MessageHeader>>;
 }
 
+/// Muted conversations (`ThreadSummary::id`): what arrives in them leaves the inbox. Kept only on
+/// this computer.
+pub trait Mutes {
+    /// What is already in the conversation counts as dealt with.
+    fn set_muted(&self, account: &AccountId, thread: &str, muted: bool) -> Result<()>;
+    fn is_muted(&self, account: &AccountId, thread: &str) -> Result<bool>;
+    /// Messages in the inbox that arrived in a muted conversation and are not dealt with yet,
+    /// oldest first.
+    fn muted_arrivals(&self, account: &AccountId) -> Result<Vec<MessageKey>>;
+    /// Deals with a message, and with the older ones of its conversation.
+    fn settle_muted(&self, key: &MessageKey) -> Result<()>;
+}
+
+/// Mail waiting to be sent, kept until the provider has taken it. Never logged: it is whole messages.
+pub trait Outbox {
+    /// `draft`: the provider's draft it finishes, if there is one. Returns its id.
+    fn enqueue(
+        &self,
+        account: &AccountId,
+        message: &OutgoingMessage,
+        draft: Option<&str>,
+    ) -> Result<i64>;
+    /// The oldest one of the account after `after` (0: from the start) that is not held.
+    fn next_queued(&self, account: &AccountId, after: i64) -> Result<Option<Queued>>;
+    fn queued(&self, id: i64) -> Result<Option<Queued>>;
+    /// Everything in it, held or not, oldest first.
+    fn waiting(&self) -> Result<Vec<Waiting>>;
+    fn set_delivery(&self, id: i64, delivery: &Delivery) -> Result<()>;
+    /// Sent or discarded.
+    fn dequeue(&self, id: i64) -> Result<()>;
+}
+
 /// Preferencias locales de la persona (orden y visibilidad de las bandejas, por ejemplo): pares
 /// clave-valor de texto que solo interpreta quien las guarda. Nunca guardar secretos aquí.
 pub trait Preferences {
@@ -235,6 +267,13 @@ pub trait Preferences {
     /// Falla si la clave no es válida (1 a 64 caracteres: letras, cifras, `.`, `_` o `-`) o el
     /// valor pasa de 64 KiB.
     fn set_preference(&self, key: &str, value: &str) -> Result<()>;
+}
+
+/// Spell checking in one language.
+pub trait SpellChecker {
+    fn knows(&self, word: &str) -> bool;
+    /// The best first; empty if it finds nothing close.
+    fn suggest(&self, word: &str) -> Vec<String>;
 }
 
 #[cfg(test)]
@@ -277,6 +316,7 @@ mod tests {
             references: vec![],
             subject: None,
             from: None,
+            reply_to: None,
             to: vec![],
             cc: vec![],
             date: None,

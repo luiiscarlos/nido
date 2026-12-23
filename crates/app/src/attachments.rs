@@ -11,7 +11,7 @@ use nido_domain::model::Attachment;
 const MAX_TRIES: usize = 100;
 
 fn failed() -> Error {
-    Error::Storage("no se puede guardar el adjunto".into())
+    Error::Storage("cannot save the attachment".into())
 }
 
 /// Extension for an attachment that came without a name, from its media type (the common ones).
@@ -82,7 +82,7 @@ pub fn save_attachment(dir: &Path, attachment: &Attachment) -> Result<PathBuf> {
         .and_then(|n| Path::new(n.trim()).file_name())
         .and_then(|n| n.to_str())
         .filter(|n| !n.is_empty() && *n != "." && *n != "..")
-        .unwrap_or("adjunto");
+        .unwrap_or("attachment");
     let mut name = safe_name(name);
     if let (None, Some(ext)) = (
         &attachment.filename,
@@ -95,7 +95,7 @@ pub fn save_attachment(dir: &Path, attachment: &Attachment) -> Result<PathBuf> {
     let stem = path
         .file_stem()
         .and_then(|s| s.to_str())
-        .unwrap_or("adjunto");
+        .unwrap_or("attachment");
     let ext = path.extension().and_then(|s| s.to_str());
     for n in 0..MAX_TRIES {
         let candidate = match (n, ext) {
@@ -221,10 +221,10 @@ mod tests {
         let mut a = attachment(None, b"x");
         a.content_type = "image/PNG; name=x".into();
         let path = save_attachment(&dir, &a).unwrap();
-        assert_eq!(path.file_name().unwrap(), "adjunto.png");
+        assert_eq!(path.file_name().unwrap(), "attachment.png");
         a.content_type = "application/x-raro".into();
         let path = save_attachment(&dir, &a).unwrap();
-        assert_eq!(path.file_name().unwrap(), "adjunto");
+        assert_eq!(path.file_name().unwrap(), "attachment");
         std::fs::remove_dir_all(dir).unwrap();
     }
 

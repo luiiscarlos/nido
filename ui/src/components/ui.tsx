@@ -1,7 +1,8 @@
 // shadcn-style wrappers over Radix, only for the parts with hard keyboard and focus behaviour.
+import { t } from "../i18n";
 import { AlertDialog, ContextMenu, DropdownMenu, Switch, Tooltip } from "radix-ui";
 import { Check, type LucideProps } from "lucide-react";
-import { type ComponentProps, type ComponentType, Fragment, type ReactNode, useState } from "react";
+import { type ComponentProps, type ComponentType, type ReactNode, useState } from "react";
 
 const pill = "inline-flex items-center gap-2 rounded-full disabled:pointer-events-none disabled:opacity-45";
 export const btn = {
@@ -9,7 +10,11 @@ export const btn = {
   secondary: `${pill} h-8 px-4 text-[13px] font-medium bg-secondary hover:bg-accent`,
   primary: `${pill} h-8 px-5 text-[13px] font-medium bg-primary text-primary-foreground hover:opacity-90`,
   soft: `${pill} h-8 px-4 text-[13px] font-medium bg-primary/6 text-primary hover:bg-primary/14`,
-  icon: `${pill} size-8 justify-center text-muted-foreground hover:bg-accent`,
+  icon: `${pill} size-8 justify-center hover:bg-accent`,
+  /** On a background of its own, like `soft`. */
+  round: `${pill} size-8 justify-center bg-primary/6 hover:bg-primary/14`,
+  /** Around several `icon`: they share one background, and each is still a button. */
+  group: "flex shrink-0 overflow-hidden rounded-full bg-primary/6 [&>button]:w-9 [&>button]:rounded-none [&>button]:hover:bg-primary/10",
 };
 
 export function Tip({ children }: { children: ReactNode }) {
@@ -52,6 +57,7 @@ export interface MenuItem {
   Icon?: ComponentType<LucideProps>;
   /** Set when the item is one of several to choose from. */
   checked?: boolean;
+  disabled?: boolean;
   select: () => void;
 }
 
@@ -61,20 +67,26 @@ type Groups = (MenuItem | false)[][];
 export const menuBox = "z-50 w-60 overflow-y-auto rounded-xl border border-border bg-popover p-[5px] text-foreground shadow-lg";
 
 // What both kinds of menu show inside. A component, so the items are only worked out while it is open.
-function Items({ M, groups, disabled }: {
-  M: Pick<typeof DropdownMenu, "Item" | "CheckboxItem" | "Separator">;
+function Items({ M, groups, headings, keepOpen, disabled }: {
+  M: Pick<typeof DropdownMenu, "Item" | "CheckboxItem" | "Separator" | "Label" | "Group">;
   groups: () => Groups;
+  headings?: string[];
+  keepOpen?: boolean;
   disabled?: boolean;
 }) {
   const shown = groups().map((g) => g.filter((i) => i !== false)).filter((g) => g.length > 0);
   return shown.map((group, n) => (
-    <Fragment key={n}>
+    <M.Group key={n} aria-label={headings?.[n]}>
       {n > 0 && <M.Separator className="mx-1.5 my-1 h-px shrink-0 bg-border" />}
-      {group.map(({ label, Icon, checked, select }, i) => {
+      {headings?.[n] && <M.Label className="px-2.5 pb-1.5 pt-1 text-xs text-subtle-foreground">{headings[n]}</M.Label>}
+      {group.map(({ label, Icon, checked, disabled: off, select }, i) => {
         const props = {
           title: label,
-          disabled,
-          onSelect: select,
+          disabled: disabled || off,
+          onSelect: (e: Event) => {
+            if (keepOpen) e.preventDefault();
+            select();
+          },
           className: "mb-px flex h-8 cursor-default items-center gap-2.5 rounded-lg px-2.5 text-[13px] outline-none last:mb-0 data-[disabled]:opacity-45 data-[highlighted]:bg-accent",
           children: (
             <>
@@ -86,16 +98,23 @@ function Items({ M, groups, disabled }: {
         };
         return checked === undefined ? <M.Item key={i} {...props} /> : <M.CheckboxItem key={i} checked={checked} {...props} />;
       })}
-    </Fragment>
+    </M.Group>
   ));
 }
 
-/** A button that opens a menu. `heading`: the label is also written on top of the items. */
-export function Menu({ label, icon, disabled, heading, groups, className = btn.icon, align = "center" }: {
+/**
+ * A button that opens a menu. `heading`: the label is also written on top of the items. `headings`:
+ * one on top of each group, in order. `keepOpen`: choosing does not close it.
+ */
+export function Menu({ label, icon, disabled, heading, headings, keepOpen, onClosed, groups, className = btn.icon, align = "center" }: {
   label: string;
   icon: ReactNode;
   disabled?: boolean;
   heading?: boolean;
+  headings?: string[];
+  keepOpen?: boolean;
+  /** As in `RightClick`. */
+  onClosed?: (e: Event) => void;
   groups: Groups;
   className?: string;
   align?: "start" | "center" | "end";
@@ -110,9 +129,9 @@ export function Menu({ label, icon, disabled, heading, groups, className = btn.i
         {!open && <Tip>{label}</Tip>}
       </Tooltip.Root>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align={align} sideOffset={4} collisionPadding={8} className={`${menuBox} max-h-80`}>
+        <DropdownMenu.Content onCloseAutoFocus={onClosed} align={align} sideOffset={4} collisionPadding={8} className={`${menuBox} max-h-80`}>
           {heading && <DropdownMenu.Label className="px-2.5 pb-1.5 pt-1 text-xs text-subtle-foreground">{label}</DropdownMenu.Label>}
-          <Items M={DropdownMenu} groups={() => groups} />
+          <Items M={DropdownMenu} groups={() => groups} headings={headings} keepOpen={keepOpen} />
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
@@ -120,16 +139,18 @@ export function Menu({ label, icon, disabled, heading, groups, className = btn.i
 }
 
 /** The right-click menu of its child. */
-export function RightClick({ groups, disabled, children }: {
+export function RightClick({ groups, disabled, onClosed, children }: {
   groups: () => Groups;
   disabled: boolean;
+  /** The focus is about to go back to where it was; `preventDefault` leaves it where this puts it. */
+  onClosed?: (e: Event) => void;
   children: ReactNode;
 }) {
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger asChild>{children}</ContextMenu.Trigger>
       <ContextMenu.Portal>
-        <ContextMenu.Content collisionPadding={8} className={`${menuBox} max-h-[calc(100vh-16px)]`}>
+        <ContextMenu.Content collisionPadding={8} onCloseAutoFocus={onClosed} className={`${menuBox} max-h-[calc(100vh-16px)]`}>
           <Items M={ContextMenu} groups={groups} disabled={disabled} />
         </ContextMenu.Content>
       </ContextMenu.Portal>
@@ -147,7 +168,12 @@ export function Modal({ title, description, className, children, onClose }: {
   onClose: () => void;
 }) {
   // Radix only gives the focus back to a trigger of its own.
-  const [before] = useState(() => document.activeElement);
+  const [before] = useState(() => {
+    const focused = document.activeElement;
+    // An item of a menu goes away with it: back to the button that opened the menu, which labels it.
+    const menu = focused?.closest("[role=menu]")?.getAttribute("aria-labelledby");
+    return (menu && document.getElementById(menu)) || focused;
+  });
   return (
     <AlertDialog.Root open onOpenChange={(open) => !open && onClose()}>
       <AlertDialog.Portal>
@@ -182,7 +208,7 @@ export function Confirm({ title, children, action, destructive, onConfirm, onClo
   return (
     <Modal title={title} description={children} className="w-[min(420px,calc(100%-48px))]" onClose={onClose}>
       <div className="mt-5 flex justify-end gap-2">
-        <AlertDialog.Cancel className={btn.ghost}>Cancelar</AlertDialog.Cancel>
+        <AlertDialog.Cancel className={btn.ghost}>{t("Cancelar")}</AlertDialog.Cancel>
         <button type="button" className={`${btn.primary} ${destructive ? "bg-destructive!" : ""}`} onClick={onConfirm}>{action}</button>
       </div>
     </Modal>

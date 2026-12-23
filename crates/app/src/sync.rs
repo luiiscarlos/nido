@@ -114,6 +114,7 @@ mod tests {
             references: vec![],
             subject: None,
             from: None,
+            reply_to: None,
             to: vec![],
             cc: vec![],
             date: None,

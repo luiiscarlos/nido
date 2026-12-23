@@ -1,10 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Archive, ArchiveRestore, Check, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, Paperclip, Pin, PinOff, Reply, ReplyAll, Search, SquareCheck, SquareMinus, Star, StarOff, Tag, Trash2 } from "lucide-react";
-import { IconButton, type MenuItem, RightClick, btn } from "./components/ui";
+import { type Text, t as tr } from "./i18n";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Archive, ArchiveRestore, Bell, BellOff, Check, Ellipsis, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, PanelLeftOpen, Paperclip, Pin, PinOff, RefreshCw, Reply, ReplyAll, Search, Settings, SlidersHorizontal, Square, SquareCheck, SquareMinus, Star, StarOff, Tag, Trash2, X } from "lucide-react";
+import { IconButton, Menu, type MenuItem, RightClick, btn } from "./components/ui";
 import type { Action, Filed, Filters, Place, Sort, Thread } from "./api";
+import { slide } from "./components/frame";
 import { LabelsAt } from "./LabelMenu";
 import { ListTools, active } from "./ListTools";
-import { fold, shortDate } from "./format";
+import { fold, number, shortDate } from "./format";
+import { type Busy, SyncStatus } from "./SyncStatus";
 
 export type Answer = "reply" | "replyAll" | "forward" | "forwardAttached";
 
@@ -14,6 +17,7 @@ export interface Open {
   message: string;
   pinned: boolean;
   starred: boolean;
+  muted: boolean;
   unread: boolean;
   /** Where it was opened from. */
   place: Place;
@@ -25,7 +29,23 @@ interface Props {
   /** Messages in the view; `null` until they are known. */
   total: number | null;
   unread: number;
-  accounts: string[];
+  /** The rows come from more than one account, so each says which. */
+  severalAccounts: boolean;
+  /** Shown in place of the conversations. */
+  instead: ReactNode;
+  /** The sidebar is hidden: the button that brings it back goes here. */
+  collapsed: boolean;
+  onExpand: () => void;
+  hasAccounts: boolean;
+  busy: Busy;
+  connected: boolean;
+  syncEnd: "failed" | "stopped" | null;
+  syncedAt: number | null;
+  onSync: () => void;
+  onStopSync: () => void;
+  onCancelLogin: () => void;
+  onSettings: () => void;
+  onOrganize: () => void;
   onAct: (ts: Thread[], action: Action) => void;
   /** Starts an answer to the latest message; `null` while another one is being written. */
   onAnswer: ((t: Thread, kind: Answer) => void) | null;
@@ -101,7 +121,7 @@ export const restore = {
   trash: { label: "Devolver a la bandeja de entrada", Icon: Inbox },
   spam: { label: "No es spam", Icon: NotSpam },
   archive: { label: "Devolver a la bandeja de entrada", Icon: ArchiveRestore },
-};
+} as const;
 
 /** What can be done with them: with any in the inbox, archive; if all are archived, bring back. */
 export const filing = (on: { filed: Filed }[]) =>
@@ -129,26 +149,26 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
   const unread = t.unread > 0;
   const meta = selected ? "text-muted-foreground" : "text-subtle-foreground";
   const icon = { size: 16, "aria-hidden": true } as const;
-  const action = "size-7! h-[26px]!";
   const to = filing([t]);
   const back = place ? restore[place] : to === "restore" ? restore.archive : null;
   const subject = unread ? "font-[660] text-foreground" : "text-foreground dark:text-muted-foreground";
   const end = (
     <>
       {origin && <span className={`truncate text-[13px] ${wide ? "max-w-32 shrink-0" : "min-w-0"} ${meta}`}>{origin}</span>}
-      {pinned && <Pin size={12} aria-label="Fijada" className={`shrink-0 self-center ${meta}`} />}
+      {pinned && <Pin size={12} aria-label={tr("Fijada")} className={`shrink-0 self-center ${meta}`} />}
+      {t.muted && <BellOff size={12} aria-label={tr("Silenciada")} className={`shrink-0 self-center ${meta}`} />}
       <time className={`shrink-0 text-[13px] tabular-nums ${meta}`}>{shortDate(t.date)}</time>
     </>
   );
   return (
     <RightClick groups={menu} disabled={acting}>
-    <li className="group relative data-[state=open]:bg-muted">
+    <li className={`group relative ${marked || (selected && !selecting) ? "[--row:var(--accent)]" : "[--row:var(--background)] hover:[--row:color-mix(in_srgb,var(--muted)_45%,var(--background))] data-[state=open]:[--row:var(--muted)]"}`}>
       <button
         aria-current={!selecting && selected ? true : undefined}
         role={selecting ? "checkbox" : undefined}
         aria-checked={selecting ? marked : undefined}
         onClick={onOpen}
-        className={`relative flex w-full border-b border-border pr-[18px] text-left group-hover:bg-muted aria-[current]:bg-accent ${marked ? "bg-accent" : ""} ${wide ? "h-11 items-center gap-3 pl-[68px]" : `flex-col pl-[43px] pt-[11px] ${snippet ? "h-[104px]" : "h-[69px]"}`}`}
+        className={`relative isolate flex w-full pr-[18px] text-left before:absolute before:inset-x-2 before:bottom-px before:top-0 before:-z-10 before:rounded-xl before:bg-(--row) after:absolute after:bottom-0 after:right-[18px] after:h-px after:bg-border ${wide ? "h-11 items-center gap-3 pl-[68px] after:left-[68px]" : `flex-col pl-[43px] after:left-[43px] pt-[11px] ${snippet ? "h-[104px]" : "h-[69px]"}`}`}
       >
         {selecting && (
           <span aria-hidden className={`absolute left-[17px] ${wide ? "top-3.5" : "top-[16px]"} grid size-4 place-items-center rounded-[5px] border ${marked ? "border-primary bg-primary text-primary-foreground" : "border-subtle-foreground"}`}>
@@ -156,7 +176,7 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
           </span>
         )}
         {unread && !selecting && (
-          <span role="img" aria-label="No leída" className={`absolute left-[21px] ${wide ? "top-[18px]" : "top-[19px]"} size-[7px] rounded-full bg-primary`} />
+          <span role="img" aria-label={tr("No leída")} className="absolute left-[21px] top-[18px] size-2 rounded-full bg-primary" />
         )}
         {wide ? (
           <>
@@ -165,7 +185,7 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
               {t.messages > 1 && <span className={`text-xs tabular-nums ${meta}`}>{t.messages}</span>}
             </span>
             <span className="flex min-w-0 flex-1 items-baseline gap-2">
-              <span className={`max-w-[60%] shrink-0 truncate ${subject}`}><Marked text={t.subject} query={query} /></span>
+              <span className={`max-w-[60%] shrink-0 truncate ${subject}`}><Marked text={t.subject || tr("(sin asunto)")} query={query} /></span>
               {snippet && t.snippet && <span className={`min-w-0 truncate text-[13px] ${meta}`}>— <Marked text={t.snippet} query={query} /></span>}
             </span>
             {end}
@@ -177,7 +197,7 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
           {t.messages > 1 && <span className={`text-xs tabular-nums ${meta}`}>{t.messages}</span>}
           {end}
         </span>
-        <span className={`block w-full truncate leading-[21px] ${subject}`}><Marked text={t.subject} query={query} /></span>
+        <span className={`block w-full truncate leading-[21px] ${subject}`}><Marked text={t.subject || tr("(sin asunto)")} query={query} /></span>
         {snippet && <span className={`line-clamp-2 text-[13px] leading-[18px] ${meta}`}><Marked text={t.snippet} query={query} /></span>}
         </>
         )}
@@ -185,25 +205,26 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
       {/* Beside the subject, in the column of marks. */}
       <button
         type="button"
-        aria-label={t.starred ? "Quitar estrella" : "Destacar"}
-        title={t.starred ? "Quitar estrella" : "Destacar"}
+        aria-label={t.starred ? tr("Quitar estrella") : tr("Destacar")}
+        title={t.starred ? tr("Quitar estrella") : tr("Destacar")}
         disabled={acting || selecting}
         onClick={() => onAct({ kind: t.starred ? "unstar" : "star" })}
         className={`absolute ${wide ? "left-9 top-2.5" : "left-[13px] top-[34px]"} grid size-6 place-items-center rounded-full text-muted-foreground hover:bg-accent ${t.starred ? "" : selecting ? "hidden" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100"}`}
       >
         <Star size={14} aria-hidden className={t.starred ? "fill-current" : undefined} />
       </button>
-      {!selecting && <div className="pointer-events-none absolute right-3 top-1/2 flex -translate-y-1/2 gap-0.5 rounded-full border border-border bg-background p-[3px] opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
+      {/* The text fades into the row under them, and a click on the fade still opens it. */}
+      {!selecting && <div className={`pointer-events-none absolute right-3.5 flex items-center rounded-r-lg bg-linear-to-r from-transparent to-(--row) to-[44px] pl-11 ${wide ? "bottom-0.5 h-10" : snippet ? "bottom-2 h-10" : "bottom-[7px] h-8"} opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [&>button]:hover:bg-primary/12 focus-within:[&>button]:pointer-events-auto group-hover:[&>button]:pointer-events-auto`}>
         {back ? (
-          <IconButton label={back.label} className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "restore" })}><back.Icon {...icon} /></IconButton>
+          <IconButton label={tr(back.label)} disabled={acting} onClick={() => onAct({ kind: "restore" })}><back.Icon {...icon} /></IconButton>
         ) : to && (
-          <IconButton label="Archivar" className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "archive" })}><Archive {...icon} /></IconButton>
+          <IconButton label={tr("Archivar")} disabled={acting} onClick={() => onAct({ kind: "archive" })}><Archive {...icon} /></IconButton>
         )}
-        {place !== "trash" && <IconButton label="Mover a la papelera" className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "trash" })}><Trash2 {...icon} /></IconButton>}
+        {place !== "trash" && <IconButton label={tr("Mover a la papelera")} disabled={acting} onClick={() => onAct({ kind: "trash" })}><Trash2 {...icon} /></IconButton>}
         {unread ? (
-          <IconButton label="Marcar como leído" className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "read" })}><MailOpen {...icon} /></IconButton>
+          <IconButton label={tr("Marcar como leído")} disabled={acting} onClick={() => onAct({ kind: "read" })}><MailOpen {...icon} /></IconButton>
         ) : (
-          <IconButton label="Marcar como no leído" className={`${btn.icon} ${action}`} disabled={acting} onClick={() => onAct({ kind: "unread" })}><Mail {...icon} /></IconButton>
+          <IconButton label={tr("Marcar como no leído")} disabled={acting} onClick={() => onAct({ kind: "unread" })}><Mail {...icon} /></IconButton>
         )}
       </div>}
     </li>
@@ -221,9 +242,9 @@ const OVERSCAN = 8;
 
 // A space that does not break keeps the line in place while the count is not known.
 const summary = (total: number | null, unread: number, filters: string[]) =>
-  [total !== null && (total === 1 ? "1 mensaje" : `${total.toLocaleString("es")} mensajes`), ...(filters.length > 0 ? filters : [unread > 0 && `${unread.toLocaleString("es")} sin leer`])]
+  [total !== null && (total === 1 ? tr("1 mensaje") : tr("{n} mensajes", { n: number(total) })), ...(filters.length > 0 ? filters : [unread > 0 && tr("{n} sin leer", { n: number(unread) })])]
     .filter(Boolean)
-    .join(" · ") || "\u00a0";
+    .join(", ") || "\u00a0";
 
 export function ThreadList(props: Props) {
   const { title, open, onOpen, pinned, threads, more, loading, onMore } = props;
@@ -237,29 +258,30 @@ export function ThreadList(props: Props) {
     const one = on.length === 1;
     const { place, onAnswer } = props;
     const to = filing(on);
-    const act = (label: string, Icon: NonNullable<MenuItem["Icon"]>, action: Action): MenuItem => ({ label, Icon, select: () => props.onAct(on, action) });
+    const act = (label: Text, Icon: NonNullable<MenuItem["Icon"]>, action: Action): MenuItem => ({ label: tr(label), Icon, select: () => props.onAct(on, action) });
     const back = (from: keyof typeof restore) => act(restore[from].label, restore[from].Icon, { kind: "restore" });
-    const find = (text: string): MenuItem | false => one && text.trim() !== "" && { label: `Buscar «${text}»`, Icon: Search, select: () => props.onQuery(text.slice(0, 500)) };
+    const find = (text: string): MenuItem | false => one && text.trim() !== "" && { label: tr("Buscar «{text}»", { text }), Icon: Search, select: () => props.onQuery(text.slice(0, 500)) };
     return [
       [
         ticked
-          ? { label: "Deseleccionar", Icon: SquareMinus, select: () => on.forEach(props.onMark) }
-          : { label: "Seleccionar", Icon: SquareCheck, select: () => { props.onSelecting(true); props.onMark(t); } },
+          ? { label: tr("Deseleccionar"), Icon: SquareMinus, select: () => on.forEach(props.onMark) }
+          : { label: tr("Seleccionar"), Icon: SquareCheck, select: () => { props.onSelecting(true); props.onMark(t); } },
       ],
-      [find(t.address), t.subject !== "(sin asunto)" && find(t.subject)],
+      [find(t.address), find(t.subject)],
       [
-        one && onAnswer !== null && { label: "Responder", Icon: Reply, select: () => onAnswer(t, "reply") },
-        one && onAnswer !== null && t.replyAll && { label: "Responder a todos", Icon: ReplyAll, select: () => onAnswer(t, "replyAll") },
-        one && onAnswer !== null && { label: "Reenviar", Icon: Forward, select: () => onAnswer(t, "forward") },
-        one && onAnswer !== null && { label: "Reenviar como adjunto", Icon: Paperclip, select: () => onAnswer(t, "forwardAttached") },
+        one && onAnswer !== null && { label: tr("Responder"), Icon: Reply, select: () => onAnswer(t, "reply") },
+        one && onAnswer !== null && t.replyAll && { label: tr("Responder a todos"), Icon: ReplyAll, select: () => onAnswer(t, "replyAll") },
+        one && onAnswer !== null && { label: tr("Reenviar"), Icon: Forward, select: () => onAnswer(t, "forward") },
+        one && onAnswer !== null && { label: tr("Reenviar como adjunto"), Icon: Paperclip, select: () => onAnswer(t, "forwardAttached") },
       ],
       [
         place === "trash" ? back("trash") : place !== "spam" && (to === "restore" ? back("archive") : to === "archive" && act("Archivar", Archive, { kind: "archive" })),
         on.every((x) => x.unread === 0) ? act("Marcar como no leído", Mail, { kind: "unread" }) : act("Marcar como leído", MailOpen, { kind: "read" }),
         on.every((x) => x.starred) ? act("Quitar estrella", StarOff, { kind: "unstar" }) : act("Destacar", Star, { kind: "star" }),
         one && !place && (pinned.includes(t) ? act("Desfijar", PinOff, { kind: "unpin" }) : act("Fijar arriba", Pin, { kind: "pin" })),
+        !place && (on.every((x) => x.muted) ? act("Dejar de silenciar", Bell, { kind: "unmute" }) : act("Silenciar", BellOff, { kind: "mute" })),
         // Each account has its own labels. After the menu closes, or it would take the focus back.
-        on.every((x) => x.account === t.account) && { label: "Etiquetar como…", Icon: Tag, select: () => setTimeout(() => setLabelling({ on, ...pointer.current })) },
+        on.every((x) => x.account === t.account) && { label: tr("Etiquetar como…"), Icon: Tag, select: () => setTimeout(() => setLabelling({ on, ...pointer.current })) },
       ],
       [
         place !== "trash" && act("Mover a la papelera", Trash2, { kind: "trash" }),
@@ -273,7 +295,7 @@ export function ThreadList(props: Props) {
       t={t}
       pinned={pinned.includes(t)}
       query={props.query}
-      origin={props.accounts.length > 1 ? address(t.account).split("@")[0] : null}
+      origin={props.severalAccounts ? address(t.account).split("@")[0] : null}
       acting={props.acting}
       place={props.place}
       selecting={props.selecting}
@@ -284,7 +306,7 @@ export function ThreadList(props: Props) {
       wide={props.wide}
       selected={open?.account === t.account && open.id === t.id}
       onOpen={() =>
-        props.selecting ? props.onMark(t) : onOpen({ account: t.account, id: t.id, message: t.message, pinned: pinned.includes(t), starred: t.starred, unread: t.unread > 0, place: props.place, filed: t.filed })
+        props.selecting ? props.onMark(t) : onOpen({ account: t.account, id: t.id, message: t.message, pinned: pinned.includes(t), starred: t.starred, muted: t.muted, unread: t.unread > 0, place: props.place, filed: t.filed })
       }
     />
   );
@@ -346,36 +368,57 @@ export function ThreadList(props: Props) {
   }, []);
   return (
     <section className={`flex min-h-0 min-w-0 flex-col ${props.wide ? "" : "border-r border-border"}`} aria-label={title}>
-      <header data-tauri-drag-region className="border-b border-border px-[18px] pb-3 pt-[18px]">
-        <div data-tauri-drag-region className="flex items-baseline gap-3">
+      <header data-tauri-drag-region className="border-b border-border bg-header px-[18px] pb-3 pt-3">
+        <div data-tauri-drag-region className="flex h-7 items-center">
+          {/* Always here: it slides in and out, and coming back from the settings does not replay it. */}
+          <div
+            inert={!props.collapsed}
+            className={`shrink-0 overflow-hidden transition-[width,opacity] ${slide} ${props.collapsed ? "w-[42px]" : "w-0 opacity-0"}`}
+          >
+            <IconButton label={tr("Mostrar la barra lateral (Ctrl B)")} className={btn.round} onClick={props.onExpand}><PanelLeftOpen size={16} aria-hidden /></IconButton>
+          </div>
           {/* The more unread mail there is, the heavier the title. */}
           <h1
             data-tauri-drag-region
-            className="min-w-0 flex-1 truncate font-display text-2xl leading-7 tracking-[-0.02em] transition-[font-weight] duration-[400ms]"
+            className="min-w-0 flex-1 truncate font-display text-xl leading-7 tracking-[-0.02em] transition-[font-weight] duration-[400ms]"
             style={{ fontWeight: Math.round(300 + 450 * (1 - Math.exp(-props.unread / 30))) }}
           >
             {title}
           </h1>
-          {props.accounts.length > 0 && (
-            <span className="min-w-0 max-w-[45%] truncate text-xs text-muted-foreground">
-              {props.accounts.length > 1 ? "Todas las cuentas" : props.accounts[0]}
-            </span>
-          )}
+          <div className={`${btn.group} ml-2`}>
+          {/* Results come by date, from the server too. */}
+          {!props.instead && !props.selecting && !props.query.trim() && <ListTools sort={props.sort} filters={props.filters} onSort={props.onSort} onFilters={props.onFilters} />}
+          <Menu
+            label={tr("Opciones")}
+            icon={<Ellipsis size={16} aria-hidden />}
+            align="end"
+            groups={[[
+              { label: tr("Sincronizar ahora"), Icon: RefreshCw, disabled: props.busy !== null || !props.hasAccounts, select: props.onSync },
+            ], [
+              { label: tr("Ajustes"), Icon: Settings, select: props.onSettings },
+              { label: tr("Organizar bandejas"), Icon: SlidersHorizontal, select: props.onOrganize },
+            ], [
+              // Last, so nothing moves under the pointer when an automatic sync starts with the menu open.
+              (props.busy === "sync" || props.busy === "download") && { label: tr("Parar la sincronización"), Icon: Square, select: props.onStopSync },
+              props.busy === "login" && { label: tr("Cancelar el inicio de sesión"), Icon: X, select: props.onCancelLogin },
+            ]]}
+          />
+          </div>
         </div>
-        <p data-tauri-drag-region className="mt-1 text-xs tabular-nums text-subtle-foreground">
-          {props.query.trim() ? "En todo el correo" : summary(props.total, props.unread, active(props.filters))}
-        </p>
+        <SyncStatus busy={props.busy} connected={props.connected} syncEnd={props.syncEnd} syncedAt={props.syncedAt}>
+          {props.query.trim() ? tr("En todo el correo") : summary(props.total, props.unread, active(props.filters))}
+        </SyncStatus>
         <form
           role="search"
-          className="group/search mt-3 flex h-[34px] max-w-[460px] items-center gap-3 rounded-full border border-transparent bg-muted px-3 text-subtle-foreground focus-within:border-accent"
+          className="group/search mt-3 flex h-[34px] items-center gap-3 rounded-full bg-primary/6 px-3 text-subtle-foreground focus-within:bg-primary/14"
           onSubmit={(e) => { e.preventDefault(); props.onSubmit(); }}
         >
           <Search size={16} strokeWidth={1.7} aria-hidden />
           <input
             ref={search}
             type="search"
-            aria-label="Buscar en todo el correo"
-            placeholder="Buscar en todo el correo"
+            aria-label={tr("Buscar en todo el correo")}
+            placeholder={tr("Buscar en todo el correo")}
             maxLength={500}
             value={props.query}
             onChange={(e) => props.onQuery(e.target.value)}
@@ -383,31 +426,24 @@ export function ThreadList(props: Props) {
           />
           <kbd className="rounded border border-accent px-1.5 font-sans text-[11px] group-focus-within/search:hidden">Ctrl K</kbd>
         </form>
-        <div className="mt-2 flex h-7 items-center justify-between text-[13px] text-muted-foreground">
-          {props.selecting ? (
-            <>
-              <label className="flex items-center gap-2 pl-0.5">
-                <input
-                  type="checkbox"
-                  className="size-4 accent-primary"
-                  checked={all}
-                  ref={(el) => { if (el) el.indeterminate = some && !all; }}
-                  disabled={visible.length === 0}
-                  onChange={() => props.onMarkAll(visible)}
-                />
-                {more ? "Seleccionar las cargadas" : "Seleccionar todo"}
-              </label>
-              <button className="h-7 rounded-full px-2.5 hover:bg-muted hover:text-foreground" onClick={() => props.onSelecting(false)}>Cancelar</button>
-            </>
-          ) : (
-            <button className="h-7 rounded-full px-2.5 hover:bg-muted hover:text-foreground disabled:opacity-45" disabled={visible.length === 0} onClick={() => props.onSelecting(true)}>Seleccionar</button>
-          )}
-          {/* Results come by date, from the server too. */}
-          {!props.selecting && !props.query.trim() && <ListTools sort={props.sort} filters={props.filters} onSort={props.onSort} onFilters={props.onFilters} />}
-        </div>
+        {!props.instead && props.selecting && <div className="mt-2 flex h-7 items-center justify-between text-[13px] text-muted-foreground">
+          <label className="flex items-center gap-2 pl-0.5">
+            <input
+              type="checkbox"
+              className="size-4 accent-primary"
+              checked={all}
+              ref={(el) => { if (el) el.indeterminate = some && !all; }}
+              disabled={visible.length === 0}
+              onChange={() => props.onMarkAll(visible)}
+            />
+            {more ? tr("Seleccionar las cargadas") : tr("Seleccionar todo")}
+          </label>
+          <button className="h-7 rounded-full px-2.5 hover:bg-accent hover:text-foreground" onClick={() => props.onSelecting(false)}>{tr("Cancelar")}</button>
+        </div>}
         {props.notice && <p role="status" className="mt-2 text-xs text-muted-foreground">{props.notice}</p>}
       </header>
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]" onContextMenuCapture={(e) => { pointer.current = { x: e.clientX, y: e.clientY }; }} onScroll={(e) => {
+      {props.instead}
+      <div ref={scroller} className={props.instead ? "hidden" : "min-h-0 flex-1 overflow-y-auto pt-3 [overflow-anchor:none]"} onContextMenuCapture={(e) => { pointer.current = { x: e.clientX, y: e.clientY }; }} onScroll={(e) => {
         if (e.currentTarget.clientHeight === 0) return;
         saved.current = e.currentTarget.scrollTop;
         setScrollTop(saved.current);
@@ -415,18 +451,18 @@ export function ThreadList(props: Props) {
         <ul style={{ paddingTop: above, paddingBottom: below }}>
           {(first < 0 ? [] : items.slice(first, last + 1)).map((item) =>
             item === "pinned" ? (
-              <li key="pinned" className={section}><Pin size={12} aria-hidden />Fijadas</li>
+              <li key="pinned" className={section}><Pin size={12} aria-hidden />{tr("Fijadas")}</li>
             ) : item === "rest" ? (
-              <li key="rest" className={section}>Resto</li>
+              <li key="rest" className={section}>{tr("Resto")}</li>
             ) : (
               row(item)
             ),
           )}
         </ul>
-        {empty && <p className="m-6 text-center text-muted-foreground">No hay conversaciones.</p>}
+        {empty && <p className="m-6 text-center text-muted-foreground">{tr("No hay conversaciones.")}</p>}
         {more && (
           <div className="flex justify-center p-3">
-            <button className={btn.secondary} disabled={loading} onClick={onMore}>Cargar más</button>
+            <button className={btn.secondary} disabled={loading} onClick={onMore}>{tr("Cargar más")}</button>
           </div>
         )}
       </div>

@@ -6,8 +6,8 @@ use nido_auth::oauth::{OAuth, OAuthAuthenticator, OAuthConfig};
 use nido_auth::secrets::{KeyringTokenStore, database_key};
 use nido_domain::error::{Error, Result};
 use nido_domain::model::{
-    Account, Address, Change, Listing, MailboxRole, MessageBody, MessageKey, OutgoingMessage,
-    Scope, SmartMailbox, SyncCursor, ThreadSummary,
+    Account, Address, Change, Language, Listing, MailboxRole, MessageBody, MessageKey,
+    OutgoingMessage, Scope, SmartMailbox, SyncCursor, ThreadSummary,
 };
 use nido_domain::ports::{Authenticator, MailBackend, MailSender, MessageStore, TokenStore};
 use nido_gmail::GmailBackend;
@@ -25,7 +25,8 @@ Uso:
   nido sync <correo>              sincronizar la cuenta con la base local
   nido sync                       sincronizar todas las cuentas de la base local
   nido unified <vista> [página]   bandeja de todas las cuentas: inbox, sent, drafts, archive,
-                                  trash, junk, all, unread o starred
+                                  trash, junk, all, unread, starred, me, attachments,
+                                  today o muted
   nido pin <correo> <conversación>     fijar una conversación (id de `threads`); `unpin` la suelta
   nido threads <correo> <buzón> [página]   conversaciones de la base local (ids de `mailboxes`)
   nido unread <correo>            conversaciones sin leer por buzón, en la base local
@@ -70,22 +71,18 @@ async fn main() -> ExitCode {
         ["threads", email, mailbox] => threads(email, mailbox, 0),
         ["threads", email, mailbox, page] => match page.parse::<usize>() {
             Ok(page) if page > 0 => threads(email, mailbox, page - 1),
-            _ => Err(Error::Protocol(
-                "la página debe ser un número desde 1".into(),
-            )),
+            _ => Err(Error::Protocol("the page must be a number from 1".into())),
         },
         ["unread", email] => unread(email),
         ["unified", view] => unified(view, 0),
         ["unified", view, page] => match page.parse::<usize>() {
             Ok(page) if page > 0 => unified(view, page - 1),
-            _ => Err(Error::Protocol(
-                "la página debe ser un número desde 1".into(),
-            )),
+            _ => Err(Error::Protocol("the page must be a number from 1".into())),
         },
         ["pin", email, thread] => pin(email, thread, true),
         ["unpin", email, thread] => pin(email, thread, false),
         ["search", _, _] if local && server => Err(Error::Protocol(
-            "--local y --server se excluyen entre sí".into(),
+            "--local and --server exclude each other".into(),
         )),
         ["search", email, query] => search(email, query, local, server).await,
         ["prefetch", email] => prefetch(email).await,
@@ -96,7 +93,7 @@ async fn main() -> ExitCode {
         ["reply", email, id] => reply(email, id).await,
         ["mark", email, id, mark] => mark_message(email, id, mark).await,
         ["move", _, _, from, to] if from == to => Err(Error::Protocol(
-            "el buzón de origen y el de destino son el mismo".into(),
+            "the source and target mailboxes are the same".into(),
         )),
         ["move", email, id, from, to] => {
             modify(email, id, vec![to.into()], vec![from.into()]).await
@@ -141,7 +138,9 @@ fn gmail_oauth() -> Result<OAuth> {
 async fn login() -> Result<()> {
     let oauth = gmail_oauth()?;
     let tokens = oauth
-        .login(|url| println!("Abre esta dirección en el navegador:\n\n{url}\n"))
+        .login(Language::Spanish, |url| {
+            println!("Abre esta dirección en el navegador:\n\n{url}\n")
+        })
         .await?;
     let email = nido_gmail::profile_email(&tokens.access).await?;
     let account = nido_gmail::account_id(&email);
@@ -229,7 +228,7 @@ async fn sync_all() -> Result<()> {
     let accounts = open_store()?.accounts()?;
     if accounts.is_empty() {
         return Err(Error::Protocol(
-            "no hay cuentas en la base; sincroniza una con `nido sync <correo>`".into(),
+            "no accounts in the database; sync one with `nido sync <email>`".into(),
         ));
     }
     let mut failed = 0;
@@ -241,9 +240,7 @@ async fn sync_all() -> Result<()> {
         }
     }
     if failed > 0 {
-        return Err(Error::Protocol(format!(
-            "{failed} cuentas no se sincronizaron"
-        )));
+        return Err(Error::Protocol(format!("{failed} accounts did not sync")));
     }
     Ok(())
 }
@@ -325,7 +322,11 @@ fn unified(view: &str, page: usize) -> Result<()> {
         "all" => role(MailboxRole::All),
         "unread" => SmartMailbox::Unread,
         "starred" => SmartMailbox::Starred,
-        _ => return Err(Error::Protocol("vista desconocida".into())),
+        "me" => SmartMailbox::ToMe,
+        "attachments" => SmartMailbox::Attachments,
+        "today" => SmartMailbox::Today,
+        "muted" => SmartMailbox::Muted,
+        _ => return Err(Error::Protocol("unknown view".into())),
     };
     list(&Scope::Smart(view), page, true)
 }
@@ -399,13 +400,13 @@ async fn save(email: &str, id: &str, n: &str, dir: Option<&str>) -> Result<()> {
         Ok(n) if n > 0 => n - 1,
         _ => {
             return Err(Error::Protocol(
-                "el adjunto debe ser un número desde 1".into(),
+                "the attachment must be a number from 1".into(),
             ));
         }
     };
     let dir = std::path::Path::new(dir.unwrap_or(DOWNLOADS_PATH));
     std::fs::create_dir_all(dir)
-        .map_err(|_| Error::Storage("no se puede crear la carpeta de destino".into()))?;
+        .map_err(|_| Error::Storage("cannot create the target folder".into()))?;
     let attachment =
         nido_app::read::read_attachment(&backend(email)?, &key(email, id), index).await?;
     let path = nido_app::attachments::save_attachment(dir, &attachment)?;
@@ -483,7 +484,7 @@ fn stdin_text() -> Result<String> {
     std::io::stdin()
         .take(1 << 20)
         .read_to_string(&mut text)
-        .map_err(|_| Error::Storage("no se puede leer la entrada estándar".into()))?;
+        .map_err(|_| Error::Storage("cannot read the standard input".into()))?;
     Ok(text)
 }
 
@@ -522,7 +523,7 @@ async fn mark_message(email: &str, id: &str, mark: &str) -> Result<()> {
         "unread" => change.seen = Some(false),
         "star" => change.flagged = Some(true),
         "unstar" => change.flagged = Some(false),
-        _ => return Err(Error::Protocol("marca desconocida".into())),
+        _ => return Err(Error::Protocol("unknown mark".into())),
     }
     nido_app::actions::modify(&backend(email)?, &open_store()?, &key(email, id), &change).await?;
     println!("Hecho.");
@@ -538,7 +539,7 @@ async fn send(
 ) -> Result<()> {
     let to = addresses(to);
     if to.is_empty() {
-        return Err(Error::Protocol("falta el destinatario".into()));
+        return Err(Error::Protocol("no recipient".into()));
     }
     let message = OutgoingMessage {
         from: address(email),
@@ -562,7 +563,13 @@ async fn send(
 
 async fn reply(email: &str, id: &str) -> Result<()> {
     let original = fetch(email, id).await?;
-    let message = nido_app::compose::reply(&original, address(email), &stdin_text()?)?;
+    let message = nido_app::compose::reply(
+        &original,
+        address(email),
+        &stdin_text()?,
+        None,
+        Language::Spanish,
+    )?;
     backend(email)?.send(&message).await?;
     println!("Respuesta enviada.");
     Ok(())
@@ -576,8 +583,14 @@ async fn forward(
     bcc: Vec<Address>,
 ) -> Result<()> {
     let original = fetch(email, id).await?;
-    let mut message =
-        nido_app::compose::forward(&original, address(email), address(to), &stdin_text()?);
+    let mut message = nido_app::compose::forward(
+        &original,
+        address(email),
+        address(to),
+        &stdin_text()?,
+        None,
+        Language::Spanish,
+    );
     (message.cc, message.bcc) = (cc, bcc);
     backend(email)?.send(&message).await?;
     println!("Mensaje reenviado.");

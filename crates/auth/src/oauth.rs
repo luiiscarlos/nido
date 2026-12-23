@@ -6,7 +6,7 @@ use std::pin::Pin;
 use std::time::{Duration, Instant};
 
 use nido_domain::error::{Error, Result};
-use nido_domain::model::{AccountId, Secret};
+use nido_domain::model::{AccountId, Language, Secret};
 use nido_domain::ports::{Authenticator, TokenStore};
 use oauth2::basic::{
     BasicClient, BasicErrorResponse, BasicErrorResponseType, BasicRequestTokenError,
@@ -64,12 +64,12 @@ impl OAuth {
             .redirect(redirect::Policy::none())
             .timeout(HTTP_TIMEOUT)
             .build()
-            .map_err(|_| Error::Network("no se pudo preparar el cliente HTTPS".into()))?;
+            .map_err(|_| Error::Network("cannot set up the HTTPS client".into()))?;
         Self::with_http(config, http)
     }
 
     fn with_http(config: OAuthConfig, http: reqwest::Client) -> Result<Self> {
-        let bad_url = |_| Error::Protocol("URL de OAuth mal configurada".into());
+        let bad_url = |_| Error::Protocol("bad OAuth URL".into());
         let mut client = BasicClient::new(ClientId::new(config.client_id))
             .set_auth_uri(AuthUrl::new(config.auth_url).map_err(bad_url)?)
             .set_token_uri(TokenUrl::new(config.token_url).map_err(bad_url)?)
@@ -86,15 +86,16 @@ impl OAuth {
     }
 
     /// Inicio de sesión completo. `show_url` recibe la dirección que el usuario debe abrir.
-    pub async fn login(&self, show_url: impl FnOnce(&str)) -> Result<Tokens> {
-        let local_error = |_| Error::Network("no se pudo abrir el puerto local".into());
+    /// `language`: the one of the page the browser ends on.
+    pub async fn login(&self, language: Language, show_url: impl FnOnce(&str)) -> Result<Tokens> {
+        let local_error = |_| Error::Network("cannot open the local port".into());
         let listener = TcpListener::bind(("127.0.0.1", 0))
             .await
             .map_err(local_error)?;
         let port = listener.local_addr().map_err(local_error)?.port();
         let client = self.client.clone().set_redirect_uri(
             RedirectUrl::new(format!("http://127.0.0.1:{port}/"))
-                .map_err(|_| Error::Protocol("URL de redirección no válida".into()))?,
+                .map_err(|_| Error::Protocol("invalid redirect URL".into()))?,
         );
 
         let (challenge, verifier) = PkceCodeChallenge::new_random_sha256();
@@ -108,9 +109,12 @@ impl OAuth {
         let (url, state) = request.url();
         show_url(url.as_str());
 
-        let code = timeout(LOGIN_TIMEOUT, wait_for_code(&listener, state.secret()))
-            .await
-            .map_err(|_| Error::LoginNotCompleted)??;
+        let code = timeout(
+            LOGIN_TIMEOUT,
+            wait_for_code(&listener, state.secret(), language),
+        )
+        .await
+        .map_err(|_| Error::LoginNotCompleted)??;
 
         let response = client
             .exchange_code(AuthorizationCode::new(code))
@@ -130,7 +134,7 @@ impl OAuth {
         }
         let refresh = response
             .refresh_token()
-            .ok_or_else(|| Error::Protocol("el servidor no entregó refresh token".into()))?;
+            .ok_or_else(|| Error::Protocol("the server gave no refresh token".into()))?;
         Ok(Tokens {
             access: Secret::new(response.access_token().secret()),
             refresh: Secret::new(refresh.secret()),
@@ -219,9 +223,9 @@ fn token_error(e: BasicRequestTokenError<reqwest::Error>) -> Error {
     use oauth2::RequestTokenError as E;
     match e {
         E::ServerResponse(r) if is_invalid_grant(&r) => Error::InvalidCredentials,
-        E::ServerResponse(_) => Error::Protocol("el servidor rechazó la petición de token".into()),
-        E::Request(_) => Error::Network("no se pudo contactar con el servidor de tokens".into()),
-        _ => Error::Protocol("respuesta de token ilegible".into()),
+        E::ServerResponse(_) => Error::Protocol("the server refused the token request".into()),
+        E::Request(_) => Error::Network("cannot reach the token server".into()),
+        _ => Error::Protocol("unreadable token response".into()),
     }
 }
 
@@ -231,7 +235,7 @@ fn is_invalid_grant(r: &BasicErrorResponse) -> bool {
 
 /// Espera la redirección del navegador. Ignora cualquier petición sin el `state` correcto:
 /// otro programa o una web abierta también pueden llamar a este puerto.
-async fn wait_for_code(listener: &TcpListener, state: &str) -> Result<String> {
+async fn wait_for_code(listener: &TcpListener, state: &str, language: Language) -> Result<String> {
     loop {
         let Ok((mut stream, _)) = listener.accept().await else {
             continue;
@@ -241,16 +245,26 @@ async fn wait_for_code(listener: &TcpListener, state: &str) -> Result<String> {
             .ok()
             .flatten()
             .and_then(|t| parse_callback(&t, state));
-        let (status, text) = match &outcome {
-            Some(Ok(_)) => (
-                "200 OK",
-                "Listo. Ya puedes cerrar esta ventana y volver a nido.",
-            ),
-            Some(Err(_)) => (
-                "200 OK",
-                "No se ha iniciado sesión. Puedes cerrar esta ventana.",
-            ),
-            None => ("404 Not Found", "No encontrado."),
+        let status = if outcome.is_some() {
+            "200 OK"
+        } else {
+            "404 Not Found"
+        };
+        let text = match (&outcome, language) {
+            (Some(Ok(_)), Language::Spanish) => {
+                "Listo. Ya puedes cerrar esta ventana y volver a nido."
+            }
+            (Some(Ok(_)), Language::English) => {
+                "Done. You can close this window and go back to nido."
+            }
+            (Some(Err(_)), Language::Spanish) => {
+                "No se ha iniciado sesión. Puedes cerrar esta ventana."
+            }
+            (Some(Err(_)), Language::English) => {
+                "You are not signed in. You can close this window."
+            }
+            (None, Language::Spanish) => "No encontrado.",
+            (None, Language::English) => "Not found.",
         };
         let reply = format!(
             "HTTP/1.1 {status}\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\n\
@@ -390,7 +404,7 @@ mod tests {
     async fn login_completo_ignora_estados_ajenos() {
         let (oauth, seen) = token_server(200, OK).await;
         let visit = browser(&["code=robado&state=otro", "code=bueno&state=STATE"]);
-        let tokens = oauth.login(visit).await.unwrap();
+        let tokens = oauth.login(Language::Spanish, visit).await.unwrap();
         assert_eq!(tokens.access.expose(), "acceso");
         assert_eq!(tokens.refresh.expose(), "renovar");
         let seen = seen.lock().unwrap();
@@ -402,7 +416,10 @@ mod tests {
     async fn login_rechazado_por_el_usuario() {
         let (oauth, seen) = token_server(200, OK).await;
         let result = oauth
-            .login(browser(&["error=access_denied&state=STATE"]))
+            .login(
+                Language::Spanish,
+                browser(&["error=access_denied&state=STATE"]),
+            )
             .await;
         assert!(matches!(result, Err(Error::LoginNotCompleted)));
         assert!(seen.lock().unwrap().is_empty());
@@ -413,7 +430,9 @@ mod tests {
         let body =
             r#"{"access_token":"a","token_type":"Bearer","refresh_token":"r","scope":"otro"}"#;
         let (oauth, _) = token_server(200, body).await;
-        let result = oauth.login(browser(&["code=c&state=STATE"])).await;
+        let result = oauth
+            .login(Language::Spanish, browser(&["code=c&state=STATE"]))
+            .await;
         assert!(matches!(result, Err(Error::LoginNotCompleted)));
     }
 
