@@ -1,38 +1,38 @@
-# Seguridad
+# Security
 
-nido guarda correo, credenciales de acceso a cuentas y datos personales. Si encuentras un fallo de seguridad, gracias por avisar antes de contarlo en público.
+nido stores email, account access credentials and personal data. If you find a security issue, thank you for reporting it before talking about it in public.
 
-## Cómo avisar
+## How to report
 
-Usa el aviso privado de GitHub: pestaña **Security** del repositorio → **Report a vulnerability**. Solo lo ve quien mantiene el proyecto.
+Use GitHub's private reporting: the repository's **Security** tab → **Report a vulnerability**. Only the maintainer can see it.
 
-No abras una issue ni un pull request público para un fallo de seguridad, ni pongas los detalles en ninguna otra parte hasta que esté corregido.
+Don't open a public issue or pull request for a security issue, and don't post the details anywhere else until it is fixed.
 
-Ayuda mucho incluir:
+It helps a lot to include:
 
-- La versión de nido y el sistema (Windows o Linux, 64 o 32 bits).
-- Qué se puede conseguir con el fallo y cómo reproducirlo, paso a paso.
-- Si hace falta un correo concreto para provocarlo, su código fuente (`.eml`) sin datos personales.
+- The nido version and the system (Windows or Linux, 64- or 32-bit).
+- What the issue allows and how to reproduce it, step by step.
+- If a specific email is needed to trigger it, its source (`.eml`) without personal data.
 
-## Qué pasa después
+## What happens next
 
-Se confirma la recepción, se estudia y, si es un fallo, se corrige en una versión nueva. Cuando esté publicada, se puede contar el fallo, con crédito a quien lo encontró si así lo quiere. nido es un proyecto pequeño: no hay plazos garantizados.
+You'll get an acknowledgement, the report will be looked into and, if it is a real issue, it will be fixed in a new version. Once that version is out, the issue can be disclosed, with credit to whoever found it if they want it. nido is a small project: there are no guaranteed deadlines.
 
-## Versiones con correcciones
+## Supported versions
 
-Solo la última versión publicada en *Releases*. Las anteriores no reciben arreglos: hay que actualizar.
+Only the latest version published on *Releases*. Older versions get no fixes: please update.
 
-## Qué cuenta como fallo de seguridad
+## What counts as a security issue
 
-Por ejemplo:
+For example:
 
-- Un correo que consigue ejecutar código, leer archivos del equipo o saltarse el aislamiento del contenido HTML.
-- Un correo que carga imágenes o recursos remotos sin que se haya pedido, o abre un enlace sin confirmar.
-- Acceso a los tokens de sesión, a la clave de la base de datos o al correo guardado sin los permisos del usuario.
-- Formas de enviar, borrar o cambiar correo sin que el usuario lo pida.
+- An email that manages to run code, read files on the computer or escape the isolation of HTML content.
+- An email that loads remote images or resources without being asked to, or opens a link without confirmation.
+- Access to session tokens, the database key or stored mail without the user's permissions.
+- Ways to send, delete or change mail without the user asking.
 
-No cuentan como fallo de seguridad:
+These do not count as security issues:
 
-- Que el secreto de cliente de Google vaya dentro del instalador: en las aplicaciones de escritorio no se puede ocultar, y Google lo asume así.
-- Que el instalador no esté firmado y Windows avise al abrirlo.
-- Los fallos de una dependencia que no afecten a nido: avisa directamente a ese proyecto.
+- That the Google client secret ships inside the installer: desktop apps can't hide it, and Google expects this.
+- That the installer is unsigned and Windows warns when opening it.
+- Issues in a dependency that don't affect nido: report them directly to that project.

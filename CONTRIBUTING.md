@@ -1,19 +1,19 @@
-# Contribuir a nido
+# Contributing to nido
 
-Gracias por el interés. nido es un proyecto personal con un único responsable, y estas son las condiciones para participar.
+Thanks for your interest. nido is a personal project with a single maintainer, and these are the terms for taking part.
 
 ## Pull requests
 
-**No se aceptan pull requests externos sin un acuerdo de cesión de derechos firmado antes.** Los que lleguen sin él se cerrarán sin revisarlos.
+**External pull requests are not accepted without a copyright assignment agreement signed beforehand.** Pull requests that arrive without one will be closed without review.
 
-El motivo: el responsable debe poder publicar nido bajo otras condiciones, por ejemplo junto a funciones de pago. Con código de otras personas eso solo es posible si le ceden los derechos sobre él. Si quieres contribuir con código, abre antes una issue para hablarlo y, si encaja, se te enviará el acuerdo.
+The reason: the maintainer must be able to release nido under other terms, for example alongside paid features. With code written by other people, that is only possible if they assign their rights to it. If you'd like to contribute code, open an issue first to discuss it and, if it fits, you'll be sent the agreement.
 
-## Lo que sí es bienvenido
+## What is welcome
 
-- **Avisar de fallos:** abre una issue con la versión de nido, el sistema (Windows o Linux) y los pasos para reproducirlo. No incluyas correos reales, direcciones ni capturas con datos personales.
-- **Proponer ideas:** abre una issue explicando qué problema resolvería.
-- **Fallos de seguridad:** nunca en una issue pública. Sigue [SECURITY.md](SECURITY.md).
+- **Bug reports:** open an issue with the nido version, the system (Windows or Linux) and the steps to reproduce it. Don't include real emails, addresses or screenshots with personal data.
+- **Ideas:** open an issue explaining which problem it would solve.
+- **Security issues:** never in a public issue. Follow [SECURITY.md](SECURITY.md).
 
-## Licencia
+## License
 
-El código de nido se publica bajo la [Mozilla Public License 2.0](LICENSE). El nombre «nido» y su logo no forman parte de esa licencia: no se pueden usar para identificar otro producto ni una versión modificada.
+nido's code is released under the [Mozilla Public License 2.0](LICENSE). The name "nido" and its logo are not part of that license: they may not be used to identify another product or a modified version.
