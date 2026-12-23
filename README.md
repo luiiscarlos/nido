@@ -1,46 +1,48 @@
-# nido
+<p align="center">
+  <img src="ui/src/nido.svg" width="96" height="96" alt="Nido logo">
+</p>
 
-A desktop email client for Windows and Linux, built with Rust and Tauri. Fast, ad-free, and your mail stays on your own computer, encrypted.
+<h1 align="center">Nido</h1>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/nido-dark.png">
-  <img alt="The main nido window: mailboxes on the left, the message list in the middle and an open message on the right" src=".github/assets/nido-light.png">
-</picture>
+<p align="center">
+  A fast, private desktop email client for Windows and Linux, written in Rust.
+</p>
 
-> **In development.** Only Gmail accounts are supported for now. nido's Google app is not verified yet: Google shows a warning when you sign in and, for now, only accepts accounts that were added by hand.
+<p align="center">
+  <a href="../../releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/luiiscarlos/nido?style=flat-square&color=3d3b36&label=release"></a>
+  <a href="LICENSE"><img alt="License: MPL-2.0" src="https://img.shields.io/badge/license-MPL--2.0-3d3b36?style=flat-square"></a>
+  <img alt="Platforms: Windows and Linux" src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-3d3b36?style=flat-square">
+  <img alt="Built with Rust" src="https://img.shields.io/badge/Rust-2024_edition-3d3b36?style=flat-square&logo=rust">
+  <img alt="Built with Tauri 2" src="https://img.shields.io/badge/Tauri-2-3d3b36?style=flat-square&logo=tauri">
+</p>
 
-## Features
+<p align="center">
+  <a href="#download">Download</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#providers">Providers</a> ·
+  <a href="#privacy">Privacy</a> ·
+  <a href="#building-from-source">Build</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a> ·
+  <a href="SECURITY.md">Security</a>
+</p>
 
-**Mail**
-- Several accounts at once, with unified mailboxes: all inboxes, unread, starred, to or Cc, attachments, today, sent, drafts, archive, trash and spam. Reorder or hide them as you like.
-- Grouped conversations, pinned to the top or muted, so a busy thread doesn't come back to the inbox with every reply.
-- Search all your mail, including offline in what has already been downloaded.
-- Archive, star, label, move, mark as spam or read, and delete, also on several messages at once. You choose when a message is marked as read.
+<p align="center">
+  <img src=".github/assets/nido-dark.png#gh-dark-mode-only" width="880" alt="The main Nido window: unified mailboxes and two accounts on the left, the message list in the middle and an open conversation on the right">
+  <img src=".github/assets/nido-light.png#gh-light-mode-only" width="880" alt="The main Nido window: unified mailboxes and two accounts on the left, the message list in the middle and an open conversation on the right">
+</p>
 
-**Writing**
-- Reply, reply all and forward (also as an attachment), with attachments and text formatting. Replies go to the address the message asks for.
-- Drafts saved to Gmail as you type.
-- Outbox: what you write offline is sent as soon as you're back online.
-- Built-in spell checker in English and Spanish, with more languages to download. Your text never leaves your computer.
+<p align="center">
+  Nido keeps all your email accounts in one calm window. Your mail is stored on your computer, encrypted, and Nido talks to your provider directly: no servers in between, no tracking, no ads.
+</p>
 
-**Every day**
-- Syncs on its own every minute and when you come back to the window.
-- New-mail notifications, with buttons to mark the message as read or delete it.
-- Closing the window keeps nido running in the background, with an icon next to the clock. It can also minimize or quit instead.
-- Light and dark themes, reading pane on the right, at the bottom or hidden, the app in English or Spanish, and 24- or 12-hour time.
-
-What changed in each version is in the [changelog](CHANGELOG.md).
-
-## Privacy
-
-- Your mail is stored in an **encrypted** database on your computer. nido creates the key the first time it starts and keeps it in the system's credential store: there is no password to remember.
-- Account access tokens go to that same store, never to a file.
-- nido talks directly to Gmail. There are no nido servers in between, no analytics and no ads.
-- Remote images in messages are blocked until you ask for them, and opening a link always asks first. The HTML of each message is shown isolated from the rest of the app.
+> [!NOTE]
+> **Nido is in development.** Nido is built for any email provider. Today you can connect Gmail accounts; Outlook and Microsoft 365 come next, followed by more providers. Nido's Google app is not verified yet: Google shows a warning when you sign in and only accepts accounts that were added by hand. Google verification is planned.
 
 ## Download
 
-Installers are on the [Releases](../../releases) page. Each version lists the systems it is available for:
+Get the latest installer from the [Releases](../../releases/latest) page.
 
 | System | File |
 |---|---|
@@ -48,25 +50,195 @@ Installers are on the [Releases](../../releases) page. Each version lists the sy
 | Windows, 32-bit | `Nido_<version>_x86-setup.exe` |
 | Debian 12, Ubuntu 22.04 or later, 64-bit | `Nido_<version>_amd64.deb` |
 
-- **Windows:** the installer is not signed, so SmartScreen will warn you. Click *More info → Run anyway*.
-- **Linux:** install it with `sudo apt install ./Nido_<version>_amd64.deb`. You need a credential store (GNOME Keyring or KWallet, which most desktops already include). On GNOME, the icon next to the clock needs the *AppIndicator* extension.
+<details>
+<summary><b>Windows</b></summary>
 
-`SHA256SUMS.txt` lets you check that the download is not corrupted.
+1. Download `Nido_<version>_x64-setup.exe` (or `x86` for 32-bit Windows).
+2. Open it. The installer is not signed yet, so SmartScreen will warn you: click **More info → Run anyway**.
+3. Nido installs for your user only and needs no administrator rights.
+
+</details>
+
+<details>
+<summary><b>Debian and Ubuntu</b></summary>
+
+```sh
+sudo apt install ./Nido_<version>_amd64.deb
+```
+
+- Nido keeps your sign-in in the system's credential store, so you need GNOME Keyring or KWallet. Most desktops already include one.
+- On GNOME, the icon next to the clock needs the [AppIndicator](https://extensions.gnome.org/extension/615/appindicator-support/) extension.
+
+</details>
+
+<details>
+<summary><b>Checking the download</b></summary>
+
+Every release includes `SHA256SUMS.txt`. Compare it with:
+
+```sh
+sha256sum -c SHA256SUMS.txt          # Linux
+Get-FileHash .\Nido_<version>_x64-setup.exe   # Windows (PowerShell)
+```
+
+It detects a corrupted download; it does not prove who built the file.
+
+</details>
+
+## Features
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**All your accounts, one inbox**<br>
+Add several accounts and read them together in unified mailboxes: all inboxes, unread, starred, to or Cc, attachments, today, sent, drafts, archive, trash and spam. Reorder or hide any of them.
+
+</td>
+<td width="50%" valign="top">
+
+**Works offline**<br>
+Everything you've downloaded stays readable and searchable without a connection. What you write offline waits in the outbox and is sent as soon as you're back.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**Conversations that stay quiet**<br>
+Messages are grouped into conversations. Pin the important ones to the top, and mute the noisy ones so new replies never bring them back to the inbox.
+
+</td>
+<td valign="top">
+
+**Fast to act on**<br>
+Archive, star, label, move, mark as spam or read, and delete from the toolbar, the hover buttons or the right-click menu, on one message or many at once.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**Writing that just works**<br>
+Reply, reply all and forward (also as an attachment), with attachments, text formatting and quotes that keep their format. Drafts are saved to your account as you type, and replies go to the address the message asks for.
+
+</td>
+<td valign="top">
+
+**Built-in spell checker**<br>
+Its own checker in English and Spanish, with more languages to download. It underlines mistakes, suggests fixes and can correct as you type. Your text never leaves your computer.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**Stays up to date by itself**<br>
+Nido syncs every minute and when you come back to the window, and notifies you of new mail with buttons to mark it as read or delete it, right from the notification.
+
+</td>
+<td valign="top">
+
+**Yours to arrange**<br>
+Light and dark themes, the reading pane on the right, at the bottom or hidden, English or Spanish, 24- or 12-hour time, and when a message counts as read. Closing the window can keep Nido in the background, minimize it or quit.
+
+</td>
+</tr>
+</table>
+
+## Screenshots
+
+<table>
+<tr>
+<td width="50%" align="center">
+<img src=".github/assets/menu-dark.png#gh-dark-mode-only" alt="Right-click menu on a message">
+<img src=".github/assets/menu-light.png#gh-light-mode-only" alt="Right-click menu on a message"><br>
+<sub>Every action, one right-click away</sub>
+</td>
+<td width="50%" align="center">
+<img src=".github/assets/select-dark.png#gh-dark-mode-only" alt="Several messages selected">
+<img src=".github/assets/select-light.png#gh-light-mode-only" alt="Several messages selected"><br>
+<sub>Act on many messages at once</sub>
+</td>
+</tr>
+<tr>
+<td align="center">
+<img src=".github/assets/compose-dark.png#gh-dark-mode-only" alt="Writing a new message">
+<img src=".github/assets/compose-light.png#gh-light-mode-only" alt="Writing a new message"><br>
+<sub>Writing, with formatting and spell checking</sub>
+</td>
+<td align="center">
+<img src=".github/assets/muted-dark.png#gh-dark-mode-only" alt="The Muted mailbox">
+<img src=".github/assets/muted-light.png#gh-light-mode-only" alt="The Muted mailbox"><br>
+<sub>Muted conversations stay out of the way</sub>
+</td>
+</tr>
+<tr>
+<td colspan="2" align="center">
+<img src=".github/assets/settings-dark.png#gh-dark-mode-only" width="70%" alt="Appearance settings">
+<img src=".github/assets/settings-light.png#gh-light-mode-only" width="70%" alt="Appearance settings"><br>
+<sub>Settings: language, time format, theme, reading pane and what closing the window does</sub>
+</td>
+</tr>
+</table>
+
+## Providers
+
+| Provider | Status |
+|---|---|
+| Gmail | Available |
+| Outlook and Microsoft 365 | Planned |
+| Other providers | Planned |
+
+The core of Nido doesn't know about any provider: each one is a separate adapter, so adding Outlook or others doesn't change how the rest of the app works.
+
+## Privacy
+
+- **Encrypted on your computer.** Your mail is stored in a database encrypted with SQLCipher. Nido creates a random key the first time it starts and keeps it in the system's credential store, so there is no password to remember.
+- **Tokens in the credential store.** Account access tokens live in Windows Credential Manager or the Linux keyring, never in a file.
+- **Safe to open.** Remote images are blocked until you ask for them, opening a link always asks first, and the HTML of each message is shown isolated from the rest of the app.
+- **No middleman.** Nido has no servers, no analytics and no ads.
+
+<details>
+<summary><b>Everything Nido connects to (with Gmail)</b></summary>
+
+| Connection | When | What for |
+|---|---|---|
+| Google sign-in (`accounts.google.com`, `oauth2.googleapis.com`) | When you add an account, and to renew access | Signing in to Gmail |
+| Gmail API (`gmail.googleapis.com`) | While syncing and when you act on mail | Reading, sending and changing your mail |
+| [wooorm/dictionaries](https://github.com/wooorm/dictionaries) on GitHub | Only when you add a spell-checking language | Downloading that dictionary |
+| Image servers named in a message | Only after you choose to load its images | Showing those images |
+
+Nothing else: no telemetry, update checks or crash reports.
+
+</details>
+
+## Keyboard shortcuts
+
+| Keys | Action |
+|---|---|
+| <kbd>Ctrl</kbd> + <kbd>K</kbd> | Search all mail |
+| <kbd>Ctrl</kbd> + <kbd>B</kbd> | Show or hide the sidebar |
+| <kbd>Esc</kbd> | Clear the selection, or close a menu or dialog |
 
 ## Building from source
 
-### Requirements
+<details>
+<summary><b>Requirements</b></summary>
 
 - Stable [Rust](https://rustup.rs) and [Node.js](https://nodejs.org) 24.
-- **Windows:** the Visual Studio Build Tools (with "Desktop development with C++") and [Strawberry Perl](https://strawberryperl.com), which is needed to build the database encryption. The Perl that ships with Git will not work.
+- **Windows:** the Visual Studio Build Tools (with "Desktop development with C++") and [Strawberry Perl](https://strawberryperl.com), needed to build the database encryption. The Perl that ships with Git will not work.
 - **Linux (Debian or Ubuntu):**
   ```sh
   sudo apt install build-essential libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev
   ```
 
-### Google credentials
+</details>
 
-nido needs its own Google OAuth client; the repository does not include one.
+<details>
+<summary><b>Google credentials</b></summary>
+
+Nido needs its own Google OAuth client; the repository does not include one.
 
 1. In [Google Cloud](https://console.cloud.google.com), create a project and enable the **Gmail API**.
 2. Set up the consent screen (*External* type), add your account as a test user and add the scope `https://www.googleapis.com/auth/gmail.modify`.
@@ -75,7 +247,12 @@ nido needs its own Google OAuth client; the repository does not include one.
 
 In testing mode, Google signs you out every 7 days.
 
-### Run
+</details>
+
+<details open>
+<summary><b>Run, build and test</b></summary>
+
+Run the app with hot reload. `tauri.dev.conf.json` gives it its own data (`app.nido.dev`), separate from an installed Nido:
 
 ```sh
 cd ui
@@ -83,47 +260,53 @@ npm ci
 GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… npm run tauri -- dev --config tauri/tauri.dev.conf.json
 ```
 
-This opens the app with hot reload. `tauri.dev.conf.json` gives it its own data (`app.nido.dev`), separate from an installed nido.
-
-To build an installer, from the root of the repository and with the same variables:
+Build an installer, from the root of the repository and with the same variables. It ends up in `target/release/bundle/`:
 
 ```sh
 node ui/node_modules/@tauri-apps/cli/tauri.js build
 ```
 
-It ends up in `target/release/bundle/`.
-
-### Check
+Check your changes the way CI does. The tests use neither the network nor credentials:
 
 ```sh
 cargo fmt --all
-cargo lint               # clippy, same as CI
+cargo lint               # clippy with warnings as errors
 cargo test --workspace
 ```
 
-The tests use neither the network nor credentials.
-
 There is also a command-line program to use the core without a window, for example `cargo run -p nido-cli -- login` or `cargo run -p nido-cli -- sync`. It is meant for testing, not for everyday use.
 
-## How it's built
+</details>
 
-- `crates/`: the core, with a hexagonal architecture. `domain` (model and ports), `app` (use cases) and the adapters `mail` (MIME), `store` (database encrypted with SQLCipher), `auth` (OAuth and credential store), `gmail` (Gmail API) and `spell` (spell checker). `cli` is the command-line program.
-- `tauri/` and `ui/`: the desktop app. Tauri outside; React, TypeScript and Tailwind inside.
-- `.docs/plan/`: the work plans, and `.docs/QUEUE.md`, the task queue (in Spanish).
-- `CLAUDE.md`: the project rules (branches, commits and conventions, in Spanish).
+<details>
+<summary><b>How it's built</b></summary>
 
-Adding another mail provider should only take a new crate, without touching the core.
+| Part | What it does |
+|---|---|
+| `crates/domain` | The model and the ports (traits). No I/O. |
+| `crates/app` | The use cases, generic over the ports. |
+| `crates/mail` | Building and parsing MIME messages. |
+| `crates/store` | The local database, encrypted with SQLCipher. |
+| `crates/auth` | OAuth sign-in and the system credential store. |
+| `crates/gmail` | The Gmail adapter. Other providers get their own crate. |
+| `crates/spell` | The spell checker. |
+| `crates/cli` | The command-line program. |
+| `tauri/`, `ui/` | The desktop app: Tauri outside; React, TypeScript and Tailwind inside. |
+
+The core follows a hexagonal architecture: adding another mail provider should only take a new crate, without touching `domain` or `app`. The work plans (`.docs/plan/`), the task queue (`.docs/QUEUE.md`) and the project rules (`CLAUDE.md`) are in Spanish.
+
+</details>
 
 ## Contributing
 
-Bug reports and ideas are welcome as issues. **Pull requests are not accepted without a copyright assignment agreement signed beforehand.** The details are in [CONTRIBUTING.md](CONTRIBUTING.md).
+Bug reports and ideas are welcome as [issues](../../issues). **Pull requests are not accepted without a copyright assignment agreement signed beforehand.** See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Security
 
-If you find a security issue, don't open an issue: report it privately as explained in [SECURITY.md](SECURITY.md).
+Found a security issue? Please don't open an issue: report it privately as explained in [SECURITY.md](SECURITY.md).
 
 ## License
 
-nido's code is released under the [Mozilla Public License 2.0](LICENSE): you can use, study and modify it, and if you distribute changes to its files, you must publish them under the same license. Third-party dependencies keep their own licenses; their notices can be read in the app, under *Settings → About*.
+Nido's code is released under the [Mozilla Public License 2.0](LICENSE): you can use, study and modify it, and if you distribute changes to its files, you must publish them under the same license. Third-party dependencies keep their own licenses; their notices can be read in the app, under *Settings → About*.
 
-The name "nido" and its logo are not covered by the license: they may not be used to identify another product or a modified version.
+The name "Nido" and its logo are not covered by the license: they may not be used to identify another product or a modified version.
