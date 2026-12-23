@@ -38,7 +38,7 @@
 </p>
 
 > [!NOTE]
-> **Nido is in development.** Nido is built for any email provider. Today you can connect Gmail accounts; Outlook and Microsoft 365 come next, followed by more providers. Nido's Google app is not verified yet: Google shows a warning when you sign in and only accepts accounts that were added by hand. Other providers and Google verification are planned.
+> **Nido is in development.** Nido is built for any email provider. Today you can connect Gmail accounts; Outlook and Microsoft 365 come next, followed by more providers. Nido's Google app is not verified yet: Google shows a warning when you sign in and only accepts accounts that were added by hand. Google verification is planned.
 
 ## Download
 
