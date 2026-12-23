@@ -1,81 +1,81 @@
 # nido
 
-Cliente de correo de escritorio para Windows y Linux, hecho con Rust y Tauri. Rápido, sin publicidad y con tu correo guardado solo en tu equipo, cifrado.
+A desktop email client for Windows and Linux, built with Rust and Tauri. Fast, ad-free, and your mail stays on your own computer, encrypted.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/nido-oscuro.png">
-  <img alt="La ventana principal de nido: bandejas a la izquierda, la lista de correos en el centro y un correo abierto a la derecha" src=".github/assets/nido-claro.png">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/nido-dark.png">
+  <img alt="The main nido window: mailboxes on the left, the message list in the middle and an open message on the right" src=".github/assets/nido-light.png">
 </picture>
 
-> **En desarrollo.** De momento solo funciona con cuentas de Gmail. La app de Google de nido todavía no está verificada: Google enseña un aviso al iniciar sesión y, por ahora, solo admite las cuentas autorizadas a mano.
+> **In development.** Only Gmail accounts are supported for now. nido's Google app is not verified yet: Google shows a warning when you sign in and, for now, only accepts accounts that were added by hand.
 
-## Qué hace
+## Features
 
-**Correo**
-- Varias cuentas a la vez, con bandejas comunes: todas las entradas, no leídos, destacados, para mí o en copia, adjuntos, hoy, enviados, borradores, archivo, papelera y spam. Se ordenan y se ocultan a tu gusto.
-- Conversaciones agrupadas, fijadas arriba y silenciadas, para que un hilo pesado no vuelva a la bandeja con cada respuesta.
-- Buscar en todo el correo, también sin conexión en lo ya descargado.
-- Archivar, destacar, etiquetar, mover, marcar como spam o leído y tirar a la papelera, también con varios correos a la vez. Tú eliges cuándo se marca un correo como leído.
+**Mail**
+- Several accounts at once, with unified mailboxes: all inboxes, unread, starred, to or Cc, attachments, today, sent, drafts, archive, trash and spam. Reorder or hide them as you like.
+- Grouped conversations, pinned to the top or muted, so a busy thread doesn't come back to the inbox with every reply.
+- Search all your mail, including offline in what has already been downloaded.
+- Archive, star, label, move, mark as spam or read, and delete, also on several messages at once. You choose when a message is marked as read.
 
-**Escribir**
-- Responder, responder a todos y reenviar (también como adjunto), con adjuntos y formato de texto. La respuesta va a la dirección que pide el mensaje.
-- Borradores guardados en Gmail mientras escribes.
-- Bandeja de salida: lo que escribes sin conexión se envía solo al volver.
-- Corrector ortográfico propio en español e inglés, con más idiomas para descargar. El texto no sale de tu equipo.
+**Writing**
+- Reply, reply all and forward (also as an attachment), with attachments and text formatting. Replies go to the address the message asks for.
+- Drafts saved to Gmail as you type.
+- Outbox: what you write offline is sent as soon as you're back online.
+- Built-in spell checker in English and Spanish, with more languages to download. Your text never leaves your computer.
 
-**Día a día**
-- Sincroniza sola cada minuto y al volver a la ventana.
-- Notificaciones de correo nuevo, con botones para marcarlo como leído o tirarlo a la papelera.
-- Al cerrar la ventana sigue en segundo plano, con un icono junto al reloj. También puede minimizarse o cerrarse del todo.
-- Tema claro y oscuro, panel de lectura a la derecha, abajo u oculto, la app en español o en inglés y las horas en formato de 24 o de 12.
+**Every day**
+- Syncs on its own every minute and when you come back to the window.
+- New-mail notifications, with buttons to mark the message as read or delete it.
+- Closing the window keeps nido running in the background, with an icon next to the clock. It can also minimize or quit instead.
+- Light and dark themes, reading pane on the right, at the bottom or hidden, the app in English or Spanish, and 24- or 12-hour time.
 
-El detalle de cada versión está en el [historial de versiones](CHANGELOG.md).
+What changed in each version is in the [changelog](CHANGELOG.md).
 
-## Privacidad
+## Privacy
 
-- Tu correo se guarda en una base de datos **cifrada** en tu equipo. La clave la crea nido la primera vez que arranca y la guarda el almacén de credenciales del sistema: no tienes que recordar ninguna contraseña.
-- Los accesos a tus cuentas también van a ese almacén, nunca a un archivo.
-- nido habla directamente con Gmail. No hay servidores de nido por medio, ni analítica, ni publicidad.
-- Las imágenes remotas de los correos están bloqueadas hasta que las pidas, y abrir un enlace siempre pide confirmación. El contenido HTML de cada correo se muestra aislado del resto de la app.
+- Your mail is stored in an **encrypted** database on your computer. nido creates the key the first time it starts and keeps it in the system's credential store: there is no password to remember.
+- Account access tokens go to that same store, never to a file.
+- nido talks directly to Gmail. There are no nido servers in between, no analytics and no ads.
+- Remote images in messages are blocked until you ask for them, and opening a link always asks first. The HTML of each message is shown isolated from the rest of the app.
 
-## Descargar
+## Download
 
-Los instaladores están en [Releases](../../releases). Cada versión indica para qué sistemas está disponible:
+Installers are on the [Releases](../../releases) page. Each version lists the systems it is available for:
 
-| Sistema | Archivo |
+| System | File |
 |---|---|
-| Windows 10 u 11, 64 bits (casi todos los PC) | `Nido_<versión>_x64-setup.exe` |
-| Windows de 32 bits | `Nido_<versión>_x86-setup.exe` |
-| Debian 12, Ubuntu 22.04 o posteriores, 64 bits | `Nido_<versión>_amd64.deb` |
+| Windows 10 or 11, 64-bit (almost every PC) | `Nido_<version>_x64-setup.exe` |
+| Windows, 32-bit | `Nido_<version>_x86-setup.exe` |
+| Debian 12, Ubuntu 22.04 or later, 64-bit | `Nido_<version>_amd64.deb` |
 
-- **Windows:** el instalador no está firmado, así que SmartScreen avisará. Pulsa *Más información → Ejecutar de todas formas*.
-- **Linux:** instálalo con `sudo apt install ./Nido_<versión>_amd64.deb`. Hace falta un almacén de credenciales (GNOME Keyring o KWallet, que ya traen la mayoría de escritorios). En GNOME, el icono junto al reloj necesita la extensión *AppIndicator*.
+- **Windows:** the installer is not signed, so SmartScreen will warn you. Click *More info → Run anyway*.
+- **Linux:** install it with `sudo apt install ./Nido_<version>_amd64.deb`. You need a credential store (GNOME Keyring or KWallet, which most desktops already include). On GNOME, the icon next to the clock needs the *AppIndicator* extension.
 
-`SHA256SUMS.txt` permite comprobar que la descarga no está dañada.
+`SHA256SUMS.txt` lets you check that the download is not corrupted.
 
-## Compilar desde el código
+## Building from source
 
-### Requisitos
+### Requirements
 
-- [Rust](https://rustup.rs) estable y [Node.js](https://nodejs.org) 24.
-- **Windows:** las Build Tools de Visual Studio (con «Desarrollo para el escritorio con C++») y [Strawberry Perl](https://strawberryperl.com), que hace falta para compilar el cifrado de la base de datos. El Perl que trae Git no sirve.
-- **Linux (Debian o Ubuntu):**
+- Stable [Rust](https://rustup.rs) and [Node.js](https://nodejs.org) 24.
+- **Windows:** the Visual Studio Build Tools (with "Desktop development with C++") and [Strawberry Perl](https://strawberryperl.com), which is needed to build the database encryption. The Perl that ships with Git will not work.
+- **Linux (Debian or Ubuntu):**
   ```sh
   sudo apt install build-essential libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev
   ```
 
-### Credenciales de Google
+### Google credentials
 
-nido necesita un cliente OAuth de Google propio; el repositorio no incluye ninguno.
+nido needs its own Google OAuth client; the repository does not include one.
 
-1. En [Google Cloud](https://console.cloud.google.com), crea un proyecto y activa la **Gmail API**.
-2. Configura la pantalla de consentimiento (tipo *Externo*), añade tu cuenta como usuario de prueba y el permiso `https://www.googleapis.com/auth/gmail.modify`.
-3. Crea un **ID de cliente OAuth** de tipo *Aplicación de escritorio*.
-4. Pon el ID y el secreto en las variables `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`. Se incrustan al compilar y no se guardan en ningún archivo del repositorio.
+1. In [Google Cloud](https://console.cloud.google.com), create a project and enable the **Gmail API**.
+2. Set up the consent screen (*External* type), add your account as a test user and add the scope `https://www.googleapis.com/auth/gmail.modify`.
+3. Create an **OAuth client ID** of type *Desktop app*.
+4. Put the ID and the secret in the `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` variables. They are embedded at build time and never stored in any file in the repository.
 
-En modo de prueba, Google cierra la sesión cada 7 días.
+In testing mode, Google signs you out every 7 days.
 
-### Ejecutar
+### Run
 
 ```sh
 cd ui
@@ -83,47 +83,47 @@ npm ci
 GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… npm run tauri -- dev --config tauri/tauri.dev.conf.json
 ```
 
-Abre la app con recarga en caliente. `tauri.dev.conf.json` le da sus propios datos (`app.nido.dev`), aparte de los de nido instalado.
+This opens the app with hot reload. `tauri.dev.conf.json` gives it its own data (`app.nido.dev`), separate from an installed nido.
 
-Para crear un instalador, en la raíz del repositorio y con las mismas variables:
+To build an installer, from the root of the repository and with the same variables:
 
 ```sh
 node ui/node_modules/@tauri-apps/cli/tauri.js build
 ```
 
-Queda en `target/release/bundle/`.
+It ends up in `target/release/bundle/`.
 
-### Comprobar
+### Check
 
 ```sh
 cargo fmt --all
-cargo lint               # clippy, igual que la CI
+cargo lint               # clippy, same as CI
 cargo test --workspace
 ```
 
-Los tests no usan la red ni credenciales.
+The tests use neither the network nor credentials.
 
-También hay un programa de línea de comandos para usar el núcleo sin ventana, por ejemplo `cargo run -p nido-cli -- login` o `cargo run -p nido-cli -- sync`. Sirve para probar, no para el día a día.
+There is also a command-line program to use the core without a window, for example `cargo run -p nido-cli -- login` or `cargo run -p nido-cli -- sync`. It is meant for testing, not for everyday use.
 
-## Cómo está hecho
+## How it's built
 
-- `crates/`: el núcleo, con arquitectura hexagonal. `domain` (modelo y puertos), `app` (casos de uso) y los adaptadores `mail` (MIME), `store` (base de datos cifrada con SQLCipher), `auth` (OAuth y almacén de credenciales), `gmail` (Gmail API) y `spell` (corrector). `cli` es el programa de línea de comandos.
-- `tauri/` y `ui/`: la app de escritorio. Tauri por fuera; React, TypeScript y Tailwind por dentro.
-- `.docs/plan/`: los planes de trabajo, y `.docs/QUEUE.md`, la cola de tareas.
-- `CLAUDE.md`: las reglas del proyecto (ramas, commits y convenciones).
+- `crates/`: the core, with a hexagonal architecture. `domain` (model and ports), `app` (use cases) and the adapters `mail` (MIME), `store` (database encrypted with SQLCipher), `auth` (OAuth and credential store), `gmail` (Gmail API) and `spell` (spell checker). `cli` is the command-line program.
+- `tauri/` and `ui/`: the desktop app. Tauri outside; React, TypeScript and Tailwind inside.
+- `.docs/plan/`: the work plans, and `.docs/QUEUE.md`, the task queue (in Spanish).
+- `CLAUDE.md`: the project rules (branches, commits and conventions, in Spanish).
 
-Añadir otro proveedor de correo debería bastar con un crate nuevo, sin tocar el núcleo.
+Adding another mail provider should only take a new crate, without touching the core.
 
-## Contribuir
+## Contributing
 
-Los avisos de fallos y las ideas son bienvenidos en las issues. **No se aceptan pull requests sin un acuerdo de cesión de derechos firmado antes.** Los detalles están en [CONTRIBUTING.md](CONTRIBUTING.md).
+Bug reports and ideas are welcome as issues. **Pull requests are not accepted without a copyright assignment agreement signed beforehand.** The details are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Seguridad
+## Security
 
-Si encuentras un fallo de seguridad, no abras una issue: avisa en privado como explica [SECURITY.md](SECURITY.md).
+If you find a security issue, don't open an issue: report it privately as explained in [SECURITY.md](SECURITY.md).
 
-## Licencia
+## License
 
-El código de nido se publica bajo la [Mozilla Public License 2.0](LICENSE): puedes usarlo, estudiarlo y modificarlo, y si distribuyes cambios en sus archivos, tienes que publicarlos con la misma licencia. Las dependencias de terceros conservan las suyas; sus avisos se pueden leer en la app, en *Ajustes → Acerca de*.
+nido's code is released under the [Mozilla Public License 2.0](LICENSE): you can use, study and modify it, and if you distribute changes to its files, you must publish them under the same license. Third-party dependencies keep their own licenses; their notices can be read in the app, under *Settings → About*.
 
-El nombre «nido» y su logo no entran en la licencia: no se pueden usar para identificar otro producto ni una versión modificada.
+The name "nido" and its logo are not covered by the license: they may not be used to identify another product or a modified version.

@@ -1,53 +1,53 @@
-# Historial de versiones
+# Changelog
 
-De la más nueva a la más antigua. Cada versión publicada tiene su tag `v*` y su página en *Releases* de GitHub.
+Newest first. Each published version has its `v*` tag and its page on GitHub *Releases*.
 
-## 0.2.2 (sin publicar)
+## 0.2.2 (unreleased)
 
-### Nuevo
-- Al cerrar la ventana, nido sigue en segundo plano con un icono junto al reloj; en Ajustes → Apariencia se puede elegir que se minimice o se cierre por completo.
-- Instaladores para Windows de 32 bits (x86) y para Linux de 64 bits (`.deb`: Debian 12, Ubuntu 22.04 o posteriores).
-- En Linux también hay notificaciones de correo nuevo.
+### New
+- Closing the window keeps nido running in the background with an icon next to the clock; in Settings → Appearance you can choose to minimize or quit instead.
+- Installers for 32-bit Windows (x86) and 64-bit Linux (`.deb`: Debian 12, Ubuntu 22.04 or later).
+- New-mail notifications on Linux too.
 
-## 0.2.1 (sin publicar)
+## 0.2.1 (unreleased)
 
-### Nuevo
-- Aviso de Windows al llegar correo, con nido abierto y sin usar, y botones para marcarlo como leído o moverlo a la papelera; se elige qué dice o se quita en Ajustes → Lectura.
+### New
+- A Windows notification when mail arrives while nido is open and idle, with buttons to mark it as read or move it to the trash; choose what it shows, or turn it off, in Settings → Reading.
 
-### Arreglos
-- «Responder» va a la dirección que pide el mensaje, si no es la de quien lo envió.
+### Fixes
+- "Reply" goes to the address the message asks for, when it isn't the sender's.
 
-### Antes de actualizar
-- La base local se actualiza al abrir esta versión y las anteriores ya no pueden leerla.
+### Before updating
+- The local database is upgraded when this version opens, and earlier versions can no longer read it.
 
-## 0.2.0 (sin publicar)
+## 0.2.0 (unreleased)
 
-### Nuevo
-- Bandeja de salida: los correos escritos sin conexión se envían al volver.
-- Formato de texto al escribir, y citas con su formato al responder y reenviar.
-- Corrector propio en español e inglés, con más idiomas para descargar.
-- La app en español o en inglés, y las horas en formato de 24 o de 12.
-- Silenciar hilos, con su bandeja.
-- Más bandejas: «Para mí o en copia», «Adjuntos», «Hoy» y, con varias cuentas, la entrada de cada una.
-- Elegir cuándo se marca un correo como leído.
-- Versión y licencias de terceros en Ajustes → Acerca de.
+### New
+- Outbox: messages written offline are sent when you're back online.
+- Text formatting while writing, and quotes that keep their formatting when replying and forwarding.
+- Built-in spell checker in English and Spanish, with more languages to download.
+- The app in English or Spanish, and 24- or 12-hour time.
+- Muting threads, with their own mailbox.
+- More mailboxes: "To or Cc", "Attachments", "Today" and, with several accounts, each account's inbox.
+- Choosing when a message is marked as read.
+- Version and third-party licenses in Settings → About.
 
-### Cambios
-- Colores nuevos en los dos temas.
-- Filtro y orden en un solo menú; los botones de la lista y de las acciones, rediseñados.
-- Sincroniza cada minuto y al volver a la ventana, y lo indica en la cabecera de la lista.
-- «Sin leer» pasa a llamarse «No leídos», y seleccionar se empieza con el clic derecho.
+### Changes
+- New colors in both themes.
+- Filter and sort in a single menu; redesigned list and action buttons.
+- Syncs every minute and when you come back to the window, and shows it in the list header.
+- Selecting starts with a right-click.
 
-### Antes de actualizar
-- La base local se actualiza al abrir esta versión y la 0.1.0 ya no puede leerla.
+### Before updating
+- The local database is upgraded when this version opens, and 0.1.0 can no longer read it.
 
-## 0.1.0 (publicada el 2026-12-21)
+## 0.1.0 (released 2026-12-21)
 
-Primera versión, solo para Windows y con cuentas de Gmail.
+First version, Windows only and with Gmail accounts.
 
-- Varias cuentas a la vez, con bandejas comunes que se ordenan y ocultan.
-- Copia local cifrada, para leer sin conexión lo ya descargado.
-- Leer, buscar, archivar, destacar, etiquetar, mover, spam y papelera, también con varios correos a la vez.
-- Escribir, responder, responder a todos y reenviar, con adjuntos y borradores en Gmail.
-- Imágenes remotas bloqueadas y confirmación antes de abrir un enlace.
-- Tema claro y oscuro, y panel de lectura a la derecha, abajo u oculto.
+- Several accounts at once, with unified mailboxes that can be reordered and hidden.
+- Encrypted local copy, to read offline what has already been downloaded.
+- Read, search, archive, star, label, move, spam and trash, also on several messages at once.
+- Write, reply, reply all and forward, with attachments and drafts in Gmail.
+- Remote images blocked and confirmation before opening a link.
+- Light and dark themes, and a reading pane on the right, at the bottom or hidden.
