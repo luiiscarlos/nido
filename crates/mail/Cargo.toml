@@ -3,6 +3,7 @@ name = "nido-mail"
 description = "Mail format shared by providers (MIME) and, if a generic provider arrives, IMAP and SMTP"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 publish.workspace = true
 
 [dependencies]

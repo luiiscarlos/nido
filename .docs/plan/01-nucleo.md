@@ -56,7 +56,7 @@ TLS: `rustls` con `aws-lc-rs`, el de `reqwest` por defecto; compila en Windows s
 - La búsqueda va en una fase propia.
 - Sin UI hasta tener el núcleo; framework de UI aplazado.
 - Arquitectura hexagonal, un crate por capa (opción A).
-- **Repo privado, todos los derechos reservados** (quiere poder vender y tener planes de pago; sin publicidad). Dependencias solo compatibles con producto propietario.
+- **Repo público con licencia MPL-2.0** (2026-12-23; antes, privado y con todos los derechos reservados). Las funciones de pago irán en un repo privado aparte; sin publicidad. Dependencias solo compatibles con código cerrado.
 - Ramas: `main` ← `develop` ← `feat/*`; `fix/*` desde `develop`; `hotfix/*` desde `main`. Releases por tag `v*`, solo Windows al principio.
 
 ## Identidad y sincronización
