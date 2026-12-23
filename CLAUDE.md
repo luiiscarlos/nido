@@ -11,7 +11,7 @@ Cliente de correo de escritorio en Rust + Tauri. Repo privado: `github.com/luiis
 
 ## Conducta
 
-- **`HANDOFF.md` (raíz, no versionado) es el diario personal del proyecto.** Al empezar una tarea, léelo y apúntala en «En curso». Al terminar: actualiza «Estado actual», «Decisiones pendientes» y «Pendiente», vacía «En curso» y añade una entrada al «Diario» con fecha (qué se hizo, qué se probó y qué no, último commit). Si una sesión se corta, «En curso» debe bastar para continuar.
+- **`.docs/HANDOFF.md` (no versionado) es el diario personal del proyecto.** Al empezar una tarea, léelo y apúntala en «En curso». Al terminar: actualiza «Estado actual», «Decisiones pendientes» y «Pendiente», vacía «En curso» y añade una entrada al «Diario» con fecha (qué se hizo, qué se probó y qué no, último commit). Si una sesión se corta, «En curso» debe bastar para continuar.
 - **Todo el trabajo es una cola.** Los ajustes que proponga Luis se añaden al final; no se interrumpe lo que está en marcha.
 - **Los fallos no se piden perdones.** Un fallo indica un hueco en las instrucciones (`CLAUDE.md`, skills, `.docs/`). Describe qué parte lo causó y propón el arreglo.
 - **YAGNI.** No amplíes el alcance sin permiso; sugiere mejoras, no las hagas. Es un proyecto personal: ingeniería proporcionada.
@@ -20,7 +20,7 @@ Cliente de correo de escritorio en Rust + Tauri. Repo privado: `github.com/luiis
 - **Seguridad y protección de datos, siempre.** Antes de escribir y al revisar cualquier cambio, piensa como un atacante: qué datos del usuario toca (correos, tokens, contraseñas, adjuntos), dónde se guardan, qué se registra en logs, qué entra sin validar (respuestas del servidor, HTML y adjuntos de correos, redirecciones OAuth) y qué sale a la red. Mínimo privilegio, nada de secretos ni datos personales en logs, errores ni commits, y validación en cada frontera. Si dudas, elige la opción más segura y avisa.
 - **Revisión con ojos frescos.** Al terminar un cambio de código, lanza un subagente `haiku` con contexto mínimo que busque problemas **y brechas de seguridad** (secretos o datos personales expuestos, entradas sin validar, tokens o credenciales mal guardados o registrados, dependencias dudosas, permisos excesivos). Máximo un subagente a la vez. Antes de abrir cualquier PR, ejecuta además `/security-review` sobre la rama frente a `develop`, corrige lo que encuentre y anota el resultado en el PR.
 - **Asesor honesto, no complaciente.** Sin halagos ni suavizar: cuestiona suposiciones, señala puntos ciegos y tiempo malgastado. Directo y respetuoso.
-- **`NOTES.md` (raíz, no versionado) guarda lo que una sesión futura debe saber y no se puede hacer ya.** Puede incluir riesgos de seguridad: por eso nunca se versiona. Léelo al empezar cada sesión. Antes de anotar algo, pregúntate si puede hacerse ahora: si puede, hazlo y no lo anotes; si dudas, pregunta a Luis. Cada nota: una o dos líneas y la condición en que se cumple. Al cumplirse, bórrala. Nada de historial, decisiones ni lo que ya esté en `QUEUE.md`, `HANDOFF.md` o el código. Menos es más; si Luis pide revisarlo, deja solo lo imprescindible.
+- **`.docs/NOTES.md` (no versionado) guarda lo que una sesión futura debe saber y no se puede hacer ya.** Puede incluir riesgos de seguridad: por eso nunca se versiona. Léelo al empezar cada sesión. Antes de anotar algo, pregúntate si puede hacerse ahora: si puede, hazlo y no lo anotes; si dudas, pregunta a Luis. Cada nota: una o dos líneas y la condición en que se cumple. Al cumplirse, bórrala. Nada de historial, decisiones ni lo que ya esté en `QUEUE.md`, `HANDOFF.md` o el código. Menos es más; si Luis pide revisarlo, deja solo lo imprescindible.
 - **Código en inglés.** Identificadores, comentarios, nombres de tests, descripciones de `Cargo.toml` y mensajes de log van en inglés. Siguen en español la documentación (`.docs/`, `CLAUDE.md`), los commits y los textos que ve el usuario final: en `ui/` se escriben en español y su versión inglesa va en `ui/src/en.ts`. Los mensajes de `Error` van en inglés y la ventana los traduce en `ui/src/errors.ts`. El código anterior no se traduce salvo que Luis lo pida.
 - **Las reglas viven aquí.** Toda regla, convención o decisión de estructura nueva se propone a Luis y, con su visto bueno, se añade a este archivo. No inventes reglas por tu cuenta.
 
@@ -64,7 +64,7 @@ Workspace de Cargo, un crate por capa. Detalle y reglas completas en `.docs/plan
 ## Archivos y carpetas
 
 - `.docs/` se versiona: `QUEUE.md` y `plan/` (todos los planes van en `plan/`).
-- `HANDOFF.md`, `NOTES.md`, `PREMIUM.md` y `.local/` no se versionan. `.local/` es para diseños y recursos temporales; `PREMIUM.md`, para las funcionalidades que Luis reserve a una suscripción.
+- No se versionan, aunque estén en `.docs/`: `HANDOFF.md`, `NOTES.md`, `PREMIUM.md` (las funcionalidades que Luis reserve a una suscripción) y `SECURITY-NOTES.md` (revisiones de seguridad y riesgos abiertos). Tampoco `.local/`, para diseños y recursos temporales. Antes de cada commit, comprueba que ninguno de ellos va dentro.
 - `.claude/skills/<skill>/` contiene las skills. Las skills de UI se revisan cuando empiece la UI.
 
 ## Convención de mensajes de commit
