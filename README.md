@@ -20,6 +20,7 @@
   <a href="#download">Download</a> ·
   <a href="#features">Features</a> ·
   <a href="#screenshots">Screenshots</a> ·
+  <a href="#providers">Providers</a> ·
   <a href="#privacy">Privacy</a> ·
   <a href="#building-from-source">Build</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
@@ -33,11 +34,11 @@
 </p>
 
 <p align="center">
-  Nido keeps all your Gmail accounts in one calm window. Your mail is stored on your computer, encrypted, and Nido talks to Gmail directly: no servers in between, no tracking, no ads.
+  Nido keeps all your email accounts in one calm window. Your mail is stored on your computer, encrypted, and Nido talks to your provider directly: no servers in between, no tracking, no ads.
 </p>
 
 > [!NOTE]
-> **Nido is in development.** Only Gmail accounts are supported for now. Nido's Google app is not verified yet: Google shows a warning when you sign in and only accepts accounts that were added by hand. Other providers and Google verification are planned.
+> **Nido is in development.** Nido is built for any email provider. Today you can connect Gmail accounts; Outlook and Microsoft 365 come next, followed by more providers. Nido's Google app is not verified yet: Google shows a warning when you sign in and only accepts accounts that were added by hand. Other providers and Google verification are planned.
 
 ## Download
 
@@ -91,7 +92,7 @@ It detects a corrupted download; it does not prove who built the file.
 <td width="50%" valign="top">
 
 **All your accounts, one inbox**<br>
-Add several Gmail accounts and read them together in unified mailboxes: all inboxes, unread, starred, to or Cc, attachments, today, sent, drafts, archive, trash and spam. Reorder or hide any of them.
+Add several accounts and read them together in unified mailboxes: all inboxes, unread, starred, to or Cc, attachments, today, sent, drafts, archive, trash and spam. Reorder or hide any of them.
 
 </td>
 <td width="50%" valign="top">
@@ -119,7 +120,7 @@ Archive, star, label, move, mark as spam or read, and delete from the toolbar, t
 <td valign="top">
 
 **Writing that just works**<br>
-Reply, reply all and forward (also as an attachment), with attachments, text formatting and quotes that keep their format. Drafts are saved to Gmail as you type, and replies go to the address the message asks for.
+Reply, reply all and forward (also as an attachment), with attachments, text formatting and quotes that keep their format. Drafts are saved to your account as you type, and replies go to the address the message asks for.
 
 </td>
 <td valign="top">
@@ -181,6 +182,16 @@ Light and dark themes, the reading pane on the right, at the bottom or hidden, E
 </tr>
 </table>
 
+## Providers
+
+| Provider | Status |
+|---|---|
+| Gmail | Available |
+| Outlook and Microsoft 365 | Planned |
+| Other providers | Planned |
+
+The core of Nido doesn't know about any provider: each one is a separate adapter, so adding Outlook or others doesn't change how the rest of the app works.
+
 ## Privacy
 
 - **Encrypted on your computer.** Your mail is stored in a database encrypted with SQLCipher. Nido creates a random key the first time it starts and keeps it in the system's credential store, so there is no password to remember.
@@ -189,7 +200,7 @@ Light and dark themes, the reading pane on the right, at the bottom or hidden, E
 - **No middleman.** Nido has no servers, no analytics and no ads.
 
 <details>
-<summary><b>Everything Nido connects to</b></summary>
+<summary><b>Everything Nido connects to (with Gmail)</b></summary>
 
 | Connection | When | What for |
 |---|---|---|
@@ -277,7 +288,7 @@ There is also a command-line program to use the core without a window, for examp
 | `crates/mail` | Building and parsing MIME messages. |
 | `crates/store` | The local database, encrypted with SQLCipher. |
 | `crates/auth` | OAuth sign-in and the system credential store. |
-| `crates/gmail` | The Gmail API. |
+| `crates/gmail` | The Gmail adapter. Other providers get their own crate. |
 | `crates/spell` | The spell checker. |
 | `crates/cli` | The command-line program. |
 | `tauri/`, `ui/` | The desktop app: Tauri outside; React, TypeScript and Tailwind inside. |
