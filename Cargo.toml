@@ -5,7 +5,8 @@ members = ["crates/*", "tauri"]
 [workspace.package]
 version = "0.2.2"
 edition = "2024"
-publish = false # all rights reserved, see LICENSE
+license = "MPL-2.0"
+publish = false # not on crates.io: nido ships as an app
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }

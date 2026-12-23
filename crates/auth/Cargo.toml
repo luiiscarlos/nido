@@ -3,6 +3,7 @@ name = "nido-auth"
 description = "Authentication adapter: generic OAuth (PKCE + local redirect) and credentials in the keyring"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 publish.workspace = true
 
 [dependencies]

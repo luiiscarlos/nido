@@ -3,6 +3,7 @@ name = "nido-desktop"
 description = "Desktop shell (Tauri): assembles the crates, with no business logic"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 publish.workspace = true
 
 [lints]
