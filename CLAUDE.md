@@ -1,6 +1,6 @@
 # nido
 
-Cliente de correo de escritorio en Rust + Tauri. Repo `github.com/luiiscarlos/nido`, que va a ser público. Estado y planes: `.docs/plan/`.
+Cliente de correo de escritorio en Rust + Tauri. Repo público: `github.com/luiiscarlos/nido`. Estado y planes: `.docs/plan/`.
 
 ## Cola de tareas
 
