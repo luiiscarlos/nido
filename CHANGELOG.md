@@ -5,14 +5,14 @@ Newest first. Each published version has its `v*` tag and its page on GitHub *Re
 ## 0.2.2 (unreleased)
 
 ### New
-- Closing the window keeps nido running in the background with an icon next to the clock; in Settings → Appearance you can choose to minimize or quit instead.
+- Closing the window keeps Nido running in the background with an icon next to the clock; in Settings → Appearance you can choose to minimize or quit instead.
 - Installers for 32-bit Windows (x86) and 64-bit Linux (`.deb`: Debian 12, Ubuntu 22.04 or later).
 - New-mail notifications on Linux too.
 
 ## 0.2.1 (unreleased)
 
 ### New
-- A Windows notification when mail arrives while nido is open and idle, with buttons to mark it as read or move it to the trash; choose what it shows, or turn it off, in Settings → Reading.
+- A Windows notification when mail arrives while Nido is open and idle, with buttons to mark it as read or move it to the trash; choose what it shows, or turn it off, in Settings → Reading.
 
 ### Fixes
 - "Reply" goes to the address the message asks for, when it isn't the sender's.

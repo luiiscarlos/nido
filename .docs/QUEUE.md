@@ -3,7 +3,6 @@
 Detalle de cada bloque en `plan/03-diseno.md`.
 
 - [ ] Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga. También enviar una respuesta y un reenvío, y silenciar un hilo y ver que la respuesta siguiente se archiva al sincronizar; responder a un correo que pida otra dirección; las notificaciones y sus botones, también desde el centro de notificaciones; y cerrar la ventana con cada una de las tres opciones y volver desde el icono
-- [~] Release `v0.2.2` para Windows (x64 y x86) y Linux (`.deb`): los PR hasta el #98 están integrados. Falta integrar `feat/instaladores`, pasar `develop` a `main`, poner el tag y publicar con las notas de `CHANGELOG.md`. Aplazado por Luis el 2026-12-21: la CI está parada por la facturación de GitHub
 - [ ] Probar los instaladores: abrir nido en Linux (ventana, icono, notificaciones y sesión guardada) y en un Windows de 32 bits
 - [ ] Autocompletar destinatarios con las direcciones de la base local
 - [ ] Deshacer envío: retener unos segundos en la bandeja de salida
@@ -12,6 +11,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 ## Hechas
 
+- [x] Repo público con licencia MPL-2.0 y documentos públicos en inglés (#100–#102, #105); releases `v0.2.0`, `v0.2.1` (solo Windows x64, recompiladas con `ammonia` 4.2.7, #104) y `v0.2.2` (Windows x64 y x86, Linux `.deb`), publicadas el 2026-12-23
 - [x] Release `v0.1.0` publicada el 2026-12-21, para Windows x64
 - [x] Cerrar la ventana deja nido en segundo plano, con icono junto al reloj (abrir y salir); en Ajustes → Apariencia: seguir en segundo plano, minimizar o cerrar por completo · `feat/segundo-plano`
 - [x] Aviso de correo nuevo en Windows, con nido abierto y sin estar delante; en Ajustes → Lectura: remitente y asunto, sin detalles o no avisar. Con botones: marcar como leído, mover a la papelera (solo si es un correo, y solo ese) y cerrar · `feat/aviso-correo`
