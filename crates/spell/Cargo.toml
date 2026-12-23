@@ -3,6 +3,7 @@ name = "nido-spell"
 description = "Spell checking adapter: Hunspell dictionaries, the same on every system"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 publish.workspace = true
 
 [lints]

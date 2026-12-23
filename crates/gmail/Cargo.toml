@@ -3,6 +3,7 @@ name = "nido-gmail"
 description = "Everything specific to Gmail (endpoints, scopes and Gmail API client)"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 publish.workspace = true
 
 [dependencies]

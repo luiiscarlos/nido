@@ -10,6 +10,7 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::failure::Failure;
 use crate::session::backend_of;
+use crate::tray::to_front;
 
 /// What a notice says: who writes and the subject, only that there is mail, or no notices.
 #[derive(Deserialize, Clone, Copy, PartialEq)]
@@ -99,13 +100,6 @@ async fn change(store: &Store, key: &MessageKey, trash: bool) -> Result<bool, Fa
     Ok(done?)
 }
 
-fn to_front(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.unminimize();
-        let _ = window.set_focus();
-    }
-}
-
 /// `pressed` gets what the button does, or nothing if it was the notice itself.
 #[cfg(windows)]
 fn show(
@@ -138,8 +132,36 @@ fn show(
         .show();
 }
 
-// shortcut: only Windows, the one system nido is released for. Add the others with their installer.
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+fn show(
+    _: &AppHandle,
+    title: &str,
+    text: &str,
+    buttons: &[(&str, &str)],
+    pressed: impl Fn(&str) + Send + 'static,
+) {
+    let mut notice = notify_rust::Notification::new();
+    notice.appname("Nido").icon("nido-desktop").summary(title);
+    // The desktop reads the text as markup, and whoever writes the mail chooses it.
+    notice.body(&text.replace('&', "&amp;").replace('<', "&lt;"));
+    notice.action("default", "nido");
+    for (text, does) in buttons {
+        notice.action(does, text);
+    }
+    // It waits until the notice is pressed or goes away.
+    std::thread::spawn(move || {
+        // Best effort: the mail is in the list all the same.
+        if let Ok(shown) = notice.show() {
+            shown.wait_for_action(|does| match does {
+                "__closed" => {}
+                "default" => pressed(""),
+                _ => pressed(does),
+            });
+        }
+    });
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 fn show(_: &AppHandle, _: &str, _: &str, _: &[(&str, &str)], _: impl Fn(&str) + Send + 'static) {}
 
 #[cfg(test)]

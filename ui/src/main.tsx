@@ -6,6 +6,7 @@ import { type AccountBoxes, type Action, type Filters, type SearchResults, type 
 import { Sidebar } from "./Sidebar";
 import { Settings, type Tab } from "./Settings";
 import { currentNotices, useAppearance, useReading, useWriting } from "./preferences";
+import { held, putIcon, quit, stays } from "./closing";
 import { Tooltip } from "radix-ui";
 import { ArrowLeft, SquarePen } from "lucide-react";
 import { Resizer, WindowControls, slide, useColumns } from "./components/frame";
@@ -275,10 +276,10 @@ function App() {
   // until they sync by hand or reopen the app.
   const latestRefresh = useRef(refresh);
   latestRefresh.current = refresh;
-  // A button of a notice of new mail changed something.
+  // A button of a notice of new mail changed something, or nido is closed from the icon next to the clock.
   useEffect(() => {
-    const heard = getCurrentWindow().listen("mail-changed", () => latestRefresh.current());
-    return () => void heard.then((stop) => stop());
+    const heard = [getCurrentWindow().listen("mail-changed", () => latestRefresh.current()), getCurrentWindow().listen("quit", quit)];
+    return () => heard.forEach((h) => void h.then((stop) => stop()));
   }, []);
   const hasAccounts = !!accounts?.length;
   const stopped = syncEnd === "stopped";
@@ -346,6 +347,9 @@ function App() {
     if (view === "outbox" && outbox.length === 0) setView("inbox");
   }, [view, outbox.length]);
 
+  const inBackground = appearance.closing === "background";
+  useEffect(() => void putIcon(inBackground).catch((e) => setError(String(e))), [inBackground, spoken]);
+
   // Closing with mail waiting: it does not go out until nido is opened again.
   const [leaving, setLeaving] = useState(false);
   const mayLeave = () => {
@@ -360,7 +364,9 @@ function App() {
   useEffect(() => {
     if (writing) return;
     const listening = getCurrentWindow().onCloseRequested((event) => {
-      if (!latestLeave.current()) event.preventDefault();
+      if (stays(event) || latestLeave.current()) return;
+      event.preventDefault();
+      void held();
     });
     return () => void listening.then((stop) => stop());
   }, [writing]);
@@ -534,6 +540,8 @@ function App() {
         onTheme={appearance.setTheme}
         clock={appearance.clock}
         onClock={appearance.setClock}
+        closing={appearance.closing}
+        onClosing={appearance.setClosing}
         pane={pane}
         onPane={appearance.setPane}
         snippet={appearance.snippet}

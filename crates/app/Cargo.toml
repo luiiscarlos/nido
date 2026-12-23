@@ -3,6 +3,7 @@ name = "nido-app"
 description = "Use cases: connect an account, sync, read, send"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 publish.workspace = true
 
 [dependencies]
