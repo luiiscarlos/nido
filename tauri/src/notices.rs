@@ -132,8 +132,36 @@ fn show(
         .show();
 }
 
-// shortcut: only Windows, the one system nido is released for. Add the others with their installer.
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+fn show(
+    _: &AppHandle,
+    title: &str,
+    text: &str,
+    buttons: &[(&str, &str)],
+    pressed: impl Fn(&str) + Send + 'static,
+) {
+    let mut notice = notify_rust::Notification::new();
+    notice.appname("Nido").icon("nido-desktop").summary(title);
+    // The desktop reads the text as markup, and whoever writes the mail chooses it.
+    notice.body(&text.replace('&', "&amp;").replace('<', "&lt;"));
+    notice.action("default", "nido");
+    for (text, does) in buttons {
+        notice.action(does, text);
+    }
+    // It waits until the notice is pressed or goes away.
+    std::thread::spawn(move || {
+        // Best effort: the mail is in the list all the same.
+        if let Ok(shown) = notice.show() {
+            shown.wait_for_action(|does| match does {
+                "__closed" => {}
+                "default" => pressed(""),
+                _ => pressed(does),
+            });
+        }
+    });
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 fn show(_: &AppHandle, _: &str, _: &str, _: &[(&str, &str)], _: impl Fn(&str) + Send + 'static) {}
 
 #[cfg(test)]

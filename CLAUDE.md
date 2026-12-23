@@ -33,7 +33,7 @@ Cliente de correo de escritorio en Rust + Tauri. Repo `github.com/luiiscarlos/ni
 - **`chore/<nombre>`**: configuración, documentación o limpieza que no es función ni corrección, desde `develop` y de vuelta a `develop`.
 - **`hotfix/<nombre>`**: corrección urgente sobre `main`, desde `main`; se integra en `main` y también en `develop`.
 - Nombres en minúscula y con guiones. Nunca `push --force` a `main` ni `develop`.
-- **Releases:** un tag `v*` sobre un commit de `main` dispara la construcción de instaladores. Solo Windows por ahora; el diseño debe permitir añadir Linux.
+- **Releases:** un tag `v*` sobre un commit de `main` dispara la construcción de instaladores. Windows (x64 y x86) y Linux (`.deb`, x64). Sin AppImage: lleva dentro WebKitGTK, que es LGPL.
 - **Historial de versiones:** cada cambio que note el usuario se apunta en `CHANGELOG.md`, en la versión sin publicar, y la versión se sube antes de compilar un instalador nuevo.
 - La CI (`.github/workflows/ci.yml`) debe pasar antes de integrar un PR.
 - **Los PR se integran con merge commit** («Create a merge commit», `gh pr merge --merge`), nunca con squash ni rebase: el grafo debe mostrar cada rama y su unión.

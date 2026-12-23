@@ -23,8 +23,8 @@ const shipped = [];
 
 // The crates that end up in the app, without what only builds or tests it. The `-src` ones are
 // build dependencies, but the C they carry is compiled into the app.
-// shortcut: the notices are always those of Windows, the only system nido is released for.
-const platform = "x86_64-pc-windows-msvc";
+// The system the app is built for: Tauri says it when it builds an installer.
+const platform = process.env.TAURI_ENV_TARGET_TRIPLE ?? /^host: (.+)$/m.exec(run("rustc", "-vV"))[1];
 const { packages, resolve } = JSON.parse(run("cargo", "metadata", "--locked", "--format-version", "1", "--filter-platform", platform));
 const crates = new Map(packages.map((p) => [p.id, p]));
 const nodes = new Map(resolve.nodes.map((n) => [n.id, n]));
@@ -47,6 +47,9 @@ const dirOf = (name) => {
 // Published without the text: the same one from its project, or from another crate under it.
 const missing = {
   "alloc-stdlib": () => filesIn(dirOf("alloc-no-stdlib")),
+  dlopen2: () => [join(ui, "licenses/dlopen2.txt")],
+  dlopen2_derive: () => [join(ui, "licenses/dlopen2.txt")],
+  "libappindicator-sys": () => filesIn(dirOf("libappindicator")),
   selectors: () => filesIn(dirOf("cssparser")),
   "webview2-com": () => [join(ui, "licenses/webview2-com.txt")],
   "webview2-com-macros": () => [join(ui, "licenses/webview2-com.txt")],
@@ -59,8 +62,8 @@ for (const id of reached) {
   shipped.push({ name, version, license, url: `https://crates.io/crates/${name}/${version}`, files: own.length > 0 ? own : (missing[name]?.() ?? []) });
 }
 shipped.push({ name: "Rust standard library", version: "", license: "MIT OR Apache-2.0", url: "https://github.com/rust-lang/rust", files: filesIn(dirOf("libc")) });
-// A plug-in of the installer.
-shipped.push({ name: "nsis_tauri_utils", version: "", license: "MIT", url: "https://github.com/tauri-apps/nsis-tauri-utils", files: [join(ui, "licenses/nsis-tauri-utils.txt")] });
+// A plug-in of the Windows installer.
+if (platform.includes("windows")) shipped.push({ name: "nsis_tauri_utils", version: "", license: "MIT", url: "https://github.com/tauri-apps/nsis-tauri-utils", files: [join(ui, "licenses/nsis-tauri-utils.txt")] });
 
 // The packages of the window. Tailwind only builds it, but leaves styles of its own in it.
 const { packages: installed } = JSON.parse(readFileSync(join(ui, "package-lock.json"), "utf8"));

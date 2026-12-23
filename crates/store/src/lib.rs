@@ -60,7 +60,7 @@ fn db_error(e: rusqlite::Error) -> Error {
 impl Store {
     /// Abre (o crea) la base cifrada en `path`. Falla si la clave no es la de la base.
     pub fn open(path: &Path, key: &Secret) -> Result<Self> {
-        Self::init(Connection::open(path).map_err(db_error)?, key)
+        Self::init(connect(path).map_err(db_error)?, key)
     }
 
     fn init(mut conn: Connection, key: &Secret) -> Result<Self> {
@@ -97,6 +97,14 @@ impl Store {
             .lock()
             .map_err(|_| Error::Storage("the database was left in an inconsistent state".into()))
     }
+}
+
+/// SQLCipher gets ready with the first connection, and another one opened meanwhile fails: the first
+/// goes alone.
+fn connect(path: &Path) -> rusqlite::Result<Connection> {
+    static READY: std::sync::Once = std::sync::Once::new();
+    READY.call_once(|| drop(Connection::open_in_memory()));
+    Connection::open(path)
 }
 
 fn migrate(conn: &mut Connection) -> Result<()> {
@@ -1346,7 +1354,7 @@ mod tests {
     const KEY: &str = "2dd29ca851e7b56e4697b0e1f08507293d761a05ce4d1b628663f411a8086d99";
 
     pub(crate) fn store() -> Store {
-        let s = Store::init(Connection::open_in_memory().unwrap(), &Secret::new(KEY)).unwrap();
+        let s = Store::init(connect(":memory:".as_ref()).unwrap(), &Secret::new(KEY)).unwrap();
         s.save_account(&account()).unwrap();
         s
     }
@@ -1535,7 +1543,7 @@ mod tests {
             &format!("{}\"; DROP", &KEY[..56]),
             &"g".repeat(64),
         ] {
-            let r = Store::init(Connection::open_in_memory().unwrap(), &Secret::new(k));
+            let r = Store::init(connect(":memory:".as_ref()).unwrap(), &Secret::new(k));
             assert!(r.is_err(), "{k}");
         }
     }
@@ -1725,7 +1733,7 @@ mod tests {
 
     #[test]
     fn the_search_migration_indexes_messages_that_already_exist() {
-        let mut conn = Connection::open_in_memory().unwrap();
+        let mut conn = connect(":memory:".as_ref()).unwrap();
         conn.execute_batch(MIGRATIONS[0]).unwrap();
         conn.pragma_update(None, "user_version", 1).unwrap();
         conn.execute_batch(
@@ -2007,7 +2015,7 @@ mod tests {
 
     #[test]
     fn the_threads_migration_forgets_cursors_so_the_next_sync_fills_the_new_columns() {
-        let mut conn = Connection::open_in_memory().unwrap();
+        let mut conn = connect(":memory:".as_ref()).unwrap();
         conn.execute_batch(MIGRATIONS[0]).unwrap();
         conn.execute_batch(MIGRATIONS[1]).unwrap();
         conn.pragma_update(None, "user_version", 2).unwrap();
@@ -2790,7 +2798,7 @@ mod tests {
 
     #[test]
     fn the_bodies_migration_keeps_the_index_working_and_forgets_cursors() {
-        let mut conn = Connection::open_in_memory().unwrap();
+        let mut conn = connect(":memory:".as_ref()).unwrap();
         for m in &MIGRATIONS[..4] {
             conn.execute_batch(m).unwrap();
         }
@@ -2821,7 +2829,7 @@ mod tests {
 
     #[test]
     fn the_rowid_migration_keeps_every_body_with_its_message() {
-        let mut conn = Connection::open_in_memory().unwrap();
+        let mut conn = connect(":memory:".as_ref()).unwrap();
         for m in &MIGRATIONS[..6] {
             conn.execute_batch(m).unwrap();
         }
