@@ -163,9 +163,14 @@ export function FormatBar({ field, disabled }: { field: RefObject<HTMLDivElement
   const [wrap, setWrap] = useState(false);
   const [, setWidth] = useState(0);
   const [animate, setAnimate] = useState(false);
+  // How many times in a row the measure has changed the layout without anything else changing.
+  const changes = useRef(0);
   useEffect(() => {
     const el = bar.current!;
-    const watch = new ResizeObserver(() => setWidth(el.clientWidth));
+    const watch = new ResizeObserver(() => {
+      changes.current = 0;
+      setWidth(el.clientWidth);
+    });
     watch.observe(el);
     // Not for the first measure: it opens already as it is.
     const frame = requestAnimationFrame(() => requestAnimationFrame(() => setAnimate(true)));
@@ -180,6 +185,16 @@ export function FormatBar({ field, disabled }: { field: RefObject<HTMLDivElement
     const need = (l: number) => fixed + folds.reduce((n, f) => n + (l >= Number(f.dataset.from) && l < Number(f.dataset.until) ? f.firstElementChild!.scrollWidth : 0), 0);
     const fit = [0, 1, 2, 3, 4].find((l) => need(l) <= el.clientWidth);
     const next = fit ?? LAST;
+    const moves = next !== level || wrap !== (fit === undefined);
+    if (!moves) {
+      changes.current = 0;
+      return;
+    }
+    // A layout that changes the measure that changes the layout would never end: it stays as it is.
+    if (++changes.current > 6) {
+      if (changes.current === 7) console.warn("format bar: the layout does not settle", { level, next, wrap, width: el.clientWidth, fixed, natural: [0, 1, 2, 3, 4].map(need) });
+      return;
+    }
     if (next !== level) setLevel(next);
     if (wrap !== (fit === undefined)) setWrap(fit === undefined);
   });
