@@ -720,6 +720,38 @@ fn main() {
 mod tests {
     use super::{openable, plain_id};
 
+    /// A command that is registered but not declared in `build.rs` and allowed in the capabilities
+    /// is refused by Tauri at run time, and nothing in the build says so.
+    #[test]
+    fn every_command_is_declared_and_allowed_to_the_window() {
+        let source = include_str!("main.rs");
+        let handler = source
+            .split("generate_handler![")
+            .nth(1)
+            .and_then(|rest| rest.split(']').next())
+            .expect("the handler list");
+        let commands: Vec<&str> = handler
+            .lines()
+            .map(|l| l.trim().trim_end_matches(','))
+            .filter(|l| !l.is_empty() && !l.starts_with("//"))
+            .collect();
+        assert!(commands.len() > 40, "{commands:?}");
+        let build = include_str!("../build.rs");
+        let capabilities = include_str!("../capabilities/default.json");
+        for command in commands {
+            let command = command.rsplit("::").next().unwrap_or(command);
+            assert!(
+                build.contains(&format!("\"{command}\"")),
+                "{command} is not in build.rs"
+            );
+            let permission = format!("\"allow-{}\"", command.replace('_', "-"));
+            assert!(
+                capabilities.contains(&permission),
+                "{command} is not allowed in the capabilities"
+            );
+        }
+    }
+
     #[test]
     fn only_web_and_mail_links_are_opened() {
         assert!(openable("https://example.com/a").is_some());
