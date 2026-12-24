@@ -726,10 +726,10 @@ function App() {
         )}
         {draft && (
           <ErrorBoundary
-            fallback={(error) => (
+            fallback={(error, where) => (
               <div role="alert" className="flex min-h-0 flex-1 flex-col items-center justify-center-safe gap-4 px-6 text-center">
                 <p className="text-[15px]">{t("El redactor ha fallado y no se puede mostrar.")}</p>
-                <p className="max-w-[520px] break-words text-xs text-subtle-foreground">{detail(error)}</p>
+                <p className="max-w-[520px] break-words text-xs text-subtle-foreground">{detail(error)}{where && <><br />{where}</>}</p>
                 <button className={btn.soft} onClick={() => closeDraft(false)}>{t("Cerrar el redactor")}</button>
               </div>
             )}
@@ -776,10 +776,10 @@ window.addEventListener("contextmenu", (e) => e.preventDefault());
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ErrorBoundary
-      fallback={(error) => (
+      fallback={(error, where) => (
         <div role="alert" className="flex h-full flex-col items-center justify-center-safe gap-4 px-6 text-center">
           <p className="text-[15px]">{t("Algo ha fallado al mostrar la ventana.")}</p>
-          <p className="max-w-[520px] break-words text-xs text-subtle-foreground">{detail(error)}</p>
+          <p className="max-w-[520px] break-words text-xs text-subtle-foreground">{detail(error)}{where && <><br />{where}</>}</p>
           <button className={btn.soft} onClick={() => location.reload()}>{t("Volver a cargar")}</button>
         </div>
       )}

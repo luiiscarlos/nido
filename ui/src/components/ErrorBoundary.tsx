@@ -5,8 +5,8 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
  * whole window black. `fallback` gets the error. It stays until the boundary is made again (a new
  * `key`) or goes away with its parent.
  */
-export class ErrorBoundary extends Component<{ children: ReactNode; fallback: (error: Error) => ReactNode }, { error: Error | null }> {
-  state: { error: Error | null } = { error: null };
+export class ErrorBoundary extends Component<{ children: ReactNode; fallback: (error: Error, where: string) => ReactNode }, { error: Error | null; where: string }> {
+  state: { error: Error | null; where: string } = { error: null, where: "" };
 
   static getDerivedStateFromError(error: unknown) {
     return { error: error instanceof Error ? error : new Error(String(error)) };
@@ -15,10 +15,13 @@ export class ErrorBoundary extends Component<{ children: ReactNode; fallback: (e
   componentDidCatch(error: Error, info: ErrorInfo) {
     // On the console of the window only: it is for whoever is looking at it.
     console.error(error, info.componentStack);
+    // The innermost components, by name: where it failed, with nothing of what it was showing.
+    const names = (info.componentStack ?? "").split("\n").map((l) => /^\s*at (\w+)/.exec(l)?.[1]).filter(Boolean);
+    this.setState({ where: names.slice(0, 5).join(" ‹ ") });
   }
 
   render() {
-    return this.state.error ? this.props.fallback(this.state.error) : this.props.children;
+    return this.state.error ? this.props.fallback(this.state.error, this.state.where) : this.props.children;
   }
 }
 
