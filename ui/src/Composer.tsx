@@ -14,6 +14,8 @@ import { textOf } from "./editable";
 const MAX_FILES = 18 * 1024 * 1024;
 /** Without typing, before the draft is saved. */
 const SAVE_AFTER = 3000;
+/** Where the signature is in what the form says (`fields`). */
+const SIGNATURE = 9;
 /** Without anyone in it, a row of Cc, Bcc or Reply to closes after this long, in ms. */
 const IDLE = 10000;
 
@@ -314,7 +316,10 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
         if (!active) return;
         setSignatures(list);
         // A draft opened again already has its own in the text.
-        setSignature(start.mode.kind === "draft" ? null : list.find((s) => s.default)?.id ?? null);
+        const first = start.mode.kind === "draft" ? null : list.find((s) => s.default)?.id ?? null;
+        setSignature(first);
+        // The one it starts with is not a change of the person: nothing is saved for it.
+        if (kept.current.length > 0) kept.current = [...kept.current.slice(0, SIGNATURE), first];
         setSignaturesReady(true);
       },
       (e) => {
@@ -329,11 +334,9 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
   }, [account, start.mode.kind]);
 
   // What the form says now, for the code that runs after a wait, and what Gmail has of it.
-  const fields = [account, to, cc, bcc, subject, text, files, html, answersTo] as const;
+  const fields = [account, to, cc, bcc, subject, text, files, html, answersTo, signature] as const;
   const form = useRef(fields);
   form.current = fields;
-  const signatureNow = useRef(signature);
-  signatureNow.current = signature;
   // What comes from the outbox is not there: it is saved at once and becomes an ordinary draft.
   const kept = useRef<readonly unknown[]>(start.queued === undefined ? fields : []);
   const queuedId = useRef(start.queued ?? null);
@@ -348,14 +351,14 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
   const closing = useRef(false);
   const changed = () => form.current.some((value, i) => value !== kept.current[i]);
 
-  const draftOf = async ([account, to, cc, bcc, subject, text, files, html, answersTo]: typeof fields): Promise<Draft> => {
+  const draftOf = async ([account, to, cc, bcc, subject, text, files, html, answersTo, signature]: typeof fields): Promise<Draft> => {
     if (files.reduce((n, f) => n + f.size, 0) > MAX_FILES) throw t("los adjuntos pasan de 18 MB");
     const encoded = files.map(async (f) => ({
       name: f.name,
       contentType: f.type || "application/octet-stream",
       data: await base64(f),
     }));
-    return { account, mode: start.mode, to, cc, bcc, replyTo: answersTo, subject, text, html, files: await Promise.all(encoded), signature: signatureNow.current };
+    return { account, mode: start.mode, to, cc, bcc, replyTo: answersTo, subject, text, html, files: await Promise.all(encoded), signature };
   };
 
   // One request at a time: two saves at once would leave two drafts.

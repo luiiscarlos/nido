@@ -84,6 +84,15 @@ pub fn without_place(html: &str, place: &str) -> String {
     html.replacen(&format!("<div><i>{place}</i></div>"), "", 1)
 }
 
+/// The HTML of a message that carried the picture of a signature, without the picture: what is
+/// opened again to be edited has no place for it.
+pub fn without_picture(html: &str, content_id: &str) -> String {
+    html.replace(
+        &format!(r#"<div><img src="cid:{content_id}" alt=""></div>"#),
+        "",
+    )
+}
+
 /// The picture of a signature as it goes inside the message, and what the HTML says to show it.
 /// `content_id`: what names it in the message; `place`: what was given to `signed`.
 pub fn embed(
@@ -98,8 +107,13 @@ pub fn embed(
         "image/gif" => "gif",
         _ => return None,
     };
+    let marker = format!("<div><i>{place}</i></div>");
+    // Without its place in the HTML there is nothing to show it: the caller drops the word.
+    if !html.contains(&marker) {
+        return None;
+    }
     let html = html.replacen(
-        &format!("<div><i>{place}</i></div>"),
+        &marker,
         &format!(r#"<div><img src="cid:{content_id}" alt=""></div>"#),
         1,
     );
@@ -181,6 +195,14 @@ mod tests {
             data: vec![],
         };
         assert!(embed(&clean, "sig42", "x", &svg).is_none());
+        // Nor without the word that holds its place.
+        assert!(embed("<div>Hola</div>", "sig42", "x", &image).is_none());
+        // And it can be taken out again.
+        let (shown, _) = embed(&clean, "sig42", "sig42@nido", &image).unwrap();
+        assert_eq!(
+            without_picture(&shown, "sig42@nido"),
+            without_place(&clean, "sig42")
+        );
     }
 
     #[test]

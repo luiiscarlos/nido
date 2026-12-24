@@ -127,8 +127,22 @@ fn jpeg(data: &[u8]) -> Result<(Vec<u8>, (u32, u32))> {
                         .map(|b| u32::from(u16::from_be_bytes([b[0], b[1]])));
                     size = w.zip(h);
                 }
-                if !matches!(marker, 0xE1..=0xED | 0xEF | 0xFE) {
-                    out.extend_from_slice(segment);
+                match marker {
+                    // JFIF without the little picture that it can carry (it may show more than the
+                    // picture does); and the Adobe note of how the colors are made.
+                    0xE0 if segment.get(4..9) == Some(b"JFIF\0") && length >= 16 => {
+                        // Marker, length, "JFIF", version, density and the size of the thumbnail.
+                        out.extend_from_slice(&segment[..18]);
+                        let n = out.len();
+                        out[n - 16..n - 14].copy_from_slice(&16u16.to_be_bytes());
+                        out[n - 2..].copy_from_slice(&[0, 0]);
+                    }
+                    0xEE if segment.get(4..9) == Some(b"Adobe") && length == 14 => {
+                        out.extend_from_slice(segment);
+                    }
+                    // Notes of any other program, comments and reserved extensions.
+                    0xE0..=0xFE => {}
+                    _ => out.extend_from_slice(segment),
                 }
                 at += 2 + length;
                 if marker == 0xDA {
@@ -186,8 +200,11 @@ fn gif(data: &[u8]) -> Result<Vec<u8>> {
                 let end = blocks(at + 2)?;
                 let whole = data.get(at..end).ok_or_else(|| refused("damaged"))?;
                 // 0xF9: the pause and transparency of a frame. 0xFF: the looping of NETSCAPE.
-                let keep =
-                    label == 0xF9 || (label == 0xFF && whole.get(3..14) == Some(b"NETSCAPE2.0"));
+                let keep = (label == 0xF9 && whole.len() == 8)
+                    || (label == 0xFF
+                        && whole.len() == 19
+                        && whole.get(2) == Some(&11)
+                        && whole.get(3..14) == Some(b"NETSCAPE2.0"));
                 if keep {
                     out.extend_from_slice(whole);
                 }
@@ -238,9 +255,17 @@ mod tests {
         s
     }
 
+    /// The body of a JFIF segment: version, density and a thumbnail of `w` by `h` with its pixels.
+    fn jfif(w: u8, h: u8, pixels: &[u8]) -> Vec<u8> {
+        let mut v = b"JFIF\0".to_vec();
+        v.extend_from_slice(&[1, 1, 0, 0, 1, 0, 1, w, h]);
+        v.extend_from_slice(pixels);
+        v
+    }
+
     fn jpeg_of(width: u16, height: u16, extra: &[Vec<u8>]) -> Vec<u8> {
         let mut v = vec![0xFF, 0xD8];
-        v.extend(segment(0xE0, b"JFIF\0"));
+        v.extend(segment(0xE0, &jfif(0, 0, &[])));
         for e in extra {
             v.extend_from_slice(e);
         }
@@ -280,6 +305,29 @@ mod tests {
     }
 
     #[test]
+    fn a_jpeg_keeps_a_plain_jfif_and_loses_thumbnails_and_unknown_notes() {
+        // The JFIF goes without its thumbnail, even if it says it has one.
+        let mut whole = vec![0xFF, 0xD8];
+        whole.extend(segment(0xE0, &jfif(2, 2, b"thumbnail-pix")));
+        whole.extend(segment(0xE0, b"JFXX\0\x10thumb-jpeg"));
+        whole.extend(segment(0xF5, b"reserved"));
+        whole.extend(segment(0xEE, b"Adobe\0\x64\0\0\0\0\x01"));
+        whole.extend(segment(0xEE, b"Adobe-with-a-long-secret-attached"));
+        let rest = jpeg_of(64, 32, &[]);
+        whole.extend_from_slice(&rest[2 + 2 + 2 + 14..]);
+        let kept = accept(&whole).unwrap().data;
+        for gone in [&b"thumbnail"[..], b"JFXX", b"reserved", b"secret"] {
+            assert!(!kept.windows(gone.len()).any(|w| w == gone), "{gone:?}");
+        }
+        assert!(kept.windows(5).any(|w| w == b"Adobe"));
+        let mut plain = vec![0xFF, 0xD8];
+        plain.extend(segment(0xE0, &jfif(0, 0, &[])));
+        plain.extend(segment(0xEE, b"Adobe\0\x64\0\0\0\0\x01"));
+        plain.extend_from_slice(&rest[2 + 2 + 2 + 14..]);
+        assert_eq!(kept, plain);
+    }
+
+    #[test]
     fn what_follows_the_end_of_a_jpeg_and_what_hides_between_its_scans_is_left_out() {
         let mut whole = jpeg_of(64, 32, &[]);
         whole.extend_from_slice(&segment(0xE1, b"http://ns.adobe.com/xap/1.0/\0GPS-xmp"));
@@ -314,12 +362,14 @@ mod tests {
         gif.extend_from_slice(b"XMP DataXMP");
         gif.extend_from_slice(&[3, b'G', b'P', b'S', 0]);
         gif.extend_from_slice(&[0x21, 0xF9, 4, 0, 0, 0, 0, 0]);
+        // A pause block that carries more than it should is not kept.
+        gif.extend_from_slice(&[0x21, 0xF9, 5, 1, 2, 3, 4, 5, 3, b'P', b'I', b'I', 0]);
         let frame = [0x2C, 0, 0, 0, 0, 10, 0, 20, 0, 0, 2, 2, 0x44, 0x01, 0];
         gif.extend_from_slice(&frame);
         gif.extend_from_slice(&[0x3B]);
         gif.extend_from_slice(b"after");
         let kept = accept(&gif).unwrap();
-        for gone in [&b"note"[..], b"XMP", b"GPS", b"after"] {
+        for gone in [&b"note"[..], b"XMP", b"GPS", b"after", b"PII"] {
             assert!(!kept.data.windows(gone.len()).any(|w| w == gone));
         }
         assert!(kept.data.ends_with(&[0x3B]));

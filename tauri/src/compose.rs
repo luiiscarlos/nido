@@ -395,7 +395,16 @@ pub fn as_form(id: Option<String>, account: String, m: OutgoingMessage) -> OpenD
         let emails: Vec<_> = all.iter().map(|a| a.email.as_str()).collect();
         emails.join(", ")
     };
-    let written = m.body.html.as_deref().map(nido_app::format::editable);
+    // What the HTML showed from inside (the picture of a signature) is not there to edit, and
+    // missing it is no loss of formatting that the person should be told about.
+    let html = m
+        .attachments
+        .iter()
+        .filter_map(|a| a.content_id.as_deref())
+        .fold(m.body.html.clone(), |html, id| {
+            html.map(|h| nido_app::signatures::without_picture(&h, id))
+        });
+    let written = html.as_deref().map(nido_app::format::editable);
     OpenDraft {
         id,
         formatted: written.as_ref().is_some_and(|w| w.lossy),
@@ -508,9 +517,14 @@ mod tests {
                 content_id: None,
             },
         ];
+        m.body.html =
+            Some(r#"<div><b>Hola</b></div><div><img src="cid:pic@nido" alt=""></div>"#.into());
         let form = as_form(None, "a".into(), m);
         let names: Vec<_> = form.draft.files.iter().map(|f| f.name.as_str()).collect();
         assert_eq!(names, ["nota.txt"]);
+        // Nor does the picture count as formatting that the editor loses.
+        assert!(!form.formatted);
+        assert!(!form.draft.html.unwrap().contains("<img"));
     }
 
     #[test]
