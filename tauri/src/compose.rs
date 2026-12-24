@@ -10,7 +10,7 @@ use nido_domain::model::{
     Account, Address, Language, Message, MessageBody, MessageKey, OutgoingAttachment,
     OutgoingMessage,
 };
-use nido_domain::ports::{MailBackend, MailDrafts, MessageStore, Outbox};
+use nido_domain::ports::{Contacts, MailBackend, MailDrafts, MessageStore, Outbox};
 use nido_store::Store;
 use serde::{Deserialize, Serialize};
 
@@ -93,6 +93,33 @@ fn addresses(list: &str) -> impl Iterator<Item = Result<Address, Failure>> {
                 email: email.into(),
             })
         })
+}
+
+/// What is typed in a recipient field is matched against at most this many characters.
+const MAX_CONTACT_QUERY: usize = 100;
+/// Suggestions shown at once.
+const MAX_CONTACTS: usize = 6;
+
+#[derive(Serialize)]
+pub struct Contact {
+    name: Option<String>,
+    email: String,
+}
+
+/// Addresses the account has dealt with that match `text`, to suggest as recipients. Only those
+/// the recipient fields would take as they are, and without hidden characters.
+pub fn contacts(store: &Store, account: &str, text: &str) -> Result<Vec<Contact>, Failure> {
+    let account = account_of(store, account)?;
+    let text: String = printable(text).chars().take(MAX_CONTACT_QUERY).collect();
+    Ok(store
+        .contacts(&account.id, &text, MAX_CONTACTS)?
+        .into_iter()
+        .filter(|a| matches!(addresses(&a.email).collect::<Vec<_>>().as_slice(), [Ok(_)]))
+        .map(|a| Contact {
+            name: a.name.map(|n| printable(&n)).filter(|n| !n.is_empty()),
+            email: printable(&a.email),
+        })
+        .collect())
 }
 
 /// A message with only what was written; the rest is set by who calls.

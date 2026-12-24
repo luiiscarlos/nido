@@ -31,6 +31,7 @@
     "allow-save-attachment",
     "allow-remove-account",
     "allow-accounts",
+    "allow-contacts",
     "allow-sender-name",
     "allow-set-sender-name",
     "allow-add-account",

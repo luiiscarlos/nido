@@ -12,7 +12,7 @@ use nido_domain::model::{
     MessageBody, MessageHeader, MessageKey, Scope, Secret, SmartMailbox, SortBy, StoredMessage,
     SyncCursor, SyncPage, ThreadSummary, Timestamp,
 };
-use nido_domain::ports::{MessageStore, Mutes, Preferences};
+use nido_domain::ports::{Contacts, MessageStore, Mutes, Preferences};
 use rusqlite::functions::FunctionFlags;
 use rusqlite::types::Value;
 use rusqlite::{Connection, OptionalExtension, Row, params};
@@ -826,6 +826,50 @@ impl Store {
         params: impl rusqlite::Params,
     ) -> Result<Vec<MessageHeader>> {
         load(&*self.conn()?, account, sql, params)
+    }
+}
+
+impl Contacts for Store {
+    fn contacts(&self, account: &AccountId, text: &str, limit: usize) -> Result<Vec<Address>> {
+        let text = text.trim();
+        if text.is_empty() {
+            return Ok(vec![]);
+        }
+        // Escaped: `%` and `_` in what was typed are not wildcards.
+        let like = format!(
+            "%{}%",
+            text.replace('\\', "\\\\")
+                .replace('%', "\\%")
+                .replace('_', "\\_")
+        );
+        let conn = self.conn()?;
+        let mut stmt = conn
+            .prepare(&format!(
+                "WITH seen (name, email, date) AS (
+                     SELECT json_extract(a.value, '$[0]'), json_extract(a.value, '$[1]'), m.date
+                     FROM messages m, json_each(m.to_list) a WHERE m.account = ?1 {NOT_HIDDEN}
+                     UNION ALL
+                     SELECT json_extract(a.value, '$[0]'), json_extract(a.value, '$[1]'), m.date
+                     FROM messages m, json_each(m.cc_list) a WHERE m.account = ?1 {NOT_HIDDEN}
+                     UNION ALL
+                     SELECT json_extract(m.sender, '$[0]'), json_extract(m.sender, '$[1]'), m.date
+                     FROM messages m WHERE m.account = ?1 AND m.sender IS NOT NULL {NOT_HIDDEN}
+                 )
+                 SELECT max(name), max(email) FROM seen
+                 WHERE email IS NOT NULL AND lower(email) <> (SELECT lower(email) FROM accounts WHERE id = ?1)
+                   AND (email LIKE ?2 ESCAPE '\\' OR name LIKE ?2 ESCAPE '\\')
+                 GROUP BY lower(email) ORDER BY count(*) DESC, max(date) DESC, lower(email)
+                 LIMIT ?3"
+            ))
+            .map_err(db_error)?;
+        stmt.query_map(params![account.0, like, page_size(limit)], |r| {
+            Ok(Address {
+                name: r.get::<_, Option<String>>(0)?.filter(|n| !n.is_empty()),
+                email: r.get(1)?,
+            })
+        })
+        .and_then(Iterator::collect)
+        .map_err(db_error)
     }
 }
 
@@ -2877,5 +2921,83 @@ mod tests {
             })
             .unwrap();
         assert_eq!(n, 1);
+    }
+
+    #[test]
+    fn contacts_are_the_frequent_addresses_that_match_without_the_own_or_the_hidden() {
+        let s = store();
+        let a = account().id;
+        s.save_mailboxes(
+            &a,
+            &[
+                Mailbox {
+                    id: "INBOX".into(),
+                    name: "INBOX".into(),
+                    role: Some(MailboxRole::Inbox),
+                },
+                Mailbox {
+                    id: "SPAM".into(),
+                    name: "Spam".into(),
+                    role: Some(MailboxRole::Junk),
+                },
+            ],
+        )
+        .unwrap();
+        let who = |name: Option<&str>, email: &str| Address {
+            name: name.map(String::from),
+            email: email.into(),
+        };
+        let mail = |id: &str, mailbox: &str, from: Address, to: Vec<Address>| {
+            let mut h = header(id, 1, &[mailbox]);
+            h.from = Some(from);
+            h.to = to;
+            h
+        };
+        let me = who(None, "A@example.com");
+        s.apply_page(
+            &a,
+            &page(
+                vec![
+                    mail(
+                        "1",
+                        "INBOX",
+                        who(Some("Ana"), "ana@x.com"),
+                        vec![me.clone()],
+                    ),
+                    mail(
+                        "2",
+                        "INBOX",
+                        who(Some("Ana"), "ANA@x.com"),
+                        vec![me.clone()],
+                    ),
+                    mail(
+                        "3",
+                        "INBOX",
+                        me.clone(),
+                        vec![who(None, "bea@x.com"), who(None, "a_b@x.com")],
+                    ),
+                    mail("4", "SPAM", who(Some("Ana Spam"), "ana@spam.com"), vec![me]),
+                ],
+                vec![],
+                "1",
+            ),
+        )
+        .unwrap();
+        let found = |text: &str| -> Vec<(Option<String>, String)> {
+            s.contacts(&a, text, 10)
+                .unwrap()
+                .into_iter()
+                .map(|c| (c.name, c.email))
+                .collect()
+        };
+        assert_eq!(found("an"), [(Some("Ana".into()), "ana@x.com".into())]);
+        assert_eq!(found("BEA"), [(None, "bea@x.com".into())]);
+        // The own address and what is only in spam stay out; `_` and `%` are not wildcards.
+        assert!(found("example").is_empty() && found("spam").is_empty());
+        assert_eq!(found("a_b").len(), 1);
+        assert!(found("a_c").is_empty() && found("%").is_empty() && found("").is_empty());
+        assert_eq!(found("x.com").len(), 3);
+        assert_eq!(found("x.com")[0].1, "ana@x.com");
+        assert_eq!(s.contacts(&a, "x.com", 2).unwrap().len(), 2);
     }
 }

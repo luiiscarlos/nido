@@ -1,8 +1,8 @@
 import { t } from "./i18n";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { held, stays } from "./closing";
-import { type Draft, type Message, type OpenDraft, api } from "./api";
+import { type Contact, type Draft, type Message, type OpenDraft, api } from "./api";
 import { ChevronDown, Paperclip, X } from "lucide-react";
 import { Menu, btn } from "./components/ui";
 import { size } from "./format";
@@ -80,6 +80,94 @@ const base64 = (file: File) =>
 const field = "flex min-h-[42px] items-center gap-3 border-b border-border text-[13px] focus-within:border-ring";
 const name = "w-[52px] shrink-0 text-subtle-foreground";
 const input = "min-w-0 flex-1 bg-transparent outline-none! placeholder:text-subtle-foreground";
+
+/** The address being typed in a list: what follows the last separator. */
+const typing = (list: string) => list.slice(list.search(/[^,;]*$/));
+
+/** A recipient field that suggests addresses the account has dealt with. */
+function RecipientField({ account, label, value, onChange, required, autoFocus }: {
+  account: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  required?: boolean;
+  autoFocus?: boolean;
+}) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [found, setFound] = useState<Contact[]>([]);
+  const [active, setActive] = useState(-1);
+  const part = typing(value).trim();
+  useEffect(() => {
+    setFound([]);
+    if (!open || !part) return;
+    let stale = false;
+    const timer = setTimeout(() => {
+      api.contacts(account, part).then((list) => {
+        if (stale) return;
+        const listed = value.toLowerCase().split(/[,;]/).map((a) => a.trim());
+        setFound(list.filter((c) => !listed.some((a) => a === c.email.toLowerCase() || a.endsWith(`<${c.email.toLowerCase()}>`))));
+        setActive(-1);
+      }, () => {});
+    }, 150);
+    return () => { stale = true; clearTimeout(timer); };
+  }, [account, part, open]);
+  const shown = open && found.length > 0;
+  const pick = (c: Contact) => {
+    const head = value.slice(0, value.length - typing(value).length);
+    onChange(`${head}${head ? " " : ""}${c.email}, `);
+    setOpen(false);
+  };
+  const keys = (e: React.KeyboardEvent) => {
+    if (!shown) return;
+    const n = found.length;
+    if (e.key === "ArrowDown") setActive((active + 1) % n);
+    else if (e.key === "ArrowUp") setActive(active <= 0 ? n - 1 : active - 1);
+    else if ((e.key === "Enter" || e.key === "Tab") && active >= 0) pick(found[active]!);
+    else if (e.key === "Escape") { setOpen(false); e.stopPropagation(); }
+    else return;
+    e.preventDefault();
+  };
+  return (
+    <div className="relative">
+      <label className={field}>
+        <span className={name}>{label}</span>
+        <input
+          className={input}
+          value={value}
+          onChange={(e) => { onChange(e.target.value); setOpen(true); }}
+          onKeyDown={keys}
+          onBlur={() => setOpen(false)}
+          role="combobox"
+          aria-expanded={shown}
+          aria-controls={shown ? id : undefined}
+          aria-autocomplete="list"
+          aria-activedescendant={shown && active >= 0 ? `${id}-${active}` : undefined}
+          required={required}
+          autoFocus={autoFocus}
+        />
+      </label>
+      {shown && (
+        <ul id={id} role="listbox" aria-label={label} className="absolute left-16 top-[calc(100%+4px)] z-50 w-[min(420px,calc(100%-4rem))] rounded-xl border border-border bg-popover p-[5px] text-foreground shadow-lg">
+          {found.map((c, i) => (
+            <li
+              key={c.email}
+              id={`${id}-${i}`}
+              role="option"
+              aria-selected={i === active}
+              className="flex h-8 cursor-default items-baseline gap-2 rounded-lg px-2.5 pt-1.5 text-[13px] hover:bg-accent aria-selected:bg-accent"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => pick(c)}
+            >
+              {c.name && <span className="min-w-0 truncate">{c.name}</span>}
+              <span className={`min-w-0 truncate ${c.name ? "text-muted-foreground" : ""}`}>{c.email}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 interface Props {
   start: Start;
@@ -259,9 +347,9 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
             />
           </div>
         )}
-        <label className={field}><span className={name}>{t("Para")}</span><input className={input} value={to} onChange={(e) => setTo(e.target.value)} required autoFocus={!to} /></label>
-        <label className={field}><span className={name}>{t("Cc")}</span><input className={input} value={cc} onChange={(e) => setCc(e.target.value)} /></label>
-        <label className={field}><span className={name}>{t("Cco")}</span><input className={input} value={bcc} onChange={(e) => setBcc(e.target.value)} /></label>
+        <RecipientField account={account} label={t("Para")} value={to} onChange={setTo} required autoFocus={!to} />
+        <RecipientField account={account} label={t("Cc")} value={cc} onChange={setCc} />
+        <RecipientField account={account} label={t("Cco")} value={bcc} onChange={setBcc} />
         <label className={field}><span className={name}>{t("Asunto")}</span><input className={input} value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
         <MessageField value={text} html={start.html ?? null} onChange={(text, html) => { setText(text); setHtml(html); }} disabled={sending} autoFocus={!!to} spelling={spelling} correcting={correcting} onError={setError} />
         {start.formatted && <p className="pb-3 text-xs text-muted-foreground">{t("Este borrador tiene formato que Nido no puede editar, como tablas, colores o imágenes. Si lo cambias o lo envías desde aquí, se perderá.")}</p>}

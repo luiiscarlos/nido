@@ -28,6 +28,7 @@ fn main() {
             "save_attachment",
             "remove_account",
             "accounts",
+            "contacts",
             "sender_name",
             "set_sender_name",
             "add_account",
