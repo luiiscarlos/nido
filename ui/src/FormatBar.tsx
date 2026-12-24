@@ -1,10 +1,17 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
-import { ALargeSmall, AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, Italic, Link, List, ListOrdered, type LucideIcon, RemoveFormatting, Underline } from "lucide-react";
+import { ALargeSmall, AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, ChevronDown, Italic, Link, List, ListOrdered, type LucideIcon, Quote, RemoveFormatting, Strikethrough, Type, Underline } from "lucide-react";
 import { type Text, t } from "./i18n";
 import { IconButton, Menu, btn } from "./components/ui";
 import { select, selected } from "./editable";
+import { EmojiButton } from "./Emojis";
 
-type Toggle = "bold" | "italic" | "underline" | "insertUnorderedList" | "insertOrderedList";
+type Toggle = "bold" | "italic" | "underline" | "strikeThrough" | "insertUnorderedList" | "insertOrderedList";
+
+// The typefaces that go through to the mail (the same as `FONTS` in Rust).
+const fonts = ["Arial", "Georgia", "Verdana", "Courier New", "Times New Roman", "Trebuchet MS"];
+
+/** A menu button that says its value: an icon, the text and a chevron. */
+const wide = "inline-flex h-8 items-center gap-1.5 rounded-full bg-primary/6 pl-3 pr-2.5 text-[13px] hover:bg-primary/10 data-[state=open]:bg-primary/14 disabled:pointer-events-none disabled:opacity-45";
 
 // The sizes Gmail writes, so both understand each other's drafts.
 const sizes: { id: string; name: Text }[] = [
@@ -111,6 +118,8 @@ export function FormatBar({ field, disabled }: { field: RefObject<HTMLDivElement
   const inside = !!last.current && !!field.current?.contains(last.current.commonAncestorContainer);
   const on = (command: string) => inside && document.queryCommandState(command);
   const size = (inside && document.queryCommandValue("fontSize")) || "3";
+  const face = inside ? fonts.find((f) => f.toLowerCase() === String(document.queryCommandValue("fontName")).replace(/["']/g, "").toLowerCase()) : undefined;
+  const quoted = inside && String(document.queryCommandValue("formatBlock")).toLowerCase() === "blockquote";
   const alignment = alignments.find((a) => on(a.id)) ?? alignments[0];
   const icon = { size: 16, "aria-hidden": true } as const;
   const toggle = (command: Toggle, label: Text, Icon: LucideIcon) => (
@@ -121,25 +130,45 @@ export function FormatBar({ field, disabled }: { field: RefObject<HTMLDivElement
     <div className="border-b border-border py-2">
       {/* A press does not take the cursor out of the message. */}
       <div role="toolbar" aria-label={t("Formato")} className="flex flex-wrap gap-1.5" onMouseDown={(e) => e.preventDefault()}>
+        <Menu
+          label={t("Fuente")}
+          heading
+          align="start"
+          disabled={disabled}
+          tabIndex={-1}
+          onClosed={closed}
+          className={`${wide} max-w-[170px]`}
+          icon={<><Type {...icon} className="shrink-0" /><span className="truncate">{face ?? t("Fuente")}</span><ChevronDown size={12} aria-hidden className="shrink-0 opacity-70" /></>}
+          groups={[fonts.map((f) => ({ label: f, checked: f === face, select: () => { chosen.current = () => run("fontName", f); } }))]}
+        />
+        <Menu
+          label={t("Tamaño del texto")}
+          heading
+          align="start"
+          disabled={disabled}
+          tabIndex={-1}
+          onClosed={closed}
+          className={wide}
+          icon={<><ALargeSmall {...icon} size={18} className="shrink-0" /><span className="truncate">{t(sizes.find((s) => s.id === size)?.name ?? "Normal")}</span><ChevronDown size={12} aria-hidden className="shrink-0 opacity-70" /></>}
+          groups={[sizes.map((s) => ({ label: t(s.name), checked: s.id === size, select: () => { chosen.current = () => run("fontSize", s.id); } }))]}
+        />
         <div className={group}>
           {toggle("bold", "Negrita (Ctrl B)", Bold)}
           {toggle("italic", "Cursiva (Ctrl I)", Italic)}
           {toggle("underline", "Subrayado (Ctrl U)", Underline)}
+          {toggle("strikeThrough", "Tachado", Strikethrough)}
         </div>
         <div className={group}>
-          <Menu label={t("Tamaño del texto")} heading align="start" disabled={disabled} tabIndex={-1} onClosed={closed} icon={<ALargeSmall {...icon} size={18} />} groups={[
-            sizes.map((s) => ({ label: t(s.name), checked: s.id === size, select: () => { chosen.current = () => run("fontSize", s.id); } })),
-          ]} />
           <Menu label={t("Alineación")} heading align="start" disabled={disabled} tabIndex={-1} onClosed={closed} icon={<alignment.Icon {...icon} />} groups={[
             alignments.map((a) => ({ label: t(a.name), Icon: a.Icon, checked: a === alignment, select: () => { chosen.current = () => run(a.id); } })),
           ]} />
-        </div>
-        <div className={group}>
           {toggle("insertUnorderedList", "Lista con viñetas", List)}
           {toggle("insertOrderedList", "Lista numerada", ListOrdered)}
         </div>
         <div className={group}>
+          <IconButton label={t("Cita")} aria-pressed={quoted} disabled={disabled} tabIndex={-1} onClick={() => run("formatBlock", quoted ? "div" : "blockquote")}><Quote {...icon} /></IconButton>
           <IconButton label={t("Enlace")} aria-pressed={inside && !!linkAt(last.current)} aria-expanded={link !== null} disabled={disabled} tabIndex={-1} onClick={() => (link === null ? setLink(linkAt(last.current)?.getAttribute("href") ?? "") : closeLink())}><Link {...icon} /></IconButton>
+          <EmojiButton disabled={disabled} tabIndex={-1} onPick={(emoji) => run("insertText", emoji)} />
           <IconButton label={t("Quitar formato")} disabled={disabled} tabIndex={-1} onClick={() => { run("removeFormat"); document.execCommand("unlink"); }}><RemoveFormatting {...icon} /></IconButton>
         </div>
       </div>

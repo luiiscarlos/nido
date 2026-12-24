@@ -1001,6 +1001,7 @@ impl<A: Authenticator + Send + Sync> MailDrafts for GmailBackend<A> {
             to: h.to,
             cc: h.cc,
             bcc: h.bcc,
+            reply_to: h.reply_to,
             subject: h.subject.unwrap_or_default(),
             body: MessageBody {
                 text: Some(parsed.body.text.unwrap_or_default()),
@@ -1144,6 +1145,7 @@ mod tests {
             to: vec![me],
             cc: vec![],
             bcc: vec![],
+            reply_to: vec![],
             subject: "Hola".into(),
             body: MessageBody {
                 text: Some("texto".into()),

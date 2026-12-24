@@ -16,7 +16,7 @@ const SAVE_AFTER = 3000;
 
 /** What a new form starts with. */
 export type Start = Pick<Draft, "account" | "mode" | "to" | "subject"> &
-  Partial<Pick<Draft, "cc" | "bcc" | "text" | "html">> & { files?: File[]; saved?: string; formatted?: boolean; /** Its message in the outbox. */ queued?: number };
+  Partial<Pick<Draft, "cc" | "bcc" | "replyTo" | "text" | "html">> & { files?: File[]; saved?: string; formatted?: boolean; /** Its message in the outbox. */ queued?: number };
 
 const prefixed = (prefix: string, subject: string) =>
   subject.toLowerCase().startsWith(prefix.toLowerCase()) ? subject : `${prefix} ${subject}`.trim();
@@ -78,7 +78,7 @@ const base64 = (file: File) =>
   });
 
 const field = "flex min-h-[42px] items-center gap-3 border-b border-border text-[13px] focus-within:border-ring";
-const name = "w-[52px] shrink-0 text-subtle-foreground";
+const name = "w-[78px] shrink-0 text-subtle-foreground";
 const input = "min-w-0 flex-1 bg-transparent outline-none! placeholder:text-subtle-foreground";
 
 /** The address being typed in a list: what follows the last separator. */
@@ -208,7 +208,7 @@ function RecipientField({ account, label, value, onChange, required, autoFocus, 
         {end}
       </div>
       {shown && (
-        <ul id={id} role="listbox" aria-label={label} className="absolute left-16 top-[calc(100%+4px)] z-50 w-[min(420px,calc(100%-4rem))] rounded-xl border border-border bg-popover p-[5px] text-foreground shadow-lg">
+        <ul id={id} role="listbox" aria-label={label} className="absolute left-[90px] top-[calc(100%+4px)] z-50 w-[min(420px,calc(100%-90px))] rounded-xl border border-border bg-popover p-[5px] text-foreground shadow-lg">
           {found.map((c, i) => (
             <li
               key={c.email}
@@ -254,6 +254,8 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
   // Cc and Bcc are out of the way until they are asked for, or they have someone.
   const [showCc, setShowCc] = useState(cc !== "");
   const [showBcc, setShowBcc] = useState(bcc !== "");
+  const [answersTo, setAnswersTo] = useState(listed(start.replyTo ?? ""));
+  const [showAnswersTo, setShowAnswersTo] = useState(answersTo !== "");
   const [subject, setSubject] = useState(start.subject);
   const [text, setText] = useState(start.text ?? "");
   const [html, setHtml] = useState(start.html ?? null);
@@ -293,7 +295,7 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
   }, [account, start.mode.kind]);
 
   // What the form says now, for the code that runs after a wait, and what Gmail has of it.
-  const fields = [account, to, cc, bcc, subject, text, files, html] as const;
+  const fields = [account, to, cc, bcc, subject, text, files, html, answersTo] as const;
   const form = useRef(fields);
   form.current = fields;
   const signatureNow = useRef(signature);
@@ -312,14 +314,14 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
   const closing = useRef(false);
   const changed = () => form.current.some((value, i) => value !== kept.current[i]);
 
-  const draftOf = async ([account, to, cc, bcc, subject, text, files, html]: typeof fields): Promise<Draft> => {
+  const draftOf = async ([account, to, cc, bcc, subject, text, files, html, answersTo]: typeof fields): Promise<Draft> => {
     if (files.reduce((n, f) => n + f.size, 0) > MAX_FILES) throw t("los adjuntos pasan de 18 MB");
     const encoded = files.map(async (f) => ({
       name: f.name,
       contentType: f.type || "application/octet-stream",
       data: await base64(f),
     }));
-    return { account, mode: start.mode, to, cc, bcc, subject, text, html, files: await Promise.all(encoded), signature: signatureNow.current };
+    return { account, mode: start.mode, to, cc, bcc, replyTo: answersTo, subject, text, html, files: await Promise.all(encoded), signature: signatureNow.current };
   };
 
   // One request at a time: two saves at once would leave two drafts.
@@ -450,15 +452,17 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
           onChange={setTo}
           required
           autoFocus={!to}
-          end={(!showCc || !showBcc) && (
+          end={(!showCc || !showBcc || !showAnswersTo) && (
             <span className="flex shrink-0 gap-0.5">
               {!showCc && <button type="button" className={`${btn.ghost} h-7 px-2.5 text-xs text-muted-foreground`} onClick={() => setShowCc(true)}>{t("Cc")}</button>}
               {!showBcc && <button type="button" className={`${btn.ghost} h-7 px-2.5 text-xs text-muted-foreground`} onClick={() => setShowBcc(true)}>{t("Cco")}</button>}
+              {!showAnswersTo && <button type="button" className={`${btn.ghost} h-7 px-2.5 text-xs text-muted-foreground`} onClick={() => setShowAnswersTo(true)}>{t("Responder a")}</button>}
             </span>
           )}
         />
         {showCc && <RecipientField account={account} label={t("Cc")} value={cc} onChange={setCc} autoFocus={cc === ""} />}
         {showBcc && <RecipientField account={account} label={t("Cco")} value={bcc} onChange={setBcc} autoFocus={bcc === ""} />}
+        {showAnswersTo && <RecipientField account={account} label={t("Responder a")} value={answersTo} onChange={setAnswersTo} autoFocus={answersTo === ""} />}
         <label className={field}><span className={name}>{t("Asunto")}</span><input className={input} value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
         <MessageField value={text} html={start.html ?? null} onChange={(text, html) => { setText(text); setHtml(html); }} disabled={sending} autoFocus={!!to} spelling={spelling} correcting={correcting} onError={setError} />
         {start.formatted && <p className="pb-3 text-xs text-muted-foreground">{t("Este borrador tiene formato que Nido no puede editar, como tablas, colores o imágenes. Si lo cambias o lo envías desde aquí, se perderá.")}</p>}

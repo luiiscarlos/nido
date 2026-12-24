@@ -22,19 +22,16 @@ pub enum Notices {
 }
 
 const READ: &str = "read";
-const TRASH: &str = "trash";
 const CLOSE: &str = "close";
 
-/// The buttons of a notice, as (text, what it does). Several messages are not thrown away at once:
-/// the notice does not show them all.
-fn buttons(messages: usize, language: Language) -> Vec<(&'static str, &'static str)> {
-    let (read, trash, close) = match language {
-        Language::Spanish => ("Marcar como leído", "Mover a la papelera", "Cerrar"),
-        Language::English => ("Mark as read", "Move to trash", "Close"),
+/// The buttons of a notice, as (text, what it does). Nothing is thrown away from here: the notice
+/// does not show the whole message, and it can be a bad one.
+fn buttons(language: Language) -> Vec<(&'static str, &'static str)> {
+    let (read, close) = match language {
+        Language::Spanish => ("Marcar como leído", "Cerrar"),
+        Language::English => ("Mark as read", "Close"),
     };
-    let mut all = vec![(read, READ), (trash, TRASH), (close, CLOSE)];
-    all.retain(|(_, does)| messages == 1 || *does != TRASH);
-    all
+    vec![(read, READ), (close, CLOSE)]
 }
 
 pub fn tell(
@@ -54,20 +51,19 @@ pub fn tell(
         return;
     };
     let keys: Vec<MessageKey> = new.iter().map(|h| h.key.clone()).collect();
-    let buttons = buttons(keys.len(), language);
+    let buttons = buttons(language);
     let (handle, store) = (app.clone(), store.clone());
     let pressed = move |does: &str| {
-        let trash = match does {
-            READ => false,
-            TRASH => true,
+        match does {
+            READ => {}
             CLOSE => return,
             _ => return to_front(&handle),
-        };
+        }
         let (app, store, keys) = (handle.clone(), store.clone(), keys.clone());
         tauri::async_runtime::spawn(async move {
             let mut failed = false;
             for key in &keys {
-                failed |= change(&store, key, trash).await.is_err();
+                failed |= mark_read(&store, key).await.is_err();
             }
             // The window may be gone: nobody to tell.
             let _ = app.emit("mail-changed", ());
@@ -84,20 +80,15 @@ pub fn tell(
     show(app, &title, &text, &buttons, pressed);
 }
 
-/// To the trash, or marked as read. Only that message: the notice does not show the rest of its
-/// conversation, and whoever writes can put a message in one.
-async fn change(store: &Store, key: &MessageKey, trash: bool) -> Result<bool, Failure> {
+/// Marked as read. Only that message: the notice does not show the rest of its conversation, and
+/// whoever writes can put a message in one.
+async fn mark_read(store: &Store, key: &MessageKey) -> Result<bool, Failure> {
     let backend = backend_of(store, &key.account.0)?;
-    let done = if trash {
-        nido_app::actions::trash(&backend, store, key).await
-    } else {
-        let read = Change {
-            seen: Some(true),
-            ..Change::default()
-        };
-        nido_app::actions::modify(&backend, store, key, &read).await
+    let read = Change {
+        seen: Some(true),
+        ..Change::default()
     };
-    Ok(done?)
+    Ok(nido_app::actions::modify(&backend, store, key, &read).await?)
 }
 
 /// `pressed` gets what the button does, or nothing if it was the notice itself.
@@ -169,12 +160,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_one_message_can_be_thrown_away_from_a_notice() {
-        let does = |messages| -> Vec<_> {
-            let all = buttons(messages, Language::English);
-            all.into_iter().map(|(_, does)| does).collect()
-        };
-        assert_eq!(does(1), [READ, TRASH, CLOSE]);
-        assert_eq!(does(2), [READ, CLOSE]);
+    fn a_notice_only_marks_as_read_or_closes() {
+        for language in [Language::Spanish, Language::English] {
+            let does: Vec<_> = buttons(language)
+                .into_iter()
+                .map(|(_, does)| does)
+                .collect();
+            assert_eq!(does, [READ, CLOSE]);
+        }
     }
 }

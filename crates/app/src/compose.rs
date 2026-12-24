@@ -53,6 +53,7 @@ fn outgoing(
         to,
         cc: vec![],
         bcc: vec![],
+        reply_to: vec![],
         subject,
         body,
         in_reply_to: None,

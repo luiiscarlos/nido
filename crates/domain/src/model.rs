@@ -338,6 +338,8 @@ pub struct OutgoingMessage {
     pub to: Vec<Address>,
     pub cc: Vec<Address>,
     pub bcc: Vec<Address>,
+    /// `Reply-To`: where the answers go, if not to `from`.
+    pub reply_to: Vec<Address>,
     pub subject: String,
     pub body: MessageBody,
     /// `Message-ID` del mensaje al que se responde.
@@ -488,6 +490,7 @@ mod tests {
             to: vec![ana.clone()],
             cc: vec![ana.clone()],
             bcc: vec![ana.clone()],
+            reply_to: vec![],
             subject: "privado".into(),
             body: MessageBody::default(),
             in_reply_to: Some("privado".into()),

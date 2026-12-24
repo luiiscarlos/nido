@@ -64,6 +64,9 @@ pub struct Draft {
     to: String,
     cc: String,
     bcc: String,
+    /// Where the answers go, if not to the account.
+    #[serde(default, rename = "replyTo")]
+    reply_to: String,
     subject: String,
     text: String,
     /// What was written with its formatting, if it has any.
@@ -133,6 +136,7 @@ fn written(from: Address, text: String) -> OutgoingMessage {
         to: vec![],
         cc: vec![],
         bcc: vec![],
+        reply_to: vec![],
         subject: String::new(),
         body: MessageBody {
             text: Some(text),
@@ -158,6 +162,7 @@ async fn outgoing(
         addresses(field).filter(|a| finished || a.is_ok()).collect()
     };
     let (to, cc, bcc) = (list(&draft.to)?, list(&draft.cc)?, list(&draft.bcc)?);
+    let reply_to = list(&draft.reply_to)?;
     if finished && to.is_empty() {
         return Err("noRecipient".into());
     }
@@ -245,6 +250,7 @@ async fn outgoing(
     };
     // What the person sees in the form is what is sent.
     (message.to, message.cc, message.bcc) = (to, cc, bcc);
+    message.reply_to = reply_to;
     message.subject = draft.subject;
     message.attachments.extend(files);
     Ok((account, backend, message))
@@ -369,6 +375,7 @@ pub fn as_form(id: Option<String>, account: String, m: OutgoingMessage) -> OpenD
             to: list(&m.to),
             cc: list(&m.cc),
             bcc: list(&m.bcc),
+            reply_to: list(&m.reply_to),
             subject: m.subject,
             text: m.body.text.unwrap_or_default().replace("\r\n", "\n"),
             html: written.and_then(|w| w.html),

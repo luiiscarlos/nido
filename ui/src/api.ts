@@ -151,6 +151,8 @@ export interface Draft {
   to: string;
   cc: string;
   bcc: string;
+  /** Where the answers go, if not to the account. */
+  replyTo: string;
   subject: string;
   text: string;
   /** What was written with its formatting; Rust sanitises it on the way in and out. `null`: only text. */

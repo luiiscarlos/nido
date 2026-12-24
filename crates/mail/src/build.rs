@@ -93,6 +93,9 @@ pub fn build_draft(m: &OutgoingMessage) -> Result<Vec<u8>> {
     for a in &m.bcc {
         b = b.bcc(mailbox(a)?);
     }
+    for a in &m.reply_to {
+        b = b.reply_to(mailbox(a)?);
+    }
     if let Some(id) = &m.in_reply_to {
         b = b.in_reply_to(message_id(id)?);
     }
@@ -165,6 +168,7 @@ mod tests {
             to: vec![addr("ana@example.com")],
             cc: vec![],
             bcc: vec![addr("oculto@example.com")],
+            reply_to: vec![addr("ventas@example.com")],
             subject: "Hola".into(),
             body: MessageBody {
                 text: Some("texto".into()),
@@ -193,6 +197,8 @@ mod tests {
         let text = String::from_utf8(raw).unwrap();
         assert!(text.contains("In-Reply-To: <abc@example.com>"));
         assert!(text.contains("oculto@example.com"));
+        assert!(text.contains("Reply-To: ventas@example.com"));
+        assert_eq!(parsed.headers.reply_to[0].email, "ventas@example.com");
     }
 
     #[test]

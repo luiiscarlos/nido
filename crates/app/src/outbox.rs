@@ -299,6 +299,7 @@ mod tests {
             to: vec![me],
             cc: vec![],
             bcc: vec![],
+            reply_to: vec![],
             subject: subject.into(),
             body: MessageBody::default(),
             in_reply_to: None,

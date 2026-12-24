@@ -33,6 +33,7 @@ fn message_json(m: &OutgoingMessage) -> Value {
         "to": list(&m.to),
         "cc": list(&m.cc),
         "bcc": list(&m.bcc),
+        "reply_to": list(&m.reply_to),
         "subject": m.subject,
         "text": m.body.text,
         "html": m.body.html,
@@ -51,12 +52,18 @@ fn message_from(v: &Value, attachments: Vec<OutgoingAttachment>) -> Option<Outgo
             .map(address_from_json)
             .collect::<Option<Vec<_>>>()
     };
+    // Missing in what was kept before Reply-To could be written; if it is there, it must be right.
+    let reply_to = match v.get("reply_to") {
+        None => vec![],
+        Some(_) => list("reply_to")?,
+    };
     let references = v["references"].as_array()?.iter();
     Some(OutgoingMessage {
         from: address_from_json(&v["from"])?,
         to: list("to")?,
         cc: list("cc")?,
         bcc: list("bcc")?,
+        reply_to,
         subject: text("subject")?,
         body: MessageBody {
             text: text("text"),
@@ -244,6 +251,16 @@ mod tests {
     use crate::tests::{account, store};
     use nido_domain::model::Address;
 
+    #[test]
+    fn a_message_kept_before_reply_to_existed_is_still_read() {
+        let mut json = message_json(&message("viejo"));
+        assert_eq!(json["reply_to"].as_array().map(Vec::len), Some(1));
+        json.as_object_mut().unwrap().remove("reply_to");
+        let m = message_from(&json, vec![]).unwrap();
+        assert!(m.reply_to.is_empty());
+        assert_eq!(m.subject, "viejo");
+    }
+
     fn message(subject: &str) -> OutgoingMessage {
         let who = |name: Option<&str>, email: &str| Address {
             name: name.map(Into::into),
@@ -254,6 +271,7 @@ mod tests {
             to: vec![who(None, "b@example.com")],
             cc: vec![who(None, "c@example.com")],
             bcc: vec![who(None, "d@example.com")],
+            reply_to: vec![who(None, "r@example.com")],
             subject: subject.into(),
             body: MessageBody {
                 text: Some("línea\n\"dos\"".into()),

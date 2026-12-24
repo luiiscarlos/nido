@@ -7,10 +7,13 @@ Newest first. Each published version has its `v*` tag and its page on GitHub *Re
 ### New
 - Undo send: after pressing Send the message is held for a few seconds (5 by default; 10, 30, 60 or none in Settings → Writing) and a floating notice offers "Undo" to bring it back to the editor, with a line showing the time left.
 - Signatures: several per account with formatting, one of them the default. Write them in Settings → Signatures; new messages, replies and forwards start with the default one, and the "Signature" menu next to "Attach" changes or removes it. It goes under what you wrote, above the quoted message.
+- Reply-To: a "Reply to" button next to "To" opens a field with the address the answers should go to.
+- Formatting bar: Font and Size are buttons that show their value, and there are new buttons for strikethrough, quote and emojis. Fonts: Arial, Georgia, Verdana, Courier New, Times New Roman and Trebuchet MS.
 - Recipient suggestions: typing in "To", "Cc" or "Bcc" offers the addresses of the account you have written to or heard from, most frequent first. Nothing leaves your computer.
 
 ### Changes
 - Recipients become badges once they are written: a comma, Enter, leaving the field or choosing a suggestion closes the address, and Backspace removes a whole one. Cc and Bcc are buttons next to "To" that open their rows.
+- The new-mail notice on Windows keeps only "Mark as read" and "Close": the "Move to trash" button is gone.
 - Tab accepts the suggestion (the first one, or the one marked with the arrows) without reaching for the mouse.
 - Tab no longer stops at the buttons of the formatting bar, and their focus ring follows the shape of the button.
 - The name is written "Nido" with a capital letter in the tray icon menu, the notifications and the messages inside the app.
