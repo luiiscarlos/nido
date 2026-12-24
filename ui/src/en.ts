@@ -359,6 +359,7 @@ export const en = {
   Emojis: "Emojis",
   Fuente: "Font",
   Listas: "Lists",
+  "Más opciones": "More options",
   "Estilo del texto": "Text style",
   Tachado: "Strikethrough",
   Cita: "Quote",

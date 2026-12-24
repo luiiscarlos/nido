@@ -80,8 +80,8 @@ const base64 = (file: File) =>
     reader.readAsDataURL(file);
   });
 
-const field = "flex min-h-[42px] items-center gap-3 border-b border-border text-[13px] focus-within:border-ring";
-const name = "w-[78px] shrink-0 text-subtle-foreground";
+const field = "flex min-h-[42px] items-center gap-2 border-b border-border text-[13px] focus-within:border-ring";
+const name = "w-[72px] shrink-0 text-subtle-foreground";
 const input = "min-w-0 flex-1 bg-transparent outline-none! placeholder:text-subtle-foreground";
 
 /** The address being typed in a list: what follows the last separator. */
@@ -120,18 +120,20 @@ function RecipientField({ account, label, value, onChange, required, autoFocus, 
   /** The first row, where the focus goes back to when another one closes. */
   primary?: boolean;
   /** The row can be closed: with a button, and by itself after a while with nobody in it. */
-  onClose?: () => void;
+  onClose?: (hadFocus: boolean) => void;
 }) {
   const id = useId();
   const box = useRef<HTMLInputElement>(null);
   const [focused, setFocused] = useState(false);
-  const close = useRef(onClose);
-  close.current = onClose;
+  const row = useRef<HTMLDivElement>(null);
+  // Whoever closes it is told whether the focus was in the row, to take it somewhere else only then.
+  const close = useRef(() => {});
+  close.current = () => onClose?.(!!row.current?.contains(document.activeElement));
   const closable = !!onClose;
   useEffect(() => {
     if (!closable || focused || value !== "") return;
     // Not while the window is in the background: whoever comes back finds the row where it was.
-    const timer = setTimeout(() => document.hasFocus() && close.current?.(), IDLE);
+    const timer = setTimeout(() => document.hasFocus() && close.current(), IDLE);
     return () => clearTimeout(timer);
   }, [closable, focused, value]);
   const chips = made(value);
@@ -184,7 +186,7 @@ function RecipientField({ account, label, value, onChange, required, autoFocus, 
       } else pick(chosen);
     } else if (e.key === "Escape" && shown) { setOpen(false); e.stopPropagation(); }
     // Nothing in a row that can be closed: Escape closes it.
-    else if (e.key === "Escape" && onClose && value === "") { e.stopPropagation(); onClose(); }
+    else if (e.key === "Escape" && onClose && value === "") { e.stopPropagation(); close.current(); }
     // Enter in a recipient field never sends the message: the button does.
     else if (e.key === "Enter") settle();
     else return;
@@ -192,8 +194,9 @@ function RecipientField({ account, label, value, onChange, required, autoFocus, 
   };
   return (
     <div className="relative">
-      <div className={`${field} py-1`} onClick={() => box.current?.focus()}>
-        <span className={name}>{label}</span>
+      {/* The label and what is at the end stay on the first line: the addresses wrap below them. */}
+      <div ref={row} className={`${field} items-start! py-[7px]`} onClick={() => box.current?.focus()}>
+        <span className={`${name} flex h-7 items-center`}>{label}</span>
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
           {chips.map((a, i) => (
             // By address, so that taking one out does not make the others come in again.
@@ -229,16 +232,17 @@ function RecipientField({ account, label, value, onChange, required, autoFocus, 
           required={required && chips.length === 0}
           autoFocus={autoFocus}
         />
+        {/* With the input, at the end of the last line: the addresses use the whole width. */}
+        {end && <div className="ml-auto flex h-7 shrink-0 items-center">{end}</div>}
         </div>
-        {end}
         {onClose && (
-          <button type="button" className="grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground" aria-label={t("Quitar {name}", { name: label })} onClick={(e) => { e.stopPropagation(); onClose(); }}>
+          <button type="button" className="grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground" aria-label={t("Quitar {name}", { name: label })} onClick={(e) => { e.stopPropagation(); onClose(true); }}>
             <X size={14} aria-hidden />
           </button>
         )}
       </div>
       {shown && (
-        <ul id={id} role="listbox" aria-label={label} className="absolute left-[90px] top-[calc(100%+4px)] z-50 w-[min(420px,calc(100%-90px))] rounded-xl border border-border bg-popover p-[5px] text-foreground shadow-lg">
+        <ul id={id} role="listbox" aria-label={label} className="absolute left-20 top-[calc(100%+4px)] z-50 w-[min(420px,calc(100%-80px))] rounded-xl border border-border bg-popover p-[5px] text-foreground shadow-lg">
           {found.map((c, i) => (
             <li
               key={c.email}
@@ -493,9 +497,9 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
         />
         {/* Closing takes the addresses out too: nobody stays in the message without showing. The
             focus goes back to "To" first, so that it is not lost with the row. */}
-        <Reveal open={showCc}><RecipientField account={account} label={t("Cc")} value={cc} onChange={setCc} autoFocus={cc === ""} onClose={() => { backToFirst(); setCc(""); setShowCc(false); }} /></Reveal>
-        <Reveal open={showBcc}><RecipientField account={account} label={t("Cco")} value={bcc} onChange={setBcc} autoFocus={bcc === ""} onClose={() => { backToFirst(); setBcc(""); setShowBcc(false); }} /></Reveal>
-        <Reveal open={showAnswersTo}><RecipientField account={account} label={t("Responder a")} value={answersTo} onChange={setAnswersTo} autoFocus={answersTo === ""} onClose={() => { backToFirst(); setAnswersTo(""); setShowAnswersTo(false); }} /></Reveal>
+        <Reveal open={showCc}><RecipientField account={account} label={t("Cc")} value={cc} onChange={setCc} autoFocus={cc === ""} onClose={(had) => { if (had) backToFirst(); setCc(""); setShowCc(false); }} /></Reveal>
+        <Reveal open={showBcc}><RecipientField account={account} label={t("Cco")} value={bcc} onChange={setBcc} autoFocus={bcc === ""} onClose={(had) => { if (had) backToFirst(); setBcc(""); setShowBcc(false); }} /></Reveal>
+        <Reveal open={showAnswersTo}><RecipientField account={account} label={t("Responder a")} value={answersTo} onChange={setAnswersTo} autoFocus={answersTo === ""} onClose={(had) => { if (had) backToFirst(); setAnswersTo(""); setShowAnswersTo(false); }} /></Reveal>
         <label className={field}><span className={name}>{t("Asunto")}</span><input className={input} value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
         <MessageField value={text} html={start.html ?? null} onChange={(text, html) => { setText(text); setHtml(html); }} disabled={sending} autoFocus={!!to} spelling={spelling} correcting={correcting} onError={setError} />
         {start.formatted && <p className="pb-3 text-xs text-muted-foreground">{t("Este borrador tiene formato que Nido no puede editar, como tablas, colores o imágenes. Si lo cambias o lo envías desde aquí, se perderá.")}</p>}

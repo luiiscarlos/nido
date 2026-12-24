@@ -672,7 +672,9 @@ function App() {
       />
       </div>
       <div className={`row-start-1 min-w-0 ${pane === "right" ? "col-start-3" : "col-start-2"}`}>
-        <div data-tauri-drag-region className="@container relative flex h-[52px] shrink-0 items-center gap-1 border-b border-border bg-header pl-3 pr-[124px]">
+        {/* Three columns: what is to the left (at least as wide as the window buttons, which are to the right), the actions, and the room of the window buttons. So the actions are in the middle of the pane, and not in the middle of what is left. */}
+        <div data-tauri-drag-region className="@container relative grid h-[52px] shrink-0 grid-cols-[minmax(124px,max-content)_minmax(0,1fr)_124px] items-center border-b border-border bg-header">
+          <div data-tauri-drag-region className="flex items-center gap-1 pl-3">
           {covering && open && !draft && (
             <IconButton label={t("Volver a la lista")} onClick={() => setOpen(null)}><ArrowLeft size={16} aria-hidden /></IconButton>
           )}
@@ -685,6 +687,7 @@ function App() {
             <SquarePen size={16} aria-hidden />
             <span className="@max-[660px]:hidden">{t("Redactar")}</span>
           </button>
+          </div>
           <Toolbar
             key={open ? `${open.account}/${open.id}` : ""}
             open={draft ? null : open}
@@ -699,6 +702,7 @@ function App() {
             }}
             onClearMarks={() => setMarks(new Map())}
           />
+          <span data-tauri-drag-region aria-hidden />
         </div>
         {note && <p role="status" className="px-6 py-3 text-[13px] text-muted-foreground">{note}</p>}
         {(actError ?? error) && <p role="alert" className="px-6 py-3 text-[13px]">{actError ?? error}</p>}

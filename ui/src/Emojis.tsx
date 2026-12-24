@@ -16,14 +16,14 @@ const groups: { name: Text; emojis: string }[] = [
 const each = (text: string) => [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text)].map((s) => s.segment);
 
 /** A button that opens the emojis. `onPick` runs once it is closed, for it to put the emoji in. */
-export function EmojiButton({ disabled, onPick, tabIndex }: { disabled?: boolean; onPick: (emoji: string) => void; tabIndex?: number }) {
+export function EmojiButton({ disabled, onPick, tabIndex, className = btn.icon }: { disabled?: boolean; onPick: (emoji: string) => void; tabIndex?: number; className?: string }) {
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Tooltip.Root>
         <Tooltip.Trigger asChild>
-          <Popover.Trigger className={btn.icon} aria-label={t("Emojis")} disabled={disabled} tabIndex={tabIndex}>
+          <Popover.Trigger className={className} aria-label={t("Emojis")} disabled={disabled} tabIndex={tabIndex}>
             <Smile size={16} aria-hidden />
           </Popover.Trigger>
         </Tooltip.Trigger>

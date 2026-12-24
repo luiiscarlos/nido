@@ -350,7 +350,6 @@ export function ThreadList(props: Props) {
   }
   const empty = !loading && pinned.length === 0 && threads.length === 0;
   const visible = [...pinned, ...threads];
-  const some = visible.some((t) => props.marks.has(`${t.account}/${t.id}`));
   const all = visible.length > 0 && visible.every((t) => props.marks.has(`${t.account}/${t.id}`));
   const search = useRef<HTMLInputElement>(null);
   const onSearch = useRef(props.onSearch);
@@ -385,14 +384,20 @@ export function ThreadList(props: Props) {
           >
             {title}
           </h1>
-          <div className={`${btn.group} ml-2`}>
+          {/* While selecting it becomes "Cancel", and the filter gives way. */}
+          {!props.instead && (
+            <button type="button" className="ml-2 inline-flex h-8 shrink-0 items-center rounded-full bg-primary/6 px-3.5 text-[13px] hover:bg-primary/14 disabled:pointer-events-none disabled:opacity-45" disabled={!props.selecting && visible.length === 0} onClick={() => props.onSelecting(!props.selecting)}>{tr(props.selecting ? "Cancelar" : "Seleccionar")}</button>
+          )}
+          <div className={`${btn.group} ml-1`}>
           {/* Results come by date, from the server too. */}
-          {!props.instead && !props.selecting && !props.query.trim() && <ListTools sort={props.sort} filters={props.filters} onSort={props.onSort} onFilters={props.onFilters} />}
+          <ListTools sort={props.sort} filters={props.filters} onSort={props.onSort} onFilters={props.onFilters} gone={!!props.instead || props.selecting || !!props.query.trim()} />
           <Menu
             label={tr("Opciones")}
             icon={<Ellipsis size={16} aria-hidden />}
             align="end"
             groups={[[
+              // Where "select all" went from under the search box.
+              !props.instead && props.selecting && { label: tr(more ? "Seleccionar las cargadas" : "Seleccionar todo"), Icon: SquareCheck, checked: all, disabled: visible.length === 0, select: () => props.onMarkAll(visible) },
               { label: tr("Sincronizar ahora"), Icon: RefreshCw, disabled: props.busy !== null || !props.hasAccounts, select: props.onSync },
             ], [
               { label: tr("Ajustes"), Icon: Settings, select: props.onSettings },
@@ -426,20 +431,6 @@ export function ThreadList(props: Props) {
           />
           <kbd className="rounded border border-accent px-1.5 font-sans text-[11px] group-focus-within/search:hidden">Ctrl K</kbd>
         </form>
-        {!props.instead && props.selecting && <div className="mt-2 flex h-7 items-center justify-between text-[13px] text-muted-foreground">
-          <label className="flex items-center gap-2 pl-0.5">
-            <input
-              type="checkbox"
-              className="size-4 accent-primary"
-              checked={all}
-              ref={(el) => { if (el) el.indeterminate = some && !all; }}
-              disabled={visible.length === 0}
-              onChange={() => props.onMarkAll(visible)}
-            />
-            {more ? tr("Seleccionar las cargadas") : tr("Seleccionar todo")}
-          </label>
-          <button className="h-7 rounded-full px-2.5 hover:bg-accent hover:text-foreground" onClick={() => props.onSelecting(false)}>{tr("Cancelar")}</button>
-        </div>}
         {props.notice && <p role="status" className="mt-2 text-xs text-muted-foreground">{props.notice}</p>}
       </header>
       {props.instead}

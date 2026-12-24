@@ -8,11 +8,13 @@ Newest first. Each published version has its `v*` tag and its page on GitHub *Re
 - Undo send: after pressing Send the message is held for a few seconds (5 by default; 10, 30, 60 or none in Settings → Writing) and a floating notice offers "Undo" to bring it back to the editor, with a line showing the time left.
 - Signatures: several per account with formatting, one of them the default. Write them in Settings → Signatures; new messages, replies and forwards start with the default one, and the "Signature" menu next to "Attach" changes or removes it. It goes under what you wrote, above the quoted message.
 - Reply-To: a "Reply to" button next to "To" opens a field with the address the answers should go to.
-- Formatting bar: Font and Size are buttons that show their value (only an icon and a chevron when the window is narrow, where bold, italic, underline and strikethrough also fold into one menu), the two kinds of list share one menu, and there are new buttons for strikethrough, quote and emojis. The "Write your message" hint no longer sits over an empty quote or list.
+- Formatting bar: Font and Size are buttons that show their value, and there are new buttons for strikethrough, quote and emojis. The buttons have no background and are square. When the window is narrow the bar gives way piece by piece, only as far as needed: first the name of the font, then the name of the size, then quote, link and clear formatting go into a "More options" menu, and last bold, italic, underline and strikethrough share one menu. The two kinds of list share one menu too. The "Write your message" hint no longer sits over an empty quote or list.
 - The Cc, Bcc and Reply to rows have an X to close them and close by themselves after ten seconds with nobody in them; they open and close smoothly, and each address badge and the emoji panel appear with a short animation. Fonts: Arial, Georgia, Verdana, Courier New, Times New Roman and Trebuchet MS.
 - Recipient suggestions: typing in "To", "Cc" or "Bcc" offers the addresses of the account you have written to or heard from, most frequent first. Nothing leaves your computer.
 
 ### Changes
+- The "Select" button is back in the mail list, at the top and left of the filter; while selecting it turns into "Cancel", the filter folds away and "Select all" moves into the options menu (the row under the search box is gone).
+- The message actions at the top are centred in the pane, and not in the room left between the "Compose" button and the window buttons.
 - Recipients become badges once they are written: a comma, Enter, leaving the field or choosing a suggestion closes the address, and Backspace removes a whole one. Cc and Bcc are buttons next to "To" that open their rows.
 - The new-mail notice on Windows keeps only "Mark as read" and "Close": the "Move to trash" button is gone.
 - Tab accepts the suggestion (the first one, or the one marked with the arrows) without reaching for the mouse.
