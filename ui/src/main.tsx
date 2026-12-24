@@ -472,8 +472,37 @@ function App() {
       setActError(String(e));
     }
   };
-  const closeDraft = (drafts: boolean, queued?: { why: string | null }) => {
-    if (queued) setNote(queued.why ? t("El mensaje espera en la bandeja de salida: {why}.", { why: queued.why }) : t("El mensaje espera en la bandeja de salida."));
+  // The message just sent, held in the outbox for a few seconds so that it can be taken back.
+  const [undo, setUndoState] = useState<number | null>(null);
+  // Also in a ref: `closeDraft` may be the one of an older render.
+  const pending = useRef<number | null>(null);
+  const setUndo = (id: number | null) => {
+    pending.current = id;
+    setUndoState(id);
+  };
+  const letGo = (id: number) =>
+    api.releaseQueued(id).then(() => latestDeliver.current()).catch((e) => setError(String(e)));
+  useEffect(() => {
+    if (undo === null) return;
+    const timer = setTimeout(() => {
+      setUndo(null);
+      void letGo(undo);
+    }, Number(proofing.undo) * 1000);
+    return () => clearTimeout(timer);
+  }, [undo]);
+  // Held for undoing when the window closed: they were sent, so they go now.
+  useEffect(() => {
+    api.outbox()
+      .then((items) => Promise.all(items.filter((w) => w.held === "undo").map((w) => api.releaseQueued(w.id))))
+      .then(loadOutbox)
+      .catch((e) => setError(String(e)));
+  }, []);
+  const closeDraft = (drafts: boolean, queued?: { why?: string | null; undo?: number }) => {
+    if (queued?.undo !== undefined) {
+      // Only one at a time: the one before goes out now.
+      if (pending.current !== null) void letGo(pending.current);
+      setUndo(queued.undo);
+    } else if (queued) setNote(queued.why ? t("El mensaje espera en la bandeja de salida: {why}.", { why: queued.why }) : t("El mensaje espera en la bandeja de salida."));
     // The message shown is a version of the draft that no longer exists.
     if (draft?.saved && drafts) setOpen(null);
     setDraft(null);
@@ -570,7 +599,7 @@ function App() {
         onCollapse={columns.toggle}
         views={views.filter((v) => !hidden.includes(v.id))}
         accounts={groups}
-        outbox={outbox.length}
+        outbox={outbox.filter((w) => w.held !== "undo").length}
         current={view}
         onSelect={(v) => {
           setView(v);
@@ -670,6 +699,12 @@ function App() {
             onClearMarks={() => setMarks(new Map())}
           />
         </div>
+        {undo !== null && (
+          <p role="status" className="flex items-center gap-1 px-6 py-1.5 text-[13px] text-muted-foreground">
+            {t("Mensaje enviado")}
+            <button className={`${btn.ghost} text-foreground`} disabled={draft !== null || handling} onClick={() => { const id = undo; setUndo(null); void handle(async () => compose(await rewrite(id))); }}>{t("Deshacer")}</button>
+          </p>
+        )}
         {note && <p role="status" className="px-6 py-3 text-[13px] text-muted-foreground">{note}</p>}
         {(actError ?? error) && <p role="alert" className="px-6 py-3 text-[13px]">{actError ?? error}</p>}
       </div>
@@ -690,7 +725,7 @@ function App() {
           </div>
         )}
         {draft && (
-          <Composer start={draft} accounts={accounts ?? []} onClose={closeDraft} onLeave={mayLeave} onUnqueued={loadOutbox} spelling={proofing.dictionary} correcting={proofing.correcting} />
+          <Composer start={draft} accounts={accounts ?? []} onClose={closeDraft} onLeave={mayLeave} onUnqueued={loadOutbox} spelling={proofing.dictionary} correcting={proofing.correcting} holding={proofing.undo !== "0"} />
         )}
         {!draft && accounts?.length !== 0 && (
           <Reader

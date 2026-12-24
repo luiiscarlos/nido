@@ -234,15 +234,20 @@ async fn outgoing(
 }
 
 /// Sends it, as the final version of the draft `saved` if there is one. Without a connection it
-/// waits in the outbox. `replaces`: the message of the outbox it was opened from.
+/// waits in the outbox. `replaces`: the message of the outbox it was opened from. `hold`: it is
+/// not sent: it waits, held, for the window to release it or take it back.
 pub async fn send(
     store: &Store,
     draft: Draft,
     saved: Option<&str>,
     replaces: Option<i64>,
+    hold: bool,
     language: Language,
 ) -> Result<Fate, Failure> {
     let (account, backend, message) = outgoing(store, draft, true, language).await?;
+    if hold {
+        return outbox::hold(store, &account, &message, saved, replaces).await;
+    }
     outbox::send(store, &backend, &account, &message, saved, replaces).await
 }
 

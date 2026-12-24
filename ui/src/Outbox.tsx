@@ -9,6 +9,7 @@ const reason = (w: Waiting, why: string | undefined) => {
   switch (w.held) {
     case "rejected": return t("El servidor no lo ha aceptado. Revísalo y envíalo otra vez.");
     case "editing": return t("Se quedó a medio editar.");
+    case "undo": return t("Se envía en unos segundos.");
     case "draftGone":
       return w.tried
         ? t("Puede que ya se haya enviado. Mira en Enviados antes de enviarlo otra vez.")
@@ -41,7 +42,8 @@ export function Outbox({ items, reasons, editing, writing, busy, onSend, onEdit,
           const open = w.id === editing;
           // Until the next try tells whether it went out.
           const unsure = w.tried && w.held === null;
-          const off = busy || open;
+          // Held for a moment by the window, which sends it or gives it back.
+          const off = busy || open || w.held === "undo";
           return (
             <li key={w.id} className="border-b border-border px-[18px] py-3">
               <p className="truncate text-[13px] font-semibold" title={w.to}>{t("Para {people}", { people: w.to })}</p>

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, BookOpen, ChevronDown, Inbox, Info, LogOut, type LucideIcon, PenLine, Plus, RefreshCw, Search, Shield, Square, Sun, Trash2, User } from "lucide-react";
 import { type Notices, type View, type Waiting, api } from "./api";
 import { Confirm, IconButton, Menu, Modal, Toggle, btn } from "./components/ui";
-import { type Closing, type MarkRead, type Pane, type Theme, type useReading, type useWriting } from "./preferences";
+import { type Closing, type MarkRead, type Pane, type Theme, type Undo, type useReading, type useWriting } from "./preferences";
 import { type Clock, fold, size } from "./format";
 
 declare const __VERSION__: string;
@@ -59,6 +59,13 @@ const markReads: { id: MarkRead; name: Text }[] = [
   { id: "5", name: "5 segundos" },
   { id: "120", name: "2 minutos" },
   { id: "never", name: "Solo a mano" },
+];
+
+const undos: { id: Undo; name: Text }[] = [
+  { id: "0", name: "Al instante" },
+  { id: "5", name: "5 segundos" },
+  { id: "10", name: "10 segundos" },
+  { id: "30", name: "30 segundos" },
 ];
 
 const notices: { id: Notices; name: Text }[] = [
@@ -511,6 +518,13 @@ export function Settings(p: Props) {
             )}
             {p.tab === "writing" && (
               <>
+              <Section title={t("Envío")}>
+                <Row name={t("Deshacer el envío")} description={t("Cuánto espera un mensaje en la bandeja de salida tras pulsar Enviar, por si te arrepientes.")}>
+                  <Radios label={t("Deshacer el envío")} options={undos.map((o) => ({ ...o, name: t(o.name) }))} value={p.writing.undo} onChange={p.writing.setUndo} className="h-7 whitespace-nowrap rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground">
+                    {(o) => o.name}
+                  </Radios>
+                </Row>
+              </Section>
               <Section title={t("Ortografía")}>
                 <Row name={t("Revisar la ortografía")} description={t("Subraya las faltas del mensaje. El clic derecho sobre una palabra da sugerencias. El texto no sale de tu equipo.")}>
                   <Toggle label={t("Revisar la ortografía")} checked={p.writing.spelling} onChange={p.writing.setSpelling} />

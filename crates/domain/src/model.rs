@@ -386,6 +386,9 @@ pub enum Held {
     DraftGone,
     /// It is being written again. It stays here until the new version is safe.
     Editing,
+    /// Just sent: kept a few seconds so that it can be taken back. The window releases it; one
+    /// left over from a window that closed is released when nido opens.
+    Undo,
 }
 
 /// Type of an attachment that is a whole message.

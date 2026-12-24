@@ -42,10 +42,18 @@ Se reintenta al volver la red, al abrir la app y cada 5 minutos. Un mensaje cada
 - Las entregas van de una en una para todas las cuentas.
 - Si Gmail rechaza lo que se acaba de escribir, el redactor sigue abierto, sin el detalle del error.
 
+## Deshacer el envío
+Tras «Enviar», el mensaje se guarda en la bandeja de salida **retenido** (`Held::Editing`, el mismo estado de «Editar») durante 5, 10 o 30 segundos, o no se retiene (Ajustes → Escritura → Envío; de serie, 5 s). La ventana enseña «Mensaje enviado · Deshacer»:
+- Pasado el plazo, `release_queued` y `deliver_outbox`: sale como cualquier otro.
+- «Deshacer» reabre el redactor con `edit_queued`, como «Editar» en la bandeja.
+- Un segundo envío durante el plazo suelta el primero al momento.
+- Si se cierra nido antes de que acabe, el mensaje queda retenido («Se quedó a medio editar») y el aviso de cerrar con correo sin enviar ya salta; no sale solo.
+- Con la retención apagada, «Enviar» funciona como antes, con el error en el redactor si Gmail rechaza el mensaje; con ella, el rechazo se ve después, en la bandeja de salida.
+
 ## Fuera
 - Enviar con la app cerrada.
 - Reenviar sin red: hace falta descargar el original con sus adjuntos. Escribir y responder a correos ya descargados sí funciona.
-- Guardar borradores sin red y deshacer envío. La cola deja hecho parte del camino.
+- Guardar borradores sin red.
 
 ## Datos
 Migración `0008`: tabla `outbox` en la base cifrada, con el mensaje entero (incluidos `Bcc` y adjuntos). Se borra al enviarse, y con la cuenta. Nada de su contenido en errores ni logs.
