@@ -35,7 +35,8 @@ export function EmojiButton({ disabled, onPick, tabIndex }: { disabled?: boolean
           sideOffset={4}
           collisionPadding={8}
           aria-label={t("Emojis")}
-          className={`${menuBox} max-h-72`}
+          // Opens from its button.
+          className={`${menuBox} max-h-72 origin-(--radix-popover-content-transform-origin) data-[state=open]:[animation:pop-in_120ms_var(--ease-nido)]`}
           style={{ width: 316 }}
           // The message gets the focus back, and then the emoji goes in.
           onCloseAutoFocus={(e) => {

@@ -8,7 +8,8 @@ Newest first. Each published version has its `v*` tag and its page on GitHub *Re
 - Undo send: after pressing Send the message is held for a few seconds (5 by default; 10, 30, 60 or none in Settings → Writing) and a floating notice offers "Undo" to bring it back to the editor, with a line showing the time left.
 - Signatures: several per account with formatting, one of them the default. Write them in Settings → Signatures; new messages, replies and forwards start with the default one, and the "Signature" menu next to "Attach" changes or removes it. It goes under what you wrote, above the quoted message.
 - Reply-To: a "Reply to" button next to "To" opens a field with the address the answers should go to.
-- Formatting bar: Font and Size are buttons that show their value, and there are new buttons for strikethrough, quote and emojis. Fonts: Arial, Georgia, Verdana, Courier New, Times New Roman and Trebuchet MS.
+- Formatting bar: Font and Size are buttons that show their value (only their icon when the window is narrow), the two kinds of list share one menu, and there are new buttons for strikethrough, quote and emojis. The "Write your message" hint no longer sits over an empty quote or list.
+- The Cc, Bcc and Reply to rows have an X to close them and close by themselves after ten seconds with nobody in them; they open and close smoothly, and each address badge and the emoji panel appear with a short animation. Fonts: Arial, Georgia, Verdana, Courier New, Times New Roman and Trebuchet MS.
 - Recipient suggestions: typing in "To", "Cc" or "Bcc" offers the addresses of the account you have written to or heard from, most frequent first. Nothing leaves your computer.
 
 ### Changes

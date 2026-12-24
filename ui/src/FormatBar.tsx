@@ -11,7 +11,11 @@ type Toggle = "bold" | "italic" | "underline" | "strikeThrough" | "insertUnorder
 const fonts = ["Arial", "Georgia", "Verdana", "Courier New", "Times New Roman", "Trebuchet MS"];
 
 /** A menu button that says its value: an icon, the text and a chevron. */
-const wide = "inline-flex h-8 items-center gap-1.5 rounded-full bg-primary/6 pl-3 pr-2.5 text-[13px] hover:bg-primary/10 data-[state=open]:bg-primary/14 disabled:pointer-events-none disabled:opacity-45";
+const wide = "inline-flex size-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary/6 text-[13px] hover:bg-primary/10 data-[state=open]:bg-primary/14 disabled:pointer-events-none disabled:opacity-45 @[700px]/bar:w-auto @[700px]/bar:pl-3 @[700px]/bar:pr-2.5";
+/** What the value and the chevron of those buttons do when there is no room: they go. */
+const roomy = "hidden @[700px]/bar:inline";
+/** A menu inside a group of icons: the icon and its chevron. */
+const inGroup = `${btn.icon} w-auto! gap-1 px-2.5`;
 
 // The sizes Gmail writes, so both understand each other's drafts.
 const sizes: { id: string; name: Text }[] = [
@@ -127,7 +131,7 @@ export function FormatBar({ field, disabled }: { field: RefObject<HTMLDivElement
   );
   const group = `${btn.group} [&>[aria-pressed=true]]:bg-primary/14`;
   return (
-    <div className="border-b border-border py-2">
+    <div className="@container/bar border-b border-border py-2">
       {/* A press does not take the cursor out of the message. */}
       <div role="toolbar" aria-label={t("Formato")} className="flex flex-wrap gap-1.5" onMouseDown={(e) => e.preventDefault()}>
         <Menu
@@ -137,8 +141,8 @@ export function FormatBar({ field, disabled }: { field: RefObject<HTMLDivElement
           disabled={disabled}
           tabIndex={-1}
           onClosed={closed}
-          className={`${wide} max-w-[170px]`}
-          icon={<><Type {...icon} className="shrink-0" /><span className="truncate">{face ?? t("Fuente")}</span><ChevronDown size={12} aria-hidden className="shrink-0 opacity-70" /></>}
+          className={`${wide} @[700px]/bar:max-w-[170px]`}
+          icon={<><Type {...icon} className="shrink-0" /><span className={`${roomy} truncate`}>{face ?? t("Fuente")}</span><ChevronDown size={12} aria-hidden className={`${roomy} shrink-0 opacity-70`} /></>}
           groups={[fonts.map((f) => ({ label: f, checked: f === face, select: () => { chosen.current = () => run("fontName", f); } }))]}
         />
         <Menu
@@ -149,7 +153,7 @@ export function FormatBar({ field, disabled }: { field: RefObject<HTMLDivElement
           tabIndex={-1}
           onClosed={closed}
           className={wide}
-          icon={<><ALargeSmall {...icon} size={18} className="shrink-0" /><span className="truncate">{t(sizes.find((s) => s.id === size)?.name ?? "Normal")}</span><ChevronDown size={12} aria-hidden className="shrink-0 opacity-70" /></>}
+          icon={<><ALargeSmall {...icon} size={18} className="shrink-0" /><span className={`${roomy} truncate`}>{t(sizes.find((s) => s.id === size)?.name ?? "Normal")}</span><ChevronDown size={12} aria-hidden className={`${roomy} shrink-0 opacity-70`} /></>}
           groups={[sizes.map((s) => ({ label: t(s.name), checked: s.id === size, select: () => { chosen.current = () => run("fontSize", s.id); } }))]}
         />
         <div className={group}>
@@ -159,11 +163,13 @@ export function FormatBar({ field, disabled }: { field: RefObject<HTMLDivElement
           {toggle("strikeThrough", "Tachado", Strikethrough)}
         </div>
         <div className={group}>
-          <Menu label={t("Alineación")} heading align="start" disabled={disabled} tabIndex={-1} onClosed={closed} icon={<alignment.Icon {...icon} />} groups={[
+          <Menu label={t("Alineación")} heading align="start" disabled={disabled} tabIndex={-1} onClosed={closed} className={inGroup} icon={<><alignment.Icon {...icon} /><ChevronDown size={12} aria-hidden className="opacity-70" /></>} groups={[
             alignments.map((a) => ({ label: t(a.name), Icon: a.Icon, checked: a === alignment, select: () => { chosen.current = () => run(a.id); } })),
           ]} />
-          {toggle("insertUnorderedList", "Lista con viñetas", List)}
-          {toggle("insertOrderedList", "Lista numerada", ListOrdered)}
+          <Menu label={t("Listas")} heading align="start" disabled={disabled} tabIndex={-1} onClosed={closed} className={inGroup} icon={<>{on("insertOrderedList") ? <ListOrdered {...icon} /> : <List {...icon} />}<ChevronDown size={12} aria-hidden className="opacity-70" /></>} groups={[[
+            { label: t("Lista con viñetas"), Icon: List, checked: on("insertUnorderedList"), select: () => { chosen.current = () => run("insertUnorderedList"); } },
+            { label: t("Lista numerada"), Icon: ListOrdered, checked: on("insertOrderedList"), select: () => { chosen.current = () => run("insertOrderedList"); } },
+          ]]} />
         </div>
         <div className={group}>
           <IconButton label={t("Cita")} aria-pressed={quoted} disabled={disabled} tabIndex={-1} onClick={() => run("formatBlock", quoted ? "div" : "blockquote")}><Quote {...icon} /></IconButton>

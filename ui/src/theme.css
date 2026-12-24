@@ -90,6 +90,7 @@
   --color-destructive: var(--destructive);
 }
 
+@keyframes chip-in { from { opacity: 0; scale: 0.94; } }
 @keyframes toast-in { from { opacity: 0; translate: 0 8px; } }
 @keyframes toast-timer { to { scale: 0 1; } }
 @keyframes pop-in { from { opacity: 0; scale: 0.98; } }

@@ -7,12 +7,15 @@ import { ChevronDown, Paperclip, Signature as SignatureIcon, X } from "lucide-re
 import { Menu, btn } from "./components/ui";
 import { size } from "./format";
 import { MessageField } from "./MessageField";
+import { Reveal } from "./components/Reveal";
 import { textOf } from "./editable";
 
 // Gmail takes 25 MB and attachments grow by a third when encoded. Rust checks it again.
 const MAX_FILES = 18 * 1024 * 1024;
 /** Without typing, before the draft is saved. */
 const SAVE_AFTER = 3000;
+/** Without anyone in it, a row of Cc, Bcc or Reply to closes after this long, in ms. */
+const IDLE = 10000;
 
 /** What a new form starts with. */
 export type Start = Pick<Draft, "account" | "mode" | "to" | "subject"> &
@@ -92,6 +95,9 @@ const made = (list: string) =>
     .map((a) => a.trim())
     .filter(Boolean);
 
+/** The focus goes to the first recipient row, from one that is about to close. */
+const backToFirst = () => document.querySelector<HTMLInputElement>("input[data-primary]")?.focus();
+
 /** A list that comes ready, as if each address had been closed with a comma. */
 const listed = (list: string) => (list.trim() && !/[,;]\s*$/.test(list) ? `${list.trim()}, ` : list);
 
@@ -102,7 +108,7 @@ const joined = (addresses: string[], rest: string) => `${addresses.map((a) => `$
 const wrong = (a: string) => !/^[^\s@<>]+@[^\s@<>]+$/.test(/<([^>]*)>/.exec(a)?.[1] ?? a);
 
 /** A recipient field that suggests addresses the account has dealt with. */
-function RecipientField({ account, label, value, onChange, required, autoFocus, end }: {
+function RecipientField({ account, label, value, onChange, required, autoFocus, end, onClose, primary }: {
   account: string;
   label: string;
   value: string;
@@ -111,9 +117,23 @@ function RecipientField({ account, label, value, onChange, required, autoFocus, 
   autoFocus?: boolean;
   /** What goes at the end of the row. */
   end?: ReactNode;
+  /** The first row, where the focus goes back to when another one closes. */
+  primary?: boolean;
+  /** The row can be closed: with a button, and by itself after a while with nobody in it. */
+  onClose?: () => void;
 }) {
   const id = useId();
   const box = useRef<HTMLInputElement>(null);
+  const [focused, setFocused] = useState(false);
+  const close = useRef(onClose);
+  close.current = onClose;
+  const closable = !!onClose;
+  useEffect(() => {
+    if (!closable || focused || value !== "") return;
+    // Not while the window is in the background: whoever comes back finds the row where it was.
+    const timer = setTimeout(() => document.hasFocus() && close.current?.(), IDLE);
+    return () => clearTimeout(timer);
+  }, [closable, focused, value]);
   const chips = made(value);
   // Without the space that follows the comma of the last address.
   const rest = typing(value).trimStart();
@@ -163,6 +183,8 @@ function RecipientField({ account, label, value, onChange, required, autoFocus, 
         settle();
       } else pick(chosen);
     } else if (e.key === "Escape" && shown) { setOpen(false); e.stopPropagation(); }
+    // Nothing in a row that can be closed: Escape closes it.
+    else if (e.key === "Escape" && onClose && value === "") { e.stopPropagation(); onClose(); }
     // Enter in a recipient field never sends the message: the button does.
     else if (e.key === "Enter") settle();
     else return;
@@ -170,11 +192,12 @@ function RecipientField({ account, label, value, onChange, required, autoFocus, 
   };
   return (
     <div className="relative">
-      <div className={`${field} flex-wrap py-1`} onClick={() => box.current?.focus()}>
+      <div className={`${field} py-1`} onClick={() => box.current?.focus()}>
         <span className={name}>{label}</span>
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
           {chips.map((a, i) => (
-            <span key={`${i}${a}`} aria-invalid={wrong(a) || undefined} className="inline-flex h-6 max-w-full items-center gap-0.5 rounded-full bg-primary/6 pl-2.5 pr-0.5 text-[12.5px] aria-invalid:text-destructive">
+            // By address, so that taking one out does not make the others come in again.
+            <span key={`${a}#${chips.slice(0, i).filter((b) => b === a).length}`} aria-invalid={wrong(a) || undefined} className="inline-flex h-6 max-w-full items-center gap-0.5 rounded-full bg-primary/6 pl-2.5 pr-0.5 text-[12.5px] [animation:chip-in_140ms_var(--ease-nido)] aria-invalid:text-destructive">
               <span className="min-w-0 truncate">{a}</span>
               <button type="button" tabIndex={-1} className="grid size-5 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground" aria-label={t("Quitar {name}", { name: a })} onClick={() => onChange(joined(chips.filter((_, j) => j !== i), rest))}>
                 <X size={12} aria-hidden />
@@ -183,8 +206,9 @@ function RecipientField({ account, label, value, onChange, required, autoFocus, 
           ))}
         <input
           ref={box}
-          className={`${input} h-7 min-w-24`}
+          className={`${input} h-7 min-w-14`}
           aria-label={label}
+          data-primary={primary || undefined}
           value={rest}
           onChange={(e) => {
             // A comma or a semicolon closes the address, as pasting a list does.
@@ -195,7 +219,8 @@ function RecipientField({ account, label, value, onChange, required, autoFocus, 
             setOpen(true);
           }}
           onKeyDown={keys}
-          onBlur={() => { setOpen(false); settle(); }}
+          onFocus={() => setFocused(true)}
+          onBlur={() => { setOpen(false); setFocused(false); settle(); }}
           role="combobox"
           aria-expanded={shown}
           aria-controls={shown ? id : undefined}
@@ -206,6 +231,11 @@ function RecipientField({ account, label, value, onChange, required, autoFocus, 
         />
         </div>
         {end}
+        {onClose && (
+          <button type="button" className="grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground" aria-label={t("Quitar {name}", { name: label })} onClick={(e) => { e.stopPropagation(); onClose(); }}>
+            <X size={14} aria-hidden />
+          </button>
+        )}
       </div>
       {shown && (
         <ul id={id} role="listbox" aria-label={label} className="absolute left-[90px] top-[calc(100%+4px)] z-50 w-[min(420px,calc(100%-90px))] rounded-xl border border-border bg-popover p-[5px] text-foreground shadow-lg">
@@ -448,6 +478,7 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
         <RecipientField
           account={account}
           label={t("Para")}
+          primary
           value={to}
           onChange={setTo}
           required
@@ -460,9 +491,11 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
             </span>
           )}
         />
-        {showCc && <RecipientField account={account} label={t("Cc")} value={cc} onChange={setCc} autoFocus={cc === ""} />}
-        {showBcc && <RecipientField account={account} label={t("Cco")} value={bcc} onChange={setBcc} autoFocus={bcc === ""} />}
-        {showAnswersTo && <RecipientField account={account} label={t("Responder a")} value={answersTo} onChange={setAnswersTo} autoFocus={answersTo === ""} />}
+        {/* Closing takes the addresses out too: nobody stays in the message without showing. The
+            focus goes back to "To" first, so that it is not lost with the row. */}
+        <Reveal open={showCc}><RecipientField account={account} label={t("Cc")} value={cc} onChange={setCc} autoFocus={cc === ""} onClose={() => { backToFirst(); setCc(""); setShowCc(false); }} /></Reveal>
+        <Reveal open={showBcc}><RecipientField account={account} label={t("Cco")} value={bcc} onChange={setBcc} autoFocus={bcc === ""} onClose={() => { backToFirst(); setBcc(""); setShowBcc(false); }} /></Reveal>
+        <Reveal open={showAnswersTo}><RecipientField account={account} label={t("Responder a")} value={answersTo} onChange={setAnswersTo} autoFocus={answersTo === ""} onClose={() => { backToFirst(); setAnswersTo(""); setShowAnswersTo(false); }} /></Reveal>
         <label className={field}><span className={name}>{t("Asunto")}</span><input className={input} value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
         <MessageField value={text} html={start.html ?? null} onChange={(text, html) => { setText(text); setHtml(html); }} disabled={sending} autoFocus={!!to} spelling={spelling} correcting={correcting} onError={setError} />
         {start.formatted && <p className="pb-3 text-xs text-muted-foreground">{t("Este borrador tiene formato que Nido no puede editar, como tablas, colores o imágenes. Si lo cambias o lo envías desde aquí, se perderá.")}</p>}

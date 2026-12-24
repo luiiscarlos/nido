@@ -358,6 +358,7 @@ export const en = {
   "Objetos y naturaleza": "Objects and nature",
   Emojis: "Emojis",
   Fuente: "Font",
+  Listas: "Lists",
   Tachado: "Strikethrough",
   Cita: "Quote",
   "Responder a": "Reply to",

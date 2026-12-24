@@ -46,9 +46,13 @@ export function MessageField({ value, html, onChange, disabled, autoFocus, spell
   signature?: boolean;
 }) {
   const field = useRef<HTMLDivElement>(null);
+  // Nothing written and no quote or list started: a quote with nothing in it is not an empty field.
+  const [blank, setBlank] = useState(value === "" && !html);
+  const looksBlank = (root: HTMLElement) => read(root).text === "" && !root.querySelector("blockquote, ul, ol");
   useLayoutEffect(() => {
     const root = field.current!;
     fill(root, value, html);
+    setBlank(looksBlank(root));
     if (autoFocus) root.focus();
     const before = (e: InputEvent) => {
       if (!e.dataTransfer && !/^insertFrom(Paste|Drop)/.test(e.inputType)) return;
@@ -170,7 +174,7 @@ export function MessageField({ value, html, onChange, disabled, autoFocus, spell
     <>
     <FormatBar field={field} disabled={disabled} />
     <div className="relative flex min-h-40 flex-1">
-      {value === "" && <p aria-hidden className={`${shared} pointer-events-none absolute inset-0 text-subtle-foreground`}>{signature ? t("Escribe la firma") : t("Escribe el mensaje")}</p>}
+      {blank && <p aria-hidden className={`${shared} pointer-events-none absolute inset-0 text-subtle-foreground`}>{signature ? t("Escribe la firma") : t("Escribe el mensaje")}</p>}
       <RightClick
         // Until the suggestions arrive: the items would move under the pointer or the keyboard.
         disabled={!word?.suggestions}
@@ -205,6 +209,7 @@ export function MessageField({ value, html, onChange, disabled, autoFocus, spell
           onInput={(e) => {
             const root = e.currentTarget;
             const { text } = read(root);
+            setBlank(looksBlank(root));
             const caret = selected(root)?.[1] ?? text.length;
             setTyping(caret);
             onChange(text, root.innerHTML);
