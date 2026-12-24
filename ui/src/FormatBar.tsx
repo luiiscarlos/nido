@@ -1,5 +1,5 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
-import { ALargeSmall, AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, ChevronDown, Italic, Link, List, ListOrdered, type LucideIcon, Quote, RemoveFormatting, Strikethrough, Type, Underline } from "lucide-react";
+import { ALargeSmall, AlignCenter, AlignJustify, AlignLeft, AlignRight, Baseline, Bold, ChevronDown, Italic, Link, List, ListOrdered, type LucideIcon, Quote, RemoveFormatting, Strikethrough, Type, Underline } from "lucide-react";
 import { type Text, t } from "./i18n";
 import { IconButton, Menu, btn } from "./components/ui";
 import { select, selected } from "./editable";
@@ -11,9 +11,9 @@ type Toggle = "bold" | "italic" | "underline" | "strikeThrough" | "insertUnorder
 const fonts = ["Arial", "Georgia", "Verdana", "Courier New", "Times New Roman", "Trebuchet MS"];
 
 /** A menu button that says its value: an icon, the text and a chevron. */
-const wide = "inline-flex size-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary/6 text-[13px] hover:bg-primary/10 data-[state=open]:bg-primary/14 disabled:pointer-events-none disabled:opacity-45 @[700px]/bar:w-auto @[700px]/bar:pl-3 @[700px]/bar:pr-2.5";
-/** What the value and the chevron of those buttons do when there is no room: they go. */
-const roomy = "hidden @[700px]/bar:inline";
+const wide = "inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-full bg-primary/6 px-2.5 text-[13px] hover:bg-primary/10 data-[state=open]:bg-primary/14 disabled:pointer-events-none disabled:opacity-45 @[660px]/bar:gap-1.5 @[660px]/bar:pl-3 @[660px]/bar:pr-2.5";
+/** The value of those buttons, which goes when there is no room: the icon and the chevron stay. */
+const roomy = "hidden @[660px]/bar:inline";
 /** A menu inside a group of icons: the icon and its chevron. */
 const inGroup = `${btn.icon} w-auto! gap-1 px-2.5`;
 
@@ -141,8 +141,8 @@ export function FormatBar({ field, disabled }: { field: RefObject<HTMLDivElement
           disabled={disabled}
           tabIndex={-1}
           onClosed={closed}
-          className={`${wide} @[700px]/bar:max-w-[170px]`}
-          icon={<><Type {...icon} className="shrink-0" /><span className={`${roomy} truncate`}>{face ?? t("Fuente")}</span><ChevronDown size={12} aria-hidden className={`${roomy} shrink-0 opacity-70`} /></>}
+          className={`${wide} @[660px]/bar:max-w-[170px]`}
+          icon={<><Type {...icon} className="shrink-0" /><span className={`${roomy} truncate`}>{face ?? t("Fuente")}</span><ChevronDown size={12} aria-hidden className="shrink-0 opacity-70" /></>}
           groups={[fonts.map((f) => ({ label: f, checked: f === face, select: () => { chosen.current = () => run("fontName", f); } }))]}
         />
         <Menu
@@ -153,15 +153,26 @@ export function FormatBar({ field, disabled }: { field: RefObject<HTMLDivElement
           tabIndex={-1}
           onClosed={closed}
           className={wide}
-          icon={<><ALargeSmall {...icon} size={18} className="shrink-0" /><span className={`${roomy} truncate`}>{t(sizes.find((s) => s.id === size)?.name ?? "Normal")}</span><ChevronDown size={12} aria-hidden className={`${roomy} shrink-0 opacity-70`} /></>}
+          icon={<><ALargeSmall {...icon} size={18} className="shrink-0" /><span className={`${roomy} truncate`}>{t(sizes.find((s) => s.id === size)?.name ?? "Normal")}</span><ChevronDown size={12} aria-hidden className="shrink-0 opacity-70" /></>}
           groups={[sizes.map((s) => ({ label: t(s.name), checked: s.id === size, select: () => { chosen.current = () => run("fontSize", s.id); } }))]}
         />
-        <div className={group}>
-          {toggle("bold", "Negrita (Ctrl B)", Bold)}
-          {toggle("italic", "Cursiva (Ctrl I)", Italic)}
-          {toggle("underline", "Subrayado (Ctrl U)", Underline)}
-          {toggle("strikeThrough", "Tachado", Strikethrough)}
+        <div className="hidden @[660px]/bar:block">
+          <div className={group}>
+            {toggle("bold", "Negrita (Ctrl B)", Bold)}
+            {toggle("italic", "Cursiva (Ctrl I)", Italic)}
+            {toggle("underline", "Subrayado (Ctrl U)", Underline)}
+            {toggle("strikeThrough", "Tachado", Strikethrough)}
+          </div>
         </div>
+        {/* With no room, the four share one menu. */}
+        <div className="@[660px]/bar:hidden"><div className={group}>
+          <Menu label={t("Estilo del texto")} heading align="start" disabled={disabled} tabIndex={-1} onClosed={closed} className={inGroup} icon={<><Baseline {...icon} /><ChevronDown size={12} aria-hidden className="opacity-70" /></>} groups={[[
+            { label: t("Negrita (Ctrl B)"), Icon: Bold, checked: on("bold"), select: () => { chosen.current = () => run("bold"); } },
+            { label: t("Cursiva (Ctrl I)"), Icon: Italic, checked: on("italic"), select: () => { chosen.current = () => run("italic"); } },
+            { label: t("Subrayado (Ctrl U)"), Icon: Underline, checked: on("underline"), select: () => { chosen.current = () => run("underline"); } },
+            { label: t("Tachado"), Icon: Strikethrough, checked: on("strikeThrough"), select: () => { chosen.current = () => run("strikeThrough"); } },
+          ]]} />
+        </div></div>
         <div className={group}>
           <Menu label={t("Alineación")} heading align="start" disabled={disabled} tabIndex={-1} onClosed={closed} className={inGroup} icon={<><alignment.Icon {...icon} /><ChevronDown size={12} aria-hidden className="opacity-70" /></>} groups={[
             alignments.map((a) => ({ label: t(a.name), Icon: a.Icon, checked: a === alignment, select: () => { chosen.current = () => run(a.id); } })),
