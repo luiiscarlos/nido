@@ -293,7 +293,7 @@ There is also a command-line program to use the core without a window, for examp
 | `crates/cli` | The command-line program. |
 | `tauri/`, `ui/` | The desktop app: Tauri outside; React, TypeScript and Tailwind inside. |
 
-The core follows a hexagonal architecture: adding another mail provider should only take a new crate, without touching `domain` or `app`. The work plans (`.docs/plan/`), the task queue (`.docs/QUEUE.md`) and the project rules (`CLAUDE.md`) are in Spanish.
+The core follows a hexagonal architecture: adding another mail provider should only take a new crate, without touching `domain` or `app`. The work plans (`docs/plan/`), the task queue (`docs/QUEUE.md`) and the project rules (`CLAUDE.md`) are in Spanish.
 
 </details>
 

@@ -20,8 +20,8 @@ pub fn to_front(app: &AppHandle) {
 /// Puts the icon, or changes the language of the one there is.
 pub fn put(app: &AppHandle, language: Language) -> tauri::Result<()> {
     let (open, quit) = match language {
-        Language::Spanish => ("Abrir nido", "Salir de nido"),
-        Language::English => ("Open nido", "Quit nido"),
+        Language::Spanish => ("Abrir Nido", "Salir de Nido"),
+        Language::English => ("Open Nido", "Quit Nido"),
     };
     let open = MenuItem::with_id(app, "open", open, true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", quit, true, None::<&str>)?;
@@ -30,7 +30,7 @@ pub fn put(app: &AppHandle, language: Language) -> tauri::Result<()> {
         return tray.set_menu(Some(menu));
     }
     let mut tray = TrayIconBuilder::with_id(ID)
-        .tooltip("nido")
+        .tooltip("Nido")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {

@@ -2,6 +2,11 @@
 
 Newest first. Each published version has its `v*` tag and its page on GitHub *Releases*.
 
+## 0.2.3 (unreleased)
+
+### Changes
+- The name is written "Nido" with a capital letter in the tray icon menu, the notifications and the messages inside the app.
+
 ## 0.2.2 (unreleased)
 
 ### New

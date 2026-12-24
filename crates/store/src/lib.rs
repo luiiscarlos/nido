@@ -114,7 +114,7 @@ fn migrate(conn: &mut Connection) -> Result<()> {
     let done = usize::try_from(done).unwrap_or(usize::MAX);
     if done > MIGRATIONS.len() {
         return Err(Error::Storage(
-            "the database is from a newer version of nido".into(),
+            "the database is from a newer version of Nido".into(),
         ));
     }
     for (i, sql) in MIGRATIONS.iter().enumerate().skip(done) {

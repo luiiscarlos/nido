@@ -144,7 +144,7 @@ fn show(
     notice.appname("Nido").icon("nido-desktop").summary(title);
     // The desktop reads the text as markup, and whoever writes the mail chooses it.
     notice.body(&text.replace('&', "&amp;").replace('<', "&lt;"));
-    notice.action("default", "nido");
+    notice.action("default", "Nido");
     for (text, does) in buttons {
         notice.action(does, text);
     }

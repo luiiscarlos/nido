@@ -3,7 +3,7 @@
 Recrear en nido el diseño propio de Luis de `nido-electron`, solo correo y ajustes, con las funciones importantes de un cliente de correo. El diseño viene de allí; la lógica es toda de nido.
 
 ## Referencia
-- Especificación (valores, medidas, estados, interacciones): `.local/diseno-electron.md` y `.local/diseno-electron-2.md`, no versionadas.
+- Especificación (valores, medidas, estados, interacciones): `_local/diseno-electron.md` y `_local/diseno-electron-2.md`, no versionadas.
 - Si se contradicen, manda en este orden: decisión de Luis con fecha (`anotaciones.md` de `nido-electron`, la más reciente), captura, especificación.
 - De `nido-electron` se toma solo el diseño. Ni código, ni su CSS, ni `nido-muestra.html` (copia del DOM, GPL), ni nada heredado de Mailspring.
 - Textos en español e inglés (`ui/src/en.ts`).

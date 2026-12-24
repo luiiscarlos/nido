@@ -1,5 +1,5 @@
 //! The dictionaries nido can use: two travel inside it, and the rest are downloaded one by one when
-//! the person chooses them. All have a permissive license (see `.docs/plan/05-corrector.md`).
+//! the person chooses them. All have a permissive license (see `docs/plan/05-corrector.md`).
 
 use std::fs;
 use std::path::PathBuf;
