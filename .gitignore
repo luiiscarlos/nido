@@ -21,6 +21,10 @@ token*.json
 *.sqlite-*
 
 # Personal and temporary
+docs/HANDOFF.md
+docs/NOTES.md
+docs/PREMIUM.md
+docs/SECURITY-NOTES.md
 _local/
 .claude/settings.local.json
 
