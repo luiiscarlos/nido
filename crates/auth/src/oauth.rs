@@ -252,10 +252,10 @@ async fn wait_for_code(listener: &TcpListener, state: &str, language: Language) 
         };
         let text = match (&outcome, language) {
             (Some(Ok(_)), Language::Spanish) => {
-                "Listo. Ya puedes cerrar esta ventana y volver a nido."
+                "Listo. Ya puedes cerrar esta ventana y volver a Nido."
             }
             (Some(Ok(_)), Language::English) => {
-                "Done. You can close this window and go back to nido."
+                "Done. You can close this window and go back to Nido."
             }
             (Some(Err(_)), Language::Spanish) => {
                 "No se ha iniciado sesión. Puedes cerrar esta ventana."
