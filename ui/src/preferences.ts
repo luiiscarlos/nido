@@ -78,6 +78,9 @@ export function useReading() {
   return { markRead, setMarkRead, notices, setNotices };
 }
 
+/** Seconds a message is held after Send, to take it back. `0`: it goes at once. */
+export type Undo = "0" | "5" | "10" | "30";
+
 /** How the messages are checked while they are written. Its language is apart from the one of the window. */
 export function useWriting() {
   const [spelling, setSpelling] = useState(() => localStorage.getItem("spelling") !== "off");
@@ -87,6 +90,11 @@ export function useWriting() {
   useEffect(() => localStorage.setItem("spelling", spelling ? "on" : "off"), [spelling]);
   useEffect(() => localStorage.setItem("correct-typing", correcting ? "on" : "off"), [correcting]);
   useEffect(() => localStorage.setItem("writing-language", language), [language]);
+  const [undo, setUndo] = useState<Undo>(() => {
+    const saved = localStorage.getItem("undo-send");
+    return saved === "0" || saved === "10" || saved === "30" ? saved : "5";
+  });
+  useEffect(() => localStorage.setItem("undo-send", undo), [undo]);
 
   const [dictionaries, setDictionaries] = useState<Dictionary[]>([]);
   const [downloading, setDownloading] = useState(false);
@@ -117,7 +125,7 @@ export function useWriting() {
 
   const chosen = of(language);
   return {
-    spelling, setSpelling, correcting, setCorrecting, language, choose, dictionaries, remove, downloading, error,
+    undo, setUndo, spelling, setSpelling, correcting, setCorrecting, language, choose, dictionaries, remove, downloading, error,
     /** The one of the chosen language. Nido may not have it, or not yet. */
     chosen,
     /** The one to check with. `null`: nothing is checked. */

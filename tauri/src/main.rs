@@ -318,6 +318,7 @@ async fn send(
     draft: compose::Draft,
     saved: Option<String>,
     replaces: Option<i64>,
+    hold: bool,
     language: String,
 ) -> Result<outbox::Fate, Failure> {
     let store = core.store(&app)?;
@@ -326,6 +327,7 @@ async fn send(
         draft,
         saved.as_deref(),
         replaces,
+        hold,
         language_of(&language),
     )
     .await

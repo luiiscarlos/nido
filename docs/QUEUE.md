@@ -4,13 +4,13 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 - [ ] (parada, a la espera de Luis) Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga. También enviar una respuesta y un reenvío, y silenciar un hilo y ver que la respuesta siguiente se archiva al sincronizar; responder a un correo que pida otra dirección; las notificaciones y sus botones, también desde el centro de notificaciones; y cerrar la ventana con cada una de las tres opciones y volver desde el icono
 - [ ] (parada, a la espera de Luis) Probar los instaladores: abrir nido en Linux (ventana, icono, notificaciones y sesión guardada) y en un Windows de 32 bits
-- [ ] Deshacer envío: retener unos segundos en la bandeja de salida
 - [ ] Firmas: varias por cuenta, una por defecto
 - [ ] Abrir en nido los enlaces `mailto:` de un correo; ser el programa de correo de Windows, aparte
 - [ ] Bajar la RAM en segundo plano: al cerrar con «seguir en segundo plano», destruir la ventana (el webview) en lugar de ocultarla, y dejar solo el proceso Rust con el icono; llevar la sincronización y los avisos de correo a Rust para que no dependan de la ventana. Medir antes y después la RAM (suma de `msedgewebview2.exe`)
 
 ## Hechas
 
+- [x] Deshacer envío: tras «Enviar» el mensaje se retiene 5, 10 o 30 segundos en la bandeja de salida (o nada, a elegir en Ajustes → Escritura) con «Deshacer» (`plan/04`) · `feat/deshacer-envio`
 - [x] Autocompletar destinatarios con las direcciones de la base local · `feat/autocompletar-destinatarios`
 - [x] Escribir «Nido» con mayúscula en los textos que ve el usuario (bandeja del sistema, notificaciones, ventana y `ui/src/en.ts`) · `chore/pulido-textos`
 - [x] Carpetas renombradas: `.docs/` pasa a `docs/` y `.local/` a `_local/`, donde también va ahora lo no versionado de `docs/` (diario, notas, `PREMIUM`, `SECURITY-NOTES`) · `chore/pulido-textos`

@@ -105,10 +105,32 @@ where
     }
     Ok(match held {
         Held::DraftGone => Outcome::DraftGone,
-        Held::Rejected | Held::Editing => Outcome::Rejected {
+        Held::Rejected | Held::Editing | Held::Undo => Outcome::Rejected {
             draft: item.delivery.draft,
         },
     })
+}
+
+/// Puts a message in the outbox held, so that it can be taken back until `release` lets it go.
+/// Not at once with another `deliver`.
+pub fn hold<S: Outbox>(
+    store: &S,
+    account: &AccountId,
+    message: &OutgoingMessage,
+    draft: Option<&str>,
+) -> Result<i64> {
+    let id = store.enqueue(account, message, draft)?;
+    let held = Delivery {
+        draft: draft.map(Into::into),
+        held: Some(Held::Undo),
+        ..Delivery::default()
+    };
+    if let Err(e) = store.set_delivery(id, &held) {
+        // Not held, the next delivery would send it behind the back of whoever sees the error.
+        let _ = store.dequeue(id);
+        return Err(e);
+    }
+    Ok(id)
 }
 
 /// Lets a held message be tried again. If its draft is gone it goes out from a new one: only when
@@ -296,6 +318,24 @@ mod tests {
         assert_eq!(deliver(&server, &local, &account()).await.unwrap(), 2);
         assert_eq!(server.sent(), ["one", "two"]);
         assert!(local.left().is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_held_message_goes_out_only_once_released() {
+        let server = Server::default();
+        let local = Local::default();
+        let id = hold(&local, &account(), &message("one"), Some("d1")).unwrap();
+        assert_eq!(deliver(&server, &local, &account()).await.unwrap(), 0);
+        assert!(server.sent().is_empty());
+        let (_, held) = local.left().remove(0);
+        assert_eq!(
+            (held.draft.as_deref(), held.held),
+            (Some("d1"), Some(Held::Undo))
+        );
+        release(&local, id).unwrap();
+        server.drafts.lock().unwrap().insert("d1".into());
+        assert_eq!(deliver(&server, &local, &account()).await.unwrap(), 1);
+        assert_eq!(server.sent(), ["one"]);
     }
 
     #[tokio::test]

@@ -15,11 +15,12 @@ fn held_str(held: Held) -> &'static str {
         Held::Rejected => "rejected",
         Held::DraftGone => "draft_gone",
         Held::Editing => "editing",
+        Held::Undo => "undo",
     }
 }
 
 fn held_from(text: &str) -> Result<Held> {
-    [Held::Rejected, Held::DraftGone, Held::Editing]
+    [Held::Rejected, Held::DraftGone, Held::Editing, Held::Undo]
         .into_iter()
         .find(|h| held_str(*h) == text)
         .ok_or_else(corrupt)
@@ -300,6 +301,9 @@ mod tests {
         delivery.held = Some(Held::DraftGone);
         s.set_delivery(id, &delivery).unwrap();
         assert_eq!(s.next_queued(&a, 0).unwrap(), None);
+        assert_eq!(s.queued(id).unwrap().unwrap().delivery, delivery);
+        delivery.held = Some(Held::Undo);
+        s.set_delivery(id, &delivery).unwrap();
         assert_eq!(s.queued(id).unwrap().unwrap().delivery, delivery);
         delivery.held = Some(Held::Editing);
         s.set_delivery(id, &delivery).unwrap();

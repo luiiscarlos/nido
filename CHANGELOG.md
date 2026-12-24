@@ -5,6 +5,7 @@ Newest first. Each published version has its `v*` tag and its page on GitHub *Re
 ## 0.2.3 (unreleased)
 
 ### New
+- Undo send: after pressing Send the message is held for a few seconds (5 by default; 10, 30 or none in Settings → Writing) and "Undo" brings it back to the editor.
 - Recipient suggestions: typing in "To", "Cc" or "Bcc" offers the addresses of the account you have written to or heard from, most frequent first. Nothing leaves your computer.
 
 ### Changes

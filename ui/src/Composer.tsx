@@ -173,7 +173,7 @@ interface Props {
   start: Start;
   accounts: string[];
   /** `drafts`: what is kept in Gmail changed. `waiting`: it went to the outbox, and why if it is known. */
-  onClose: (drafts: boolean, waiting?: { why: string | null }) => void;
+  onClose: (drafts: boolean, waiting?: { why?: string | null; undo?: number }) => void;
   /** Nothing to save any more. Returns whether the window may close. */
   onLeave: () => boolean;
   /** Its message left the outbox. */
@@ -182,9 +182,11 @@ interface Props {
   spelling: string | null;
   /** The surest mistakes are fixed while typing. */
   correcting: boolean;
+  /** Send holds the message for a few seconds in the outbox: `onClose` says which, as `undo`. */
+  holding: boolean;
 }
 
-export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelling, correcting }: Props) {
+export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelling, correcting, holding }: Props) {
   const [account, setAccount] = useState(start.account);
   const [to, setTo] = useState(start.to);
   const [cc, setCc] = useState(start.cc ?? "");
@@ -287,7 +289,7 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
     return () => void listening.then((stop) => stop());
   }, []);
 
-  const waiting = useRef<{ why: string | null }>(undefined);
+  const waiting = useRef<{ why?: string | null; undo?: number }>(undefined);
   const attempt = async (job: () => Promise<void>, failed = (e: unknown) => String(e)) => {
     setError(null);
     setSending(true);
@@ -303,7 +305,7 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
     attempt(async () => {
       // From another account than its draft: this moves it first.
       if (saved.current && saved.current.account !== account) await keep();
-      const sent = await api.send(await draftOf(form.current), saved.current?.id ?? null, queuedId.current);
+      const sent = await api.send(await draftOf(form.current), saved.current?.id ?? null, queuedId.current, holding);
       if (sent.kind === "rejected") {
         saved.current = sent.draft === null ? null : { id: sent.draft, account };
         touched.current ||= sent.draft !== null;
@@ -315,6 +317,7 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
         throw t("El borrador ya no está en Gmail: puede que ya se haya enviado. Mira en Enviados y, si no está, pulsa Enviar otra vez.");
       }
       if (sent.kind === "waiting") waiting.current = sent;
+      if (sent.kind === "held") waiting.current = { undo: sent.id };
       touched.current ||= saved.current !== null;
       kept.current = form.current;
     });

@@ -177,12 +177,13 @@ export interface Waiting {
   /** It may have been sent. */
   tried: boolean;
   /** Not tried again until the person decides. `null`: it goes out by itself. */
-  held: "rejected" | "draftGone" | "editing" | null;
+  held: "rejected" | "draftGone" | "editing" | "undo" | null;
 }
 
 /** What became of a message just written. `waiting`: it is in the outbox. `draftGone` and `rejected`: nothing was sent nor kept. */
 export type Sent =
   | { kind: "sent" | "draftGone" }
+  | { kind: "held"; id: number }
   | { kind: "waiting"; why: string | null }
   | { kind: "rejected"; draft: string | null };
 
@@ -200,9 +201,9 @@ const call = <T>(command: string, args?: Record<string, unknown>): Promise<T> =>
   });
 
 export const api = {
-  /** `saved`: id of the draft it finishes. `replaces`: the message of the outbox it is the new version of. */
-  send: (draft: Draft, saved: string | null, replaces: number | null): Promise<Sent> =>
-    call<Exclude<Sent, { kind: "waiting" }> | { kind: "waiting"; why: Failure | null }>("send", { draft, saved, replaces, language: language() }).then((r) =>
+  /** `saved`: id of the draft it finishes. `replaces`: the message of the outbox it is the new version of. `hold`: it is not sent but kept in the outbox, held (`held`): `releaseQueued` sends it and `editQueued` takes it back. */
+  send: (draft: Draft, saved: string | null, replaces: number | null, hold: boolean): Promise<Sent> =>
+    call<Exclude<Sent, { kind: "waiting" }> | { kind: "waiting"; why: Failure | null }>("send", { draft, saved, replaces, hold, language: language() }).then((r) =>
       r.kind === "waiting" ? { ...r, why: r.why && explain(r.why) } : r,
     ),
   outbox: () => call<Waiting[]>("outbox"),
