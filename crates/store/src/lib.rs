@@ -33,6 +33,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0009_muted.sql"),
     include_str!("../migrations/0010_reply_to.sql"),
     include_str!("../migrations/0011_signatures.sql"),
+    include_str!("../migrations/0012_signature_images.sql"),
 ];
 
 /// Largest body (text plus HTML, in bytes) that is kept; bigger ones are fetched every time.

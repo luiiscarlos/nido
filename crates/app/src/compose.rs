@@ -203,6 +203,7 @@ pub fn forward(
             filename: a.filename.clone().unwrap_or_else(|| "attachment".into()),
             content_type: sendable(&a.content_type),
             data: a.data.clone(),
+            content_id: None,
         })
         .collect();
     m

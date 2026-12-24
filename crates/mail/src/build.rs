@@ -5,7 +5,7 @@ use lettre::message::header::{ContentTransferEncoding, ContentType};
 use lettre::message::{Attachment, Body, Mailbox, MultiPart, SinglePart};
 use lettre::{Address as LettreAddress, Message};
 use nido_domain::error::{Error, Result};
-use nido_domain::model::{Address, MESSAGE, OutgoingMessage};
+use nido_domain::model::{Address, MESSAGE, OutgoingAttachment, OutgoingMessage};
 
 /// Tope de los adjuntos (Gmail acepta 25 MiB por mensaje); así no se codifica algo que se rechazará.
 const MAX_ATTACHMENTS: usize = 25 << 20;
@@ -42,6 +42,21 @@ fn message_id(id: &str) -> Result<String> {
     } else {
         format!("<{id}>")
     })
+}
+
+/// A picture shown by the HTML through `cid:`. Only the three kinds a signature can have, and a
+/// name that is one word: it is written in a header.
+fn inline_picture(a: &OutgoingAttachment) -> Result<SinglePart> {
+    let id = a.content_id.as_deref().unwrap_or_default();
+    let kind = a.content_type.to_ascii_lowercase();
+    if id.is_empty()
+        || id.contains(|c: char| c.is_whitespace() || c.is_control() || "<>\"()".contains(c))
+        || !matches!(kind.as_str(), "image/png" | "image/jpeg" | "image/gif")
+    {
+        return Err(invalid("inline picture"));
+    }
+    let kind = ContentType::parse(&kind).map_err(|_| invalid("inline picture"))?;
+    Ok(Attachment::new_inline(id.into()).body(a.data.clone(), kind))
 }
 
 /// How a part can travel as it is, if it can: whole lines of up to 998 bytes and no NUL (RFC 2045
@@ -109,19 +124,32 @@ pub fn build_draft(m: &OutgoingMessage) -> Result<Vec<u8>> {
     }
 
     let text = m.body.text.clone().unwrap_or_default();
+    // What the HTML shows with `cid:` travels with it; the rest are files.
+    let (inline, files): (Vec<_>, Vec<_>) =
+        m.attachments.iter().partition(|a| a.content_id.is_some());
     let body = match &m.body.html {
-        Some(html) => MultiPart::alternative_plain_html(text, html.clone()),
+        Some(html) if inline.is_empty() => MultiPart::alternative_plain_html(text, html.clone()),
+        Some(html) => {
+            let mut related = MultiPart::related().singlepart(SinglePart::html(html.clone()));
+            for a in inline {
+                related = related.singlepart(inline_picture(a)?);
+            }
+            MultiPart::alternative()
+                .singlepart(SinglePart::plain(text))
+                .multipart(related)
+        }
+        None if !inline.is_empty() => return Err(invalid("inline picture")),
         None => MultiPart::mixed().singlepart(SinglePart::plain(text)),
     };
     let size: usize = m.attachments.iter().map(|a| a.data.len()).sum();
     if size > MAX_ATTACHMENTS {
         return Err(Error::Protocol("attachments too large".into()));
     }
-    let message = if m.attachments.is_empty() {
+    let message = if files.is_empty() {
         b.multipart(body)
     } else {
         let mut parts = MultiPart::mixed().multipart(body);
-        for a in &m.attachments {
+        for a in files {
             let kind = clean(&a.content_type, "attachment type")?;
             let file = Attachment::new(clean(&a.filename, "attachment name")?.into());
             let lower = kind.to_ascii_lowercase();
@@ -153,7 +181,7 @@ pub fn build_draft(m: &OutgoingMessage) -> Result<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nido_domain::model::{MessageBody, OutgoingAttachment};
+    use nido_domain::model::MessageBody;
 
     fn addr(email: &str) -> Address {
         Address {
@@ -181,6 +209,7 @@ mod tests {
                 filename: "nota.txt".into(),
                 content_type: "text/plain".into(),
                 data: b"contenido".to_vec(),
+                content_id: None,
             }],
         }
     }
@@ -199,6 +228,57 @@ mod tests {
         assert!(text.contains("oculto@example.com"));
         assert!(text.contains("Reply-To: ventas@example.com"));
         assert_eq!(parsed.headers.reply_to[0].email, "ventas@example.com");
+    }
+
+    #[test]
+    fn a_picture_the_html_shows_travels_inside_the_message_and_not_as_a_file() {
+        let mut m = basic();
+        m.attachments[0].content_id = None;
+        m.body.html = Some(r#"<div>Hola</div><img src="cid:logo1@nido" alt="">"#.into());
+        m.attachments.push(OutgoingAttachment {
+            filename: "signature.png".into(),
+            content_type: "image/png".into(),
+            data: b"png-bytes".to_vec(),
+            content_id: Some("logo1@nido".into()),
+        });
+        let raw = build_message(&m).unwrap();
+        let text = String::from_utf8_lossy(&raw).into_owned();
+        assert!(text.contains("multipart/related"), "{text}");
+        assert!(text.contains("Content-ID: <logo1@nido>"), "{text}");
+        assert!(text.contains("Content-Disposition: inline"), "{text}");
+        // The file is still a file, and the picture is not offered as one.
+        let parsed = crate::mime::parse_message(&raw).unwrap();
+        assert_eq!(parsed.body.text.as_deref(), Some("texto"));
+        assert!(parsed.body.html.unwrap().contains("cid:logo1@nido"));
+        assert!(
+            parsed
+                .attachments
+                .iter()
+                .any(|a| a.filename.as_deref() == Some("nota.txt"))
+        );
+    }
+
+    #[test]
+    fn an_inline_picture_is_refused_if_it_cannot_be_shown_or_is_not_a_picture() {
+        let inline = |kind: &str, id: &str| OutgoingAttachment {
+            filename: "p".into(),
+            content_type: kind.into(),
+            data: b"x".to_vec(),
+            content_id: Some(id.into()),
+        };
+        for (kind, id, html) in [
+            ("image/png", "ok@nido", None),
+            ("image/svg+xml", "ok@nido", Some("<b>x</b>")),
+            ("text/html", "ok@nido", Some("<b>x</b>")),
+            ("image/png", "a b", Some("<b>x</b>")),
+            ("image/png", "a>\r\nBcc: x@evil.com", Some("<b>x</b>")),
+            ("image/png", "", Some("<b>x</b>")),
+        ] {
+            let mut m = basic();
+            m.body.html = html.map(Into::into);
+            m.attachments = vec![inline(kind, id)];
+            assert!(build_message(&m).is_err(), "{kind} {id:?}");
+        }
     }
 
     #[test]

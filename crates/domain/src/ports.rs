@@ -11,7 +11,8 @@ use crate::error::{Error, Result};
 use crate::model::{
     Account, AccountId, Address, Attachment, AttachmentInfo, Change, Delivery, Listing, Mailbox,
     MailboxRole, Message, MessageBody, MessageHeader, MessageKey, OutgoingMessage, Queued, Scope,
-    Secret, Signature, StoredMessage, SyncCursor, SyncPage, ThreadSummary, Timestamp, Waiting,
+    Secret, Signature, SignatureImage, StoredMessage, SyncCursor, SyncPage, ThreadSummary,
+    Timestamp, Waiting,
 };
 
 /// Entrega un access token válido para una cuenta, renovándolo si hace falta.
@@ -266,6 +267,16 @@ pub trait Signatures {
     fn delete_signature(&self, account: &AccountId, id: i64) -> Result<()>;
     /// `None`: no signature is the default.
     fn set_default_signature(&self, account: &AccountId, id: Option<i64>) -> Result<()>;
+    /// The picture of a signature, if it has one. Listing the signatures does not read it.
+    fn signature_image(&self, account: &AccountId, id: i64) -> Result<Option<SignatureImage>>;
+    /// `None` takes it away. The adapter refuses what is too big, but does not look at what the
+    /// picture is made of: that is checked before.
+    fn set_signature_image(
+        &self,
+        account: &AccountId,
+        id: i64,
+        image: Option<&SignatureImage>,
+    ) -> Result<()>;
 }
 
 /// Mail waiting to be sent, kept until the provider has taken it. Never logged: it is whole messages.

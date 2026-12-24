@@ -504,6 +504,29 @@ fn save_signature(
     signatures::save(&*core.store(&app)?, &account, id, &name, &html)
 }
 
+/// The picture of a signature, if it has one.
+#[tauri::command(async)]
+fn signature_image(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    id: i64,
+) -> Result<Option<signatures::ImageDto>, Failure> {
+    signatures::image(&*core.store(&app)?, &account, id)
+}
+
+/// `data`: the file in base64, which is checked here; `None` takes the picture away.
+#[tauri::command(async)]
+fn set_signature_image(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    id: i64,
+    data: Option<String>,
+) -> Result<(), Failure> {
+    signatures::set_image(&*core.store(&app)?, &account, id, data.as_deref())
+}
+
 #[tauri::command(async)]
 fn delete_signature(
     app: tauri::AppHandle,
@@ -631,6 +654,8 @@ fn main() {
             contacts,
             signatures,
             save_signature,
+            signature_image,
+            set_signature_image,
             delete_signature,
             set_default_signature,
             sender_name,

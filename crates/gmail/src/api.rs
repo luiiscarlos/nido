@@ -1019,6 +1019,7 @@ impl<A: Authenticator + Send + Sync> MailDrafts for GmailBackend<A> {
                     filename: a.filename.unwrap_or_else(|| "attachment".into()),
                     content_type: a.content_type,
                     data: a.data,
+                    content_id: None,
                 })
                 .collect(),
         };

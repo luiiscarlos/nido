@@ -151,6 +151,15 @@ fn written(from: Address, text: String) -> OutgoingMessage {
 
 /// The message the form describes, and where it goes. `finished`: it is about to be sent, so it
 /// needs a recipient and every address must be right; a draft leaves out the ones half written.
+/// A word nobody writes by chance, to hold a place in the HTML and to name a picture in the
+/// message; it only has to be different in every message.
+fn content_id() -> String {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos());
+    format!("nidopicture{now:x}")
+}
+
 async fn outgoing(
     store: &Store,
     draft: Draft,
@@ -178,6 +187,7 @@ async fn outgoing(
             filename: file.name,
             content_type: file.content_type,
             data,
+            content_id: None,
         });
     }
     let backend = backend_of(store, &account.id.0)?;
@@ -197,10 +207,20 @@ async fn outgoing(
         ),
         None => None,
     };
+    // The picture of the signature goes in what is sent, not in a draft: a draft opened again is
+    // edited as text and would lose it.
+    let picture = match &signature {
+        Some(s) if finished && s.image => store.signature_image(&account.id, s.id)?,
+        _ => None,
+    };
+    let place = picture.as_ref().map(|_| content_id());
     let (text, html) = match &signature {
-        Some(signature) => {
-            nido_app::signatures::signed(&draft.text, draft.html.as_deref(), signature)
-        }
+        Some(signature) => nido_app::signatures::signed(
+            &draft.text,
+            draft.html.as_deref(),
+            signature,
+            place.as_deref(),
+        ),
         None => (draft.text, draft.html),
     };
     let html = html.as_deref();
@@ -233,6 +253,7 @@ async fn outgoing(
                     filename: original.filename.unwrap_or_else(|| "message.eml".into()),
                     content_type: original.content_type,
                     data: original.data,
+                    content_id: None,
                 }],
                 ..alone(from)
             }
@@ -252,6 +273,19 @@ async fn outgoing(
     (message.to, message.cc, message.bcc) = (to, cc, bcc);
     message.reply_to = reply_to;
     message.subject = draft.subject;
+    if let (Some(image), Some(place)) = (&picture, &place)
+        && let Some(html) = message.body.html.take()
+    {
+        // Without a way to show it, the message goes without the picture.
+        let id = format!("{place}@nido");
+        match nido_app::signatures::embed(&html, place, &id, image) {
+            Some((html, file)) => {
+                message.body.html = Some(html);
+                message.attachments.push(file);
+            }
+            None => message.body.html = Some(nido_app::signatures::without_place(&html, place)),
+        }
+    }
     message.attachments.extend(files);
     Ok((account, backend, message))
 }
@@ -379,9 +413,11 @@ pub fn as_form(id: Option<String>, account: String, m: OutgoingMessage) -> OpenD
             subject: m.subject,
             text: m.body.text.unwrap_or_default().replace("\r\n", "\n"),
             html: written.and_then(|w| w.html),
+            // What the HTML showed from inside (the picture of a signature) is not a file to keep.
             files: m
                 .attachments
                 .into_iter()
+                .filter(|a| a.content_id.is_none())
                 .map(|a| File {
                     name: a.filename,
                     content_type: nido_app::compose::sendable(&a.content_type),
@@ -447,6 +483,34 @@ mod tests {
             (Some("<b>x</b>".into()), false)
         );
         assert_eq!(open("<img src=https://t.example/p.gif>x"), (None, true));
+    }
+
+    #[test]
+    fn the_picture_of_a_signature_is_not_given_back_as_a_file() {
+        let mut m = written(
+            Address {
+                name: None,
+                email: "a@x.com".into(),
+            },
+            "hola".into(),
+        );
+        m.attachments = vec![
+            nido_domain::model::OutgoingAttachment {
+                filename: "signature.png".into(),
+                content_type: "image/png".into(),
+                data: vec![1],
+                content_id: Some("pic@nido".into()),
+            },
+            nido_domain::model::OutgoingAttachment {
+                filename: "nota.txt".into(),
+                content_type: "text/plain".into(),
+                data: vec![2],
+                content_id: None,
+            },
+        ];
+        let form = as_form(None, "a".into(), m);
+        let names: Vec<_> = form.draft.files.iter().map(|f| f.name.as_str()).collect();
+        assert_eq!(names, ["nota.txt"]);
     }
 
     #[test]

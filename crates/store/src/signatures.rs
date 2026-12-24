@@ -1,7 +1,7 @@
 //! Signatures, several per account.
 
 use nido_domain::error::{Error, Result};
-use nido_domain::model::{AccountId, Signature};
+use nido_domain::model::{AccountId, Signature, SignatureImage};
 use nido_domain::ports::Signatures;
 use rusqlite::{OptionalExtension, Row, params};
 
@@ -12,6 +12,10 @@ const MAX_NAME: usize = 100;
 const MAX_HTML: usize = 64 << 10;
 /// Most signatures one account keeps.
 const MAX_PER_ACCOUNT: i64 = 30;
+/// The biggest picture, in bytes. The use case that checks it asks for less.
+const MAX_IMAGE: usize = 512 << 10;
+/// What is read of a signature: the picture is not, only whether there is one.
+const COLUMNS: &str = "id, name, html, is_default, image IS NOT NULL";
 
 fn signature_from(row: &Row<'_>) -> rusqlite::Result<Signature> {
     Ok(Signature {
@@ -19,6 +23,7 @@ fn signature_from(row: &Row<'_>) -> rusqlite::Result<Signature> {
         name: row.get(1)?,
         html: row.get(2)?,
         default: row.get(3)?,
+        image: row.get(4)?,
     })
 }
 
@@ -30,9 +35,9 @@ impl Signatures for Store {
     fn signatures(&self, account: &AccountId) -> Result<Vec<Signature>> {
         let conn = self.conn()?;
         let mut stmt = conn
-            .prepare(
-                "SELECT id, name, html, is_default FROM signatures WHERE account = ?1 ORDER BY id",
-            )
+            .prepare(&format!(
+                "SELECT {COLUMNS} FROM signatures WHERE account = ?1 ORDER BY id"
+            ))
             .map_err(db_error)?;
         stmt.query_map([&account.0], signature_from)
             .and_then(Iterator::collect)
@@ -42,7 +47,7 @@ impl Signatures for Store {
     fn signature(&self, account: &AccountId, id: i64) -> Result<Option<Signature>> {
         self.conn()?
             .query_row(
-                "SELECT id, name, html, is_default FROM signatures WHERE account = ?1 AND id = ?2",
+                &format!("SELECT {COLUMNS} FROM signatures WHERE account = ?1 AND id = ?2"),
                 params![account.0, id],
                 signature_from,
             )
@@ -134,6 +139,49 @@ impl Signatures for Store {
         }
         tx.commit().map_err(db_error)
     }
+
+    fn signature_image(&self, account: &AccountId, id: i64) -> Result<Option<SignatureImage>> {
+        let found: Option<(Option<String>, Option<Vec<u8>>)> = self
+            .conn()?
+            .query_row(
+                "SELECT image_type, image FROM signatures WHERE account = ?1 AND id = ?2",
+                params![account.0, id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()
+            .map_err(db_error)?;
+        Ok(match found {
+            Some((Some(content_type), Some(data))) => Some(SignatureImage { content_type, data }),
+            _ => None,
+        })
+    }
+
+    fn set_signature_image(
+        &self,
+        account: &AccountId,
+        id: i64,
+        image: Option<&SignatureImage>,
+    ) -> Result<()> {
+        if image.is_some_and(|i| i.data.is_empty() || i.data.len() > MAX_IMAGE) {
+            return Err(refused("picture size"));
+        }
+        let n = self
+            .conn()?
+            .execute(
+                "UPDATE signatures SET image_type = ?3, image = ?4 WHERE account = ?1 AND id = ?2",
+                params![
+                    account.0,
+                    id,
+                    image.map(|i| i.content_type.as_str()),
+                    image.map(|i| i.data.as_slice())
+                ],
+            )
+            .map_err(db_error)?;
+        if n == 0 {
+            return Err(Error::NotFound);
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -179,6 +227,41 @@ mod tests {
         assert_eq!(s.signature(&a, first).unwrap().unwrap().name, "Personal 2");
         s.delete_signature(&a, first).unwrap();
         assert_eq!(s.signature(&a, first).unwrap(), None);
+    }
+
+    #[test]
+    fn the_picture_is_kept_apart_and_goes_with_its_signature() {
+        let s = store();
+        let a = account().id;
+        let id = s.save_signature(&a, None, "Mine", "x").unwrap();
+        assert!(!s.signature(&a, id).unwrap().unwrap().image);
+        assert_eq!(s.signature_image(&a, id).unwrap(), None);
+        let image = SignatureImage {
+            content_type: "image/png".into(),
+            data: vec![1, 2, 3],
+        };
+        s.set_signature_image(&a, id, Some(&image)).unwrap();
+        // Editing the text does not touch it; the list only says that there is one.
+        s.save_signature(&a, Some(id), "Mine", "y").unwrap();
+        assert!(s.signatures(&a).unwrap()[0].image);
+        assert_eq!(s.signature_image(&a, id).unwrap(), Some(image.clone()));
+        // It is of its account, and what is too big or empty is refused.
+        let other = AccountId("gmail:other@example.com".into());
+        assert_eq!(s.signature_image(&other, id).unwrap(), None);
+        assert!(matches!(
+            s.set_signature_image(&other, id, Some(&image)),
+            Err(Error::NotFound)
+        ));
+        for bad in [vec![], vec![0; MAX_IMAGE + 1]] {
+            let bad = SignatureImage {
+                content_type: "image/png".into(),
+                data: bad,
+            };
+            assert!(s.set_signature_image(&a, id, Some(&bad)).is_err());
+        }
+        assert_eq!(s.signature_image(&a, id).unwrap(), Some(image));
+        s.set_signature_image(&a, id, None).unwrap();
+        assert!(!s.signature(&a, id).unwrap().unwrap().image);
     }
 
     #[test]

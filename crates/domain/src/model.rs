@@ -402,6 +402,26 @@ pub struct Signature {
     pub html: String,
     /// The one a new message of its account starts with.
     pub default: bool,
+    /// It has a picture, which goes in the message under the text (see `SignatureImage`).
+    pub image: bool,
+}
+
+/// The picture of a signature: a logo or a photo that travels inside the message. The adapter
+/// keeps it; the use case checks it before. `Debug` shows only the size.
+#[derive(Clone, PartialEq, Eq)]
+pub struct SignatureImage {
+    /// `image/png`, `image/jpeg` or `image/gif`.
+    pub content_type: String,
+    pub data: Vec<u8>,
+}
+
+impl fmt::Debug for SignatureImage {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SignatureImage")
+            .field("content_type", &self.content_type)
+            .field("size", &self.data.len())
+            .finish_non_exhaustive()
+    }
 }
 
 impl fmt::Debug for Signature {
@@ -421,6 +441,9 @@ pub struct OutgoingAttachment {
     pub filename: String,
     pub content_type: String,
     pub data: Vec<u8>,
+    /// `Some`: it goes inside the message, shown where the HTML points at it with `cid:`, and not
+    /// as a file to download. Only the picture of a signature is made so.
+    pub content_id: Option<String>,
 }
 
 impl fmt::Debug for OutgoingAttachment {
@@ -500,6 +523,7 @@ mod tests {
                 filename: "privado.txt".into(),
                 content_type: "text/plain".into(),
                 data: b"privado".to_vec(),
+                content_id: None,
             }],
         };
         let info = AttachmentInfo {

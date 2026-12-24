@@ -118,7 +118,7 @@ impl Row {
     fn whole(self, conn: &Connection) -> Result<Queued> {
         let attachments = conn
             .prepare(
-                "SELECT filename, content_type, data FROM outbox_files
+                "SELECT filename, content_type, data, content_id FROM outbox_files
                  WHERE item = ?1 ORDER BY position",
             )
             .and_then(|mut s| {
@@ -127,6 +127,7 @@ impl Row {
                         filename: r.get(0)?,
                         content_type: r.get(1)?,
                         data: r.get(2)?,
+                        content_id: r.get(3)?,
                     })
                 })?
                 .collect()
@@ -157,14 +158,15 @@ impl Outbox for Store {
         let id = tx.last_insert_rowid();
         for (position, file) in message.attachments.iter().enumerate() {
             tx.execute(
-                "INSERT INTO outbox_files (item, position, filename, content_type, data)
-                 VALUES (?1, ?2, ?3, ?4, ?5)",
+                "INSERT INTO outbox_files (item, position, filename, content_type, data, content_id)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
                 params![
                     id,
                     position as i64,
                     file.filename,
                     file.content_type,
-                    file.data
+                    file.data,
+                    file.content_id
                 ],
             )
             .map_err(db_error)?;
@@ -285,6 +287,8 @@ mod tests {
                     filename: name.into(),
                     content_type: "text/plain".into(),
                     data: vec![0, 255, 10],
+                    // One goes inside the message and the other is a file.
+                    content_id: (name == "dos").then(|| "pic@nido".into()),
                 })
                 .into(),
         }

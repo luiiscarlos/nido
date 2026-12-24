@@ -1,7 +1,7 @@
 //! Signatures: what is kept is clean, and how one goes into a message before its quote.
 
 use nido_domain::error::{Error, Result};
-use nido_domain::model::{AccountId, Signature};
+use nido_domain::model::{AccountId, OutgoingAttachment, Signature, SignatureImage};
 use nido_domain::ports::Signatures;
 
 use crate::format;
@@ -26,16 +26,75 @@ pub fn save<S: Signatures>(
     store.save_signature(account, id, name.trim(), &format::clean(html))
 }
 
+/// Keeps the picture of a signature, if it is one that can go in a message (see `image`).
+/// `None` takes it away.
+pub fn set_image<S: Signatures>(
+    store: &S,
+    account: &AccountId,
+    id: i64,
+    data: Option<&[u8]>,
+) -> Result<()> {
+    let image = data.map(crate::image::accept).transpose()?;
+    store.set_signature_image(account, id, image.as_ref())
+}
+
 /// What a message says with the signature after it: the text and the HTML (if either has
 /// formatting; the callers decide what goes). The signature is under what was written, where the
-/// quote of a reply is added afterwards.
-pub fn signed(text: &str, html: Option<&str>, signature: &Signature) -> (String, Option<String>) {
+/// quote of a reply is added afterwards. `place`: if the signature has a picture, a word that
+/// holds its place in the HTML, for `embed` to turn into the picture once the HTML is clean (the
+/// clean HTML has no pictures). It is in italics so that the message has an HTML part even if
+/// nothing else in it has formatting.
+pub fn signed(
+    text: &str,
+    html: Option<&str>,
+    signature: &Signature,
+    place: Option<&str>,
+) -> (String, Option<String>) {
     let written = text.trim_end();
     let plain = format::plain(&signature.html);
     let text = format!("{written}\n\n-- \n{}", plain.trim_end());
     let html = html.map_or_else(|| format::lines(written), String::from);
-    let html = format!("{html}<div><br></div><div>-- </div>{}", signature.html);
+    let picture = place
+        .map(|p| format!("<div><i>{p}</i></div>"))
+        .unwrap_or_default();
+    let html = format!(
+        "{html}<div><br></div><div>-- </div>{}{picture}",
+        signature.html
+    );
     (text, Some(html))
+}
+
+/// The HTML without the word that held the place of the picture, for when it cannot be shown.
+pub fn without_place(html: &str, place: &str) -> String {
+    html.replacen(&format!("<div><i>{place}</i></div>"), "", 1)
+}
+
+/// The picture of a signature as it goes inside the message, and what the HTML says to show it.
+/// `content_id`: what names it in the message; `place`: what was given to `signed`.
+pub fn embed(
+    html: &str,
+    place: &str,
+    content_id: &str,
+    image: &SignatureImage,
+) -> Option<(String, OutgoingAttachment)> {
+    let extension = match image.content_type.as_str() {
+        "image/png" => "png",
+        "image/jpeg" => "jpg",
+        "image/gif" => "gif",
+        _ => return None,
+    };
+    let html = html.replacen(
+        &format!("<div><i>{place}</i></div>"),
+        &format!(r#"<div><img src="cid:{content_id}" alt=""></div>"#),
+        1,
+    );
+    let file = OutgoingAttachment {
+        filename: format!("signature.{extension}"),
+        content_type: image.content_type.clone(),
+        data: image.data.clone(),
+        content_id: Some(content_id.into()),
+    };
+    Some((html, file))
 }
 
 #[cfg(test)]
@@ -48,6 +107,7 @@ mod tests {
             name: "Personal".into(),
             html: html.into(),
             default: true,
+            image: false,
         }
     }
 
@@ -57,6 +117,7 @@ mod tests {
             "Hola\n",
             None,
             &signature("<div>Ana</div><div><b>Gil</b></div>"),
+            None,
         );
         assert_eq!(text, "Hola\n\n-- \nAna\nGil");
         let html = html.unwrap();
@@ -66,11 +127,44 @@ mod tests {
             "{html}"
         );
         // With written formatting, it is kept as it is.
-        let (_, html) = signed("Hola", Some("<div><i>Hola</i></div>"), &signature("x"));
+        let (_, html) = signed(
+            "Hola",
+            Some("<div><i>Hola</i></div>"),
+            &signature("x"),
+            None,
+        );
         assert!(
             html.unwrap()
                 .starts_with("<div><i>Hola</i></div><div><br></div>")
         );
+    }
+
+    #[test]
+    fn the_picture_goes_where_the_signature_ends_once_the_html_is_clean() {
+        let image = SignatureImage {
+            content_type: "image/png".into(),
+            data: b"png".to_vec(),
+        };
+        let (text, html) = signed("Hola", None, &signature("<div>Ana</div>"), Some("sig42"));
+        // The text knows nothing of it.
+        assert_eq!(text, "Hola\n\n-- \nAna");
+        // The clean HTML has no pictures, but keeps the word that holds the place.
+        let clean = format::to_send(&html.unwrap()).unwrap();
+        assert!(clean.contains("<div><i>sig42</i></div>"), "{clean}");
+        let (html, file) = embed(&clean, "sig42", "sig42@nido", &image).unwrap();
+        assert!(
+            html.contains(r#"<div>Ana</div><div><img src="cid:sig42@nido" alt=""></div>"#),
+            "{html}"
+        );
+        assert!(!html.contains("sig42</i>"));
+        assert_eq!(file.content_id.as_deref(), Some("sig42@nido"));
+        assert_eq!(file.filename, "signature.png");
+        // Only the three kinds of picture are given a name.
+        let svg = SignatureImage {
+            content_type: "image/svg+xml".into(),
+            data: vec![],
+        };
+        assert!(embed(&clean, "sig42", "x", &svg).is_none());
     }
 
     #[test]
@@ -97,6 +191,17 @@ mod tests {
                 unimplemented!()
             }
             fn set_default_signature(&self, _: &AccountId, _: Option<i64>) -> Result<()> {
+                unimplemented!()
+            }
+            fn signature_image(&self, _: &AccountId, _: i64) -> Result<Option<SignatureImage>> {
+                unimplemented!()
+            }
+            fn set_signature_image(
+                &self,
+                _: &AccountId,
+                _: i64,
+                _: Option<&SignatureImage>,
+            ) -> Result<()> {
                 unimplemented!()
             }
         }

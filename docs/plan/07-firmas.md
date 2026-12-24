@@ -23,6 +23,14 @@ Varias firmas por cuenta, una por defecto, con formato, plantillas y, al final, 
 - Flujo en «Firmas → Nueva firma»: galería con «En blanco» y cuatro plantillas con datos de ejemplo; al elegir una salen la vista previa (con el ejemplo atenuado hasta que se escribe el nombre), el formulario y la galería para cambiar de plantilla; «Ajustar a mano» pasa al editor con lo ya hecho. Las firmas que ya existen se abren en el editor de siempre.
 - Los textos de las plantillas («Un saludo,», «Tel.») están en `en.ts`.
 
+## Bloque 3a: imagen de la firma
+- Una imagen por firma (`signatures.image_type` e `image`, migración 0012; la base ya está cifrada). Listar las firmas solo dice si hay imagen (`Signature.image`); el contenido se pide aparte (`Signatures::signature_image`).
+- `app::image::accept` decide qué se guarda, por los bytes y no por lo que diga la ventana: PNG, JPEG o GIF, hasta 256 KB y 1200 px de lado. Se queda solo lo que es la imagen y se quita lo demás (texto, EXIF, XMP, comentarios, ubicación, fecha; en JPEG también lo que sigue al final de la imagen; en GIF, comentarios y extensiones ajenas). El almacén vuelve a limitar el peso.
+- Viaja **incrustada**: parte `multipart/related` con `Content-ID` y `<img src="cid:…">`, no como adjunto descargable (`OutgoingAttachment.content_id`; `outbox_files.content_id`). `mail::build` solo acepta PNG, JPEG o GIF como parte incrustada y un id de una sola palabra (va en una cabecera).
+- La limpieza estricta quita las imágenes del HTML, así que `signed` deja una palabra única en cursiva en su lugar (la cursiva hace que el mensaje tenga parte HTML aunque no tenga más formato) y `embed` la cambia por la imagen una vez limpio. Si no se puede, el mensaje sale sin imagen.
+- Solo al **enviar**, no en los borradores: un borrador abierto de nuevo se edita como texto y perdería la imagen. Consecuencia: un mensaje reabierto desde un borrador o desde «Deshacer envío» se envía sin imagen.
+- No cambia la limpieza de las firmas (siguen sin `<img>`).
+
 ## Seguridad
 - La firma es contenido que escribe la persona, pero se limpia igual que lo que viene de fuera al abrir y al guardar.
 - La ventana pide la firma por id: lo que se envía sale de la base, no de lo que diga la ventana.

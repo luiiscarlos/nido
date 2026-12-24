@@ -5,6 +5,7 @@ pub mod arrivals;
 pub mod attachments;
 pub mod compose;
 pub mod format;
+pub mod image;
 pub mod outbox;
 pub mod prefetch;
 pub mod read;

@@ -168,6 +168,14 @@ export interface Signature {
   /** Clean: what the editor makes. */
   html: string;
   default: boolean;
+  /** It has a picture, which goes in the message under the text. */
+  image: boolean;
+}
+
+/** The picture of a signature: PNG, JPEG or GIF, in base64. */
+export interface SignatureImage {
+  contentType: string;
+  data: string;
 }
 
 /** For checking what is written. */
@@ -272,6 +280,9 @@ export const api = {
   /** `id`: `null` makes a new one. Returns its id. */
   saveSignature: (account: string, id: number | null, name: string, html: string) => call<number>("save_signature", { account, id, name, html }),
   deleteSignature: (account: string, id: number) => call<void>("delete_signature", { account, id }),
+  signatureImage: (account: string, id: number) => call<SignatureImage | null>("signature_image", { account, id }),
+  /** `data`: the file in base64, which is checked on the other side; `null` takes the picture away. */
+  setSignatureImage: (account: string, id: number, data: string | null) => call<void>("set_signature_image", { account, id, data }),
   /** `id`: `null` leaves the account without a default. */
   setDefaultSignature: (account: string, id: number | null) => call<void>("set_default_signature", { account, id }),
   senderName: (account: string) => call<string>("sender_name", { account }),

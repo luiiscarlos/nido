@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ImagePlus, Plus, Trash2 } from "lucide-react";
 import { t } from "./i18n";
-import { type Signature, api } from "./api";
+import { type Signature, type SignatureImage, api } from "./api";
 import { Confirm, Toggle, btn } from "./components/ui";
 import { textOf } from "./editable";
 import { MessageField } from "./MessageField";
@@ -95,6 +95,21 @@ export function Signatures({ accounts }: { accounts: string[] }) {
   );
 }
 
+/** What the window lets through before asking the other side, which is who decides. */
+const PICTURE_TYPES = ["image/png", "image/jpeg", "image/gif"];
+const PICTURE_BYTES = 256 << 10;
+
+const readPicture = (file: File) =>
+  new Promise<SignatureImage>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error);
+    reader.onload = () => {
+      const url = String(reader.result);
+      resolve({ contentType: file.type, data: url.slice(url.indexOf(",") + 1) });
+    };
+    reader.readAsDataURL(file);
+  });
+
 function Editor({ account, signature, first, onError, onSaved, onDeleted }: {
   account: string;
   /** `null`: a new one. */
@@ -111,6 +126,35 @@ function Editor({ account, signature, first, onError, onSaved, onDeleted }: {
   const [byDefault, setByDefault] = useState(signature?.default ?? first);
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  // The picture: what is shown, and whether it is not what is kept (a new one, or taken away).
+  const [picture, setPicture] = useState<SignatureImage | null>(null);
+  const [pictureChanged, setPictureChanged] = useState(false);
+  const pictureInput = useRef<HTMLInputElement>(null);
+  // The person already chose: what is read of the kept one comes late and must not undo it.
+  const touched = useRef(false);
+  const id = signature?.id;
+  useEffect(() => {
+    if (id === undefined || !signature?.image) return;
+    let current = true;
+    api.signatureImage(account, id).then((i) => current && !touched.current && setPicture(i), (e) => onError(String(e)));
+    return () => void (current = false);
+    // Once for each signature: the picture is read again only if the editor is made again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [account, id]);
+  const choosePicture = async (file: File | undefined) => {
+    if (!file) return;
+    if (!PICTURE_TYPES.includes(file.type) || file.size > PICTURE_BYTES) {
+      return onError(t("esa imagen no sirve: solo PNG, JPEG o GIF, de hasta 256 KB y 1200 píxeles de lado"));
+    }
+    onError(null);
+    try {
+      setPicture(await readPicture(file));
+      touched.current = true;
+      setPictureChanged(true);
+    } catch (e) {
+      onError(String(e));
+    }
+  };
   // A new one starts from a template or blank; one that is kept is already a signature like any other.
   const [mode, setMode] = useState<"choose" | "template" | "free">(signature ? "free" : "choose");
   const [template, setTemplate] = useState<Template | null>(null);
@@ -132,7 +176,7 @@ function Editor({ account, signature, first, onError, onSaved, onDeleted }: {
     if (name.trim() === "") setName(t(tp.name));
     fill(tp, data);
   };
-  const changed = !signature || name !== signature.name || html !== signature.html || byDefault !== signature.default;
+  const changed = !signature || name !== signature.name || html !== signature.html || byDefault !== signature.default || pictureChanged;
   const ready = name.trim() !== "" && (mode === "template" ? data.name.trim() !== "" : text.trim() !== "");
 
   const run = async (job: () => Promise<void>) => {
@@ -152,6 +196,10 @@ function Editor({ account, signature, first, onError, onSaved, onDeleted }: {
       const id = await api.saveSignature(account, signature?.id ?? null, name, html);
       try {
         if (byDefault !== (signature?.default ?? first)) await api.setDefaultSignature(account, byDefault ? id : null);
+        if (pictureChanged) {
+          await api.setSignatureImage(account, id, picture?.data ?? null);
+          setPictureChanged(false);
+        }
       } catch (e) {
         // It is kept: the editor goes on over it, and saving again does not make another one.
         await onSaved(id);
@@ -195,6 +243,42 @@ function Editor({ account, signature, first, onError, onSaved, onDeleted }: {
       {mode === "free" && (
         <div className="mt-5 flex h-[320px] min-h-0 flex-col rounded-xl border border-input px-4">
           <MessageField value={text} html={seed} onChange={(text, html) => { setText(text); setHtml(html); }} disabled={busy} autoFocus={false} spelling={null} correcting={false} onError={onError} signature />
+        </div>
+      )}
+      {mode !== "choose" && (
+        <div className="mt-5">
+          <p className="mb-2 text-[13px] text-muted-foreground">{t("Imagen")}</p>
+          <div className="flex items-center gap-3">
+            {picture ? (
+              <img
+                src={`data:${picture.contentType};base64,${picture.data}`}
+                alt={t("Imagen de la firma")}
+                className="max-h-[72px] max-w-[200px] rounded-md border border-input bg-white object-contain"
+              />
+            ) : (
+              <span className="text-[13px] text-subtle-foreground">{t("Sin imagen")}</span>
+            )}
+            <button type="button" className={`${btn.ghost} text-muted-foreground`} disabled={busy} onClick={() => pictureInput.current?.click()}>
+              <ImagePlus size={15} aria-hidden />{picture ? t("Cambiar imagen") : t("Añadir imagen")}
+            </button>
+            {picture && (
+              <button type="button" className={`${btn.ghost} text-muted-foreground`} disabled={busy} onClick={() => { touched.current = true; setPicture(null); setPictureChanged(true); }}>
+                {t("Quitar imagen")}
+              </button>
+            )}
+            <input
+              ref={pictureInput}
+              type="file"
+              hidden
+              accept={PICTURE_TYPES.join(",")}
+              onChange={(e) => {
+                void choosePicture(e.target.files?.[0]);
+                // The same file can be chosen again.
+                e.target.value = "";
+              }}
+            />
+          </div>
+          <p className="mt-1.5 text-xs text-subtle-foreground">{t("PNG, JPEG o GIF, hasta 256 KB. Va bajo el texto, dentro del correo, y la ven todos los que lo reciben.")}</p>
         </div>
       )}
       <div className="mt-4 flex items-center gap-3">

@@ -40,6 +40,7 @@ const texts: Record<string, Text | ((detail: string | null) => string)> = {
   nameTooLong: "el nombre es demasiado largo",
   unknownAccount: "cuenta desconocida",
   unknownSignature: "esa firma ya no existe",
+  invalidPicture: "esa imagen no sirve: solo PNG, JPEG o GIF, de hasta 256 KB y 1200 píxeles de lado",
   draftChanged: "este borrador ha cambiado o ya no está; sincroniza y ábrelo otra vez",
   attachmentsChanged: "la lista de adjuntos no coincide con la de Gmail; no se ha guardado nada",
   alreadySigningIn: "ya hay un inicio de sesión en curso",
