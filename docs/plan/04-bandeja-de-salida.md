@@ -57,7 +57,7 @@ Tras «Enviar», el mensaje se guarda en la bandeja de salida **retenido** (`Hel
 - Guardar borradores sin red.
 
 ## Datos
-Migración `0008`: tabla `outbox` en la base cifrada, con el mensaje entero (incluidos `Bcc` y adjuntos). Se borra al enviarse, y con la cuenta. Nada de su contenido en errores ni logs.
+Migración `0008`: tabla `outbox` en la base cifrada, con el mensaje entero (incluidos `Bcc` y adjuntos). Se borra al enviarse, y con la cuenta. Nada de su contenido en errores ni logs. Migración `0012`: cada archivo puede llevar un `content_id` (la imagen de la firma, que va incrustada y no como adjunto: `plan/07`); al reabrir un mensaje de la bandeja esa imagen no se devuelve como archivo.
 
 ## Bloques
 Un PR cada uno.

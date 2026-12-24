@@ -1,10 +1,10 @@
 # 07 · Firmas
 
-Varias firmas por cuenta, una por defecto, con formato, plantillas y, al final, imágenes. Decidido con Luis el 2026-12-24. Tres bloques, un PR cada uno.
+Varias firmas por cuenta, una por defecto, con formato, plantillas y, al final, imágenes. Decidido con Luis el 2026-12-24. Tres bloques, hechos en una sola rama (`feat/firmas-y-redactor`, con los arreglos del redactor) y con **un solo PR** (decisión de Luis, 2026-12-24).
 
 ## Decisiones
 - **Ajustes:** pestaña propia «Firmas» (grupo Correo), con la misma estructura que Cuentas: a la izquierda las firmas agrupadas por cuenta, a la derecha el editor.
-- **Con formato:** el mismo editor y la misma limpieza estricta (`app::format`) que el redactor: negrita, cursiva, subrayado, tamaños, listas y enlaces. Sin imágenes en los bloques 1 y 2.
+- **Con formato:** el mismo editor y la misma limpieza estricta (`app::format`) que el redactor: negrita, cursiva, subrayado, tamaños, listas y enlaces. Sin imágenes en el HTML de la firma: la limpieza no cambia; la imagen es aparte (bloque 3).
 - **En el redactor:** un bloque bajo el texto, encima de la cita, y no dentro del campo editable (frágil con el corrector y con la cita). Se añade al enviar y no se edita mensaje a mensaje: se retoca en Ajustes. Un menú «Firma ▾» junto a «Adjuntar» la cambia o la quita. Mensaje nuevo, respuesta y reenvío abren con la firma por defecto de la cuenta; al cambiar «De», pasa a la de la otra.
 - **Plantillas (bloque 2):** se elige una de la galería y debajo sale un formulario con sus datos; arriba, la vista previa, que se actualiza al escribir. El resultado es una firma normal.
 - **Plantillas propias e imágenes (bloque 3):** el diseño propio usa huecos `{{nombre}}`; de ellos sale el formulario. Las imágenes van **incrustadas en el correo** (adjunto inline con `Content-ID`), guardadas cifradas en la base, solo PNG, JPEG y GIF (no SVG) y con tope de tamaño.
@@ -28,7 +28,8 @@ Varias firmas por cuenta, una por defecto, con formato, plantillas y, al final, 
 - `app::image::accept` decide qué se guarda, por los bytes y no por lo que diga la ventana: PNG, JPEG o GIF, hasta 256 KB y 1200 px de lado. Se queda solo lo que es la imagen y se quita lo demás (texto, EXIF, XMP, comentarios, ubicación, fecha; en JPEG también lo que sigue al final de la imagen; en GIF, comentarios y extensiones ajenas). El almacén vuelve a limitar el peso.
 - Viaja **incrustada**: parte `multipart/related` con `Content-ID` y `<img src="cid:…">`, no como adjunto descargable (`OutgoingAttachment.content_id`; `outbox_files.content_id`). `mail::build` solo acepta PNG, JPEG o GIF como parte incrustada y un id de una sola palabra (va en una cabecera).
 - La limpieza estricta quita las imágenes del HTML, así que `signed` deja una palabra única en cursiva en su lugar (la cursiva hace que el mensaje tenga parte HTML aunque no tenga más formato) y `embed` la cambia por la imagen una vez limpio. Si no se puede, el mensaje sale sin imagen.
-- Solo al **enviar**, no en los borradores: un borrador abierto de nuevo se edita como texto y perdería la imagen. Consecuencia: un mensaje reabierto desde un borrador o desde «Deshacer envío» se envía sin imagen.
+- Solo al **enviar**, no en los borradores: un borrador abierto de nuevo se edita como texto y perdería la imagen. Consecuencia: un mensaje reabierto desde un borrador o desde «Deshacer envío» se envía sin imagen (y no avisa de «formato perdido» por ella: `as_form` la quita antes de mirarlo).
+- Cambiar o quitar la firma cuenta como cambio del borrador (`SIGNATURE` en `Composer.tsx`), para que el borrador guardado no conserve la firma quitada.
 - No cambia la limpieza de las firmas (siguen sin `<img>`).
 
 ## Bloque 3b: plantillas propias
@@ -37,6 +38,11 @@ Varias firmas por cuenta, una por defecto, con formato, plantillas y, al final, 
 - Al crear una firma, las plantillas propias salen en la galería tras las cuatro de nido, con un botón para eliminarlas (con confirmación; las firmas ya hechas no cambian). El formulario tiene un campo por hueco distinto, en el orden en que aparecen; el texto del hueco es la etiqueta. Un hueco es `{{texto}}` de hasta 40 caracteres, sin llaves, `<` ni `>`.
 - Se rellena en la ventana (`own()` en `signatureTemplates.ts`): cada hueco se cambia, en una sola pasada, por el valor escapado; uno vacío no deja nada. El resultado se guarda como firma normal y Rust la limpia otra vez.
 - Límites asumidos: un hueco dentro de un enlace (`href`) no funciona, porque la limpieza quita los enlaces sin esquema; y no hay edición de una plantilla guardada (se elimina y se vuelve a guardar).
+
+## Notas de la implementación
+- Todo comando de Tauri nuevo hay que declararlo en `tauri/build.rs` y permitirlo en `tauri/capabilities/default.json`; si no, la app real lo deniega y los simuladores no lo ven. Un test de `tauri/src/main.rs` lo comprueba.
+- La interfaz tiene un `ErrorBoundary` (`ui/src/components/ErrorBoundary.tsx`) alrededor del redactor y de toda la ventana: un fallo al pintar enseña el error y los componentes implicados en vez de dejar la ventana en negro.
+- `FormatBar` tuvo un bucle de renderizado («Maximum update depth exceeded») que no se reprodujo fuera de la app real; su `useLayoutEffect` tiene ahora un tope de seis cambios seguidos y un `console.warn` con las medidas si no se asienta.
 
 ## Seguridad
 - La firma es contenido que escribe la persona, pero se limpia igual que lo que viene de fuera al abrir y al guardar.
