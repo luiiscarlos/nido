@@ -527,6 +527,38 @@ fn set_signature_image(
     signatures::set_image(&*core.store(&app)?, &account, id, data.as_deref())
 }
 
+/// The designs of signature of an account, in the order they were made.
+#[tauri::command(async)]
+fn signature_templates(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+) -> Result<Vec<signatures::TemplateDto>, Failure> {
+    signatures::templates(&*core.store(&app)?, &account)
+}
+
+/// Returns the id of the new design.
+#[tauri::command(async)]
+fn save_signature_template(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    name: String,
+    html: String,
+) -> Result<i64, Failure> {
+    signatures::save_template(&*core.store(&app)?, &account, &name, &html)
+}
+
+#[tauri::command(async)]
+fn delete_signature_template(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    id: i64,
+) -> Result<(), Failure> {
+    signatures::delete_template(&*core.store(&app)?, &account, id)
+}
+
 #[tauri::command(async)]
 fn delete_signature(
     app: tauri::AppHandle,
@@ -656,6 +688,9 @@ fn main() {
             save_signature,
             signature_image,
             set_signature_image,
+            signature_templates,
+            save_signature_template,
+            delete_signature_template,
             delete_signature,
             set_default_signature,
             sender_name,

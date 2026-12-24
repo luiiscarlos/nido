@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ImagePlus, Plus, Trash2 } from "lucide-react";
 import { t } from "./i18n";
-import { type Signature, type SignatureImage, api } from "./api";
+import { type Signature, type SignatureImage, type SignatureTemplate, api } from "./api";
 import { Confirm, Toggle, btn } from "./components/ui";
 import { textOf } from "./editable";
 import { MessageField } from "./MessageField";
 import { Form, Gallery, Preview } from "./TemplatePicker";
-import { type Data, type Template, empty, sample } from "./signatureTemplates";
+import { type Template, type Values, empty, holes, nameOf, own, written } from "./signatureTemplates";
 
 /** The one being looked at: `id` `null` is one that is not kept yet. */
 interface Chosen {
@@ -17,13 +17,17 @@ interface Chosen {
 /** The "Firmas" page: the signatures of each account, and the editor of the chosen one. */
 export function Signatures({ accounts }: { accounts: string[] }) {
   const [lists, setLists] = useState<Record<string, Signature[]>>({});
+  const [designs, setDesigns] = useState<Record<string, SignatureTemplate[]>>({});
   const [chosen, setChosen] = useState<Chosen | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(
     (list: string[]) =>
-      Promise.all(list.map(async (a) => [a, await api.signatures(a)] as const)).then(
-        (all) => setLists(Object.fromEntries(all)),
+      Promise.all(list.map(async (a) => [a, await api.signatures(a), await api.signatureTemplates(a)] as const)).then(
+        (all) => {
+          setLists(Object.fromEntries(all.map(([a, s]) => [a, s])));
+          setDesigns(Object.fromEntries(all.map(([a, , d]) => [a, d])));
+        },
         (e) => setError(String(e)),
       ),
     [],
@@ -75,6 +79,8 @@ export function Signatures({ accounts }: { accounts: string[] }) {
               key={`${editing.account}/${editing.id}/${current?.html}`}
               account={editing.account}
               signature={current}
+              designs={designs[editing.account] ?? []}
+              onDesigns={() => load(accounts)}
               first={(lists[editing.account] ?? []).length === 0}
               onError={setError}
               onSaved={async (id) => {
@@ -110,10 +116,13 @@ const readPicture = (file: File) =>
     reader.readAsDataURL(file);
   });
 
-function Editor({ account, signature, first, onError, onSaved, onDeleted }: {
+function Editor({ account, signature, designs, onDesigns, first, onError, onSaved, onDeleted }: {
   account: string;
   /** `null`: a new one. */
   signature: Signature | null;
+  /** What the person designed, with holes. */
+  designs: SignatureTemplate[];
+  onDesigns: () => Promise<void>;
   /** The account has none yet, so this one will be its default. */
   first: boolean;
   onError: (error: string | null) => void;
@@ -158,10 +167,13 @@ function Editor({ account, signature, first, onError, onSaved, onDeleted }: {
   // A new one starts from a template or blank; one that is kept is already a signature like any other.
   const [mode, setMode] = useState<"choose" | "template" | "free">(signature ? "free" : "choose");
   const [template, setTemplate] = useState<Template | null>(null);
-  const [data, setData] = useState<Data>(empty);
+  const [data, setData] = useState<Values>(empty);
+  const [removing, setRemoving] = useState<SignatureTemplate | null>(null);
+  const [savedAs, setSavedAs] = useState(false);
+  const mine = designs.map(own);
   // What the editor starts with when the template is let go.
   const [seed, setSeed] = useState<string | null>(signature?.html ?? null);
-  const fill = (tp: Template, d: Data) => {
+  const fill = (tp: Template, d: Values) => {
     const built = tp.build(d);
     setHtml(built);
     setText(textOf(built));
@@ -173,11 +185,13 @@ function Editor({ account, signature, first, onError, onSaved, onDeleted }: {
     }
     setTemplate(tp);
     setMode("template");
-    if (name.trim() === "") setName(t(tp.name));
+    if (name.trim() === "") setName(nameOf(tp));
     fill(tp, data);
   };
   const changed = !signature || name !== signature.name || html !== signature.html || byDefault !== signature.default || pictureChanged;
-  const ready = name.trim() !== "" && (mode === "template" ? data.name.trim() !== "" : text.trim() !== "");
+  // A signature is not sent with holes: with them, it is a design.
+  const holed = mode === "free" && holes(html).length > 0 && html !== signature?.html;
+  const ready = name.trim() !== "" && (mode === "template" ? !!template && written(template, data) : text.trim() !== "" && !holed);
 
   const run = async (job: () => Promise<void>) => {
     if (busy) return;
@@ -222,7 +236,7 @@ function Editor({ account, signature, first, onError, onSaved, onDeleted }: {
       {mode === "choose" && (
         <div className="mt-5">
           <p className="mb-2 text-[13px] text-muted-foreground">{t("Empezar desde")}</p>
-          <Gallery chosen={null} blank onPick={pick} />
+          <Gallery chosen={null} blank own={mine} onPick={pick} onDelete={(tp) => setRemoving(designs.find((d) => `own-${d.id}` === tp.id) ?? null)} />
         </div>
       )}
       {mode === "template" && template && (
@@ -230,22 +244,46 @@ function Editor({ account, signature, first, onError, onSaved, onDeleted }: {
           {/* What is written lives in the form; with nothing yet, an example is shown, dimmed. */}
           <p className="mb-2 text-[13px] text-muted-foreground">{t("Así se verá")}</p>
           <div className="min-h-[112px] rounded-xl border border-input px-4 py-3">
-            <Preview html={data.name.trim() ? template.build(data) : template.build(sample)} dim={!data.name.trim()} />
+            <Preview html={written(template, data) ? template.build(data) : template.build(template.sample)} dim={!written(template, data)} />
           </div>
-          {!data.name.trim() && <p className="mt-1.5 text-xs text-subtle-foreground">{t("Escribe tu nombre para ver tu firma. Esto es un ejemplo.")}</p>}
+          {!written(template, data) && <p className="mt-1.5 text-xs text-subtle-foreground">{t("Escribe tus datos para ver tu firma. Esto es un ejemplo.")}</p>}
           <p className="mb-2 mt-5 text-[13px] text-muted-foreground">{t("Tus datos")}</p>
-          <Form data={data} disabled={busy} onChange={(d) => { setData(d); fill(template, d); }} />
+          <Form fields={template.fields} data={data} disabled={busy} onChange={(d) => { setData(d); fill(template, d); }} />
           <p className="mb-2 mt-5 text-[13px] text-muted-foreground">{t("Plantilla")}</p>
-          <Gallery chosen={template.id} onPick={(tp) => tp && pick(tp)} />
+          <Gallery chosen={template.id} own={mine} onPick={(tp) => tp && pick(tp)} onDelete={(tp) => setRemoving(designs.find((d) => `own-${d.id}` === tp.id) ?? null)} />
           <button type="button" className={`${btn.ghost} mt-3 text-muted-foreground`} disabled={busy} onClick={() => { setSeed(html); setMode("free"); }}>{t("Ajustar a mano")}</button>
         </div>
       )}
       {mode === "free" && (
         <div className="mt-5 flex h-[320px] min-h-0 flex-col rounded-xl border border-input px-4">
-          <MessageField value={text} html={seed} onChange={(text, html) => { setText(text); setHtml(html); }} disabled={busy} autoFocus={false} spelling={null} correcting={false} onError={onError} signature />
+          <MessageField value={text} html={seed} onChange={(text, html) => { setText(text); setHtml(html); setSavedAs(false); }} disabled={busy} autoFocus={false} spelling={null} correcting={false} onError={onError} signature />
         </div>
       )}
-      {mode !== "choose" && (
+      {mode === "free" && (
+        <div className="mt-2 flex items-center gap-3">
+          <p className="min-w-0 flex-1 text-xs text-subtle-foreground">
+            {holed
+              ? t("Esta firma tiene huecos {{…}}: guárdala como plantilla, porque una firma no se envía con huecos.")
+              : t("Escribe {{Teléfono}} donde quieras un dato que se rellene: con huecos, puedes guardarla como plantilla y usarla con un formulario.")}
+          </p>
+          {savedAs && <span role="status" className="shrink-0 text-xs text-muted-foreground">{t("Plantilla guardada")}</span>}
+          {holed && (
+            <button
+              type="button"
+              className={`${btn.soft} shrink-0`}
+              disabled={busy || name.trim() === ""}
+              onClick={() => void run(async () => {
+                await api.saveSignatureTemplate(account, name, html);
+                await onDesigns();
+                setSavedAs(true);
+              })}
+            >
+              {t("Guardar como plantilla")}
+            </button>
+          )}
+        </div>
+      )}
+      {mode !== "choose" && !holed && (
         <div className="mt-5">
           <p className="mb-2 text-[13px] text-muted-foreground">{t("Imagen")}</p>
           <div className="flex items-center gap-3">
@@ -293,6 +331,20 @@ function Editor({ account, signature, first, onError, onSaved, onDeleted }: {
           </button>
         )}
       </div>
+      {removing && (
+        <Confirm
+          title={t("¿Eliminar esta plantilla?")}
+          action={t("Eliminar")}
+          destructive
+          onConfirm={() => void run(async () => {
+            await api.deleteSignatureTemplate(account, removing.id);
+            await onDesigns();
+          }).then(() => setRemoving(null))}
+          onClose={() => setRemoving(null)}
+        >
+          {t("Se eliminará la plantilla «{name}». Las firmas que ya hiciste con ella no cambian.", { name: removing.name })}
+        </Confirm>
+      )}
       {deleting && signature && (
         <Confirm
           title={t("¿Eliminar esta firma?")}

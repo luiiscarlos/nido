@@ -2,7 +2,7 @@
 
 use nido_domain::error::{Error, Result};
 use nido_domain::model::{AccountId, OutgoingAttachment, Signature, SignatureImage};
-use nido_domain::ports::Signatures;
+use nido_domain::ports::{SignatureTemplates, Signatures};
 
 use crate::format;
 use crate::text::printable;
@@ -24,6 +24,21 @@ pub fn save<S: Signatures>(
     }
     let name = printable(name);
     store.save_signature(account, id, name.trim(), &format::clean(html))
+}
+
+/// Keeps a design with holes `{{like this}}`, clean as a signature is: the holes are text and
+/// stay. Returns its id.
+pub fn save_template<S: SignatureTemplates>(
+    store: &S,
+    account: &AccountId,
+    name: &str,
+    html: &str,
+) -> Result<i64> {
+    if html.len() > MAX_INPUT {
+        return Err(Error::Storage("invalid signature: too big".into()));
+    }
+    let name = printable(name);
+    store.save_signature_template(account, name.trim(), &format::clean(html))
 }
 
 /// Keeps the picture of a signature, if it is one that can go in a message (see `image`).
@@ -100,6 +115,7 @@ pub fn embed(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use nido_domain::model::SignatureTemplate;
 
     fn signature(html: &str) -> Signature {
         Signature {
@@ -165,6 +181,43 @@ mod tests {
             data: vec![],
         };
         assert!(embed(&clean, "sig42", "x", &svg).is_none());
+    }
+
+    #[test]
+    fn a_design_is_kept_clean_with_its_holes() {
+        struct Keeps(std::cell::RefCell<String>);
+        impl SignatureTemplates for Keeps {
+            fn signature_templates(&self, _: &AccountId) -> Result<Vec<SignatureTemplate>> {
+                unimplemented!()
+            }
+            fn save_signature_template(
+                &self,
+                _: &AccountId,
+                name: &str,
+                html: &str,
+            ) -> Result<i64> {
+                *self.0.borrow_mut() = format!("{name}|{html}");
+                Ok(1)
+            }
+            fn delete_signature_template(&self, _: &AccountId, _: i64) -> Result<()> {
+                unimplemented!()
+            }
+        }
+        let store = Keeps(Default::default());
+        let a = AccountId("a".into());
+        let huge = "x".repeat(MAX_INPUT + 1);
+        assert!(save_template(&store, &a, "n", &huge).is_err());
+        let hostile = r#"<b onclick="x()">{{Name}}</b><script>x()</script><img src="https://t.example/p.png"> Tel. {{Phone}}"#;
+        save_template(&store, &a, " My\u{202e}design ", hostile).unwrap();
+        let kept = store.0.borrow().clone();
+        assert!(kept.starts_with("Mydesign|"), "{kept}");
+        assert!(
+            kept.contains("{{Name}}") && kept.contains("{{Phone}}"),
+            "{kept}"
+        );
+        for bad in ["onclick", "script", "<img", "t.example"] {
+            assert!(!kept.contains(bad), "{bad}: {kept}");
+        }
     }
 
     #[test]

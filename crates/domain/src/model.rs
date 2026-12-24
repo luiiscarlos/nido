@@ -406,6 +406,24 @@ pub struct Signature {
     pub image: bool,
 }
 
+/// A design for signatures that the person made: HTML with holes written `{{like this}}`, which
+/// the window fills in from a form. Kept per account; it holds layout, not what fills it.
+#[derive(Clone, PartialEq, Eq)]
+pub struct SignatureTemplate {
+    pub id: i64,
+    pub name: String,
+    /// Clean, as a signature is.
+    pub html: String,
+}
+
+impl fmt::Debug for SignatureTemplate {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SignatureTemplate")
+            .field("id", &self.id)
+            .finish_non_exhaustive()
+    }
+}
+
 /// The picture of a signature: a logo or a photo that travels inside the message. The adapter
 /// keeps it; the use case checks it before. `Debug` shows only the size.
 #[derive(Clone, PartialEq, Eq)]

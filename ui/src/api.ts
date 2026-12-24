@@ -172,6 +172,14 @@ export interface Signature {
   image: boolean;
 }
 
+/** A design of signature with holes `{{like this}}`. */
+export interface SignatureTemplate {
+  id: number;
+  name: string;
+  /** Clean. */
+  html: string;
+}
+
 /** The picture of a signature: PNG, JPEG or GIF, in base64. */
 export interface SignatureImage {
   contentType: string;
@@ -280,6 +288,10 @@ export const api = {
   /** `id`: `null` makes a new one. Returns its id. */
   saveSignature: (account: string, id: number | null, name: string, html: string) => call<number>("save_signature", { account, id, name, html }),
   deleteSignature: (account: string, id: number) => call<void>("delete_signature", { account, id }),
+  signatureTemplates: (account: string) => call<SignatureTemplate[]>("signature_templates", { account }),
+  /** Returns the id of the new design. */
+  saveSignatureTemplate: (account: string, name: string, html: string) => call<number>("save_signature_template", { account, name, html }),
+  deleteSignatureTemplate: (account: string, id: number) => call<void>("delete_signature_template", { account, id }),
   signatureImage: (account: string, id: number) => call<SignatureImage | null>("signature_image", { account, id }),
   /** `data`: the file in base64, which is checked on the other side; `null` takes the picture away. */
   setSignatureImage: (account: string, id: number, data: string | null) => call<void>("set_signature_image", { account, id, data }),

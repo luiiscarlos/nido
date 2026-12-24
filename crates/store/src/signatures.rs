@@ -1,8 +1,8 @@
 //! Signatures, several per account.
 
 use nido_domain::error::{Error, Result};
-use nido_domain::model::{AccountId, Signature, SignatureImage};
-use nido_domain::ports::Signatures;
+use nido_domain::model::{AccountId, Signature, SignatureImage, SignatureTemplate};
+use nido_domain::ports::{SignatureTemplates, Signatures};
 use rusqlite::{OptionalExtension, Row, params};
 
 use crate::{Store, db_error};
@@ -184,6 +184,68 @@ impl Signatures for Store {
     }
 }
 
+/// Most designs one account keeps.
+const MAX_TEMPLATES: i64 = 30;
+
+impl SignatureTemplates for Store {
+    fn signature_templates(&self, account: &AccountId) -> Result<Vec<SignatureTemplate>> {
+        let conn = self.conn()?;
+        let mut stmt = conn
+            .prepare(
+                "SELECT id, name, html FROM signature_templates WHERE account = ?1 ORDER BY id",
+            )
+            .map_err(db_error)?;
+        stmt.query_map([&account.0], |r| {
+            Ok(SignatureTemplate {
+                id: r.get(0)?,
+                name: r.get(1)?,
+                html: r.get(2)?,
+            })
+        })
+        .and_then(Iterator::collect)
+        .map_err(db_error)
+    }
+
+    fn save_signature_template(&self, account: &AccountId, name: &str, html: &str) -> Result<i64> {
+        if name.trim().is_empty() || name.chars().count() > MAX_NAME {
+            return Err(refused("name"));
+        }
+        if html.len() > MAX_HTML {
+            return Err(refused("too big"));
+        }
+        let mut conn = self.conn()?;
+        let tx = conn.transaction().map_err(db_error)?;
+        let have: i64 = tx
+            .query_row(
+                "SELECT count(*) FROM signature_templates WHERE account = ?1",
+                [&account.0],
+                |r| r.get(0),
+            )
+            .map_err(db_error)?;
+        if have >= MAX_TEMPLATES {
+            return Err(refused("too many"));
+        }
+        tx.execute(
+            "INSERT INTO signature_templates (account, name, html) VALUES (?1, ?2, ?3)",
+            params![account.0, name, html],
+        )
+        .map_err(db_error)?;
+        let id = tx.last_insert_rowid();
+        tx.commit().map_err(db_error)?;
+        Ok(id)
+    }
+
+    fn delete_signature_template(&self, account: &AccountId, id: i64) -> Result<()> {
+        self.conn()?
+            .execute(
+                "DELETE FROM signature_templates WHERE account = ?1 AND id = ?2",
+                params![account.0, id],
+            )
+            .map(drop)
+            .map_err(db_error)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -262,6 +324,41 @@ mod tests {
         assert_eq!(s.signature_image(&a, id).unwrap(), Some(image));
         s.set_signature_image(&a, id, None).unwrap();
         assert!(!s.signature(&a, id).unwrap().unwrap().image);
+    }
+
+    #[test]
+    fn designs_belong_to_an_account_and_go_with_it() {
+        let s = store();
+        let a = account().id;
+        let id = s
+            .save_signature_template(&a, "Mine", "<b>{{Name}}</b>")
+            .unwrap();
+        let other = AccountId("gmail:other@example.com".into());
+        assert_eq!(s.signature_templates(&other).unwrap(), []);
+        let all = s.signature_templates(&a).unwrap();
+        assert_eq!((all[0].id, all[0].html.as_str()), (id, "<b>{{Name}}</b>"));
+        // What is refused leaves nothing behind.
+        assert!(s.save_signature_template(&a, " ", "x").is_err());
+        assert!(
+            s.save_signature_template(&a, "n", &"x".repeat(MAX_HTML + 1))
+                .is_err()
+        );
+        for i in 1..MAX_TEMPLATES {
+            s.save_signature_template(&a, &format!("t{i}"), "x")
+                .unwrap();
+        }
+        assert!(s.save_signature_template(&a, "one more", "x").is_err());
+        // Of another account, it is not deleted; of its own, it is.
+        s.delete_signature_template(&other, id).unwrap();
+        assert_eq!(
+            s.signature_templates(&a).unwrap().len(),
+            MAX_TEMPLATES as usize
+        );
+        s.delete_signature_template(&a, id).unwrap();
+        assert_eq!(
+            s.signature_templates(&a).unwrap().len(),
+            MAX_TEMPLATES as usize - 1
+        );
     }
 
     #[test]

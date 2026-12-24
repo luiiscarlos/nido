@@ -3,8 +3,8 @@
 use base64::{Engine, engine::general_purpose::STANDARD};
 use nido_app::text::printable;
 use nido_domain::error::Error;
-use nido_domain::model::Signature;
-use nido_domain::ports::Signatures;
+use nido_domain::model::{Signature, SignatureTemplate};
+use nido_domain::ports::{SignatureTemplates, Signatures};
 use nido_store::Store;
 use serde::Serialize;
 
@@ -20,6 +20,46 @@ pub struct SignatureDto {
     default: bool,
     /// It has a picture; `signature_image` gives it.
     image: bool,
+}
+
+#[derive(Serialize)]
+pub struct TemplateDto {
+    id: i64,
+    name: String,
+    /// Clean, with its holes `{{like this}}`.
+    html: String,
+}
+
+fn template_dto(t: SignatureTemplate) -> TemplateDto {
+    TemplateDto {
+        id: t.id,
+        name: printable(&t.name),
+        html: t.html,
+    }
+}
+
+pub fn templates(store: &Store, account: &str) -> Result<Vec<TemplateDto>, Failure> {
+    let account = account_of(store, account)?;
+    Ok(store
+        .signature_templates(&account.id)?
+        .into_iter()
+        .map(template_dto)
+        .collect())
+}
+
+pub fn save_template(store: &Store, account: &str, name: &str, html: &str) -> Result<i64, Failure> {
+    let account = account_of(store, account)?;
+    Ok(nido_app::signatures::save_template(
+        store,
+        &account.id,
+        name,
+        html,
+    )?)
+}
+
+pub fn delete_template(store: &Store, account: &str, id: i64) -> Result<(), Failure> {
+    let account = account_of(store, account)?;
+    Ok(store.delete_signature_template(&account.id, id)?)
 }
 
 /// The picture as the window shows it: a `data:` address is made of this.

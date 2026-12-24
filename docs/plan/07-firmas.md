@@ -31,6 +31,13 @@ Varias firmas por cuenta, una por defecto, con formato, plantillas y, al final, 
 - Solo al **enviar**, no en los borradores: un borrador abierto de nuevo se edita como texto y perdería la imagen. Consecuencia: un mensaje reabierto desde un borrador o desde «Deshacer envío» se envía sin imagen.
 - No cambia la limpieza de las firmas (siguen sin `<img>`).
 
+## Bloque 3b: plantillas propias
+- La persona escribe una firma con huecos `{{Nombre}}` en el editor libre y la guarda como **plantilla** (tabla `signature_templates`, migración 0013, por cuenta, HTML limpio con `format::clean`; los huecos son texto y se conservan). Máximo 30 por cuenta y 64 KiB cada una. Puerto aparte, `SignatureTemplates`.
+- Una firma no se envía con huecos: en el editor libre, con huecos, «Guardar» queda desactivado y aparece «Guardar como plantilla». La imagen no se ofrece mientras hay huecos (es de la firma, no de la plantilla).
+- Al crear una firma, las plantillas propias salen en la galería tras las cuatro de nido, con un botón para eliminarlas (con confirmación; las firmas ya hechas no cambian). El formulario tiene un campo por hueco distinto, en el orden en que aparecen; el texto del hueco es la etiqueta. Un hueco es `{{texto}}` de hasta 40 caracteres, sin llaves, `<` ni `>`.
+- Se rellena en la ventana (`own()` en `signatureTemplates.ts`): cada hueco se cambia, en una sola pasada, por el valor escapado; uno vacío no deja nada. El resultado se guarda como firma normal y Rust la limpia otra vez.
+- Límites asumidos: un hueco dentro de un enlace (`href`) no funciona, porque la limpieza quita los enlaces sin esquema; y no hay edición de una plantilla guardada (se elimina y se vuelve a guardar).
+
 ## Seguridad
 - La firma es contenido que escribe la persona, pero se limpia igual que lo que viene de fuera al abrir y al guardar.
 - La ventana pide la firma por id: lo que se envía sale de la base, no de lo que diga la ventana.

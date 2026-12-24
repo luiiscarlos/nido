@@ -11,8 +11,8 @@ use crate::error::{Error, Result};
 use crate::model::{
     Account, AccountId, Address, Attachment, AttachmentInfo, Change, Delivery, Listing, Mailbox,
     MailboxRole, Message, MessageBody, MessageHeader, MessageKey, OutgoingMessage, Queued, Scope,
-    Secret, Signature, SignatureImage, StoredMessage, SyncCursor, SyncPage, ThreadSummary,
-    Timestamp, Waiting,
+    Secret, Signature, SignatureImage, SignatureTemplate, StoredMessage, SyncCursor, SyncPage,
+    ThreadSummary, Timestamp, Waiting,
 };
 
 /// Entrega un access token válido para una cuenta, renovándolo si hace falta.
@@ -277,6 +277,16 @@ pub trait Signatures {
         id: i64,
         image: Option<&SignatureImage>,
     ) -> Result<()>;
+}
+
+/// The designs of signature an account keeps (see `SignatureTemplate`).
+pub trait SignatureTemplates {
+    /// In the order they were made.
+    fn signature_templates(&self, account: &AccountId) -> Result<Vec<SignatureTemplate>>;
+    /// Makes a new one and returns its id. The adapter refuses what is too big or too many, but
+    /// does not clean `html`.
+    fn save_signature_template(&self, account: &AccountId, name: &str, html: &str) -> Result<i64>;
+    fn delete_signature_template(&self, account: &AccountId, id: i64) -> Result<()>;
 }
 
 /// Mail waiting to be sent, kept until the provider has taken it. Never logged: it is whole messages.
