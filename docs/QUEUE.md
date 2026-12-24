@@ -2,15 +2,17 @@
 
 Detalle de cada bloque en `plan/03-diseno.md`.
 
-- [ ] Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga. También enviar una respuesta y un reenvío, y silenciar un hilo y ver que la respuesta siguiente se archiva al sincronizar; responder a un correo que pida otra dirección; las notificaciones y sus botones, también desde el centro de notificaciones; y cerrar la ventana con cada una de las tres opciones y volver desde el icono
-- [ ] Probar los instaladores: abrir nido en Linux (ventana, icono, notificaciones y sesión guardada) y en un Windows de 32 bits
+- [ ] (parada, a la espera de Luis) Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga. También enviar una respuesta y un reenvío, y silenciar un hilo y ver que la respuesta siguiente se archiva al sincronizar; responder a un correo que pida otra dirección; las notificaciones y sus botones, también desde el centro de notificaciones; y cerrar la ventana con cada una de las tres opciones y volver desde el icono
+- [ ] (parada, a la espera de Luis) Probar los instaladores: abrir nido en Linux (ventana, icono, notificaciones y sesión guardada) y en un Windows de 32 bits
 - [ ] Autocompletar destinatarios con las direcciones de la base local
 - [ ] Deshacer envío: retener unos segundos en la bandeja de salida
 - [ ] Firmas: varias por cuenta, una por defecto
 - [ ] Abrir en nido los enlaces `mailto:` de un correo; ser el programa de correo de Windows, aparte
+- [~] Escribir «Nido» con mayúscula en los textos que ve el usuario (bandeja del sistema, notificaciones, ventana y `ui/src/en.ts`) · `chore/pulido-textos`
 
 ## Hechas
 
+- [x] Carpetas renombradas: `.docs/` pasa a `docs/` y `.local/` a `_local/`, donde también va ahora lo no versionado de `docs/` (diario, notas, `PREMIUM`, `SECURITY-NOTES`) · `chore/pulido-textos`
 - [x] Repo público con licencia MPL-2.0 y documentos públicos en inglés (#100–#102, #105); releases `v0.2.0`, `v0.2.1` (solo Windows x64, recompiladas con `ammonia` 4.2.7, #104) y `v0.2.2` (Windows x64 y x86, Linux `.deb`), publicadas el 2026-12-23
 - [x] Release `v0.1.0` publicada el 2026-12-21, para Windows x64
 - [x] Cerrar la ventana deja nido en segundo plano, con icono junto al reloj (abrir y salir); en Ajustes → Apariencia: seguir en segundo plano, minimizar o cerrar por completo · `feat/segundo-plano`
@@ -82,7 +84,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [x] Fase 10b · `feat/multicuenta`: **multicuenta unificada** (cabeceras, contadores y sincronización de todas las cuentas; bandejas unificadas por rol: «All Inboxes», no leídos, destacados…; orden y visibilidad de las bandejas como preferencias locales) e **hilos fijados** (estado local por cuenta)
 - [x] Fase 9 · `feat/buscar`: búsqueda local (FTS5) y en el servidor, combinadas (PR #12)
 - [x] Remate de la fase 7 · `feat/enviar-completo`: reenviar con adjuntos, `--cc`/`--bcc` en el CLI y error propio sin sesión
-- [x] `NOTAS.md` → `NOTES.md`, configuración en inglés y `guia-luis.md` → `.local/GUIDE.md` actualizada (rama `feat/config-ingles`)
+- [x] `NOTAS.md` → `NOTES.md`, configuración en inglés y `guia-luis.md` → `_local/GUIDE.md` actualizada (rama `feat/config-ingles`)
 - [x] Fase 7 · `feat/enviar`
 - [x] Fase 6 · `feat/leer-mensaje` (PR #6)
 - [x] Fase 5 · `feat/sync` (PR #5)

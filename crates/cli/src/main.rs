@@ -15,7 +15,7 @@ use nido_store::Store;
 
 /// Base de datos local (cifrada); por defecto, dentro de la carpeta no versionada.
 const DB_ENV: &str = "NIDO_DB";
-const DB_PATH: &str = ".local/nido.db";
+const DB_PATH: &str = "_local/nido.db";
 
 const USAGE: &str = "\
 Uso:
@@ -393,7 +393,7 @@ async fn prefetch(email: &str) -> Result<()> {
 }
 
 /// Where `save` puts attachments if no folder is given: inside the folder that is not versioned.
-const DOWNLOADS_PATH: &str = ".local/adjuntos";
+const DOWNLOADS_PATH: &str = "_local/adjuntos";
 
 async fn save(email: &str, id: &str, n: &str, dir: Option<&str>) -> Result<()> {
     let index = match n.parse::<usize>() {
