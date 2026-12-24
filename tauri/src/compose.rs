@@ -10,7 +10,7 @@ use nido_domain::model::{
     Account, Address, Language, Message, MessageBody, MessageKey, OutgoingAttachment,
     OutgoingMessage,
 };
-use nido_domain::ports::{Contacts, MailBackend, MailDrafts, MessageStore, Outbox};
+use nido_domain::ports::{Contacts, MailBackend, MailDrafts, MessageStore, Outbox, Signatures};
 use nido_store::Store;
 use serde::{Deserialize, Serialize};
 
@@ -69,6 +69,10 @@ pub struct Draft {
     /// What was written with its formatting, if it has any.
     html: Option<String>,
     files: Vec<File>,
+    /// The signature that goes under what was written, by id. Not the text: that is read from the
+    /// database. A draft opened again has it in its text already, and this is `None`.
+    #[serde(default)]
+    signature: Option<i64>,
 }
 
 /// `a@b.c, Name <d@e.f>` as addresses. Display names are dropped.
@@ -180,8 +184,21 @@ async fn outgoing(
         account: account.id.clone(),
         id,
     };
-    let text = draft.text;
-    let html = draft.html.as_deref();
+    let signature = match draft.signature {
+        Some(id) => Some(
+            store
+                .signature(&account.id, id)?
+                .ok_or("unknownSignature")?,
+        ),
+        None => None,
+    };
+    let (text, html) = match &signature {
+        Some(signature) => {
+            nido_app::signatures::signed(&draft.text, draft.html.as_deref(), signature)
+        }
+        None => (draft.text, draft.html),
+    };
+    let html = html.as_deref();
     let alone = |from| {
         let mut message = written(from, text.clone());
         message.body.html = html.and_then(nido_app::format::to_send);
@@ -301,7 +318,7 @@ fn plain_name(name: &str) -> Result<String, Failure> {
 }
 
 /// `account`: its id, or its address as the sidebar shows it.
-fn account_of(store: &Store, account: &str) -> Result<Account, Failure> {
+pub(crate) fn account_of(store: &Store, account: &str) -> Result<Account, Failure> {
     let accounts = store.accounts()?;
     accounts
         .into_iter()
@@ -364,6 +381,7 @@ pub fn as_form(id: Option<String>, account: String, m: OutgoingMessage) -> OpenD
                     data: STANDARD.encode(a.data),
                 })
                 .collect(),
+            signature: None,
         },
     }
 }

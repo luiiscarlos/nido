@@ -1,23 +1,25 @@
 import { type LanguageChoice, type Text, t, viewName } from "./i18n";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, BookOpen, ChevronDown, Inbox, Info, LogOut, type LucideIcon, PenLine, Plus, RefreshCw, Search, Shield, Square, Sun, Trash2, User } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronDown, Inbox, Info, LogOut, type LucideIcon, PenLine, Plus, RefreshCw, Search, Shield, Signature, Square, Sun, Trash2, User } from "lucide-react";
 import { type Notices, type View, type Waiting, api } from "./api";
 import { Confirm, IconButton, Menu, Modal, Toggle, btn } from "./components/ui";
 import { type Closing, type MarkRead, type Pane, type Theme, type Undo, type useReading, type useWriting } from "./preferences";
 import { type Clock, fold, size } from "./format";
+import { Signatures } from "./Signatures";
 
 declare const __VERSION__: string;
 
-export type Tab = "accounts" | "appearance" | "views" | "reading" | "writing" | "privacy" | "about";
+export type Tab = "accounts" | "signatures" | "appearance" | "views" | "reading" | "writing" | "privacy" | "about";
 
 type Group = Extract<Text, "Correo" | "Interfaz">;
 
 // Only what nido has. `items` feed the search: each setting with the page it lives in.
 const tabs: { id: Tab; name: Text; group: Group; icon: LucideIcon; items: Text[] }[] = [
   { id: "accounts", name: "Cuentas", group: "Correo", icon: User, items: ["Añadir cuenta de Gmail", "Cerrar sesión", "Sincronizar ahora", "Nombre del remitente"] },
+  { id: "signatures", name: "Firmas", group: "Correo", icon: Signature, items: ["Nueva firma", "Firma por defecto"] },
   { id: "views", name: "Bandejas", group: "Correo", icon: Inbox, items: ["Bandejas visibles en la barra lateral"] },
   { id: "reading", name: "Lectura", group: "Correo", icon: BookOpen, items: ["Marcar como leído", "Avisos de correo nuevo"] },
-  { id: "writing", name: "Redacción", group: "Correo", icon: PenLine, items: ["Revisar la ortografía", "Corregir al escribir", "Idioma de los mensajes"] },
+  { id: "writing", name: "Redacción", group: "Correo", icon: PenLine, items: ["Revisar la ortografía", "Corregir al escribir", "Idioma de los mensajes", "Deshacer el envío"] },
   { id: "privacy", name: "Privacidad", group: "Correo", icon: Shield, items: ["Bloquear imágenes remotas", "Confirmar antes de abrir un enlace"] },
   { id: "appearance", name: "Apariencia", group: "Interfaz", icon: Sun, items: ["Idioma de la app", "Formato de hora", "Tema", "Panel de lectura", "Al cerrar la ventana", "Extracto en la lista"] },
   { id: "about", name: "Acerca de", group: "Interfaz", icon: Info, items: ["Versión", "Licencias de terceros"] },
@@ -441,6 +443,8 @@ export function Settings(p: Props) {
       <Nav p={p} />
       {p.tab === "accounts" ? (
         <Accounts p={p} onRemove={setRemoving} />
+      ) : p.tab === "signatures" ? (
+        <Signatures accounts={p.accounts} />
       ) : (
         <main className="min-h-0 overflow-y-auto">
           <header data-tauri-drag-region className="px-10 pb-3.5 pt-[18px]">

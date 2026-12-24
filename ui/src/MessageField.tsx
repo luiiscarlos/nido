@@ -31,7 +31,7 @@ const bare = (typed: string) => typed.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, "").toL
 const shared = "w-full whitespace-pre-wrap py-[18px] leading-[1.7] [overflow-wrap:break-word]";
 
 /** Where the message is written. The element keeps the text: `value` and `html` are only what it starts with. */
-export function MessageField({ value, html, onChange, disabled, autoFocus, spelling, correcting, onError }: {
+export function MessageField({ value, html, onChange, disabled, autoFocus, spelling, correcting, onError, signature }: {
   value: string;
   /** Already sanitised. `null`: without formatting. */
   html: string | null;
@@ -42,6 +42,8 @@ export function MessageField({ value, html, onChange, disabled, autoFocus, spell
   spelling: string | null;
   correcting: boolean;
   onError: (error: string) => void;
+  /** It is a signature that is written, not a message. */
+  signature?: boolean;
 }) {
   const field = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -168,7 +170,7 @@ export function MessageField({ value, html, onChange, disabled, autoFocus, spell
     <>
     <FormatBar field={field} disabled={disabled} />
     <div className="relative flex min-h-40 flex-1">
-      {value === "" && <p aria-hidden className={`${shared} pointer-events-none absolute inset-0 text-subtle-foreground`}>{t("Escribe el mensaje")}</p>}
+      {value === "" && <p aria-hidden className={`${shared} pointer-events-none absolute inset-0 text-subtle-foreground`}>{signature ? t("Escribe la firma") : t("Escribe el mensaje")}</p>}
       <RightClick
         // Until the suggestions arrive: the items would move under the pointer or the keyboard.
         disabled={!word?.suggestions}
@@ -194,8 +196,8 @@ export function MessageField({ value, html, onChange, disabled, autoFocus, spell
           ref={field}
           role="textbox"
           aria-multiline
-          aria-label={t("Mensaje")}
-          aria-placeholder={t("Escribe el mensaje")}
+          aria-label={signature ? t("Firma") : t("Mensaje")}
+          aria-placeholder={signature ? t("Escribe la firma") : t("Escribe el mensaje")}
           aria-disabled={disabled}
           contentEditable={!disabled}
           tabIndex={0}

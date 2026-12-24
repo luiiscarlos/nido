@@ -11,7 +11,7 @@ use crate::error::{Error, Result};
 use crate::model::{
     Account, AccountId, Address, Attachment, AttachmentInfo, Change, Delivery, Listing, Mailbox,
     MailboxRole, Message, MessageBody, MessageHeader, MessageKey, OutgoingMessage, Queued, Scope,
-    Secret, StoredMessage, SyncCursor, SyncPage, ThreadSummary, Timestamp, Waiting,
+    Secret, Signature, StoredMessage, SyncCursor, SyncPage, ThreadSummary, Timestamp, Waiting,
 };
 
 /// Entrega un access token válido para una cuenta, renovándolo si hace falta.
@@ -247,6 +247,25 @@ pub trait Contacts {
     /// Up to `limit` addresses of `account` whose name or address contains `text`, the most
     /// frequent first. Never the account's own address, nor those only seen in trash or spam.
     fn contacts(&self, account: &AccountId, text: &str, limit: usize) -> Result<Vec<Address>>;
+}
+
+/// Signatures, several per account and at most one the default. Kept only on this computer.
+pub trait Signatures {
+    /// In the order they were made.
+    fn signatures(&self, account: &AccountId) -> Result<Vec<Signature>>;
+    fn signature(&self, account: &AccountId, id: i64) -> Result<Option<Signature>>;
+    /// `id`: `None` makes a new one, which is the default if it is the first of the account.
+    /// Returns its id. The adapter refuses what is too big, but does not clean `html`.
+    fn save_signature(
+        &self,
+        account: &AccountId,
+        id: Option<i64>,
+        name: &str,
+        html: &str,
+    ) -> Result<i64>;
+    fn delete_signature(&self, account: &AccountId, id: i64) -> Result<()>;
+    /// `None`: no signature is the default.
+    fn set_default_signature(&self, account: &AccountId, id: Option<i64>) -> Result<()>;
 }
 
 /// Mail waiting to be sent, kept until the provider has taken it. Never logged: it is whole messages.

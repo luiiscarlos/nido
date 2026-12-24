@@ -391,6 +391,25 @@ pub enum Held {
     Undo,
 }
 
+/// A signature the person wrote, kept on this computer.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Signature {
+    pub id: i64,
+    pub name: String,
+    /// With the formatting nido can edit, already clean.
+    pub html: String,
+    /// The one a new message of its account starts with.
+    pub default: bool,
+}
+
+impl fmt::Debug for Signature {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Signature")
+            .field("id", &self.id)
+            .finish_non_exhaustive()
+    }
+}
+
 /// Type of an attachment that is a whole message.
 pub const MESSAGE: &str = "message/rfc822";
 

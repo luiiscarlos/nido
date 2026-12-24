@@ -76,6 +76,11 @@ pub fn editable(html: &str) -> Editable {
     }
 }
 
+/// What the editor can make, and nothing else: for what is kept to be opened in it again.
+pub fn clean(html: &str) -> String {
+    strict(html)
+}
+
 /// Leaves only the attributes that people would miss, so any that is left tells. The result is
 /// looked at and thrown away.
 fn loses(html: &str) -> bool {

@@ -39,6 +39,7 @@ const texts: Record<string, Text | ((detail: string | null) => string)> = {
   sendingNow: "espera a que termine el envío",
   nameTooLong: "el nombre es demasiado largo",
   unknownAccount: "cuenta desconocida",
+  unknownSignature: "esa firma ya no existe",
   draftChanged: "este borrador ha cambiado o ya no está; sincroniza y ábrelo otra vez",
   attachmentsChanged: "la lista de adjuntos no coincide con la de Gmail; no se ha guardado nada",
   alreadySigningIn: "ya hay un inicio de sesión en curso",

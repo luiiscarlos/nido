@@ -1,0 +1,182 @@
+import { useCallback, useEffect, useState } from "react";
+import { Plus, Trash2 } from "lucide-react";
+import { t } from "./i18n";
+import { type Signature, api } from "./api";
+import { Confirm, Toggle, btn } from "./components/ui";
+import { textOf } from "./editable";
+import { MessageField } from "./MessageField";
+
+/** The one being looked at: `id` `null` is one that is not kept yet. */
+interface Chosen {
+  account: string;
+  id: number | null;
+}
+
+/** The "Firmas" page: the signatures of each account, and the editor of the chosen one. */
+export function Signatures({ accounts }: { accounts: string[] }) {
+  const [lists, setLists] = useState<Record<string, Signature[]>>({});
+  const [chosen, setChosen] = useState<Chosen | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(
+    (list: string[]) =>
+      Promise.all(list.map(async (a) => [a, await api.signatures(a)] as const)).then(
+        (all) => setLists(Object.fromEntries(all)),
+        (e) => setError(String(e)),
+      ),
+    [],
+  );
+  useEffect(() => void load(accounts), [accounts, load]);
+
+  const current = chosen && (chosen.id === null ? null : lists[chosen.account]?.find((s) => s.id === chosen.id) ?? null);
+  // One that was deleted from elsewhere is not there to edit.
+  const editing = chosen && accounts.includes(chosen.account) && (chosen.id === null || current) ? chosen : null;
+
+  return (
+    <main className="grid h-full min-h-0 grid-cols-[320px_minmax(0,1fr)]">
+      <section className="flex min-h-0 flex-col border-r border-border" aria-label={t("Firmas")}>
+        <header data-tauri-drag-region className="px-[18px] pb-2.5 pt-[18px]">
+          <h2 className="font-display text-2xl font-light leading-7">{t("Firmas")}</h2>
+          <p className="mt-1 text-xs text-subtle-foreground">{t("Preferencias · {group}", { group: t("Correo") })}</p>
+        </header>
+        <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
+          {accounts.map((a) => (
+            <div key={a} className="pb-2">
+              <h3 className="truncate px-2.5 pb-1 pt-2 text-xs text-subtle-foreground" title={a}>{a}</h3>
+              <ul>
+                {(lists[a] ?? []).map((s) => (
+                  <li key={s.id}>
+                    <button
+                      aria-current={editing?.account === a && editing.id === s.id ? "true" : undefined}
+                      onClick={() => setChosen({ account: a, id: s.id })}
+                      className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[13.5px] hover:bg-muted aria-[current=true]:bg-accent"
+                    >
+                      <span className="min-w-0 flex-1 truncate">{s.name}</span>
+                      {s.default && <span className="shrink-0 rounded-full bg-primary/6 px-2 py-0.5 text-[11px] text-primary">{t("Por defecto")}</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <button className={`${btn.ghost} mt-0.5 text-muted-foreground`} onClick={() => setChosen({ account: a, id: null })}>
+                <Plus size={15} aria-hidden />{t("Nueva firma")}
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
+      <div className="min-h-0 overflow-y-auto px-10 pb-12 pt-7">
+        <div className="max-w-[800px]">
+          {error && <p role="alert" className="mb-4 text-[13px]">{error}</p>}
+          {editing && (
+            <Editor
+              // Again once kept: what it holds is what was cleaned, and the changes are measured against it.
+              key={`${editing.account}/${editing.id}/${current?.html}`}
+              account={editing.account}
+              signature={current}
+              first={(lists[editing.account] ?? []).length === 0}
+              onError={setError}
+              onSaved={async (id) => {
+                setError(null);
+                await load(accounts);
+                setChosen({ account: editing.account, id });
+              }}
+              onDeleted={async () => {
+                setError(null);
+                await load(accounts);
+                setChosen(null);
+              }}
+            />
+          )}
+        </div>
+      </div>
+    </main>
+  );
+}
+
+function Editor({ account, signature, first, onError, onSaved, onDeleted }: {
+  account: string;
+  /** `null`: a new one. */
+  signature: Signature | null;
+  /** The account has none yet, so this one will be its default. */
+  first: boolean;
+  onError: (error: string | null) => void;
+  onSaved: (id: number) => Promise<void>;
+  onDeleted: () => Promise<void>;
+}) {
+  const [name, setName] = useState(signature?.name ?? "");
+  const [text, setText] = useState(signature ? textOf(signature.html) : "");
+  const [html, setHtml] = useState(signature?.html ?? "");
+  const [byDefault, setByDefault] = useState(signature?.default ?? first);
+  const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const changed = !signature || name !== signature.name || html !== signature.html || byDefault !== signature.default;
+  const ready = name.trim() !== "" && text.trim() !== "";
+
+  const run = async (job: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(true);
+    onError(null);
+    try {
+      await job();
+    } catch (e) {
+      onError(String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const save = () =>
+    run(async () => {
+      const id = await api.saveSignature(account, signature?.id ?? null, name, html);
+      try {
+        if (byDefault !== (signature?.default ?? first)) await api.setDefaultSignature(account, byDefault ? id : null);
+      } catch (e) {
+        // It is kept: the editor goes on over it, and saving again does not make another one.
+        await onSaved(id);
+        throw e;
+      }
+      await onSaved(id);
+    });
+
+  return (
+    <div>
+      <label className="text-[13px] text-muted-foreground" htmlFor="signature-name">{t("Nombre de la firma")}</label>
+      <input
+        id="signature-name"
+        autoComplete="off"
+        maxLength={100}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        className="mt-1.5 h-[34px] w-full max-w-[420px] rounded-full border border-input px-3.5 text-[13px]"
+      />
+      <div className="mt-5 flex h-[320px] min-h-0 flex-col rounded-xl border border-input px-4">
+        <MessageField value={text} html={signature?.html ?? null} onChange={(text, html) => { setText(text); setHtml(html); }} disabled={busy} autoFocus={false} spelling={null} correcting={false} onError={onError} signature />
+      </div>
+      <div className="mt-4 flex items-center gap-3">
+        <Toggle label={t("Firma por defecto")} checked={byDefault} disabled={busy} onChange={setByDefault} />
+        <span className="text-[13px]" aria-hidden>{t("Firma por defecto")}</span>
+      </div>
+      <div className="mt-6 flex items-center gap-2">
+        <button className={btn.primary} disabled={busy || !changed || !ready} onClick={() => void save()}>{t("Guardar")}</button>
+        {signature && (
+          <button className={`${btn.ghost} text-muted-foreground`} disabled={busy} onClick={() => setDeleting(true)}>
+            <Trash2 size={15} aria-hidden />{t("Eliminar")}
+          </button>
+        )}
+      </div>
+      {deleting && signature && (
+        <Confirm
+          title={t("¿Eliminar esta firma?")}
+          action={t("Eliminar")}
+          destructive
+          onConfirm={() => void run(async () => {
+            await api.deleteSignature(account, signature.id);
+            await onDeleted();
+          }).then(() => setDeleting(false))}
+          onClose={() => setDeleting(false)}
+        >
+          {t("Se eliminará «{name}».", { name: signature.name })}
+        </Confirm>
+      )}
+    </div>
+  );
+}

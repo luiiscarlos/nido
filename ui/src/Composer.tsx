@@ -2,8 +2,8 @@ import { t } from "./i18n";
 import { useEffect, useId, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { held, stays } from "./closing";
-import { type Contact, type Draft, type Message, type OpenDraft, api } from "./api";
-import { ChevronDown, Paperclip, X } from "lucide-react";
+import { type Contact, type Draft, type Message, type OpenDraft, type Signature, api } from "./api";
+import { ChevronDown, Paperclip, Signature as SignatureIcon, X } from "lucide-react";
 import { Menu, btn } from "./components/ui";
 import { size } from "./format";
 import { MessageField } from "./MessageField";
@@ -200,11 +200,41 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
   const [discarding, setDiscarding] = useState(false);
 
   const [status, setStatus] = useState("");
+  // The signatures of the account, and the one that goes under the message (`null`: none).
+  const [signatures, setSignatures] = useState<Signature[]>([]);
+  const [signature, setSignature] = useState<number | null>(null);
+  // Until the signatures of the account are known, sending would leave out the default one.
+  const [signaturesReady, setSignaturesReady] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setSignaturesReady(false);
+    setSignatures([]);
+    setSignature(null);
+    api.signatures(account).then(
+      (list) => {
+        if (!active) return;
+        setSignatures(list);
+        // A draft opened again already has its own in the text.
+        setSignature(start.mode.kind === "draft" ? null : list.find((s) => s.default)?.id ?? null);
+        setSignaturesReady(true);
+      },
+      (e) => {
+        if (!active) return;
+        setError(String(e));
+        setSignaturesReady(true);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [account, start.mode.kind]);
 
   // What the form says now, for the code that runs after a wait, and what Gmail has of it.
   const fields = [account, to, cc, bcc, subject, text, files, html] as const;
   const form = useRef(fields);
   form.current = fields;
+  const signatureNow = useRef(signature);
+  signatureNow.current = signature;
   // What comes from the outbox is not there: it is saved at once and becomes an ordinary draft.
   const kept = useRef<readonly unknown[]>(start.queued === undefined ? fields : []);
   const queuedId = useRef(start.queued ?? null);
@@ -226,7 +256,7 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
       contentType: f.type || "application/octet-stream",
       data: await base64(f),
     }));
-    return { account, mode: start.mode, to, cc, bcc, subject, text, html, files: await Promise.all(encoded) };
+    return { account, mode: start.mode, to, cc, bcc, subject, text, html, files: await Promise.all(encoded), signature: signatureNow.current };
   };
 
   // One request at a time: two saves at once would leave two drafts.
@@ -372,7 +402,7 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
         )}
         {error && <p role="alert" className="pb-3 text-[13px]">{error}</p>}
         <div className="flex items-center gap-2 border-t border-border pt-3">
-          <button className={btn.primary} type="submit">{t("Enviar")}</button>
+          <button className={btn.primary} type="submit" disabled={!signaturesReady}>{t("Enviar")}</button>
           <label className={`${btn.ghost} cursor-pointer text-muted-foreground focus-within:outline-2 focus-within:outline-ring`}>
             <Paperclip size={16} strokeWidth={1.7} aria-hidden />
             {t("Adjuntar")}
@@ -386,6 +416,16 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
               }}
             />
           </label>
+          {signatures.length > 0 && start.mode.kind !== "draft" && (
+            <Menu
+              label={t("Firma")}
+              heading
+              align="start"
+              className={`${btn.ghost} text-muted-foreground`}
+              icon={<><SignatureIcon size={16} strokeWidth={1.7} aria-hidden className="shrink-0" /><span className="max-w-[140px] truncate">{signatures.find((s) => s.id === signature)?.name ?? t("Firma")}</span><ChevronDown size={12} aria-hidden className="shrink-0 opacity-70" /></>}
+              groups={[[{ label: t("Sin firma"), checked: signature === null, select: () => setSignature(null) }, ...signatures.map((s) => ({ label: s.name, checked: s.id === signature, select: () => setSignature(s.id) }))]]}
+            />
+          )}
           <span role="status" className="ml-auto min-w-0 truncate text-xs text-subtle-foreground">{status}</span>
           <button className={`${btn.ghost} shrink-0 text-muted-foreground`} type="button" onClick={dirty && !discarding ? () => setDiscarding(true) : () => void discard()}>
             {discarding ? t("Se perderá lo escrito. Descartar") : t("Descartar")}

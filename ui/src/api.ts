@@ -156,6 +156,16 @@ export interface Draft {
   /** What was written with its formatting; Rust sanitises it on the way in and out. `null`: only text. */
   html: string | null;
   files: { name: string; contentType: string; data: string }[];
+  /** Id of the signature that goes under what was written. `null`: none (a draft opened again has its own in the text). */
+  signature: number | null;
+}
+
+export interface Signature {
+  id: number;
+  name: string;
+  /** Clean: what the editor makes. */
+  html: string;
+  default: boolean;
 }
 
 /** For checking what is written. */
@@ -256,6 +266,12 @@ export const api = {
   /** Addresses of the account that match what is typed in a recipient field. */
   contacts: (account: string, text: string) => call<Contact[]>("contacts", { account, text }),
   /** Goes with the address on what the account sends; empty if it has none. */
+  signatures: (account: string) => call<Signature[]>("signatures", { account }),
+  /** `id`: `null` makes a new one. Returns its id. */
+  saveSignature: (account: string, id: number | null, name: string, html: string) => call<number>("save_signature", { account, id, name, html }),
+  deleteSignature: (account: string, id: number) => call<void>("delete_signature", { account, id }),
+  /** `id`: `null` leaves the account without a default. */
+  setDefaultSignature: (account: string, id: number | null) => call<void>("set_default_signature", { account, id }),
   senderName: (account: string) => call<string>("sender_name", { account }),
   /** Returns the name as it was kept. */
   setSenderName: (account: string, name: string) => call<string>("set_sender_name", { account, name }),

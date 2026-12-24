@@ -6,6 +6,7 @@ Newest first. Each published version has its `v*` tag and its page on GitHub *Re
 
 ### New
 - Undo send: after pressing Send the message is held for a few seconds (5 by default; 10, 30 or none in Settings → Writing) and "Undo" brings it back to the editor.
+- Signatures: several per account with formatting, one of them the default. Write them in Settings → Signatures; new messages, replies and forwards start with the default one, and the "Signature" menu next to "Attach" changes or removes it. It goes under what you wrote, above the quoted message.
 - Recipient suggestions: typing in "To", "Cc" or "Bcc" offers the addresses of the account you have written to or heard from, most frequent first. Nothing leaves your computer.
 
 ### Changes

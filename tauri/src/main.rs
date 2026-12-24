@@ -8,6 +8,7 @@ mod navigation;
 mod notices;
 mod outbox;
 mod session;
+mod signatures;
 mod spelling;
 mod tray;
 mod views;
@@ -480,6 +481,50 @@ fn contacts(
     compose::contacts(&*core.store(&app)?, &account, &text)
 }
 
+/// The signatures of an account, in the order they were made.
+#[tauri::command(async)]
+fn signatures(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+) -> Result<Vec<signatures::SignatureDto>, Failure> {
+    signatures::list(&*core.store(&app)?, &account)
+}
+
+/// `id`: `None` makes a new one. Returns its id.
+#[tauri::command(async)]
+fn save_signature(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    id: Option<i64>,
+    name: String,
+    html: String,
+) -> Result<i64, Failure> {
+    signatures::save(&*core.store(&app)?, &account, id, &name, &html)
+}
+
+#[tauri::command(async)]
+fn delete_signature(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    id: i64,
+) -> Result<(), Failure> {
+    signatures::delete(&*core.store(&app)?, &account, id)
+}
+
+/// `id`: `None` leaves the account without a default.
+#[tauri::command(async)]
+fn set_default_signature(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    id: Option<i64>,
+) -> Result<(), Failure> {
+    signatures::set_default(&*core.store(&app)?, &account, id)
+}
+
 /// The name that goes with the address on what an account sends; empty if it has none.
 #[tauri::command(async)]
 fn sender_name(
@@ -584,6 +629,10 @@ fn main() {
             remove_account,
             accounts,
             contacts,
+            signatures,
+            save_signature,
+            delete_signature,
+            set_default_signature,
             sender_name,
             set_sender_name,
             add_account,
