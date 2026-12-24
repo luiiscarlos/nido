@@ -100,7 +100,7 @@ Lo que le falta a nido para usarse a diario como `nido-electron`. La lógica es 
 - **Notificación de correo nuevo.** Hecha, solo en Windows: una por cuenta tras cada sincronización, si nido no está delante. No avisa de la primera descarga, lo propio, lo leído, lo silenciado ni lo de más de un día. Sus botones (marcar como leído, mover a la papelera si es un solo correo, y cerrar) actúan solo sobre los correos que anuncia, no sobre su conversación.
 - **Segundo plano.** Hecho: «Al cerrar la ventana» en Ajustes → Apariencia: seguir en segundo plano (de serie), minimizar o cerrar por completo. Salir desde el icono guarda antes el borrador y avisa si hay correo por enviar; sin icono, la ventana se minimiza en vez de ocultarse.
 - **Formato en el redactor.** Hecho (`plan/06-formato.md`).
-- Hecho: autocompletar destinatarios (#109, `Contacts` en `domain`, `RecipientField` en `Composer.tsx`) y deshacer envío (#110, `plan/04`). En curso: firmas en tres bloques (`plan/07-firmas.md`; el primero hecho: pestaña «Firmas» y menú «Firma»). Falta después: abrir enlaces `mailto:` en el redactor.
+- Hecho: autocompletar destinatarios (#109, `Contacts` en `domain`, `RecipientField` en `Composer.tsx`) y deshacer envío (#110, `plan/04`). Aviso flotante general (`components/Toast.tsx`) para lo que deba avisar y ofrecer una acción (hoy, «Deshacer» del envío). En curso: firmas en tres bloques (`plan/07-firmas.md`; el primero hecho: pestaña «Firmas» y menú «Firma»). Falta después: abrir enlaces `mailto:` en el redactor.
 
 ### Fuera de este plan
 - **Posponer y recordatorios:** no existen en el núcleo y la Gmail API no expone posponer. Es una función nueva, se decide aparte.

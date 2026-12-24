@@ -68,6 +68,7 @@ const undos: { id: Undo; name: Text }[] = [
   { id: "5", name: "5 segundos" },
   { id: "10", name: "10 segundos" },
   { id: "30", name: "30 segundos" },
+  { id: "60", name: "1 minuto" },
 ];
 
 const notices: { id: Notices; name: Text }[] = [

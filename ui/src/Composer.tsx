@@ -1,5 +1,5 @@
 import { t } from "./i18n";
-import { useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { held, stays } from "./closing";
 import { type Contact, type Draft, type Message, type OpenDraft, type Signature, api } from "./api";
@@ -84,16 +84,39 @@ const input = "min-w-0 flex-1 bg-transparent outline-none! placeholder:text-subt
 /** The address being typed in a list: what follows the last separator. */
 const typing = (list: string) => list.slice(list.search(/[^,;]*$/));
 
+/** The addresses already made, in the order they were written: what comes before the one being typed. */
+const made = (list: string) =>
+  list
+    .slice(0, list.length - typing(list).length)
+    .split(/[,;]/)
+    .map((a) => a.trim())
+    .filter(Boolean);
+
+/** A list that comes ready, as if each address had been closed with a comma. */
+const listed = (list: string) => (list.trim() && !/[,;]\s*$/.test(list) ? `${list.trim()}, ` : list);
+
+/** The list written again from its addresses, and what is being typed after them. */
+const joined = (addresses: string[], rest: string) => `${addresses.map((a) => `${a}, `).join("")}${rest}`;
+
+/** What it looks like when it is not an address: the server is the judge, this only points it out. */
+const wrong = (a: string) => !/^[^\s@<>]+@[^\s@<>]+$/.test(/<([^>]*)>/.exec(a)?.[1] ?? a);
+
 /** A recipient field that suggests addresses the account has dealt with. */
-function RecipientField({ account, label, value, onChange, required, autoFocus }: {
+function RecipientField({ account, label, value, onChange, required, autoFocus, end }: {
   account: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
   required?: boolean;
   autoFocus?: boolean;
+  /** What goes at the end of the row. */
+  end?: ReactNode;
 }) {
   const id = useId();
+  const box = useRef<HTMLInputElement>(null);
+  const chips = made(value);
+  // Without the space that follows the comma of the last address.
+  const rest = typing(value).trimStart();
   const [open, setOpen] = useState(false);
   const [found, setFound] = useState<Contact[]>([]);
   const [active, setActive] = useState(-1);
@@ -105,7 +128,8 @@ function RecipientField({ account, label, value, onChange, required, autoFocus }
     const timer = setTimeout(() => {
       api.contacts(account, part).then((list) => {
         if (stale) return;
-        const listed = value.toLowerCase().split(/[,;]/).map((a) => a.trim());
+        // Against the addresses already closed, not against the one being typed.
+        const listed = made(value).map((a) => a.toLowerCase());
         setFound(list.filter((c) => !listed.some((a) => a === c.email.toLowerCase() || a.endsWith(`<${c.email.toLowerCase()}>`))));
         setActive(-1);
       }, () => {});
@@ -114,39 +138,75 @@ function RecipientField({ account, label, value, onChange, required, autoFocus }
   }, [account, part, open]);
   const shown = open && found.length > 0;
   const pick = (c: Contact) => {
-    const head = value.slice(0, value.length - typing(value).length);
-    onChange(`${head}${head ? " " : ""}${c.email}, `);
+    onChange(joined([...chips, c.email], ""));
     setOpen(false);
   };
+  /** What was typed becomes an address of its own. */
+  const settle = () => {
+    if (rest.trim()) onChange(joined([...chips, rest.trim()], ""));
+  };
   const keys = (e: React.KeyboardEvent) => {
-    if (!shown) return;
-    const n = found.length;
-    if (e.key === "ArrowDown") setActive((active + 1) % n);
-    else if (e.key === "ArrowUp") setActive(active <= 0 ? n - 1 : active - 1);
-    else if ((e.key === "Enter" || e.key === "Tab") && active >= 0) pick(found[active]!);
-    else if (e.key === "Escape") { setOpen(false); e.stopPropagation(); }
+    if (e.key === "Backspace" && rest === "" && chips.length > 0) {
+      // An address goes whole, never letter by letter.
+      onChange(joined(chips.slice(0, -1), ""));
+      e.preventDefault();
+    } else if (shown && e.key === "ArrowDown") setActive((active + 1) % found.length);
+    else if (shown && e.key === "ArrowUp") setActive(active <= 0 ? found.length - 1 : active - 1);
+    // Tab takes the one marked or, if none is, the one that is exactly what was typed or else the
+    // first: without reaching for the pointer. An address typed in full that nobody suggests stays.
+    else if (shown && !e.shiftKey && (e.key === "Enter" || e.key === "Tab")) {
+      const typed = rest.trim().toLowerCase();
+      const chosen = active >= 0 ? found[active] : (found.find((c) => c.email.toLowerCase() === typed) ?? (typed.includes("@") ? undefined : found[0]));
+      if (!chosen) {
+        // Not picked: it stays as it was written, and Tab goes on to the next field.
+        if (e.key === "Tab") return;
+        settle();
+      } else pick(chosen);
+    } else if (e.key === "Escape" && shown) { setOpen(false); e.stopPropagation(); }
+    // Enter in a recipient field never sends the message: the button does.
+    else if (e.key === "Enter") settle();
     else return;
     e.preventDefault();
   };
   return (
     <div className="relative">
-      <label className={field}>
+      <div className={`${field} flex-wrap py-1`} onClick={() => box.current?.focus()}>
         <span className={name}>{label}</span>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+          {chips.map((a, i) => (
+            <span key={`${i}${a}`} aria-invalid={wrong(a) || undefined} className="inline-flex h-6 max-w-full items-center gap-0.5 rounded-full bg-primary/6 pl-2.5 pr-0.5 text-[12.5px] aria-invalid:text-destructive">
+              <span className="min-w-0 truncate">{a}</span>
+              <button type="button" tabIndex={-1} className="grid size-5 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground" aria-label={t("Quitar {name}", { name: a })} onClick={() => onChange(joined(chips.filter((_, j) => j !== i), rest))}>
+                <X size={12} aria-hidden />
+              </button>
+            </span>
+          ))}
         <input
-          className={input}
-          value={value}
-          onChange={(e) => { onChange(e.target.value); setOpen(true); }}
+          ref={box}
+          className={`${input} h-7 min-w-24`}
+          aria-label={label}
+          value={rest}
+          onChange={(e) => {
+            // A comma or a semicolon closes the address, as pasting a list does.
+            const parts = e.target.value.split(/[,;]/);
+            const last = parts.pop() ?? "";
+            const closed = parts.map((a) => a.trim()).filter(Boolean);
+            onChange(joined([...chips, ...closed], last.trimStart()));
+            setOpen(true);
+          }}
           onKeyDown={keys}
-          onBlur={() => setOpen(false)}
+          onBlur={() => { setOpen(false); settle(); }}
           role="combobox"
           aria-expanded={shown}
           aria-controls={shown ? id : undefined}
           aria-autocomplete="list"
           aria-activedescendant={shown && active >= 0 ? `${id}-${active}` : undefined}
-          required={required}
+          required={required && chips.length === 0}
           autoFocus={autoFocus}
         />
-      </label>
+        </div>
+        {end}
+      </div>
       {shown && (
         <ul id={id} role="listbox" aria-label={label} className="absolute left-16 top-[calc(100%+4px)] z-50 w-[min(420px,calc(100%-4rem))] rounded-xl border border-border bg-popover p-[5px] text-foreground shadow-lg">
           {found.map((c, i) => (
@@ -188,9 +248,12 @@ interface Props {
 
 export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelling, correcting, holding }: Props) {
   const [account, setAccount] = useState(start.account);
-  const [to, setTo] = useState(start.to);
-  const [cc, setCc] = useState(start.cc ?? "");
-  const [bcc, setBcc] = useState(start.bcc ?? "");
+  const [to, setTo] = useState(listed(start.to));
+  const [cc, setCc] = useState(listed(start.cc ?? ""));
+  const [bcc, setBcc] = useState(listed(start.bcc ?? ""));
+  // Cc and Bcc are out of the way until they are asked for, or they have someone.
+  const [showCc, setShowCc] = useState(cc !== "");
+  const [showBcc, setShowBcc] = useState(bcc !== "");
   const [subject, setSubject] = useState(start.subject);
   const [text, setText] = useState(start.text ?? "");
   const [html, setHtml] = useState(start.html ?? null);
@@ -380,9 +443,22 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
             />
           </div>
         )}
-        <RecipientField account={account} label={t("Para")} value={to} onChange={setTo} required autoFocus={!to} />
-        <RecipientField account={account} label={t("Cc")} value={cc} onChange={setCc} />
-        <RecipientField account={account} label={t("Cco")} value={bcc} onChange={setBcc} />
+        <RecipientField
+          account={account}
+          label={t("Para")}
+          value={to}
+          onChange={setTo}
+          required
+          autoFocus={!to}
+          end={(!showCc || !showBcc) && (
+            <span className="flex shrink-0 gap-0.5">
+              {!showCc && <button type="button" className={`${btn.ghost} h-7 px-2.5 text-xs text-muted-foreground`} onClick={() => setShowCc(true)}>{t("Cc")}</button>}
+              {!showBcc && <button type="button" className={`${btn.ghost} h-7 px-2.5 text-xs text-muted-foreground`} onClick={() => setShowBcc(true)}>{t("Cco")}</button>}
+            </span>
+          )}
+        />
+        {showCc && <RecipientField account={account} label={t("Cc")} value={cc} onChange={setCc} autoFocus={cc === ""} />}
+        {showBcc && <RecipientField account={account} label={t("Cco")} value={bcc} onChange={setBcc} autoFocus={bcc === ""} />}
         <label className={field}><span className={name}>{t("Asunto")}</span><input className={input} value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
         <MessageField value={text} html={start.html ?? null} onChange={(text, html) => { setText(text); setHtml(html); }} disabled={sending} autoFocus={!!to} spelling={spelling} correcting={correcting} onError={setError} />
         {start.formatted && <p className="pb-3 text-xs text-muted-foreground">{t("Este borrador tiene formato que Nido no puede editar, como tablas, colores o imágenes. Si lo cambias o lo envías desde aquí, se perderá.")}</p>}

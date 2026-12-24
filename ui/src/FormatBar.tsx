@@ -114,7 +114,7 @@ export function FormatBar({ field, disabled }: { field: RefObject<HTMLDivElement
   const alignment = alignments.find((a) => on(a.id)) ?? alignments[0];
   const icon = { size: 16, "aria-hidden": true } as const;
   const toggle = (command: Toggle, label: Text, Icon: LucideIcon) => (
-    <IconButton label={t(label)} aria-pressed={on(command)} disabled={disabled} onClick={() => run(command)}><Icon {...icon} /></IconButton>
+    <IconButton label={t(label)} aria-pressed={on(command)} disabled={disabled} tabIndex={-1} onClick={() => run(command)}><Icon {...icon} /></IconButton>
   );
   const group = `${btn.group} [&>[aria-pressed=true]]:bg-primary/14`;
   return (
@@ -127,10 +127,10 @@ export function FormatBar({ field, disabled }: { field: RefObject<HTMLDivElement
           {toggle("underline", "Subrayado (Ctrl U)", Underline)}
         </div>
         <div className={group}>
-          <Menu label={t("Tamaño del texto")} heading align="start" disabled={disabled} onClosed={closed} icon={<ALargeSmall {...icon} size={18} />} groups={[
+          <Menu label={t("Tamaño del texto")} heading align="start" disabled={disabled} tabIndex={-1} onClosed={closed} icon={<ALargeSmall {...icon} size={18} />} groups={[
             sizes.map((s) => ({ label: t(s.name), checked: s.id === size, select: () => { chosen.current = () => run("fontSize", s.id); } })),
           ]} />
-          <Menu label={t("Alineación")} heading align="start" disabled={disabled} onClosed={closed} icon={<alignment.Icon {...icon} />} groups={[
+          <Menu label={t("Alineación")} heading align="start" disabled={disabled} tabIndex={-1} onClosed={closed} icon={<alignment.Icon {...icon} />} groups={[
             alignments.map((a) => ({ label: t(a.name), Icon: a.Icon, checked: a === alignment, select: () => { chosen.current = () => run(a.id); } })),
           ]} />
         </div>
@@ -139,8 +139,8 @@ export function FormatBar({ field, disabled }: { field: RefObject<HTMLDivElement
           {toggle("insertOrderedList", "Lista numerada", ListOrdered)}
         </div>
         <div className={group}>
-          <IconButton label={t("Enlace")} aria-pressed={inside && !!linkAt(last.current)} aria-expanded={link !== null} disabled={disabled} onClick={() => (link === null ? setLink(linkAt(last.current)?.getAttribute("href") ?? "") : closeLink())}><Link {...icon} /></IconButton>
-          <IconButton label={t("Quitar formato")} disabled={disabled} onClick={() => { run("removeFormat"); document.execCommand("unlink"); }}><RemoveFormatting {...icon} /></IconButton>
+          <IconButton label={t("Enlace")} aria-pressed={inside && !!linkAt(last.current)} aria-expanded={link !== null} disabled={disabled} tabIndex={-1} onClick={() => (link === null ? setLink(linkAt(last.current)?.getAttribute("href") ?? "") : closeLink())}><Link {...icon} /></IconButton>
+          <IconButton label={t("Quitar formato")} disabled={disabled} tabIndex={-1} onClick={() => { run("removeFormat"); document.execCommand("unlink"); }}><RemoveFormatting {...icon} /></IconButton>
         </div>
       </div>
       {link !== null && (

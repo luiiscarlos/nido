@@ -90,6 +90,8 @@
   --color-destructive: var(--destructive);
 }
 
+@keyframes toast-in { from { opacity: 0; translate: 0 8px; } }
+@keyframes toast-timer { to { scale: 0 1; } }
 @keyframes pop-in { from { opacity: 0; scale: 0.98; } }
 @keyframes dialog-in { from { opacity: 0; scale: 0.97; } }
 

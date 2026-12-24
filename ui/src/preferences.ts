@@ -79,7 +79,7 @@ export function useReading() {
 }
 
 /** Seconds a message is held after Send, to take it back. `0`: it goes at once. */
-export type Undo = "0" | "5" | "10" | "30";
+export type Undo = "0" | "5" | "10" | "30" | "60";
 
 /** How the messages are checked while they are written. Its language is apart from the one of the window. */
 export function useWriting() {
@@ -92,7 +92,7 @@ export function useWriting() {
   useEffect(() => localStorage.setItem("writing-language", language), [language]);
   const [undo, setUndo] = useState<Undo>(() => {
     const saved = localStorage.getItem("undo-send");
-    return saved === "0" || saved === "10" || saved === "30" ? saved : "5";
+    return saved === "0" || saved === "10" || saved === "30" || saved === "60" ? saved : "5";
   });
   useEffect(() => localStorage.setItem("undo-send", undo), [undo]);
 

@@ -43,7 +43,7 @@ Se reintenta al volver la red, al abrir la app y cada 5 minutos. Un mensaje cada
 - Si Gmail rechaza lo que se acaba de escribir, el redactor sigue abierto, sin el detalle del error.
 
 ## Deshacer el envío
-Tras «Enviar», el mensaje se guarda en la bandeja de salida **retenido** (`Held::Undo`, propio: no se confunde con «Editar») durante 5, 10 o 30 segundos, o no se retiene (Ajustes → Redacción → Envío; de serie, 5 s). La ventana enseña «Mensaje enviado · Deshacer»:
+Tras «Enviar», el mensaje se guarda en la bandeja de salida **retenido** (`Held::Undo`, propio: no se confunde con «Editar») durante 5, 10, 30 o 60 segundos, o no se retiene (Ajustes → Redacción → Envío; de serie, 5 s). La ventana lo enseña en un aviso flotante (`components/Toast.tsx`, general: texto, acción opcional y una línea que marca el tiempo que queda) con «Mensaje enviado» y «Deshacer»:
 - Pasado el plazo, `release_queued` y `deliver_outbox`: sale como cualquier otro.
 - «Deshacer» reabre el redactor con `edit_queued`, como «Editar» en la bandeja.
 - Un segundo envío durante el plazo suelta el primero al momento.
