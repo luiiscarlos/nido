@@ -16,6 +16,13 @@ Varias firmas por cuenta, una por defecto, con formato, plantillas y, al final, 
 - `tauri`: comandos de gestión y `Draft.signature` (el id; la ventana nunca manda HTML de firma: se lee de la base).
 - `ui`: pestaña «Firmas», `Composer` con el bloque y el menú «Firma». Un borrador o un mensaje de la bandeja que se reabre ya lleva su firma en el texto: se abre sin firma aparte, para no duplicarla.
 
+## Bloque 2 (2026-12-24)
+- Solo `ui`: sin cambios en Rust ni en la base. Una plantilla es una función de unos datos (nombre, cargo, empresa, teléfono, correo, web) a HTML (`ui/src/signatureTemplates.ts`); el resultado se guarda como cualquier firma y pasa por `format::clean` en Rust, que es quien manda.
+- Solo usan lo que la limpieza conserva: `div`, `b`, `i`, `font size`, `br` y enlaces `http`, `https` y `mailto`. Sin colores, tablas ni imágenes (las imágenes, en el bloque 3).
+- Todo lo escrito entra escapado; la web solo se convierte en enlace si es `http(s)` (se añade `https://` si falta el esquema) y el correo si tiene forma de dirección; si no, queda como texto.
+- Flujo en «Firmas → Nueva firma»: galería con «En blanco» y cuatro plantillas con datos de ejemplo; al elegir una salen la vista previa (con el ejemplo atenuado hasta que se escribe el nombre), el formulario y la galería para cambiar de plantilla; «Ajustar a mano» pasa al editor con lo ya hecho. Las firmas que ya existen se abren en el editor de siempre.
+- Los textos de las plantillas («Un saludo,», «Tel.») están en `en.ts`.
+
 ## Seguridad
 - La firma es contenido que escribe la persona, pero se limpia igual que lo que viene de fuera al abrir y al guardar.
 - La ventana pide la firma por id: lo que se envía sale de la base, no de lo que diga la ventana.

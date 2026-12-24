@@ -5,6 +5,8 @@ import { type Signature, api } from "./api";
 import { Confirm, Toggle, btn } from "./components/ui";
 import { textOf } from "./editable";
 import { MessageField } from "./MessageField";
+import { Form, Gallery, Preview } from "./TemplatePicker";
+import { type Data, type Template, empty, sample } from "./signatureTemplates";
 
 /** The one being looked at: `id` `null` is one that is not kept yet. */
 interface Chosen {
@@ -109,8 +111,29 @@ function Editor({ account, signature, first, onError, onSaved, onDeleted }: {
   const [byDefault, setByDefault] = useState(signature?.default ?? first);
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  // A new one starts from a template or blank; one that is kept is already a signature like any other.
+  const [mode, setMode] = useState<"choose" | "template" | "free">(signature ? "free" : "choose");
+  const [template, setTemplate] = useState<Template | null>(null);
+  const [data, setData] = useState<Data>(empty);
+  // What the editor starts with when the template is let go.
+  const [seed, setSeed] = useState<string | null>(signature?.html ?? null);
+  const fill = (tp: Template, d: Data) => {
+    const built = tp.build(d);
+    setHtml(built);
+    setText(textOf(built));
+  };
+  const pick = (tp: Template | null) => {
+    if (!tp) {
+      setSeed(null);
+      return setMode("free");
+    }
+    setTemplate(tp);
+    setMode("template");
+    if (name.trim() === "") setName(t(tp.name));
+    fill(tp, data);
+  };
   const changed = !signature || name !== signature.name || html !== signature.html || byDefault !== signature.default;
-  const ready = name.trim() !== "" && text.trim() !== "";
+  const ready = name.trim() !== "" && (mode === "template" ? data.name.trim() !== "" : text.trim() !== "");
 
   const run = async (job: () => Promise<void>) => {
     if (busy) return;
@@ -139,7 +162,7 @@ function Editor({ account, signature, first, onError, onSaved, onDeleted }: {
 
   return (
     <div>
-      <label className="text-[13px] text-muted-foreground" htmlFor="signature-name">{t("Nombre de la firma")}</label>
+      <label className="block text-[13px] text-muted-foreground" htmlFor="signature-name">{t("Nombre de la firma")}</label>
       <input
         id="signature-name"
         autoComplete="off"
@@ -148,9 +171,32 @@ function Editor({ account, signature, first, onError, onSaved, onDeleted }: {
         onChange={(e) => setName(e.target.value)}
         className="mt-1.5 h-[34px] w-full max-w-[420px] rounded-full border border-input px-3.5 text-[13px]"
       />
-      <div className="mt-5 flex h-[320px] min-h-0 flex-col rounded-xl border border-input px-4">
-        <MessageField value={text} html={signature?.html ?? null} onChange={(text, html) => { setText(text); setHtml(html); }} disabled={busy} autoFocus={false} spelling={null} correcting={false} onError={onError} signature />
-      </div>
+      {mode === "choose" && (
+        <div className="mt-5">
+          <p className="mb-2 text-[13px] text-muted-foreground">{t("Empezar desde")}</p>
+          <Gallery chosen={null} blank onPick={pick} />
+        </div>
+      )}
+      {mode === "template" && template && (
+        <div className="mt-5">
+          {/* What is written lives in the form; with nothing yet, an example is shown, dimmed. */}
+          <p className="mb-2 text-[13px] text-muted-foreground">{t("Así se verá")}</p>
+          <div className="min-h-[112px] rounded-xl border border-input px-4 py-3">
+            <Preview html={data.name.trim() ? template.build(data) : template.build(sample)} dim={!data.name.trim()} />
+          </div>
+          {!data.name.trim() && <p className="mt-1.5 text-xs text-subtle-foreground">{t("Escribe tu nombre para ver tu firma. Esto es un ejemplo.")}</p>}
+          <p className="mb-2 mt-5 text-[13px] text-muted-foreground">{t("Tus datos")}</p>
+          <Form data={data} disabled={busy} onChange={(d) => { setData(d); fill(template, d); }} />
+          <p className="mb-2 mt-5 text-[13px] text-muted-foreground">{t("Plantilla")}</p>
+          <Gallery chosen={template.id} onPick={(tp) => tp && pick(tp)} />
+          <button type="button" className={`${btn.ghost} mt-3 text-muted-foreground`} disabled={busy} onClick={() => { setSeed(html); setMode("free"); }}>{t("Ajustar a mano")}</button>
+        </div>
+      )}
+      {mode === "free" && (
+        <div className="mt-5 flex h-[320px] min-h-0 flex-col rounded-xl border border-input px-4">
+          <MessageField value={text} html={seed} onChange={(text, html) => { setText(text); setHtml(html); }} disabled={busy} autoFocus={false} spelling={null} correcting={false} onError={onError} signature />
+        </div>
+      )}
       <div className="mt-4 flex items-center gap-3">
         <Toggle label={t("Firma por defecto")} checked={byDefault} disabled={busy} onChange={setByDefault} />
         <span className="text-[13px]" aria-hidden>{t("Firma por defecto")}</span>
