@@ -15,6 +15,7 @@ import { Outbox } from "./Outbox";
 import { Reader, Toolbar } from "./Reader";
 import { Confirm, IconButton, btn } from "./components/ui";
 import { Toast, Toasts } from "./components/Toast";
+import { ErrorBoundary, detail } from "./components/ErrorBoundary";
 import { Composer, type Start, forwardAttachedOf, forwardOf, replyAllTo, replyTo, resume, rewrite } from "./Composer";
 import { type Answer, type Open, ThreadList } from "./ThreadList";
 import "@fontsource-variable/inter";
@@ -724,7 +725,17 @@ function App() {
           </div>
         )}
         {draft && (
-          <Composer start={draft} accounts={accounts ?? []} onClose={closeDraft} onLeave={mayLeave} onUnqueued={loadOutbox} spelling={proofing.dictionary} correcting={proofing.correcting} holding={proofing.undo !== "0"} />
+          <ErrorBoundary
+            fallback={(error) => (
+              <div role="alert" className="flex min-h-0 flex-1 flex-col items-center justify-center-safe gap-4 px-6 text-center">
+                <p className="text-[15px]">{t("El redactor ha fallado y no se puede mostrar.")}</p>
+                <p className="max-w-[520px] break-words text-xs text-subtle-foreground">{detail(error)}</p>
+                <button className={btn.soft} onClick={() => closeDraft(false)}>{t("Cerrar el redactor")}</button>
+              </div>
+            )}
+          >
+            <Composer start={draft} accounts={accounts ?? []} onClose={closeDraft} onLeave={mayLeave} onUnqueued={loadOutbox} spelling={proofing.dictionary} correcting={proofing.correcting} holding={proofing.undo !== "0"} />
+          </ErrorBoundary>
         )}
         {!draft && accounts?.length !== 0 && (
           <Reader
@@ -764,6 +775,16 @@ window.addEventListener("contextmenu", (e) => e.preventDefault());
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary
+      fallback={(error) => (
+        <div role="alert" className="flex h-full flex-col items-center justify-center-safe gap-4 px-6 text-center">
+          <p className="text-[15px]">{t("Algo ha fallado al mostrar la ventana.")}</p>
+          <p className="max-w-[520px] break-words text-xs text-subtle-foreground">{detail(error)}</p>
+          <button className={btn.soft} onClick={() => location.reload()}>{t("Volver a cargar")}</button>
+        </div>
+      )}
+    >
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 );
