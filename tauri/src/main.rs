@@ -467,6 +467,17 @@ fn accounts(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<Vec<Strin
     Ok(accounts.iter().map(|a| printable(&a.email)).collect())
 }
 
+/// Addresses of an account that match what is typed in a recipient field.
+#[tauri::command(async)]
+fn contacts(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    text: String,
+) -> Result<Vec<compose::Contact>, Failure> {
+    compose::contacts(&*core.store(&app)?, &account, &text)
+}
+
 /// The name that goes with the address on what an account sends; empty if it has none.
 #[tauri::command(async)]
 fn sender_name(
@@ -570,6 +581,7 @@ fn main() {
             save_attachment,
             remove_account,
             accounts,
+            contacts,
             sender_name,
             set_sender_name,
             add_account,

@@ -9,7 +9,7 @@
 
 use crate::error::{Error, Result};
 use crate::model::{
-    Account, AccountId, Attachment, AttachmentInfo, Change, Delivery, Listing, Mailbox,
+    Account, AccountId, Address, Attachment, AttachmentInfo, Change, Delivery, Listing, Mailbox,
     MailboxRole, Message, MessageBody, MessageHeader, MessageKey, OutgoingMessage, Queued, Scope,
     Secret, StoredMessage, SyncCursor, SyncPage, ThreadSummary, Timestamp, Waiting,
 };
@@ -239,6 +239,14 @@ pub trait Mutes {
     fn muted_arrivals(&self, account: &AccountId) -> Result<Vec<MessageKey>>;
     /// Deals with a message, and with the older ones of its conversation.
     fn settle_muted(&self, key: &MessageKey) -> Result<()>;
+}
+
+/// People the account has written to or heard from, to suggest as recipients. Read from the mail
+/// already kept on this computer.
+pub trait Contacts {
+    /// Up to `limit` addresses of `account` whose name or address contains `text`, the most
+    /// frequent first. Never the account's own address, nor those only seen in trash or spam.
+    fn contacts(&self, account: &AccountId, text: &str, limit: usize) -> Result<Vec<Address>>;
 }
 
 /// Mail waiting to be sent, kept until the provider has taken it. Never logged: it is whole messages.

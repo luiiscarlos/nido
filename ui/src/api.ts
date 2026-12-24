@@ -81,6 +81,12 @@ export interface Attachment {
   size: number;
 }
 
+/** A person the account has dealt with, to suggest in a recipient field. */
+export interface Contact {
+  name: string | null;
+  email: string;
+}
+
 /** Who the replies to a message go to. */
 export interface Recipients {
   /** Who a plain reply goes to: in a message of one's own, the people it was sent to. */
@@ -246,6 +252,8 @@ export const api = {
     call<Message>("message_body", { account, id, images }),
   replyRecipients: (account: string, id: string) => call<Recipients>("reply_recipients", { account, id }),
   accounts: () => call<string[]>("accounts"),
+  /** Addresses of the account that match what is typed in a recipient field. */
+  contacts: (account: string, text: string) => call<Contact[]>("contacts", { account, text }),
   /** Goes with the address on what the account sends; empty if it has none. */
   senderName: (account: string) => call<string>("sender_name", { account }),
   /** Returns the name as it was kept. */

@@ -4,6 +4,9 @@ Newest first. Each published version has its `v*` tag and its page on GitHub *Re
 
 ## 0.2.3 (unreleased)
 
+### New
+- Recipient suggestions: typing in "To", "Cc" or "Bcc" offers the addresses of the account you have written to or heard from, most frequent first. Nothing leaves your computer.
+
 ### Changes
 - The name is written "Nido" with a capital letter in the tray icon menu, the notifications and the messages inside the app.
 
