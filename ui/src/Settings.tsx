@@ -445,7 +445,7 @@ export function Settings(p: Props) {
             {p.tab === "appearance" && (
               <>
                 <Section title={t("Idioma y hora")}>
-                  <Row name={t("Idioma de la app")} description={t("Sistema: el de tu equipo o, si nido no lo tiene, inglés.")}>
+                  <Row name={t("Idioma de la app")} description={t("Sistema: el de tu equipo o, si Nido no lo tiene, inglés.")}>
                     <Radios label={t("Idioma de la app")} options={languages()} value={p.language} onChange={p.onLanguage} className="h-7 rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground">
                       {(o) => o.name}
                     </Radios>

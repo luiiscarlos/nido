@@ -8,10 +8,10 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] Deshacer envío: retener unos segundos en la bandeja de salida
 - [ ] Firmas: varias por cuenta, una por defecto
 - [ ] Abrir en nido los enlaces `mailto:` de un correo; ser el programa de correo de Windows, aparte
-- [~] Escribir «Nido» con mayúscula en los textos que ve el usuario (bandeja del sistema, notificaciones, ventana y `ui/src/en.ts`) · `chore/pulido-textos`
 
 ## Hechas
 
+- [x] Escribir «Nido» con mayúscula en los textos que ve el usuario (bandeja del sistema, notificaciones, ventana y `ui/src/en.ts`) · `chore/pulido-textos`
 - [x] Carpetas renombradas: `.docs/` pasa a `docs/` y `.local/` a `_local/`, donde también va ahora lo no versionado de `docs/` (diario, notas, `PREMIUM`, `SECURITY-NOTES`) · `chore/pulido-textos`
 - [x] Repo público con licencia MPL-2.0 y documentos públicos en inglés (#100–#102, #105); releases `v0.2.0`, `v0.2.1` (solo Windows x64, recompiladas con `ammonia` 4.2.7, #104) y `v0.2.2` (Windows x64 y x86, Linux `.deb`), publicadas el 2026-12-23
 - [x] Release `v0.1.0` publicada el 2026-12-21, para Windows x64

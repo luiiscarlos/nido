@@ -705,8 +705,8 @@ function App() {
       </main>
     </div>
     {leaving && (
-      <Confirm title={outbox.length === 1 ? t("Hay 1 mensaje sin enviar") : t("Hay {n} mensajes sin enviar", { n: outbox.length })} action={t("Cerrar nido")} onConfirm={() => void getCurrentWindow().destroy()} onClose={() => setLeaving(false)}>
-        {t(outbox.length === 1 ? "Se queda guardado en la bandeja de salida. Con nido cerrado no se envía nada." : "Se quedan guardados en la bandeja de salida. Con nido cerrado no se envía nada.")}
+      <Confirm title={outbox.length === 1 ? t("Hay 1 mensaje sin enviar") : t("Hay {n} mensajes sin enviar", { n: outbox.length })} action={t("Cerrar Nido")} onConfirm={() => void getCurrentWindow().destroy()} onClose={() => setLeaving(false)}>
+        {t(outbox.length === 1 ? "Se queda guardado en la bandeja de salida. Con Nido cerrado no se envía nada." : "Se quedan guardados en la bandeja de salida. Con Nido cerrado no se envía nada.")}
       </Confirm>
     )}
     {organizing && views.length > 0 && <Organize views={views} hidden={hidden} onSave={organize} onClose={() => setOrganizing(false)} />}
