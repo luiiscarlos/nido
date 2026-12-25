@@ -4,14 +4,19 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 - [ ] (parada, a la espera de Luis) Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga. También enviar una respuesta y un reenvío, y silenciar un hilo y ver que la respuesta siguiente se archiva al sincronizar; responder a un correo que pida otra dirección; las notificaciones y sus botones, también desde el centro de notificaciones; y cerrar la ventana con cada una de las tres opciones y volver desde el icono
 - [ ] (parada, a la espera de Luis) Probar los instaladores: abrir nido en Linux (ventana, icono, notificaciones y sesión guardada) y en un Windows de 32 bits
-- [ ] Firmas: varias por cuenta, una por defecto
+- [~] PR único de `feat/firmas-y-redactor` (#110 ya integrado): `git merge origin/develop` en la rama, `/security-review` contra `develop`, anotar el resultado en el PR y pedir confirmación explícita para subir la rama y abrirlo (descripción por secciones: firmas, redactor, listado, arreglos). Antes, conviene probar un envío real con imagen de firma (Gmail y otro cliente)
 - [ ] Abrir en nido los enlaces `mailto:` de un correo; ser el programa de correo de Windows, aparte
 - [ ] Bajar la RAM en segundo plano: al cerrar con «seguir en segundo plano», destruir la ventana (el webview) en lugar de ocultarla, y dejar solo el proceso Rust con el icono; llevar la sincronización y los avisos de correo a Rust para que no dependan de la ventana. Medir antes y después la RAM (suma de `msedgewebview2.exe`)
 
 ## Hechas
 
-- [x] Deshacer envío: tras «Enviar» el mensaje se retiene 5, 10 o 30 segundos en la bandeja de salida (o nada, a elegir en Ajustes → Escritura) con «Deshacer» (`plan/04`) · `feat/deshacer-envio`
-- [x] Autocompletar destinatarios con las direcciones de la base local · `feat/autocompletar-destinatarios`
+- [x] Firmas, bloque 1 (varias por cuenta, una por defecto, con formato; pestaña «Firmas» en Ajustes y menú «Firma» en el redactor) y, en la misma rama, los arreglos del redactor: destinatarios como insignias, «Responder a», barra de formato, filas Cc/Cco que se cierran, «Seleccionar» en el listado y acciones centradas · `feat/firmas-y-redactor` (a la espera de integrar #110 para abrir el PR)
+- [x] Firmas, bloque 3: una imagen incrustada en la firma (PNG, JPEG o GIF, cifrada en la base y sin metadatos) y plantillas propias con huecos `{{…}}`, por cuenta · `feat/firmas-y-redactor`
+- [x] Firmas, bloque 2: plantillas de firma, con galería, formulario y vista previa en vivo (`plan/07-firmas.md`) · `feat/firmas-y-redactor`
+- [x] Aviso con botón en lugar de ventana negra si algo falla al pintar (`ErrorBoundary`), y tope al bucle de `FormatBar` («Maximum update depth exceeded» en la app real) · `feat/firmas-y-redactor`
+- [x] Botón «Seleccionar» de vuelta arriba del listado, a la izquierda del filtro y con fondo; al seleccionar pasa a «Cancelar», el filtro se pliega con una animación y «Seleccionar todo» va al menú Opciones · `feat/firmas-y-redactor`
+- [x] Deshacer envío: tras «Enviar» el mensaje se retiene 5, 10 o 30 segundos en la bandeja de salida (o nada, a elegir en Ajustes → Redacción) con «Deshacer» (`plan/04`) · `feat/deshacer-envio` (#110)
+- [x] Autocompletar destinatarios con las direcciones de la base local · `feat/autocompletar-destinatarios` (#109)
 - [x] Escribir «Nido» con mayúscula en los textos que ve el usuario (bandeja del sistema, notificaciones, ventana y `ui/src/en.ts`) · `chore/pulido-textos`
 - [x] Carpetas renombradas: `.docs/` pasa a `docs/` y `.local/` a `_local/`, donde también va ahora lo no versionado de `docs/` (diario, notas, `PREMIUM`, `SECURITY-NOTES`) · `chore/pulido-textos`
 - [x] Repo público con licencia MPL-2.0 y documentos públicos en inglés (#100–#102, #105); releases `v0.2.0`, `v0.2.1` (solo Windows x64, recompiladas con `ammonia` 4.2.7, #104) y `v0.2.2` (Windows x64 y x86, Linux `.deb`), publicadas el 2026-12-23

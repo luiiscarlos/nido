@@ -8,6 +8,7 @@ mod navigation;
 mod notices;
 mod outbox;
 mod session;
+mod signatures;
 mod spelling;
 mod tray;
 mod views;
@@ -480,6 +481,105 @@ fn contacts(
     compose::contacts(&*core.store(&app)?, &account, &text)
 }
 
+/// The signatures of an account, in the order they were made.
+#[tauri::command(async)]
+fn signatures(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+) -> Result<Vec<signatures::SignatureDto>, Failure> {
+    signatures::list(&*core.store(&app)?, &account)
+}
+
+/// `id`: `None` makes a new one. Returns its id.
+#[tauri::command(async)]
+fn save_signature(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    id: Option<i64>,
+    name: String,
+    html: String,
+) -> Result<i64, Failure> {
+    signatures::save(&*core.store(&app)?, &account, id, &name, &html)
+}
+
+/// The picture of a signature, if it has one.
+#[tauri::command(async)]
+fn signature_image(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    id: i64,
+) -> Result<Option<signatures::ImageDto>, Failure> {
+    signatures::image(&*core.store(&app)?, &account, id)
+}
+
+/// `data`: the file in base64, which is checked here; `None` takes the picture away.
+#[tauri::command(async)]
+fn set_signature_image(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    id: i64,
+    data: Option<String>,
+) -> Result<(), Failure> {
+    signatures::set_image(&*core.store(&app)?, &account, id, data.as_deref())
+}
+
+/// The designs of signature of an account, in the order they were made.
+#[tauri::command(async)]
+fn signature_templates(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+) -> Result<Vec<signatures::TemplateDto>, Failure> {
+    signatures::templates(&*core.store(&app)?, &account)
+}
+
+/// Returns the id of the new design.
+#[tauri::command(async)]
+fn save_signature_template(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    name: String,
+    html: String,
+) -> Result<i64, Failure> {
+    signatures::save_template(&*core.store(&app)?, &account, &name, &html)
+}
+
+#[tauri::command(async)]
+fn delete_signature_template(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    id: i64,
+) -> Result<(), Failure> {
+    signatures::delete_template(&*core.store(&app)?, &account, id)
+}
+
+#[tauri::command(async)]
+fn delete_signature(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    id: i64,
+) -> Result<(), Failure> {
+    signatures::delete(&*core.store(&app)?, &account, id)
+}
+
+/// `id`: `None` leaves the account without a default.
+#[tauri::command(async)]
+fn set_default_signature(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    id: Option<i64>,
+) -> Result<(), Failure> {
+    signatures::set_default(&*core.store(&app)?, &account, id)
+}
+
 /// The name that goes with the address on what an account sends; empty if it has none.
 #[tauri::command(async)]
 fn sender_name(
@@ -584,6 +684,15 @@ fn main() {
             remove_account,
             accounts,
             contacts,
+            signatures,
+            save_signature,
+            signature_image,
+            set_signature_image,
+            signature_templates,
+            save_signature_template,
+            delete_signature_template,
+            delete_signature,
+            set_default_signature,
             sender_name,
             set_sender_name,
             add_account,
@@ -610,6 +719,38 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::{openable, plain_id};
+
+    /// A command that is registered but not declared in `build.rs` and allowed in the capabilities
+    /// is refused by Tauri at run time, and nothing in the build says so.
+    #[test]
+    fn every_command_is_declared_and_allowed_to_the_window() {
+        let source = include_str!("main.rs");
+        let handler = source
+            .split("generate_handler![")
+            .nth(1)
+            .and_then(|rest| rest.split(']').next())
+            .expect("the handler list");
+        let commands: Vec<&str> = handler
+            .lines()
+            .map(|l| l.trim().trim_end_matches(','))
+            .filter(|l| !l.is_empty() && !l.starts_with("//"))
+            .collect();
+        assert!(commands.len() > 40, "{commands:?}");
+        let build = include_str!("../build.rs");
+        let capabilities = include_str!("../capabilities/default.json");
+        for command in commands {
+            let command = command.rsplit("::").next().unwrap_or(command);
+            assert!(
+                build.contains(&format!("\"{command}\"")),
+                "{command} is not in build.rs"
+            );
+            let permission = format!("\"allow-{}\"", command.replace('_', "-"));
+            assert!(
+                capabilities.contains(&permission),
+                "{command} is not allowed in the capabilities"
+            );
+        }
+    }
 
     #[test]
     fn only_web_and_mail_links_are_opened() {

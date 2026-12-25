@@ -43,11 +43,12 @@ Se reintenta al volver la red, al abrir la app y cada 5 minutos. Un mensaje cada
 - Si Gmail rechaza lo que se acaba de escribir, el redactor sigue abierto, sin el detalle del error.
 
 ## Deshacer el envío
-Tras «Enviar», el mensaje se guarda en la bandeja de salida **retenido** (`Held::Editing`, el mismo estado de «Editar») durante 5, 10 o 30 segundos, o no se retiene (Ajustes → Escritura → Envío; de serie, 5 s). La ventana enseña «Mensaje enviado · Deshacer»:
+Tras «Enviar», el mensaje se guarda en la bandeja de salida **retenido** (`Held::Undo`, propio: no se confunde con «Editar») durante 5, 10, 30 o 60 segundos, o no se retiene (Ajustes → Redacción → Envío; de serie, 5 s). La ventana lo enseña en un aviso flotante (`components/Toast.tsx`, general: texto, acción opcional y una línea que marca el tiempo que queda) con «Mensaje enviado» y «Deshacer»:
 - Pasado el plazo, `release_queued` y `deliver_outbox`: sale como cualquier otro.
 - «Deshacer» reabre el redactor con `edit_queued`, como «Editar» en la bandeja.
 - Un segundo envío durante el plazo suelta el primero al momento.
-- Si se cierra nido antes de que acabe, el mensaje queda retenido («Se quedó a medio editar») y el aviso de cerrar con correo sin enviar ya salta; no sale solo.
+- Durante el plazo, el mensaje sale en la bandeja como «Se envía en unos segundos», sin botones, y no cuenta en la barra lateral.
+- Si se cierra nido antes de que acabe, el aviso de cerrar con correo sin enviar salta, y al abrir nido de nuevo la ventana libera los `Held::Undo` que queden: se pulsó «Enviar», así que salen.
 - Con la retención apagada, «Enviar» funciona como antes, con el error en el redactor si Gmail rechaza el mensaje; con ella, el rechazo se ve después, en la bandeja de salida.
 
 ## Fuera
@@ -56,7 +57,7 @@ Tras «Enviar», el mensaje se guarda en la bandeja de salida **retenido** (`Hel
 - Guardar borradores sin red.
 
 ## Datos
-Migración `0008`: tabla `outbox` en la base cifrada, con el mensaje entero (incluidos `Bcc` y adjuntos). Se borra al enviarse, y con la cuenta. Nada de su contenido en errores ni logs.
+Migración `0008`: tabla `outbox` en la base cifrada, con el mensaje entero (incluidos `Bcc` y adjuntos). Se borra al enviarse, y con la cuenta. Nada de su contenido en errores ni logs. Migración `0012`: cada archivo puede llevar un `content_id` (la imagen de la firma, que va incrustada y no como adjunto: `plan/07`); al reabrir un mensaje de la bandeja esa imagen no se devuelve como archivo.
 
 ## Bloques
 Un PR cada uno.

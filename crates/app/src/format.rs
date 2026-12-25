@@ -5,7 +5,7 @@
 use std::collections::{HashMap, HashSet};
 
 /// What the buttons make, and the blocks the text is written in.
-const TAGS: [&str; 14] = [
+const TAGS: [&str; 16] = [
     "a",
     "b",
     "blockquote",
@@ -17,19 +17,41 @@ const TAGS: [&str; 14] = [
     "li",
     "ol",
     "p",
+    "s",
+    "strike",
     "strong",
     "u",
     "ul",
 ];
 
 /// What people would miss: without it, the message does not look the same.
-const MISSED: [&str; 18] = [
-    "code", "del", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "img", "mark", "pre", "s", "strike",
-    "sub", "sup", "table", "tt",
+const MISSED: [&str; 16] = [
+    "code", "del", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "img", "mark", "pre", "sub", "sup",
+    "table", "tt",
 ];
 
 /// The tags that do not start a line.
-const INLINE: [&str; 8] = ["", "a", "b", "em", "font", "i", "strong", "u"];
+const INLINE: [&str; 10] = [
+    "", "a", "b", "em", "font", "i", "s", "strike", "strong", "u",
+];
+
+/// The typefaces the font button offers, which are the ones that go through: any other `face` is
+/// left out, since its value would reach the mail as it came.
+const FONTS: [&str; 6] = [
+    "Arial",
+    "Georgia",
+    "Verdana",
+    "Courier New",
+    "Times New Roman",
+    "Trebuchet MS",
+];
+
+/// `face` as the list writes it, if it is one of those.
+fn typeface(face: &str) -> Option<&'static str> {
+    FONTS
+        .into_iter()
+        .find(|f| f.eq_ignore_ascii_case(face.trim()))
+}
 
 /// Blocks that `quotable` writes as a `div`. Of any other tag it keeps only what is inside.
 const BLOCKS: [&str; 20] = [
@@ -76,6 +98,11 @@ pub fn editable(html: &str) -> Editable {
     }
 }
 
+/// What the editor can make, and nothing else: for what is kept to be opened in it again.
+pub fn clean(html: &str) -> String {
+    strict(html)
+}
+
 /// Leaves only the attributes that people would miss, so any that is left tells. The result is
 /// looked at and thrown away.
 fn loses(html: &str) -> bool {
@@ -86,7 +113,12 @@ fn loses(html: &str) -> bool {
         .tag_attributes(HashMap::from([("font", HashSet::from(["color", "face"]))]))
         .link_rel(None)
         .attribute_filter(|_, attribute, value| {
-            let missed = attribute != "style" || value.split(';').any(missed_style);
+            let missed = match attribute {
+                "style" => value.split(';').any(missed_style),
+                // A typeface of the list is edited, not lost.
+                "face" => typeface(value).is_none(),
+                _ => true,
+            };
             missed.then(|| value.into())
         });
     // Text has its `<` escaped, so each one opens a tag.
@@ -113,7 +145,7 @@ fn strict(html: &str) -> String {
             ("a", HashSet::from(["href"])),
             ("blockquote", HashSet::from(["style"])),
             ("div", HashSet::from(["style"])),
-            ("font", HashSet::from(["size"])),
+            ("font", HashSet::from(["face", "size"])),
             ("li", HashSet::from(["style"])),
             ("p", HashSet::from(["style"])),
         ]))
@@ -125,6 +157,7 @@ fn strict(html: &str) -> String {
             "size" => {
                 matches!(value, "1" | "2" | "3" | "4" | "5" | "6" | "7").then(|| value.into())
             }
+            "face" => typeface(value).map(Into::into),
             _ => Some(value.into()),
         });
     builder.clean(html).to_string()
@@ -378,12 +411,40 @@ mod tests {
     }
 
     #[test]
+    fn strike_through_and_the_typefaces_of_the_list_are_edited_not_lost() {
+        for html in [
+            "<strike>a</strike>",
+            "<s>a</s>",
+            r#"<font face="Georgia">a</font>"#,
+            r#"<font face="courier new" size="4">a</font>"#,
+        ] {
+            let e = editable(html);
+            assert!(!e.lossy && e.html.is_some(), "{html}");
+        }
+        assert_eq!(
+            editable(r#"<font face="courier new">a</font>"#)
+                .html
+                .unwrap(),
+            r#"<font face="Courier New">a</font>"#
+        );
+        // Any other typeface is left out, and the person is told.
+        for face in [
+            "Comic Sans MS",
+            "Arial, url(https://evil.example)",
+            "x\" onload=\"evil()",
+        ] {
+            let e = editable(&format!(r#"<font face='{face}'>a</font>"#));
+            assert!(e.lossy, "{face}");
+            assert!(!e.html.unwrap_or_default().contains("face"), "{face}");
+        }
+    }
+
+    #[test]
     fn it_tells_when_something_is_lost() {
         for html in [
             "<table><tbody><tr><td>a</td></tr></tbody></table>",
             r#"<img src="https://t.example/p.gif">"#,
             "<h1>a</h1>",
-            "<s>a</s>",
             r#"<font color="red">a</font>"#,
             r#"<font face="serif">a</font>"#,
             r#"<span style="color: red">a</span>"#,

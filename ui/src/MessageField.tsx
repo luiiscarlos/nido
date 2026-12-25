@@ -31,7 +31,7 @@ const bare = (typed: string) => typed.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, "").toL
 const shared = "w-full whitespace-pre-wrap py-[18px] leading-[1.7] [overflow-wrap:break-word]";
 
 /** Where the message is written. The element keeps the text: `value` and `html` are only what it starts with. */
-export function MessageField({ value, html, onChange, disabled, autoFocus, spelling, correcting, onError }: {
+export function MessageField({ value, html, onChange, disabled, autoFocus, spelling, correcting, onError, signature }: {
   value: string;
   /** Already sanitised. `null`: without formatting. */
   html: string | null;
@@ -42,11 +42,17 @@ export function MessageField({ value, html, onChange, disabled, autoFocus, spell
   spelling: string | null;
   correcting: boolean;
   onError: (error: string) => void;
+  /** It is a signature that is written, not a message. */
+  signature?: boolean;
 }) {
   const field = useRef<HTMLDivElement>(null);
+  // Nothing written and no quote or list started: a quote with nothing in it is not an empty field.
+  const [blank, setBlank] = useState(value === "" && !html);
+  const looksBlank = (root: HTMLElement) => read(root).text === "" && !root.querySelector("blockquote, ul, ol");
   useLayoutEffect(() => {
     const root = field.current!;
     fill(root, value, html);
+    setBlank(looksBlank(root));
     if (autoFocus) root.focus();
     const before = (e: InputEvent) => {
       if (!e.dataTransfer && !/^insertFrom(Paste|Drop)/.test(e.inputType)) return;
@@ -168,7 +174,7 @@ export function MessageField({ value, html, onChange, disabled, autoFocus, spell
     <>
     <FormatBar field={field} disabled={disabled} />
     <div className="relative flex min-h-40 flex-1">
-      {value === "" && <p aria-hidden className={`${shared} pointer-events-none absolute inset-0 text-subtle-foreground`}>{t("Escribe el mensaje")}</p>}
+      {blank && <p aria-hidden className={`${shared} pointer-events-none absolute inset-0 text-subtle-foreground`}>{signature ? t("Escribe la firma") : t("Escribe el mensaje")}</p>}
       <RightClick
         // Until the suggestions arrive: the items would move under the pointer or the keyboard.
         disabled={!word?.suggestions}
@@ -194,8 +200,8 @@ export function MessageField({ value, html, onChange, disabled, autoFocus, spell
           ref={field}
           role="textbox"
           aria-multiline
-          aria-label={t("Mensaje")}
-          aria-placeholder={t("Escribe el mensaje")}
+          aria-label={signature ? t("Firma") : t("Mensaje")}
+          aria-placeholder={signature ? t("Escribe la firma") : t("Escribe el mensaje")}
           aria-disabled={disabled}
           contentEditable={!disabled}
           tabIndex={0}
@@ -203,6 +209,7 @@ export function MessageField({ value, html, onChange, disabled, autoFocus, spell
           onInput={(e) => {
             const root = e.currentTarget;
             const { text } = read(root);
+            setBlank(looksBlank(root));
             const caret = selected(root)?.[1] ?? text.length;
             setTyping(caret);
             onChange(text, root.innerHTML);

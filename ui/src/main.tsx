@@ -14,6 +14,8 @@ import { Organize } from "./Organize";
 import { Outbox } from "./Outbox";
 import { Reader, Toolbar } from "./Reader";
 import { Confirm, IconButton, btn } from "./components/ui";
+import { Toast, Toasts } from "./components/Toast";
+import { ErrorBoundary, detail } from "./components/ErrorBoundary";
 import { Composer, type Start, forwardAttachedOf, forwardOf, replyAllTo, replyTo, resume, rewrite } from "./Composer";
 import { type Answer, type Open, ThreadList } from "./ThreadList";
 import "@fontsource-variable/inter";
@@ -671,7 +673,9 @@ function App() {
       />
       </div>
       <div className={`row-start-1 min-w-0 ${pane === "right" ? "col-start-3" : "col-start-2"}`}>
-        <div data-tauri-drag-region className="@container relative flex h-[52px] shrink-0 items-center gap-1 border-b border-border bg-header pl-3 pr-[124px]">
+        {/* Three columns: what is to the left (at least as wide as the window buttons, which are to the right), the actions, and the room of the window buttons. So the actions are in the middle of the pane, and not in the middle of what is left. */}
+        <div data-tauri-drag-region className="@container relative grid h-[52px] shrink-0 grid-cols-[minmax(124px,max-content)_minmax(0,1fr)_124px] items-center border-b border-border bg-header">
+          <div data-tauri-drag-region className="flex items-center gap-1 pl-3">
           {covering && open && !draft && (
             <IconButton label={t("Volver a la lista")} onClick={() => setOpen(null)}><ArrowLeft size={16} aria-hidden /></IconButton>
           )}
@@ -684,6 +688,7 @@ function App() {
             <SquarePen size={16} aria-hidden />
             <span className="@max-[660px]:hidden">{t("Redactar")}</span>
           </button>
+          </div>
           <Toolbar
             key={open ? `${open.account}/${open.id}` : ""}
             open={draft ? null : open}
@@ -698,13 +703,8 @@ function App() {
             }}
             onClearMarks={() => setMarks(new Map())}
           />
+          <span data-tauri-drag-region aria-hidden />
         </div>
-        {undo !== null && (
-          <p role="status" className="flex items-center gap-1 px-6 py-1.5 text-[13px] text-muted-foreground">
-            {t("Mensaje enviado")}
-            <button className={`${btn.ghost} text-foreground`} disabled={draft !== null || handling} onClick={() => { const id = undo; setUndo(null); void handle(async () => compose(await rewrite(id))); }}>{t("Deshacer")}</button>
-          </p>
-        )}
         {note && <p role="status" className="px-6 py-3 text-[13px] text-muted-foreground">{note}</p>}
         {(actError ?? error) && <p role="alert" className="px-6 py-3 text-[13px]">{actError ?? error}</p>}
       </div>
@@ -725,7 +725,17 @@ function App() {
           </div>
         )}
         {draft && (
-          <Composer start={draft} accounts={accounts ?? []} onClose={closeDraft} onLeave={mayLeave} onUnqueued={loadOutbox} spelling={proofing.dictionary} correcting={proofing.correcting} holding={proofing.undo !== "0"} />
+          <ErrorBoundary
+            fallback={(error, where) => (
+              <div role="alert" className="flex min-h-0 flex-1 flex-col items-center justify-center-safe gap-4 px-6 text-center">
+                <p className="text-[15px]">{t("El redactor ha fallado y no se puede mostrar.")}</p>
+                <p className="max-w-[520px] break-words text-xs text-subtle-foreground">{detail(error)}{where && <><br />{where}</>}</p>
+                <button className={btn.soft} onClick={() => closeDraft(false)}>{t("Cerrar el redactor")}</button>
+              </div>
+            )}
+          >
+            <Composer start={draft} accounts={accounts ?? []} onClose={closeDraft} onLeave={mayLeave} onUnqueued={loadOutbox} spelling={proofing.dictionary} correcting={proofing.correcting} holding={proofing.undo !== "0"} />
+          </ErrorBoundary>
         )}
         {!draft && accounts?.length !== 0 && (
           <Reader
@@ -739,6 +749,17 @@ function App() {
         )}
       </main>
     </div>
+    <Toasts>
+      {undo !== null && (
+        <Toast
+          key={undo}
+          duration={Number(proofing.undo) * 1000}
+          action={{ label: t("Deshacer"), disabled: draft !== null || handling, onClick: () => { const id = undo; setUndo(null); void handle(async () => compose(await rewrite(id))); } }}
+        >
+          {t("Mensaje enviado")}
+        </Toast>
+      )}
+    </Toasts>
     {leaving && (
       <Confirm title={outbox.length === 1 ? t("Hay 1 mensaje sin enviar") : t("Hay {n} mensajes sin enviar", { n: outbox.length })} action={t("Cerrar Nido")} onConfirm={() => void getCurrentWindow().destroy()} onClose={() => setLeaving(false)}>
         {t(outbox.length === 1 ? "Se queda guardado en la bandeja de salida. Con Nido cerrado no se envía nada." : "Se quedan guardados en la bandeja de salida. Con Nido cerrado no se envía nada.")}
@@ -754,6 +775,16 @@ window.addEventListener("contextmenu", (e) => e.preventDefault());
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary
+      fallback={(error, where) => (
+        <div role="alert" className="flex h-full flex-col items-center justify-center-safe gap-4 px-6 text-center">
+          <p className="text-[15px]">{t("Algo ha fallado al mostrar la ventana.")}</p>
+          <p className="max-w-[520px] break-words text-xs text-subtle-foreground">{detail(error)}{where && <><br />{where}</>}</p>
+          <button className={btn.soft} onClick={() => location.reload()}>{t("Volver a cargar")}</button>
+        </div>
+      )}
+    >
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 );

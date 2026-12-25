@@ -14,7 +14,7 @@ export const btn = {
   /** On a background of its own, like `soft`. */
   round: `${pill} size-8 justify-center bg-primary/6 hover:bg-primary/14`,
   /** Around several `icon`: they share one background, and each is still a button. */
-  group: "flex shrink-0 overflow-hidden rounded-full bg-primary/6 [&>button]:w-9 [&>button]:rounded-none [&>button]:hover:bg-primary/10",
+  group: "flex shrink-0 overflow-hidden rounded-full bg-primary/6 [&>button]:w-9 [&>button]:rounded-none [&>button]:hover:bg-primary/10 [&>button]:focus-visible:rounded-full",
 };
 
 export function Tip({ children }: { children: ReactNode }) {
@@ -106,8 +106,10 @@ function Items({ M, groups, headings, keepOpen, disabled }: {
  * A button that opens a menu. `heading`: the label is also written on top of the items. `headings`:
  * one on top of each group, in order. `keepOpen`: choosing does not close it.
  */
-export function Menu({ label, icon, disabled, heading, headings, keepOpen, onClosed, groups, className = btn.icon, align = "center" }: {
+export function Menu({ label, icon, disabled, heading, headings, keepOpen, onClosed, groups, className = btn.icon, align = "center", tabIndex }: {
   label: string;
+  /** `-1`: the keyboard goes past it. */
+  tabIndex?: number;
   icon: ReactNode;
   disabled?: boolean;
   heading?: boolean;
@@ -124,7 +126,7 @@ export function Menu({ label, icon, disabled, heading, headings, keepOpen, onClo
     <DropdownMenu.Root open={open} onOpenChange={setOpen}>
       <Tooltip.Root>
         <Tooltip.Trigger asChild>
-          <DropdownMenu.Trigger className={className} aria-label={label} disabled={disabled}>{icon}</DropdownMenu.Trigger>
+          <DropdownMenu.Trigger className={className} aria-label={label} disabled={disabled} tabIndex={tabIndex}>{icon}</DropdownMenu.Trigger>
         </Tooltip.Trigger>
         {!open && <Tip>{label}</Tip>}
       </Tooltip.Root>

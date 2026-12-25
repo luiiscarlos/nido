@@ -1,22 +1,27 @@
 import { t } from "./i18n";
-import { useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { held, stays } from "./closing";
-import { type Contact, type Draft, type Message, type OpenDraft, api } from "./api";
-import { ChevronDown, Paperclip, X } from "lucide-react";
+import { type Contact, type Draft, type Message, type OpenDraft, type Signature, api } from "./api";
+import { ChevronDown, Paperclip, Signature as SignatureIcon, X } from "lucide-react";
 import { Menu, btn } from "./components/ui";
 import { size } from "./format";
 import { MessageField } from "./MessageField";
+import { Reveal } from "./components/Reveal";
 import { textOf } from "./editable";
 
 // Gmail takes 25 MB and attachments grow by a third when encoded. Rust checks it again.
 const MAX_FILES = 18 * 1024 * 1024;
 /** Without typing, before the draft is saved. */
 const SAVE_AFTER = 3000;
+/** Where the signature is in what the form says (`fields`). */
+const SIGNATURE = 9;
+/** Without anyone in it, a row of Cc, Bcc or Reply to closes after this long, in ms. */
+const IDLE = 10000;
 
 /** What a new form starts with. */
 export type Start = Pick<Draft, "account" | "mode" | "to" | "subject"> &
-  Partial<Pick<Draft, "cc" | "bcc" | "text" | "html">> & { files?: File[]; saved?: string; formatted?: boolean; /** Its message in the outbox. */ queued?: number };
+  Partial<Pick<Draft, "cc" | "bcc" | "replyTo" | "text" | "html">> & { files?: File[]; saved?: string; formatted?: boolean; /** Its message in the outbox. */ queued?: number };
 
 const prefixed = (prefix: string, subject: string) =>
   subject.toLowerCase().startsWith(prefix.toLowerCase()) ? subject : `${prefix} ${subject}`.trim();
@@ -77,23 +82,65 @@ const base64 = (file: File) =>
     reader.readAsDataURL(file);
   });
 
-const field = "flex min-h-[42px] items-center gap-3 border-b border-border text-[13px] focus-within:border-ring";
-const name = "w-[52px] shrink-0 text-subtle-foreground";
+const field = "flex min-h-[42px] items-center gap-2 border-b border-border text-[13px] focus-within:border-ring";
+const name = "w-[72px] shrink-0 text-subtle-foreground";
 const input = "min-w-0 flex-1 bg-transparent outline-none! placeholder:text-subtle-foreground";
 
 /** The address being typed in a list: what follows the last separator. */
 const typing = (list: string) => list.slice(list.search(/[^,;]*$/));
 
+/** The addresses already made, in the order they were written: what comes before the one being typed. */
+const made = (list: string) =>
+  list
+    .slice(0, list.length - typing(list).length)
+    .split(/[,;]/)
+    .map((a) => a.trim())
+    .filter(Boolean);
+
+/** The focus goes to the first recipient row, from one that is about to close. */
+const backToFirst = () => document.querySelector<HTMLInputElement>("input[data-primary]")?.focus();
+
+/** A list that comes ready, as if each address had been closed with a comma. */
+const listed = (list: string) => (list.trim() && !/[,;]\s*$/.test(list) ? `${list.trim()}, ` : list);
+
+/** The list written again from its addresses, and what is being typed after them. */
+const joined = (addresses: string[], rest: string) => `${addresses.map((a) => `${a}, `).join("")}${rest}`;
+
+/** What it looks like when it is not an address: the server is the judge, this only points it out. */
+const wrong = (a: string) => !/^[^\s@<>]+@[^\s@<>]+$/.test(/<([^>]*)>/.exec(a)?.[1] ?? a);
+
 /** A recipient field that suggests addresses the account has dealt with. */
-function RecipientField({ account, label, value, onChange, required, autoFocus }: {
+function RecipientField({ account, label, value, onChange, required, autoFocus, end, onClose, primary }: {
   account: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
   required?: boolean;
   autoFocus?: boolean;
+  /** What goes at the end of the row. */
+  end?: ReactNode;
+  /** The first row, where the focus goes back to when another one closes. */
+  primary?: boolean;
+  /** The row can be closed: with a button, and by itself after a while with nobody in it. */
+  onClose?: (hadFocus: boolean) => void;
 }) {
   const id = useId();
+  const box = useRef<HTMLInputElement>(null);
+  const [focused, setFocused] = useState(false);
+  const row = useRef<HTMLDivElement>(null);
+  // Whoever closes it is told whether the focus was in the row, to take it somewhere else only then.
+  const close = useRef(() => {});
+  close.current = () => onClose?.(!!row.current?.contains(document.activeElement));
+  const closable = !!onClose;
+  useEffect(() => {
+    if (!closable || focused || value !== "") return;
+    // Not while the window is in the background: whoever comes back finds the row where it was.
+    const timer = setTimeout(() => document.hasFocus() && close.current(), IDLE);
+    return () => clearTimeout(timer);
+  }, [closable, focused, value]);
+  const chips = made(value);
+  // Without the space that follows the comma of the last address.
+  const rest = typing(value).trimStart();
   const [open, setOpen] = useState(false);
   const [found, setFound] = useState<Contact[]>([]);
   const [active, setActive] = useState(-1);
@@ -105,7 +152,8 @@ function RecipientField({ account, label, value, onChange, required, autoFocus }
     const timer = setTimeout(() => {
       api.contacts(account, part).then((list) => {
         if (stale) return;
-        const listed = value.toLowerCase().split(/[,;]/).map((a) => a.trim());
+        // Against the addresses already closed, not against the one being typed.
+        const listed = made(value).map((a) => a.toLowerCase());
         setFound(list.filter((c) => !listed.some((a) => a === c.email.toLowerCase() || a.endsWith(`<${c.email.toLowerCase()}>`))));
         setActive(-1);
       }, () => {});
@@ -114,41 +162,89 @@ function RecipientField({ account, label, value, onChange, required, autoFocus }
   }, [account, part, open]);
   const shown = open && found.length > 0;
   const pick = (c: Contact) => {
-    const head = value.slice(0, value.length - typing(value).length);
-    onChange(`${head}${head ? " " : ""}${c.email}, `);
+    onChange(joined([...chips, c.email], ""));
     setOpen(false);
   };
+  /** What was typed becomes an address of its own. */
+  const settle = () => {
+    if (rest.trim()) onChange(joined([...chips, rest.trim()], ""));
+  };
   const keys = (e: React.KeyboardEvent) => {
-    if (!shown) return;
-    const n = found.length;
-    if (e.key === "ArrowDown") setActive((active + 1) % n);
-    else if (e.key === "ArrowUp") setActive(active <= 0 ? n - 1 : active - 1);
-    else if ((e.key === "Enter" || e.key === "Tab") && active >= 0) pick(found[active]!);
-    else if (e.key === "Escape") { setOpen(false); e.stopPropagation(); }
+    if (e.key === "Backspace" && rest === "" && chips.length > 0) {
+      // An address goes whole, never letter by letter.
+      onChange(joined(chips.slice(0, -1), ""));
+      e.preventDefault();
+    } else if (shown && e.key === "ArrowDown") setActive((active + 1) % found.length);
+    else if (shown && e.key === "ArrowUp") setActive(active <= 0 ? found.length - 1 : active - 1);
+    // Tab takes the one marked or, if none is, the one that is exactly what was typed or else the
+    // first: without reaching for the pointer. An address typed in full that nobody suggests stays.
+    else if (shown && !e.shiftKey && (e.key === "Enter" || e.key === "Tab")) {
+      const typed = rest.trim().toLowerCase();
+      const chosen = active >= 0 ? found[active] : (found.find((c) => c.email.toLowerCase() === typed) ?? (typed.includes("@") ? undefined : found[0]));
+      if (!chosen) {
+        // Not picked: it stays as it was written, and Tab goes on to the next field.
+        if (e.key === "Tab") return;
+        settle();
+      } else pick(chosen);
+    } else if (e.key === "Escape" && shown) { setOpen(false); e.stopPropagation(); }
+    // Nothing in a row that can be closed: Escape closes it.
+    else if (e.key === "Escape" && onClose && value === "") { e.stopPropagation(); close.current(); }
+    // Enter in a recipient field never sends the message: the button does.
+    else if (e.key === "Enter") settle();
     else return;
     e.preventDefault();
   };
   return (
     <div className="relative">
-      <label className={field}>
-        <span className={name}>{label}</span>
+      {/* The label and what is at the end stay on the first line: the addresses wrap below them. */}
+      <div ref={row} className={`${field} items-start! py-[7px]`} onClick={() => box.current?.focus()}>
+        <span className={`${name} flex h-7 items-center`}>{label}</span>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+          {chips.map((a, i) => (
+            // By address, so that taking one out does not make the others come in again.
+            <span key={`${a}#${chips.slice(0, i).filter((b) => b === a).length}`} aria-invalid={wrong(a) || undefined} className="inline-flex h-6 max-w-full items-center gap-0.5 rounded-full bg-primary/6 pl-2.5 pr-0.5 text-[12.5px] [animation:chip-in_140ms_var(--ease-nido)] aria-invalid:text-destructive">
+              <span className="min-w-0 truncate">{a}</span>
+              <button type="button" tabIndex={-1} className="grid size-5 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground" aria-label={t("Quitar {name}", { name: a })} onClick={() => onChange(joined(chips.filter((_, j) => j !== i), rest))}>
+                <X size={12} aria-hidden />
+              </button>
+            </span>
+          ))}
         <input
-          className={input}
-          value={value}
-          onChange={(e) => { onChange(e.target.value); setOpen(true); }}
+          ref={box}
+          className={`${input} h-7 min-w-14`}
+          aria-label={label}
+          data-primary={primary || undefined}
+          value={rest}
+          onChange={(e) => {
+            // A comma or a semicolon closes the address, as pasting a list does.
+            const parts = e.target.value.split(/[,;]/);
+            const last = parts.pop() ?? "";
+            const closed = parts.map((a) => a.trim()).filter(Boolean);
+            onChange(joined([...chips, ...closed], last.trimStart()));
+            setOpen(true);
+          }}
           onKeyDown={keys}
-          onBlur={() => setOpen(false)}
+          onFocus={() => setFocused(true)}
+          onBlur={() => { setOpen(false); setFocused(false); settle(); }}
           role="combobox"
           aria-expanded={shown}
           aria-controls={shown ? id : undefined}
           aria-autocomplete="list"
           aria-activedescendant={shown && active >= 0 ? `${id}-${active}` : undefined}
-          required={required}
+          required={required && chips.length === 0}
           autoFocus={autoFocus}
         />
-      </label>
+        {/* With the input, at the end of the last line: the addresses use the whole width. */}
+        {end && <div className="ml-auto flex h-7 shrink-0 items-center">{end}</div>}
+        </div>
+        {onClose && (
+          <button type="button" className="grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground" aria-label={t("Quitar {name}", { name: label })} onClick={(e) => { e.stopPropagation(); onClose(true); }}>
+            <X size={14} aria-hidden />
+          </button>
+        )}
+      </div>
       {shown && (
-        <ul id={id} role="listbox" aria-label={label} className="absolute left-16 top-[calc(100%+4px)] z-50 w-[min(420px,calc(100%-4rem))] rounded-xl border border-border bg-popover p-[5px] text-foreground shadow-lg">
+        <ul id={id} role="listbox" aria-label={label} className="absolute left-20 top-[calc(100%+4px)] z-50 w-[min(420px,calc(100%-80px))] rounded-xl border border-border bg-popover p-[5px] text-foreground shadow-lg">
           {found.map((c, i) => (
             <li
               key={c.email}
@@ -188,9 +284,14 @@ interface Props {
 
 export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelling, correcting, holding }: Props) {
   const [account, setAccount] = useState(start.account);
-  const [to, setTo] = useState(start.to);
-  const [cc, setCc] = useState(start.cc ?? "");
-  const [bcc, setBcc] = useState(start.bcc ?? "");
+  const [to, setTo] = useState(listed(start.to));
+  const [cc, setCc] = useState(listed(start.cc ?? ""));
+  const [bcc, setBcc] = useState(listed(start.bcc ?? ""));
+  // Cc and Bcc are out of the way until they are asked for, or they have someone.
+  const [showCc, setShowCc] = useState(cc !== "");
+  const [showBcc, setShowBcc] = useState(bcc !== "");
+  const [answersTo, setAnswersTo] = useState(listed(start.replyTo ?? ""));
+  const [showAnswersTo, setShowAnswersTo] = useState(answersTo !== "");
   const [subject, setSubject] = useState(start.subject);
   const [text, setText] = useState(start.text ?? "");
   const [html, setHtml] = useState(start.html ?? null);
@@ -200,9 +301,40 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
   const [discarding, setDiscarding] = useState(false);
 
   const [status, setStatus] = useState("");
+  // The signatures of the account, and the one that goes under the message (`null`: none).
+  const [signatures, setSignatures] = useState<Signature[]>([]);
+  const [signature, setSignature] = useState<number | null>(null);
+  // Until the signatures of the account are known, sending would leave out the default one.
+  const [signaturesReady, setSignaturesReady] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setSignaturesReady(false);
+    setSignatures([]);
+    setSignature(null);
+    api.signatures(account).then(
+      (list) => {
+        if (!active) return;
+        setSignatures(list);
+        // A draft opened again already has its own in the text.
+        const first = start.mode.kind === "draft" ? null : list.find((s) => s.default)?.id ?? null;
+        setSignature(first);
+        // The one it starts with is not a change of the person: nothing is saved for it.
+        if (kept.current.length > 0) kept.current = [...kept.current.slice(0, SIGNATURE), first];
+        setSignaturesReady(true);
+      },
+      (e) => {
+        if (!active) return;
+        setError(String(e));
+        setSignaturesReady(true);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [account, start.mode.kind]);
 
   // What the form says now, for the code that runs after a wait, and what Gmail has of it.
-  const fields = [account, to, cc, bcc, subject, text, files, html] as const;
+  const fields = [account, to, cc, bcc, subject, text, files, html, answersTo, signature] as const;
   const form = useRef(fields);
   form.current = fields;
   // What comes from the outbox is not there: it is saved at once and becomes an ordinary draft.
@@ -219,14 +351,14 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
   const closing = useRef(false);
   const changed = () => form.current.some((value, i) => value !== kept.current[i]);
 
-  const draftOf = async ([account, to, cc, bcc, subject, text, files, html]: typeof fields): Promise<Draft> => {
+  const draftOf = async ([account, to, cc, bcc, subject, text, files, html, answersTo, signature]: typeof fields): Promise<Draft> => {
     if (files.reduce((n, f) => n + f.size, 0) > MAX_FILES) throw t("los adjuntos pasan de 18 MB");
     const encoded = files.map(async (f) => ({
       name: f.name,
       contentType: f.type || "application/octet-stream",
       data: await base64(f),
     }));
-    return { account, mode: start.mode, to, cc, bcc, subject, text, html, files: await Promise.all(encoded) };
+    return { account, mode: start.mode, to, cc, bcc, replyTo: answersTo, subject, text, html, files: await Promise.all(encoded), signature };
   };
 
   // One request at a time: two saves at once would leave two drafts.
@@ -350,9 +482,27 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
             />
           </div>
         )}
-        <RecipientField account={account} label={t("Para")} value={to} onChange={setTo} required autoFocus={!to} />
-        <RecipientField account={account} label={t("Cc")} value={cc} onChange={setCc} />
-        <RecipientField account={account} label={t("Cco")} value={bcc} onChange={setBcc} />
+        <RecipientField
+          account={account}
+          label={t("Para")}
+          primary
+          value={to}
+          onChange={setTo}
+          required
+          autoFocus={!to}
+          end={(!showCc || !showBcc || !showAnswersTo) && (
+            <span className="flex shrink-0 gap-0.5">
+              {!showCc && <button type="button" className={`${btn.ghost} h-7 px-2.5 text-xs text-muted-foreground`} onClick={() => setShowCc(true)}>{t("Cc")}</button>}
+              {!showBcc && <button type="button" className={`${btn.ghost} h-7 px-2.5 text-xs text-muted-foreground`} onClick={() => setShowBcc(true)}>{t("Cco")}</button>}
+              {!showAnswersTo && <button type="button" className={`${btn.ghost} h-7 px-2.5 text-xs text-muted-foreground`} onClick={() => setShowAnswersTo(true)}>{t("Responder a")}</button>}
+            </span>
+          )}
+        />
+        {/* Closing takes the addresses out too: nobody stays in the message without showing. The
+            focus goes back to "To" first, so that it is not lost with the row. */}
+        <Reveal open={showCc}><RecipientField account={account} label={t("Cc")} value={cc} onChange={setCc} autoFocus={cc === ""} onClose={(had) => { if (had) backToFirst(); setCc(""); setShowCc(false); }} /></Reveal>
+        <Reveal open={showBcc}><RecipientField account={account} label={t("Cco")} value={bcc} onChange={setBcc} autoFocus={bcc === ""} onClose={(had) => { if (had) backToFirst(); setBcc(""); setShowBcc(false); }} /></Reveal>
+        <Reveal open={showAnswersTo}><RecipientField account={account} label={t("Responder a")} value={answersTo} onChange={setAnswersTo} autoFocus={answersTo === ""} onClose={(had) => { if (had) backToFirst(); setAnswersTo(""); setShowAnswersTo(false); }} /></Reveal>
         <label className={field}><span className={name}>{t("Asunto")}</span><input className={input} value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
         <MessageField value={text} html={start.html ?? null} onChange={(text, html) => { setText(text); setHtml(html); }} disabled={sending} autoFocus={!!to} spelling={spelling} correcting={correcting} onError={setError} />
         {start.formatted && <p className="pb-3 text-xs text-muted-foreground">{t("Este borrador tiene formato que Nido no puede editar, como tablas, colores o imágenes. Si lo cambias o lo envías desde aquí, se perderá.")}</p>}
@@ -372,7 +522,7 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
         )}
         {error && <p role="alert" className="pb-3 text-[13px]">{error}</p>}
         <div className="flex items-center gap-2 border-t border-border pt-3">
-          <button className={btn.primary} type="submit">{t("Enviar")}</button>
+          <button className={btn.primary} type="submit" disabled={!signaturesReady}>{t("Enviar")}</button>
           <label className={`${btn.ghost} cursor-pointer text-muted-foreground focus-within:outline-2 focus-within:outline-ring`}>
             <Paperclip size={16} strokeWidth={1.7} aria-hidden />
             {t("Adjuntar")}
@@ -386,6 +536,16 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
               }}
             />
           </label>
+          {signatures.length > 0 && start.mode.kind !== "draft" && (
+            <Menu
+              label={t("Firma")}
+              heading
+              align="start"
+              className={`${btn.ghost} text-muted-foreground`}
+              icon={<><SignatureIcon size={16} strokeWidth={1.7} aria-hidden className="shrink-0" /><span className="max-w-[140px] truncate">{signatures.find((s) => s.id === signature)?.name ?? t("Firma")}</span><ChevronDown size={12} aria-hidden className="shrink-0 opacity-70" /></>}
+              groups={[[{ label: t("Sin firma"), checked: signature === null, select: () => setSignature(null) }, ...signatures.map((s) => ({ label: s.name, checked: s.id === signature, select: () => setSignature(s.id) }))]]}
+            />
+          )}
           <span role="status" className="ml-auto min-w-0 truncate text-xs text-subtle-foreground">{status}</span>
           <button className={`${btn.ghost} shrink-0 text-muted-foreground`} type="button" onClick={dirty && !discarding ? () => setDiscarding(true) : () => void discard()}>
             {discarding ? t("Se perderá lo escrito. Descartar") : t("Descartar")}

@@ -546,6 +546,7 @@ async fn send(
         to,
         cc,
         bcc,
+        reply_to: vec![],
         subject: subject.into(),
         body: MessageBody {
             text: Some(stdin_text()?),

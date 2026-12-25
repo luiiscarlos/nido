@@ -2,6 +2,7 @@ import { type Text, t } from "./i18n";
 import { ListFilter } from "lucide-react";
 import type { Filters, Sort } from "./api";
 import { Menu, btn } from "./components/ui";
+import { slide } from "./components/frame";
 
 /** The name of each order and of its two directions: as it starts, and reversed. */
 const orders = {
@@ -16,12 +17,14 @@ const filterKeys = Object.keys(filterNames) as (keyof Filters)[];
 export const active = (filters: Filters) => filterKeys.filter((k) => filters[k]).map((k) => t(filterNames[k]));
 
 /** Everything that decides what the list shows and in which order. Stays open, to change several things. */
-export function ListTools({ sort, filters, onSort, onFilters }: {
+export function ListTools({ sort, filters, onSort, onFilters, gone }: {
   /** `null` until it is known. */
   sort: Sort | null;
   filters: Filters;
   onSort: (sort: Sort) => void;
   onFilters: (filters: Filters) => void;
+  /** Not for now: it shrinks to nothing, and what is next to it moves over, instead of vanishing. */
+  gone?: boolean;
 }) {
   const { by, reversed } = sort ?? { by: "date", reversed: false };
   const on = active(filters).length;
@@ -31,7 +34,8 @@ export function ListTools({ sort, filters, onSort, onFilters }: {
       label={t("Filtrar y ordenar")}
       align="end"
       keepOpen
-      className={`${btn.icon} relative`}
+      disabled={gone}
+      className={`${btn.icon} relative transition-[width,opacity,visibility] ${slide} ${gone ? "invisible w-0! overflow-hidden opacity-0" : ""}`}
       icon={
         <>
           <ListFilter size={16} aria-hidden />

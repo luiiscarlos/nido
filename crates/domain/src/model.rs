@@ -338,6 +338,8 @@ pub struct OutgoingMessage {
     pub to: Vec<Address>,
     pub cc: Vec<Address>,
     pub bcc: Vec<Address>,
+    /// `Reply-To`: where the answers go, if not to `from`.
+    pub reply_to: Vec<Address>,
     pub subject: String,
     pub body: MessageBody,
     /// `Message-ID` del mensaje al que se responde.
@@ -391,6 +393,63 @@ pub enum Held {
     Undo,
 }
 
+/// A signature the person wrote, kept on this computer.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Signature {
+    pub id: i64,
+    pub name: String,
+    /// With the formatting nido can edit, already clean.
+    pub html: String,
+    /// The one a new message of its account starts with.
+    pub default: bool,
+    /// It has a picture, which goes in the message under the text (see `SignatureImage`).
+    pub image: bool,
+}
+
+/// A design for signatures that the person made: HTML with holes written `{{like this}}`, which
+/// the window fills in from a form. Kept per account; it holds layout, not what fills it.
+#[derive(Clone, PartialEq, Eq)]
+pub struct SignatureTemplate {
+    pub id: i64,
+    pub name: String,
+    /// Clean, as a signature is.
+    pub html: String,
+}
+
+impl fmt::Debug for SignatureTemplate {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SignatureTemplate")
+            .field("id", &self.id)
+            .finish_non_exhaustive()
+    }
+}
+
+/// The picture of a signature: a logo or a photo that travels inside the message. The adapter
+/// keeps it; the use case checks it before. `Debug` shows only the size.
+#[derive(Clone, PartialEq, Eq)]
+pub struct SignatureImage {
+    /// `image/png`, `image/jpeg` or `image/gif`.
+    pub content_type: String,
+    pub data: Vec<u8>,
+}
+
+impl fmt::Debug for SignatureImage {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SignatureImage")
+            .field("content_type", &self.content_type)
+            .field("size", &self.data.len())
+            .finish_non_exhaustive()
+    }
+}
+
+impl fmt::Debug for Signature {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Signature")
+            .field("id", &self.id)
+            .finish_non_exhaustive()
+    }
+}
+
 /// Type of an attachment that is a whole message.
 pub const MESSAGE: &str = "message/rfc822";
 
@@ -400,6 +459,9 @@ pub struct OutgoingAttachment {
     pub filename: String,
     pub content_type: String,
     pub data: Vec<u8>,
+    /// `Some`: it goes inside the message, shown where the HTML points at it with `cid:`, and not
+    /// as a file to download. Only the picture of a signature is made so.
+    pub content_id: Option<String>,
 }
 
 impl fmt::Debug for OutgoingAttachment {
@@ -469,6 +531,7 @@ mod tests {
             to: vec![ana.clone()],
             cc: vec![ana.clone()],
             bcc: vec![ana.clone()],
+            reply_to: vec![],
             subject: "privado".into(),
             body: MessageBody::default(),
             in_reply_to: Some("privado".into()),
@@ -478,6 +541,7 @@ mod tests {
                 filename: "privado.txt".into(),
                 content_type: "text/plain".into(),
                 data: b"privado".to_vec(),
+                content_id: None,
             }],
         };
         let info = AttachmentInfo {
