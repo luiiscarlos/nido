@@ -104,7 +104,11 @@ export const own = (design: { id: number; name: string; html: string }): Templat
     own: true,
     fields: names.map((n) => ({ id: n, label: n, type: "text", autoComplete: "off", own: true })),
     sample: Object.fromEntries(names.map((n) => [n, n])),
-    build: (values) => html.replace(HOLE, (_, n: string) => esc(valueOf(values, n).trim())),
+    // A hole inside an `href` can only lead to http, https or mailto (Rust cleans it again on save and send).
+    build: (values) =>
+      html
+        .replace(HOLE, (_, n: string) => esc(valueOf(values, n).trim()))
+        .replace(/\bhref="([^"]*)"/gi, (m, url: string) => (/^(https?:|mailto:)/i.test(url.trim()) ? m : 'href="#"')),
   };
 };
 

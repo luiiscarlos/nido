@@ -25,5 +25,6 @@ export class ErrorBoundary extends Component<{ children: ReactNode; fallback: (e
   }
 }
 
-/** What went wrong, short, for the person to read out; never more than a line or two. */
-export const detail = (error: Error) => `${error.name}: ${error.message}`.slice(0, 300);
+/** What went wrong, short, for the person to read out: only the kind of error, because a message can
+ * carry what was being shown (mail text). The whole error is on the console. */
+export const detail = (error: Error) => error.name.slice(0, 60);
