@@ -337,11 +337,11 @@ export function Toolbar({ open, marked, acting, onChanged, onBatch, onAnswer, on
         icon={<ChevronDown {...icon} />}
         disabled={off}
         groups={[[
-          // Where the menu was (240 px wide, centred on its button of 36), and after it closes, or it would take the focus back.
-          { label: t("Etiquetar como…"), Icon: Tag, disabled: !account, select: () => setTimeout(() => {
+          // Where the menu was (240 px wide, centred on its button of 36).
+          { label: t("Etiquetar como…"), Icon: Tag, disabled: !account, opens: true, select: () => {
             const box = star.current?.getBoundingClientRect();
             if (box) setLabelling({ x: box.right - 18 - 120, y: box.bottom });
-          }) },
+          } },
           place !== "spam" && { label: t("Marcar como spam"), Icon: OctagonAlert, select: () => put({ kind: "spam" }) },
         ]]}
       />

@@ -270,8 +270,7 @@ export function ThreadList(props: Props) {
     const on = ticked ? [...props.marks.values()] : [t];
     const one = on.length === 1;
     const { place, onAnswer } = props;
-    // After the menu closes, or it would take the focus back from the form.
-    const answer = (kind: Answer) => void setTimeout(() => onAnswer?.(t, kind));
+    const answer = (kind: Answer) => ({ opens: true, select: () => onAnswer?.(t, kind) });
     const to = filing(on);
     const act = (label: Text, Icon: NonNullable<MenuItem["Icon"]>, action: Action): MenuItem => ({ label: tr(label), Icon, select: () => props.onAct(on, action) });
     const back = (from: keyof typeof restore) => act(restore[from].label, restore[from].Icon, { kind: "restore" });
@@ -284,10 +283,10 @@ export function ThreadList(props: Props) {
       ],
       [find(t.address), find(t.subject)],
       [
-        one && onAnswer !== null && { label: tr("Responder"), Icon: Reply, select: () => answer("reply") },
-        one && onAnswer !== null && t.replyAll && { label: tr("Responder a todos"), Icon: ReplyAll, select: () => answer("replyAll") },
-        one && onAnswer !== null && { label: tr("Reenviar"), Icon: Forward, select: () => answer("forward") },
-        one && onAnswer !== null && { label: tr("Reenviar como adjunto"), Icon: Paperclip, select: () => answer("forwardAttached") },
+        one && onAnswer !== null && { label: tr("Responder"), Icon: Reply, ...answer("reply") },
+        one && onAnswer !== null && t.replyAll && { label: tr("Responder a todos"), Icon: ReplyAll, ...answer("replyAll") },
+        one && onAnswer !== null && { label: tr("Reenviar"), Icon: Forward, ...answer("forward") },
+        one && onAnswer !== null && { label: tr("Reenviar como adjunto"), Icon: Paperclip, ...answer("forwardAttached") },
       ],
       [
         place === "trash" ? back("trash") : place !== "spam" && (to === "restore" ? back("archive") : to === "archive" && act("Archivar", Archive, { kind: "archive" })),
@@ -296,8 +295,8 @@ export function ThreadList(props: Props) {
         one && !place && (pinned.includes(t) ? act("Desfijar", PinOff, { kind: "unpin" }) : act("Fijar arriba", Pin, { kind: "pin" })),
         !place && (on.every((x) => x.flagged) ? act("Quitar bandera", FlagOff, { kind: "unflag" }) : act("Marcar con bandera", Flag, { kind: "flag" })),
         !place && (on.every((x) => x.muted) ? act("Dejar de silenciar", Bell, { kind: "unmute" }) : act("Silenciar", BellOff, { kind: "mute" })),
-        // Each account has its own labels. After the menu closes, or it would take the focus back.
-        on.every((x) => x.account === t.account) && { label: tr("Etiquetar como…"), Icon: Tag, select: () => setTimeout(() => setLabelling({ on, ...pointer.current })) },
+        // Each account has its own labels.
+        on.every((x) => x.account === t.account) && { label: tr("Etiquetar como…"), Icon: Tag, opens: true, select: () => setLabelling({ on, ...pointer.current }) },
       ],
       [
         place !== "trash" && act("Mover a la papelera", Trash2, { kind: "trash" }),
@@ -428,8 +427,7 @@ export function ThreadList(props: Props) {
               // Where "select all" went from under the search box.
               !props.instead && props.selecting && { label: tr("Seleccionar todo"), Icon: SquareCheck, checked: all, disabled: visible.length === 0 || props.acting, select: () => props.onMarkAll(!all) },
             ], [
-              // After the menu closes, or it would take the focus back.
-              !props.instead && !props.selecting && !props.query.trim() && props.sort?.by === "date" && { label: tr("Saltar a una fecha…"), Icon: CalendarDays, select: () => setTimeout(() => setJumping(true)) },
+              !props.instead && !props.selecting && !props.query.trim() && props.sort?.by === "date" && { label: tr("Saltar a una fecha…"), Icon: CalendarDays, opens: true, select: () => setJumping(true) },
             ], props.scopes, [
               { label: tr("Fotos de contacto"), Icon: CircleUserRound, checked: props.photos, select: () => props.onPhotos(!props.photos) },
               { label: tr("Gestionar cuentas"), Icon: User, select: props.onAccounts },
