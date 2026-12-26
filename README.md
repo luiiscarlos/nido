@@ -38,7 +38,7 @@
 </p>
 
 > [!NOTE]
-> **Nido is in development.** Nido is built for any email provider. Today you can connect Gmail accounts; Outlook and Microsoft 365 come next, followed by more providers. Nido's Google app is not verified yet: Google shows a warning when you sign in and only accepts accounts that were added by hand. Google verification is planned.
+> **Nido is in development.** Nido is built for any email provider. Today you can connect Gmail accounts and, with IMAP, those of almost any other provider; Outlook and Microsoft 365 come next. Nido's Google app is not verified yet: Google shows a warning when you sign in and only accepts accounts that were added by hand. Google verification is planned.
 
 ## Download
 
@@ -92,13 +92,13 @@ It detects a corrupted download; it does not prove who built the file.
 <td width="50%" valign="top">
 
 **All your accounts, one inbox**<br>
-Add several accounts and read them together in unified mailboxes: all inboxes, unread, starred, to or Cc, attachments, today, sent, drafts, archive, trash and spam. Reorder or hide any of them.
+Add several accounts and read them together in unified mailboxes: all inboxes, unread, starred, flagged, to or Cc, attachments, today, sent, drafts, archive, trash and spam. Reorder or hide any of them.
 
 </td>
 <td width="50%" valign="top">
 
 **Works offline**<br>
-Everything you've downloaded stays readable and searchable without a connection. What you write offline waits in the outbox and is sent as soon as you're back.
+Everything you've downloaded stays readable and searchable without a connection, also with conditions such as `from:ana since:2026-03`. What you write offline waits in the outbox and is sent as soon as you're back.
 
 </td>
 </tr>
@@ -112,7 +112,7 @@ Messages are grouped into conversations. Pin the important ones to the top, and 
 <td valign="top">
 
 **Fast to act on**<br>
-Archive, star, label, move, mark as spam or read, and delete from the toolbar, the hover buttons or the right-click menu, on one message or many at once.
+Archive, star, label, move, mark as spam or read, and delete from the toolbar, the hover buttons or the right-click menu, on one message or many at once. Press an address to copy it, search its mail or write to it, and print a message with a preview of its pages.
 
 </td>
 </tr>
@@ -120,7 +120,7 @@ Archive, star, label, move, mark as spam or read, and delete from the toolbar, t
 <td valign="top">
 
 **Writing that just works**<br>
-Reply, reply all and forward (also as an attachment), with attachments, text formatting and quotes that keep their format. Drafts are saved to your account as you type, and replies go to the address the message asks for.
+Reply, reply all and forward (also as an attachment), with attachments, text formatting and quotes that keep their format. Drafts are saved to your account as you type, and replies go to the address the message asks for. Recipients are suggested as you type, signatures can start from a template, and a sent message can be taken back for a few seconds.
 
 </td>
 <td valign="top">
@@ -187,25 +187,28 @@ Light and dark themes, the reading pane on the right, at the bottom or hidden, E
 | Provider | Status |
 |---|---|
 | Gmail | Available |
+| Any provider with IMAP and SMTP (iCloud, Fastmail and Yahoo are filled in for you) | Available, with your password or an app password |
 | Outlook and Microsoft 365 | Planned |
-| Other providers | Planned |
 
 The core of Nido doesn't know about any provider: each one is a separate adapter, so adding Outlook or others doesn't change how the rest of the app works.
 
 ## Privacy
 
 - **Encrypted on your computer.** Your mail is stored in a database encrypted with SQLCipher. Nido creates a random key the first time it starts and keeps it in the system's credential store, so there is no password to remember.
-- **Tokens in the credential store.** Account access tokens live in Windows Credential Manager or the Linux keyring, never in a file.
+- **Credentials in the credential store.** Account access tokens and the passwords of IMAP accounts live in Windows Credential Manager or the Linux keyring, never in a file.
 - **Safe to open.** Remote images are blocked until you ask for them, opening a link always asks first, and the HTML of each message is shown isolated from the rest of the app.
 - **No middleman.** Nido has no servers, no analytics and no ads.
 
 <details>
-<summary><b>Everything Nido connects to (with Gmail)</b></summary>
+<summary><b>Everything Nido connects to</b></summary>
 
 | Connection | When | What for |
 |---|---|---|
 | Google sign-in (`accounts.google.com`, `oauth2.googleapis.com`) | When you add an account, and to renew access | Signing in to Gmail |
 | Gmail API (`gmail.googleapis.com`) | While syncing and when you act on mail | Reading, sending and changing your mail |
+| The IMAP and SMTP servers of your provider | With an IMAP account, while syncing and when you act on mail | Reading, sending and changing your mail |
+| Google contacts (`people.googleapis.com`, `*.googleusercontent.com`) | Only with "Contact photos" on, and if you gave permission | Showing the photos of your contacts |
+| `crl3.digicert.com` | Only with "Contact photos" on, once a day at most | A list, the same for everyone, that says which brand logos are no longer valid |
 | [wooorm/dictionaries](https://github.com/wooorm/dictionaries) on GitHub | Only when you add a spell-checking language | Downloading that dictionary |
 | Image servers named in a message | Only after you choose to load its images | Showing those images |
 
@@ -219,6 +222,8 @@ Nothing else: no telemetry, update checks or crash reports.
 |---|---|
 | <kbd>Ctrl</kbd> + <kbd>K</kbd> | Search all mail |
 | <kbd>Ctrl</kbd> + <kbd>B</kbd> | Show or hide the sidebar |
+| <kbd>Ctrl</kbd> + <kbd>1</kbd> | All accounts |
+| <kbd>Ctrl</kbd> + <kbd>2</kbd>, <kbd>3</kbd>… | The inbox of the first account, the second… |
 | <kbd>Esc</kbd> | Clear the selection, or close a menu or dialog |
 
 ## Building from source
@@ -240,8 +245,8 @@ Nothing else: no telemetry, update checks or crash reports.
 
 Nido needs its own Google OAuth client; the repository does not include one.
 
-1. In [Google Cloud](https://console.cloud.google.com), create a project and enable the **Gmail API**.
-2. Set up the consent screen (*External* type), add your account as a test user and add the scope `https://www.googleapis.com/auth/gmail.modify`.
+1. In [Google Cloud](https://console.cloud.google.com), create a project and enable the **Gmail API** and, for the photos of contacts, the **People API**.
+2. Set up the consent screen (*External* type), add your account as a test user and add the scopes `https://www.googleapis.com/auth/gmail.modify` and, for the photos, `https://www.googleapis.com/auth/contacts.readonly`.
 3. Create an **OAuth client ID** of type *Desktop app*.
 4. Put the ID and the secret in the `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` variables. They are embedded at build time and never stored in any file in the repository.
 
@@ -289,7 +294,9 @@ There is also a command-line program to use the core without a window, for examp
 | `crates/store` | The local database, encrypted with SQLCipher. |
 | `crates/auth` | OAuth sign-in and the system credential store. |
 | `crates/providers/gmail` | The Gmail adapter. Each provider gets its own crate in `crates/providers/`. |
+| `crates/providers/imap` | The adapter for any IMAP and SMTP server. |
 | `crates/spell` | The spell checker. |
+| `crates/revocation` | Which brand logos are no longer valid. |
 | `crates/cli` | The command-line program. |
 | `tauri/`, `ui/` | The desktop app: Tauri outside; React, TypeScript and Tailwind inside. |
 
@@ -307,6 +314,6 @@ Found a security issue? Please don't open an issue: report it privately as expla
 
 ## License
 
-Nido's code is released under the [Mozilla Public License 2.0](LICENSE): you can use, study and modify it, and if you distribute changes to its files, you must publish them under the same license. Third-party dependencies keep their own licenses; their notices can be read in the app, under *Settings → About*.
+Nido's code is released under the [Mozilla Public License 2.0](LICENSE): you can use, study and modify it, and if you distribute changes to its files, you must publish them under the same license. Third-party dependencies keep their own licenses; their notices can be read in the app, under *Settings → About*. The logos of other brands (`ui/src/logos/`) belong to their owners.
 
 The name "Nido" and its logo are not covered by the license: they may not be used to identify another product or a modified version.

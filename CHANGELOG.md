@@ -2,7 +2,7 @@
 
 Newest first. Each published version has its `v*` tag and its page on GitHub *Releases*.
 
-## 0.2.3 (unreleased)
+## 0.2.3 (2026-12-26)
 
 ### New
 - First start: instead of an empty window, Nido greets you with its bird and walks you through connecting your first accounts (Gmail or any IMAP account, up to five here). The mail downloaded so far is counted live for each one, and you can add another account while it runs. Settings → Accounts works as before.
@@ -21,7 +21,6 @@ Newest first. Each published version has its `v*` tag and its page on GitHub *Re
 - Links `mailto:` in a message can open a new message in Nido with the address, subject and text filled in (only To, Cc, Subject and Body are read; Bcc and attachments in the link are ignored).
 - Nido can be the program for mail links on Windows: the installer lists it among the programs that open `mailto:` links, and Settings → Writing → Default mail program opens the Windows page where you choose it. A link opened from a web page or another program starts Nido (or reaches the one that is open) with a new message filled in. You need to install this version for Windows to list it.
 - Opening a message from the list while you are writing one: if you have written something, it is kept as a draft and the message opens, with a notice that offers "Back"; if there is nothing written, the composer just closes. Before, the message did not open until you closed the composer.
-
 - With "Contact photos" on, the list and the message show the photo of your Google contacts, the logo of 49 well-known brands (the one each gives to mail programs) or a coloured icon for the kind of sender (shopping, money, travel, leisure, social or services), when Gmail confirms that the message really comes from there. For the logos, Nido downloads at most once a day a list of revoked certificates, the same for everyone. Messages downloaded before this version keep the initial. Google asks for permission to see your contacts when you connect an account, and you can refuse it; for an account that is already connected, add it again in Settings → Accounts.
 - Entering the empty search box lists the words it understands, each with an example.
 - Nido opens `.eml` files: the installer lists it among the programs that open them. The message is only shown, with a notice that it is not in your mail; remote pictures stay blocked until you load them. You need to install this version for the system to list it.
@@ -59,14 +58,14 @@ Newest first. Each published version has its `v*` tag and its page on GitHub *Re
 - Tab no longer stops at the buttons of the formatting bar, and their focus ring follows the shape of the button.
 - The name is written "Nido" with a capital letter in the tray icon menu, the notifications and the messages inside the app.
 
-## 0.2.2 (unreleased)
+## 0.2.2 (2026-12-23)
 
 ### New
 - Closing the window keeps Nido running in the background with an icon next to the clock; in Settings → Appearance you can choose to minimize or quit instead.
 - Installers for 32-bit Windows (x86) and 64-bit Linux (`.deb`: Debian 12, Ubuntu 22.04 or later).
 - New-mail notifications on Linux too.
 
-## 0.2.1 (unreleased)
+## 0.2.1 (2026-12-23)
 
 ### New
 - A Windows notification when mail arrives while Nido is open and idle, with buttons to mark it as read or move it to the trash; choose what it shows, or turn it off, in Settings → Reading.
@@ -77,7 +76,7 @@ Newest first. Each published version has its `v*` tag and its page on GitHub *Re
 ### Before updating
 - The local database is upgraded when this version opens, and earlier versions can no longer read it.
 
-## 0.2.0 (unreleased)
+## 0.2.0 (2026-12-23)
 
 ### New
 - Outbox: messages written offline are sent when you're back online.
