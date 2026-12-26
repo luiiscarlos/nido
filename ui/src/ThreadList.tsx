@@ -1,10 +1,11 @@
 import { type Text, t as tr } from "./i18n";
 import { type ReactElement, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Archive, ArchiveRestore, Bell, BellOff, Check, ChevronRight, CircleUserRound, Ellipsis, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, PanelLeftOpen, Paperclip, Pin, PinOff, Reply, ReplyAll, Search, SquareCheck, SquareMinus, Star, StarOff, Tag, Trash2, User, X } from "lucide-react";
+import { Archive, ArchiveRestore, Bell, BellOff, CalendarDays, Check, ChevronRight, CircleUserRound, Ellipsis, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, PanelLeftOpen, Paperclip, Pin, PinOff, Reply, ReplyAll, Search, SquareCheck, SquareMinus, Star, StarOff, Tag, Trash2, User, X } from "lucide-react";
 import { IconButton, Menu, type MenuItem, RightClick, btn } from "./components/ui";
 import type { Action, Filed, Filters, Place, Sort, Thread } from "./api";
 import { slide } from "./components/frame";
 import { LabelsAt } from "./LabelMenu";
+import { JumpToDate, dayOf, startAt } from "./JumpToDate";
 import { ListTools, active } from "./ListTools";
 import { fold, initial, number, shortDate } from "./format";
 import { type Busy, SyncStatus } from "./SyncStatus";
@@ -371,6 +372,11 @@ export function ThreadList(props: Props) {
   const count = props.marks.size;
   const selection = tr(count === 1 ? "{n} seleccionado" : "{n} seleccionados", { n: number(count) });
   const search = useRef<HTMLInputElement>(null);
+  const options = useRef<HTMLDivElement>(null);
+  const [jumping, setJumping] = useState(false);
+  const { start } = props.filters;
+  const reversed = props.sort?.reversed ?? false;
+  const day = start === null ? null : dayOf(start, reversed);
   const onSearch = useRef(props.onSearch);
   onSearch.current = props.onSearch;
   useEffect(() => {
@@ -408,7 +414,7 @@ export function ThreadList(props: Props) {
           {!props.instead && (
             <button type="button" className="ml-2 inline-flex h-8 shrink-0 items-center rounded-full bg-primary/6 px-3.5 text-[13px] hover:bg-primary/14 disabled:pointer-events-none disabled:opacity-45" disabled={!props.selecting && visible.length === 0} onClick={() => props.onSelecting(!props.selecting)}>{tr(props.selecting ? "Cancelar" : "Seleccionar")}</button>
           )}
-          <div className={`${btn.group} ml-1`}>
+          <div ref={options} className={`${btn.group} ml-1`}>
           {/* Results come by date, from the server too. */}
           <ListTools sort={props.sort} filters={props.filters} onSort={props.onSort} onFilters={props.onFilters} gone={!!props.instead || props.selecting || !!props.query.trim()} />
           <Menu
@@ -418,6 +424,9 @@ export function ThreadList(props: Props) {
             groups={[[
               // Where "select all" went from under the search box.
               !props.instead && props.selecting && { label: tr("Seleccionar todo"), Icon: SquareCheck, checked: all, disabled: visible.length === 0 || props.acting, select: () => props.onMarkAll(!all) },
+            ], [
+              // After the menu closes, or it would take the focus back.
+              !props.instead && !props.selecting && !props.query.trim() && props.sort?.by === "date" && { label: tr("Saltar a una fecha…"), Icon: CalendarDays, select: () => setTimeout(() => setJumping(true)) },
             ], props.scopes, [
               { label: tr("Fotos de contacto"), Icon: CircleUserRound, checked: props.photos, select: () => props.onPhotos(!props.photos) },
               { label: tr("Gestionar cuentas"), Icon: User, select: props.onAccounts },
@@ -454,7 +463,16 @@ export function ThreadList(props: Props) {
         </form>
         {props.notice && <p role="status" className="mt-2 text-xs text-muted-foreground">{props.notice}</p>}
       </header>
+      {jumping && options.current && (
+        <JumpToDate at={options.current.querySelector<HTMLElement>("button:last-of-type")!} day={day} onPick={(d) => props.onFilters({ ...props.filters, start: startAt(d, reversed) })} onClose={() => setJumping(false)} />
+      )}
       {props.instead}
+      {day && !props.instead && !props.query.trim() && (
+        <p className="flex items-center justify-between gap-2 border-b border-border py-1 pl-[18px] pr-2 text-xs text-muted-foreground">
+          <span role="status">{tr("Desde el {date}", { date: shortDate(day.getTime() / 1000, new Date(0)) })}</span>
+          <button type="button" className={`${btn.ghost} h-7! text-xs!`} onClick={() => props.onFilters({ ...props.filters, start: null })}>{tr("Volver al principio")}</button>
+        </p>
+      )}
       <div ref={scroller} className={props.instead ? "hidden" : "min-h-0 flex-1 overflow-y-auto pt-3 [overflow-anchor:none]"} onContextMenuCapture={(e) => { pointer.current = { x: e.clientX, y: e.clientY }; }} onScroll={(e) => {
         if (e.currentTarget.clientHeight === 0) return;
         saved.current = e.currentTarget.scrollTop;

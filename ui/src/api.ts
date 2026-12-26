@@ -66,6 +66,8 @@ export interface Filters {
   unread: boolean;
   /** Only mail whose content is kept here: of the rest it is not known. */
   attachments: boolean;
+  /** Where the list starts, in seconds, when it does not at the top. Only by date. */
+  start: number | null;
 }
 
 export interface ThreadsPage {

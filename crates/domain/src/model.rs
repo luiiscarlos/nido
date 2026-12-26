@@ -225,6 +225,9 @@ pub struct Listing {
     pub unread: bool,
     /// Only messages known to have attachments: those whose body is kept (see `save_body`).
     pub attachments: bool,
+    /// Skips the conversations before this moment in the order of the list: newer ones, or older ones
+    /// if `reversed`. Only by date, and it does not change `message_count`.
+    pub start: Option<Timestamp>,
 }
 
 /// Una conversación, tal y como se ve en una lista de mensajes.
