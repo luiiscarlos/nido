@@ -12,6 +12,7 @@ use nido_domain::model::{
     MessageHeader, MessageKey, OutgoingAttachment, OutgoingMessage, SyncCursor, SyncPage,
 };
 use nido_domain::ports::{Authenticator, MailBackend, MailDrafts, MailSender};
+use nido_domain::query::{Day, Place, Query, State, Term};
 use nido_mail::build::{build_draft, build_message};
 use nido_mail::mime::{Headers, parse_message, safe_filename, without_bcc};
 use tokio::sync::{Mutex, MutexGuard};
@@ -44,6 +45,8 @@ async fn within<T>(work: impl Future<Output = Result<T>>) -> Result<T> {
         .unwrap_or_else(|_| Err(Error::Network("IMAP server did not answer in time".into())))
 }
 
+/// The longest search taken, in characters.
+const MAX_QUERY: usize = 500;
 const HEADERS: &str = "(UID FLAGS INTERNALDATE RFC822.SIZE BODY.PEEK[HEADER])";
 const FULL: &str = "(UID FLAGS INTERNALDATE RFC822.SIZE BODY.PEEK[])";
 
@@ -604,12 +607,67 @@ pub(crate) fn draft_id(id: &str) -> Result<&str> {
     ok.then_some(id).ok_or(Error::NotFound)
 }
 
-/// What a search term looks like to the server: quoted, so it cannot end the command.
+/// What a search term looks like to the server: quoted, so it cannot end the command. `None` for
+/// text outside ASCII, which would need a literal, and the client does not send them.
 fn quoted(query: &str) -> Option<String> {
     let ok = !query.is_empty()
         && query.len() <= 200
         && query.chars().all(|c| c.is_ascii() && !c.is_ascii_control());
     ok.then(|| format!("\"{}\"", query.replace('\\', "\\\\").replace('"', "\\\"")))
+}
+
+/// The `SEARCH` that finds `query` in `folder`. `None` if nothing in it can be there, or the server
+/// cannot look for it: the local search still finds what is kept here.
+fn criteria(query: &Query, folder: &Folder) -> Option<String> {
+    let mut groups = query.any.iter().filter_map(|g| group(g, folder));
+    let first = groups.next()?;
+    Some(groups.fold(first, |all, g| format!("OR ({all}) ({g})")))
+}
+
+fn group(terms: &[Term], folder: &Folder) -> Option<String> {
+    let mut hidden = matches!(folder.role, Some(MailboxRole::Trash | MailboxRole::Junk));
+    let mut keys = Vec::new();
+    for term in terms {
+        keys.push(match term {
+            Term::Text(t) => format!("TEXT {}", quoted(t)?),
+            Term::From(t) => format!("FROM {}", quoted(t)?),
+            Term::To(t) => {
+                let t = quoted(t)?;
+                format!("OR TO {t} CC {t}")
+            }
+            Term::Subject(t) => format!("SUBJECT {}", quoted(t)?),
+            Term::In(Place::Role(role)) if folder.role == Some(*role) => {
+                hidden = false;
+                continue;
+            }
+            Term::In(Place::Named(name)) if folder.name.to_lowercase() == name.to_lowercase() => {
+                continue;
+            }
+            Term::In(_) => return None,
+            Term::Before(day) => format!("BEFORE {}", imap_day(*day)?),
+            Term::Since(day) => format!("SINCE {}", imap_day(*day)?),
+            Term::Is(State::Read) => "SEEN".into(),
+            Term::Is(State::Unread) => "UNSEEN".into(),
+            Term::Is(State::Starred) => "FLAGGED".into(),
+            // Only nido knows the first one, and there is no key for the second.
+            Term::Is(State::Flagged) | Term::HasAttachment => return None,
+        });
+    }
+    if hidden {
+        return None;
+    }
+    if keys.is_empty() {
+        keys.push("ALL".into());
+    }
+    Some(keys.join(" "))
+}
+
+fn imap_day(day: Day) -> Option<String> {
+    const MONTHS: [&str; 12] = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+    let month = MONTHS.get(usize::from(day.month).checked_sub(1)?)?;
+    Some(format!("{}-{month}-{:04}", day.day, day.year))
 }
 
 impl<A: Authenticator + Send + Sync> MailBackend for ImapBackend<A> {
@@ -717,11 +775,13 @@ impl<A: Authenticator + Send + Sync> MailBackend for ImapBackend<A> {
     }
 
     async fn search(&self, query: &str, limit: usize) -> Result<Vec<MessageHeader>> {
-        // Text outside ASCII would need a literal, which the client does not send: the
-        // local search still finds what is kept here.
-        let Some(term) = quoted(query) else {
+        if query.chars().count() > MAX_QUERY {
+            return Err(Error::Protocol("the search is too long".into()));
+        }
+        let query = Query::parse(query);
+        if query.any.is_empty() {
             return Ok(Vec::new());
-        };
+        }
         let mut live = self.live().await?;
         let result = within(async {
             let s = live.s()?;
@@ -729,14 +789,13 @@ impl<A: Authenticator + Send + Sync> MailBackend for ImapBackend<A> {
             let mut found = Vec::new();
             let looked = folders
                 .iter()
-                .filter(|f| {
-                    f.synced && !matches!(f.role, Some(MailboxRole::Trash | MailboxRole::Junk))
-                })
+                .filter(|f| f.synced)
+                .filter_map(|f| Some((f, criteria(&query, f)?)))
                 .take(SEARCH_FOLDERS);
-            for folder in looked {
+            for (folder, criteria) in looked {
                 let (validity, _) = Self::open(s, &folder.raw).await?;
                 let mut uids: Vec<u32> = s
-                    .uid_search(format!("TEXT {term}"))
+                    .uid_search(criteria)
                     .await
                     .map_err(failure)?
                     .into_iter()
@@ -1446,6 +1505,42 @@ mod tests {
                 || log.lock().unwrap().iter().any(|c| c.contains("\\\""))
         );
         assert!(b.search("canción", 10).await.unwrap().is_empty());
+    }
+
+    #[test]
+    fn conditions_become_a_search_of_each_folder() {
+        let folder = |name: &str, role| Folder {
+            raw: name.into(),
+            name: name.into(),
+            role,
+            synced: true,
+        };
+        let inbox = folder("INBOX", Some(MailboxRole::Inbox));
+        let junk = folder("Junk", Some(MailboxRole::Junk));
+        let trips = folder("Viajes Ñ", None);
+        let of = |q: &str, f: &Folder| criteria(&Query::parse(q), f);
+        for (query, sent) in [
+            ("uno dos", r#"TEXT "uno" TEXT "dos""#),
+            (
+                "from: ana to:b since:2026-03 before:2026-03-15",
+                r#"FROM "ana" OR TO "b" CC "b" SINCE 1-Mar-2026 BEFORE 15-Mar-2026"#,
+            ),
+            (
+                "is:read OR is:starred OR subject:x",
+                r#"OR (OR (SEEN) (FLAGGED)) (SUBJECT "x")"#,
+            ),
+            ("in:inbox", "ALL"),
+            // What the server cannot look for is left out.
+            ("has:attachment OR is:flagged OR año OR is:unread", "UNSEEN"),
+            ("from:a\\b", r#"FROM "a\\b""#),
+        ] {
+            assert_eq!(of(query, &inbox).as_deref(), Some(sent), "{query}");
+        }
+        assert_eq!(of("in:spam", &inbox), None);
+        assert_eq!(of("has:attachment", &inbox), None);
+        assert_eq!(of("uno", &junk), None);
+        assert_eq!(of("in:spam uno", &junk).unwrap(), r#"TEXT "uno""#);
+        assert_eq!(of("in:\"viajes ñ\"", &trips).unwrap(), "ALL");
     }
 
     #[tokio::test]
