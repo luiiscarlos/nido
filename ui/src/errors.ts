@@ -20,6 +20,7 @@ const texts: Record<string, Text | ((detail: string | null) => string)> = {
   storage: aside("error de almacenamiento"),
   unsupported: aside("operación no soportada por este proveedor"),
   unknownLabel: "etiqueta desconocida",
+  labelExists: "ya hay una etiqueta con ese nombre",
   draftsTakeNoLabels: "los borradores no admiten etiquetas",
   unknownMailbox: "buzón desconocido",
   noSpamFolder: "esta cuenta no tiene carpeta de spam",

@@ -19,6 +19,8 @@ fn main() {
             "act",
             "move_targets",
             "thread_labels",
+            "create_label",
+            "color_label",
             "search",
             "open_link",
             "open_default_apps",

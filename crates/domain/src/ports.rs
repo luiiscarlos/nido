@@ -96,6 +96,14 @@ pub trait MailSender {
     fn send(&self, message: &OutgoingMessage) -> impl Future<Output = Result<()>> + Send;
 }
 
+/// Labels of the person on the server. Only for providers that have them: folders are not labels.
+pub trait MailLabels {
+    fn create_label(&self, name: &str) -> impl Future<Output = Result<Mailbox>> + Send;
+
+    /// `color`: one of those the provider offers.
+    fn set_label_color(&self, id: &str, color: &str) -> impl Future<Output = Result<()>> + Send;
+}
+
 /// Drafts kept by the provider, so they can also be finished elsewhere. Each has an opaque id that
 /// does not change, unlike the id of its message, which may with every save.
 pub trait MailDrafts {

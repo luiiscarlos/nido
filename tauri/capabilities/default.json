@@ -23,6 +23,8 @@
     "allow-act",
     "allow-move-targets",
     "allow-thread-labels",
+    "allow-create-label",
+    "allow-color-label",
     "allow-search",
     "allow-open-link",
     "allow-open-default-apps",

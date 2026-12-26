@@ -7,13 +7,14 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use nido_auth::oauth::{OAuth, OAuthAuthenticator, OAuthConfig};
 use nido_auth::secrets::KeyringTokenStore;
-use nido_domain::error::Result as CoreResult;
+use nido_domain::error::{Error, Result as CoreResult};
 use nido_domain::model::{
     Account, AccountId, Attachment, Change, Language, Mailbox, Message, MessageHeader, MessageKey,
     OutgoingMessage, Secret, StoredMessage, SyncCursor, SyncPage,
 };
 use nido_domain::ports::{
-    Authenticator, MailBackend, MailDrafts, MailSender, MessageStore, Preferences, TokenStore,
+    Authenticator, MailBackend, MailDrafts, MailLabels, MailSender, MessageStore, Preferences,
+    TokenStore,
 };
 use nido_gmail::{ClientCredentials, GmailBackend};
 use nido_imap::{ImapBackend, ImapSettings, StoredPassword};
@@ -349,6 +350,30 @@ impl MailBackend for Backend {
 impl MailSender for Backend {
     async fn send(&self, message: &OutgoingMessage) -> CoreResult<()> {
         either!(self, b => b.send(message).await)
+    }
+}
+
+impl MailLabels for Backend {
+    async fn create_label(&self, name: &str) -> CoreResult<Mailbox> {
+        match self {
+            Backend::Gmail(b) => b.create_label(name).await,
+            Backend::Imap(_) => Err(Error::Unsupported("labels on IMAP accounts")),
+        }
+    }
+    async fn set_label_color(&self, id: &str, color: &str) -> CoreResult<()> {
+        match self {
+            Backend::Gmail(b) => b.set_label_color(id, color).await,
+            Backend::Imap(_) => Err(Error::Unsupported("labels on IMAP accounts")),
+        }
+    }
+}
+
+/// The colours its labels can have. None: the account has no labels to make or paint.
+pub fn label_colors(account: &Account) -> &'static [&'static str] {
+    if account.provider == nido_gmail::PROVIDER {
+        &nido_gmail::LABEL_COLORS
+    } else {
+        &[]
     }
 }
 

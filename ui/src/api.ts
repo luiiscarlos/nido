@@ -31,6 +31,8 @@ export interface AccountBoxes {
   email: string;
   /** `id` is the view id the list asks for (`mb:<account>/<mailbox>`). */
   boxes: View[];
+  /** The ones its labels can have, in rows of eight hues, each darker. Empty: it has no labels, only folders. */
+  colors: string[];
 }
 
 /** Whether a conversation is in the inbox, archived, or neither (only sent mail or drafts). */
@@ -303,7 +305,11 @@ export const api = {
   act: (account: string, id: string, action: Action, place: Place) => call<boolean>("act", { account, id, action, place }),
   moveTargets: (account: string) => call<Mailbox[]>("move_targets", { account }),
   /** The labels of the account, and how many of the conversations `ids` carry each one. */
-  threadLabels: (account: string, ids: string[], place: Place) => call<Label[]>("thread_labels", { account, ids, place }),
+  threadLabels: (account: string, ids: string[], place: Place) => call<{ labels: Label[]; create: boolean }>("thread_labels", { account, ids, place }),
+  /** Returns its id. */
+  createLabel: (account: string, name: string) => call<string>("create_label", { account, name }),
+  /** `view`: the one of the label. */
+  colorLabel: (view: string, color: string) => call<void>("color_label", { view, color }),
   search: (query: string, remote: boolean): Promise<SearchResults> =>
     call<Omit<SearchResults, "notice"> & { notice: Failure | null }>("search", { query, remote }).then((r) => ({ ...r, notice: r.notice && explain(r.notice) })),
   /** Where each misspelled word starts and ends. */
