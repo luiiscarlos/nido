@@ -11,10 +11,14 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] Descargar un correo como archivo `.eml` desde el menú «⋯» del mensaje (reutilizar `fetch_original`, el de «Reenviar como adjunto»)
 - [ ] Marcar correos con una bandera («flagged») y poder verlos juntos. Antes, decidir con Luis en qué se diferencia de «Destacar»: en IMAP la estrella ya se guarda como `\Flagged`, y Gmail no tiene una bandera aparte
 - [ ] Saltar a una fecha en la lista de correo: opción en el menú «⋯» de la lista que abre un calendario y lleva a los correos de ese día (diseño en el artefacto)
-- [ ] Ver una sola cuenta o todas: en el menú «⋯» de la lista, «Todas las cuentas» y cada cuenta, con Ctrl+1 para todas, Ctrl+2 para la primera, y así (diseño en el artefacto)
+- [ ] Color de las etiquetas de Gmail: guardar el que da su API y mostrarlo en el icono (barra lateral, menú «Etiquetar como…» y correo abierto). Hoy se descarta al leerlas
+- [ ] Crear etiquetas de Gmail y cambiarles el color desde nido, con la paleta fija que admite su API (el permiso actual, `gmail.modify`, basta). Diseño primero
+- [ ] Vaciar la papelera: aviso arriba de la lista de «Papelera» para borrar del todo lo que hay en ella, con confirmación. Antes, decidir con Luis: en Gmail el borrado definitivo pide el permiso completo (`https://mail.google.com/`), más amplio que el actual, y volver a iniciar sesión
+- [ ] Búsqueda con palabras reservadas: `from:`, `to:`, `in:`, `before:`, `since:`, `is:`, `subject:` y `has:` (por ejemplo, `from: no-reply@ejemplo.com`), con o sin espacio tras los dos puntos, y varias condiciones unidas con `AND` u `OR`. En la copia local, en Gmail y en IMAP. Primero, el plan
 
 ## Hechas
 
+- [x] Ver una sola cuenta o todas: en el menú «⋯» de la lista y con Ctrl+1, Ctrl+2… · `feat/diseno-lienzo`
 - [x] Onboarding para conectar cuentas al inicio (solo la primera vez, sin cuentas): bienvenida con el pájaro, Gmail o IMAP, hasta 5 cuentas y descarga a la vista con contador; con su foco y teclado · `feat/onboarding` y `fix/onboarding-foco` (#117)
 - [x] Proveedor IMAP/SMTP genérico en `crates/providers/imap`, independiente de `gmail`, y conectar esas cuentas desde Ajustes (`plan/08-imap.md`) · `feat/imap` (#114, #116)
 - [x] Los proveedores de correo, en `crates/providers/` · `chore/carpeta-providers` (#115)
