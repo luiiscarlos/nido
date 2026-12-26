@@ -14,7 +14,7 @@ crates/
             MailBackend, MailSender, MessageStore, TokenStore, Authenticator. Sin I/O.
   app/      casos de uso (conectar cuenta, sincronizar, leer, enviar). Solo depende de domain.
   mail/     formato de correo común a los proveedores: leer MIME (mail-parser) y construir mensajes (lettre).
-            imap.rs y smtp.rs quedan vacíos hasta que haya un proveedor IMAP genérico.
+            imap.rs y smtp.rs están vacíos: el IMAP y el SMTP viven en providers/imap (plan 08).
   store/    adaptador: SQLite (rusqlite) + migrations/.
   auth/     adaptador: oauth (PKCE + loopback, genérico) y secrets (keyring).
   providers/  un crate por proveedor de correo (decisión de Luis, 2026-12-26):
@@ -38,8 +38,8 @@ Dónde va lo nuevo: un proveedor = crate nuevo en `providers/`, junto a `gmail/`
 | Área | Elegida | Descartadas y motivo |
 |---|---|---|
 | Gmail | Gmail API directa con `reqwest` y `serde` | IMAP: sirve para cualquier proveedor, pero obliga a deducir borrados, etiquetas e hilos |
-| IMAP (solo si llega un proveedor genérico) | `async-imap` 0.12 (con `default-features = false` y `runtime-tokio`; por defecto usa `async-std`) | `imap-codec` 1.0 + `imap-next`/`imap-client` 0.3 (stack nuevo y estricto, pero inmaduro, más código propio); `imap` 2.4 (sin actualizar desde feb 2025); `melib` (casi sin uso) |
-| Construir mensajes | `lettre` 0.11 (solo el constructor; su SMTP, si llega IMAP) | `mail-send` 0.7 |
+| IMAP (`providers/imap`, plan 08) | `async-imap` 0.12 (con `default-features = false` y `runtime-tokio`; por defecto usa `async-std`) | `imap-codec` 1.0 + `imap-next`/`imap-client` 0.3 (stack nuevo y estricto, pero inmaduro, más código propio); `imap` 2.4 (sin actualizar desde feb 2025); `melib` (casi sin uso) |
+| Construir mensajes | `lettre` 0.11 (el constructor en `mail`; su SMTP en `providers/imap`) | `mail-send` 0.7 |
 | MIME | `mail-parser` 1.0 | `mailparse` 0.19 |
 | BD | `rusqlite` 0.44 con SQLCipher | `sqlx` 0.9; `turso` 0.8 (0.x, son datos de correo) |
 | Migraciones | `rusqlite_migration` 2.9 | `refinery` |
@@ -124,6 +124,6 @@ Coste comprobado: en Windows, compilar SQLCipher (`rusqlite` con `bundled-sqlcip
 
 ## Riesgos
 
-- Cada plataforma nativa es un cliente completo que escribir y mantener, y las cuentas que no sean de Gmail u Outlook quedan fuera hasta que haya un adaptador IMAP.
+- Cada plataforma nativa es un cliente completo que escribir y mantener, y las cuentas que no sean de Gmail van por el adaptador IMAP genérico (plan 08); Outlook queda fuera hasta el suyo, porque no admite contraseña básica.
 - La cuota de Gmail API alarga la primera descarga (ver fase 3).
 - Refresh token con caducidad de 7 días si la app de Google queda en modo «Testing»; ver plan 02.
