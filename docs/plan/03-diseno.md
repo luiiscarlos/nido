@@ -83,7 +83,7 @@ Hecho: derecha, abajo u oculto, en Ajustes → Apariencia. Lo que no se deduce d
 
 ### G. Formato de los correos HTML
 Hecho. `sanitize_html` deja pasar una lista de propiedades (`STYLE_PROPERTIES`: colores, fuentes, medidas y bordes) con valores sin más funciones que las de color: nada de `url()`, `position` ni `transform`. Las hojas `<style>` se siguen quitando, así que los boletines que dependen de ellas pierden parte del formato.
-El correo sin colores propios es transparente y usa los del tema; el que los tiene va sobre página blanca sin tocarlos (`has_own_colors`). El cambio manual claro/oscuro (en el «⋯», solo con la app en oscuro, global) queda para después.
+El correo sin colores propios es transparente y usa los del tema; el que los tiene va sobre página blanca sin tocarlos (`has_own_colors`). Cambio manual (2026-12-26): con la app en oscuro, el «⋯» de cada mensaje ofrece «Ver con fondo claro» o «Ver con fondo oscuro»; vale para ese mensaje mientras esté abierto. Oscurecer uno con colores propios invierte sus colores con un filtro (`turned` en `Reader.tsx`) y devuelve los de las imágenes: los tonos se aproximan, no son los exactos.
 
 ### H. Revisión del diseño en un lienzo (2026-12-26)
 Luis comenta la app entera, dibujada 1:1 en un artefacto, y los cambios pasan al código cuando él lo dice (`feat/diseno-lienzo`). Hecho, además de lo ya corregido arriba:

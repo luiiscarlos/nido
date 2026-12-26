@@ -5,8 +5,6 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] (parada, a la espera de Luis) Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga. También enviar una respuesta y un reenvío, y silenciar un hilo y ver que la respuesta siguiente se archiva al sincronizar; responder a un correo que pida otra dirección; las notificaciones y sus botones, también desde el centro de notificaciones; y cerrar la ventana con cada una de las tres opciones y volver desde el icono
 - [ ] (parada, a la espera de Luis) Probar los instaladores: abrir nido en Linux (ventana, icono, notificaciones y sesión guardada) y en un Windows de 32 bits
 - [ ] (parada, a la espera de Luis) Probar las cuentas IMAP con un servidor real (bloque 5 de `plan/08-imap.md`, con una cuenta de prueba) y el onboarding en la ventana real, con Gmail y con IMAP, también en el tema claro
-- [~] Pasar el diseño completo de la app, 1:1, a un artefacto, para que Luis haga cambios de diseño sobre él, y llevarlos al código · `feat/diseno-lienzo` (aplicado todo lo comentado hasta el 2026-12-26 salvo «Saltar a una fecha»; revisión de seguridad hecha; falta que Luis lo pruebe en la ventana real y el PR; Luis puede seguir haciendo cambios)
-- [ ] Cambiar entre claro y oscuro el cuerpo de un correo abierto, sin cambiar el tema de la app: opción en el menú «⋯» del mensaje
 - [ ] Imprimir un correo desde el menú «⋯» del mensaje, sin cargar al imprimir las imágenes remotas que estén bloqueadas
 - [ ] Descargar un correo como archivo `.eml` desde el menú «⋯» del mensaje (reutilizar `fetch_original`, el de «Reenviar como adjunto»)
 - [ ] Marcar correos con una bandera («flagged») y poder verlos juntos. Antes, decidir con Luis en qué se diferencia de «Destacar»: en IMAP la estrella ya se guarda como `\Flagged`, y Gmail no tiene una bandera aparte
@@ -19,6 +17,8 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 ## Hechas
 
+- [x] Cambiar entre claro y oscuro el cuerpo de un correo abierto, en el menú «⋯» del mensaje · `feat/cuerpo-claro-oscuro`
+- [x] Pasar el diseño completo de la app a un artefacto, comentarlo y llevar los cambios al código · #119
 - [x] Seleccionar todas las conversaciones de la vista, no solo las cargadas · `feat/diseno-lienzo`
 - [x] Desplazamiento suave con la rueda del ratón, con su opción en Ajustes → Apariencia · `feat/diseno-lienzo`
 - [x] Ver una sola cuenta o todas: en el menú «⋯» de la lista y con Ctrl+1, Ctrl+2… · `feat/diseno-lienzo`
