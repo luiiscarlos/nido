@@ -12,7 +12,7 @@ use nido_domain::model::{
     MessageBody, MessageHeader, MessageKey, Scope, Secret, SmartMailbox, SortBy, StoredMessage,
     SyncCursor, SyncPage, ThreadSummary, Timestamp,
 };
-use nido_domain::ports::{Contacts, MessageStore, Mutes, Preferences};
+use nido_domain::ports::{Contacts, FlaggedThreads, MessageStore, Mutes, Preferences};
 use rusqlite::functions::FunctionFlags;
 use rusqlite::types::Value;
 use rusqlite::{Connection, OptionalExtension, Row, params};
@@ -37,6 +37,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0013_signature_templates.sql"),
     include_str!("../migrations/0014_outbox_date.sql"),
     include_str!("../migrations/0015_mailbox_color.sql"),
+    include_str!("../migrations/0016_flagged_threads.sql"),
 ];
 
 /// Largest body (text plus HTML, in bytes) that is kept; bigger ones are fetched every time.
@@ -895,6 +896,31 @@ impl Contacts for Store {
     }
 }
 
+impl FlaggedThreads for Store {
+    fn set_thread_flag(&self, account: &AccountId, thread: &str, on: bool) -> Result<()> {
+        check_thread(thread)?;
+        let sql = if on {
+            "INSERT OR IGNORE INTO flagged_threads (account, thread) VALUES (?1, ?2)"
+        } else {
+            "DELETE FROM flagged_threads WHERE account = ?1 AND thread = ?2"
+        };
+        self.conn()?
+            .execute(sql, params![account.0, thread])
+            .map(drop)
+            .map_err(db_error)
+    }
+
+    fn has_thread_flag(&self, account: &AccountId, thread: &str) -> Result<bool> {
+        self.conn()?
+            .query_row(
+                "SELECT EXISTS (SELECT 1 FROM flagged_threads WHERE account = ?1 AND thread = ?2)",
+                params![account.0, thread],
+                |r| r.get(0),
+            )
+            .map_err(db_error)
+    }
+}
+
 impl Mutes for Store {
     fn set_muted(&self, account: &AccountId, thread: &str, muted: bool) -> Result<()> {
         check_thread(thread)?;
@@ -1013,6 +1039,14 @@ fn scope_sql(
         Scope::Smart(SmartMailbox::Muted) => (
             "JOIN muted_threads mt
                ON mt.account = m.account AND mt.thread = COALESCE(m.thread_id, m.id)
+             WHERE m.draft = 0"
+                .into(),
+            vec![],
+            None,
+        ),
+        Scope::Smart(SmartMailbox::Flagged) => (
+            "JOIN flagged_threads ft
+               ON ft.account = m.account AND ft.thread = COALESCE(m.thread_id, m.id)
              WHERE m.draft = 0"
                 .into(),
             vec![],
@@ -2289,6 +2323,34 @@ mod tests {
             .len(),
             2
         );
+    }
+
+    #[test]
+    fn a_flag_gathers_the_conversation_and_is_not_the_star() {
+        let s = store();
+        mailboxes(&s);
+        let a = account().id;
+        let all = vec![
+            threaded("m1", "t1", 1, &["INBOX"], true),
+            threaded("m2", "t1", 2, &["SENT"], true),
+            threaded("m3", "t2", 3, &["INBOX"], true),
+        ];
+        s.apply_page(&a, &page(all, vec![], "1")).unwrap();
+        let ids = |view| -> Vec<(String, usize)> {
+            let list = s.threads(&Scope::Smart(view), &Listing::default(), 10, 0);
+            list.unwrap()
+                .into_iter()
+                .map(|t| (t.id, t.messages))
+                .collect()
+        };
+        s.set_thread_flag(&a, "t1", true).unwrap();
+        s.set_thread_flag(&a, "t1", true).unwrap();
+        assert!(s.has_thread_flag(&a, "t1").unwrap() && !s.has_thread_flag(&a, "t2").unwrap());
+        assert_eq!(ids(SmartMailbox::Flagged), [("t1".into(), 2)]);
+        assert!(ids(SmartMailbox::Starred).is_empty());
+        s.set_thread_flag(&a, "t1", false).unwrap();
+        assert!(ids(SmartMailbox::Flagged).is_empty());
+        assert!(s.set_thread_flag(&a, "", true).is_err());
     }
 
     #[test]

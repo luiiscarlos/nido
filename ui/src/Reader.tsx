@@ -4,7 +4,7 @@ import { Popover } from "radix-ui";
 import { type Action, type Mailbox, type Message, type View, api } from "./api";
 import { initial, longDate, size } from "./format";
 import { type Start, forwardAttachedOf, forwardOf, replyAllTo, replyTo, resume } from "./Composer";
-import { Archive, ArchiveX, ArrowLeft, Bell, BellOff, ChevronDown, ChevronRight, Copy, Ellipsis, File, FileDown, FolderInput, Forward, Moon, OctagonAlert, Paperclip, PenLine, Pin, PinOff, Printer, Reply, ReplyAll, Search, SquarePen, Star, StarOff, Sun, Tag, Trash2 } from "lucide-react";
+import { Archive, ArchiveX, ArrowLeft, Bell, BellOff, ChevronDown, ChevronRight, Copy, Ellipsis, File, FileDown, Flag, FlagOff, FolderInput, Forward, Moon, OctagonAlert, Paperclip, PenLine, Pin, PinOff, Printer, Reply, ReplyAll, Search, SquarePen, Star, StarOff, Sun, Tag, Trash2 } from "lucide-react";
 import { IconButton, LabelIcon, Menu, MenuAt, type MenuItem, btn } from "./components/ui";
 import { useDark } from "./preferences";
 import { LabelsAt } from "./LabelMenu";
@@ -632,6 +632,10 @@ export function Reader({ open, boxes, stamp, acting, onAct, onCompose, onSearch,
         (open.pinned
           ? { label: t("Desfijar"), Icon: PinOff, select: () => onAct({ kind: "unpin" }) }
           : { label: t("Fijar arriba"), Icon: Pin, select: () => onAct({ kind: "pin" }) }),
+      !open.place &&
+        (open.flagged
+          ? { label: t("Quitar bandera"), Icon: FlagOff, select: () => onAct({ kind: "unflag" }) }
+          : { label: t("Marcar con bandera"), Icon: Flag, select: () => onAct({ kind: "flag" }) }),
       !open.place &&
         (open.muted
           ? { label: t("Dejar de silenciar"), Icon: Bell, select: () => onAct({ kind: "unmute" }) }

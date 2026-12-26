@@ -53,6 +53,8 @@ export interface Thread {
   starred: boolean;
   /** What arrives in it leaves the inbox on each sync. */
   muted: boolean;
+  /** It has a flag, which is not the star. */
+  flagged: boolean;
   filed: Filed;
   /** The latest message has more people to answer than its sender. */
   replyAll: boolean;
@@ -127,7 +129,7 @@ export interface Message extends Recipients {
 export type Notices = "full" | "plain" | "off";
 
 export type Action =
-  | { kind: "read" | "unread" | "star" | "unstar" | "archive" | "trash" | "spam" | "restore" | "pin" | "unpin" | "mute" | "unmute" }
+  | { kind: "read" | "unread" | "star" | "unstar" | "archive" | "trash" | "spam" | "restore" | "pin" | "unpin" | "flag" | "unflag" | "mute" | "unmute" }
   | { kind: "move"; mailbox: string }
   | { kind: "label"; mailbox: string; on: boolean };
 

@@ -26,7 +26,7 @@ interface Props {
 
 export const icons: Record<string, LucideIcon> = {
   inbox: Inbox,
-  unread: Mail, sent: Send, drafts: FileText, archive: Archive, trash: Trash2, spam: OctagonAlert, important: Flag, starred: Star,
+  unread: Mail, sent: Send, drafts: FileText, archive: Archive, trash: Trash2, spam: OctagonAlert, flagged: Flag, starred: Star,
   me: AtSign, attachments: Paperclip, today: CalendarDays, muted: BellOff,
 };
 

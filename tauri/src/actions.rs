@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use nido_app::search::{Server, search as search_account};
 use nido_app::text::printable;
 use nido_domain::model::{AccountId, Change, Mailbox, MailboxRole, MessageHeader, ThreadSummary};
-use nido_domain::ports::{MessageStore, Mutes};
+use nido_domain::ports::{FlaggedThreads, MessageStore, Mutes};
 use nido_store::Store;
 use serde::{Deserialize, Serialize};
 
@@ -27,6 +27,8 @@ pub enum Action {
     },
     Pin,
     Unpin,
+    Flag,
+    Unflag,
     /// Archives it, and whatever arrives in it from now on.
     Mute,
     /// What arrives stays in the inbox again. Nothing comes back by itself.
@@ -111,6 +113,10 @@ pub async fn act(
         store.set_pinned(&id, thread, matches!(action, Action::Pin))?;
         return Ok(true);
     }
+    if let Action::Flag | Action::Unflag = action {
+        store.set_thread_flag(&id, thread, matches!(action, Action::Flag))?;
+        return Ok(true);
+    }
     if let Action::Unmute = action {
         store.set_muted(&id, thread, false)?;
         return Ok(true);
@@ -188,7 +194,9 @@ pub async fn act(
             )
         }
         Action::Trash => (all(|_| true), None),
-        Action::Pin | Action::Unpin | Action::Unmute => unreachable!("handled above"),
+        Action::Pin | Action::Unpin | Action::Flag | Action::Unflag | Action::Unmute => {
+            unreachable!("handled above")
+        }
     };
     let mut synced = true;
     for (done, header) in targets.iter().enumerate() {

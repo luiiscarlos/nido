@@ -503,6 +503,7 @@ function App() {
         case "star": case "unstar": return { ...o, starred: action.kind === "star" };
         case "label": return o;
         case "unmute": return { ...o, muted: false };
+        case "flag": case "unflag": return { ...o, flagged: action.kind === "flag" };
         case "pin": case "unpin": return { ...o, pinned: action.kind === "pin" };
         default: return null;
       }
@@ -535,7 +536,7 @@ function App() {
     }, Number(reading.markRead) * 1000);
     return () => clearTimeout(timer);
   }, [unreadOpen, reading.markRead]);
-  const openOf = (t: Thread): Open => ({ account: t.account, id: t.id, message: t.message, pinned: pinned.includes(t), starred: t.starred, muted: t.muted, unread: t.unread > 0, place, filed: t.filed });
+  const openOf = (t: Thread): Open => ({ account: t.account, id: t.id, message: t.message, pinned: pinned.includes(t), starred: t.starred, flagged: t.flagged, muted: t.muted, unread: t.unread > 0, place, filed: t.filed });
   /** `show`: the conversation, if it is not the open one. */
   const answer = async (t: Pick<Thread, "account" | "id" | "message">, kind: Answer, show?: Open, from = place) => {
     setActError(null);
