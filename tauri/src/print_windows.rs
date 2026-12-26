@@ -1,6 +1,7 @@
 //! What WebView2 and Windows do of printing.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use tauri::webview::{PageLoadEvent, PlatformWebview};
 use tauri::{AppHandle, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
@@ -24,6 +25,9 @@ pub const AVAILABLE: bool = true;
 /// Of a page of the preview, in pixels: twice what it takes on screen.
 const WIDTH: u32 = 1000;
 const MARGIN: f64 = 0.6;
+
+/// A printer that hangs must not leave the screen waiting for ever.
+const PRINTING: Duration = Duration::from_secs(120);
 
 const FAILED: &str = "printFailed";
 
@@ -160,7 +164,8 @@ pub async fn pdf(window: &WebviewWindow, pages: &str, landscape: bool) -> Result
             let _ = start();
         })
         .map_err(|_| FAILED)?;
-    made.await.map_err(|_| FAILED.into())
+    let made = tokio::time::timeout(PRINTING, made).await;
+    made.ok().and_then(Result::ok).ok_or_else(|| FAILED.into())
 }
 
 fn read(stream: &IStream) -> WinResult<Vec<u8>> {
@@ -211,9 +216,9 @@ pub async fn print(window: &WebviewWindow, pages: &str, options: Options) -> Res
             let _ = start();
         })
         .map_err(|_| FAILED)?;
-    match printed.await {
-        Ok(COREWEBVIEW2_PRINT_STATUS_SUCCEEDED) => Ok(()),
-        Ok(COREWEBVIEW2_PRINT_STATUS_PRINTER_UNAVAILABLE) => Err("printerUnavailable".into()),
+    match tokio::time::timeout(PRINTING, printed).await {
+        Ok(Ok(COREWEBVIEW2_PRINT_STATUS_SUCCEEDED)) => Ok(()),
+        Ok(Ok(COREWEBVIEW2_PRINT_STATUS_PRINTER_UNAVAILABLE)) => Err("printerUnavailable".into()),
         _ => Err(FAILED.into()),
     }
 }

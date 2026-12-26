@@ -127,8 +127,14 @@ pub async fn print_open(
     printing.jobs().insert(n, job);
     match system::load(&app, &format!("{LABEL}{n}")) {
         Ok(loading) => {
-            if let Some(job) = printing.jobs().get_mut(&n) {
-                job.loading = Some(loading);
+            let open = match printing.jobs().get_mut(&n) {
+                Some(job) => job.loading.replace(loading).is_none(),
+                None => false,
+            };
+            // `close_all` went by before there was a window to close.
+            if !open {
+                close(&app, n);
+                return Err("printFailed".into());
             }
         }
         Err(e) => {
