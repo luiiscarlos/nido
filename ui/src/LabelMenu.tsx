@@ -54,10 +54,16 @@ function Labels({ account, ids, place, onPick }: Props) {
   const shown = labels?.filter((l) => matches(l.name, fold(query.trim())));
   const name = query.trim();
   const creating = canCreate && name !== "" && !labels?.some((l) => l.name.toLowerCase() === name.toLowerCase());
+  // Closed while the label was being made: it is not put on anything.
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => { open.current = false; };
+  }, []);
   const create = () => {
     setBusy(true);
     setError(null);
-    api.createLabel(account, name).then((id) => onPick(id, true)).catch((e) => { setError(String(e)); setBusy(false); });
+    api.createLabel(account, name).then((id) => { if (open.current) onPick(id, true); }).catch((e) => { setError(String(e)); setBusy(false); });
   };
   const note = creating ? null : labels?.length === 0 ? t("Esta cuenta no tiene etiquetas") : shown?.length === 0 ? t("Ninguna etiqueta coincide") : null;
   return (
