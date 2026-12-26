@@ -351,7 +351,9 @@ export function Toolbar({ open, marked, acting, onChanged, onBatch, onAnswer, on
 
 /** Under the address that was pressed. It is written on top if the link said something else. */
 function AddressMenu({ link, start, onCompose, onSearch, onNote, onClose }: { link: Link; start: Start; onClose: () => void } & Pick<Props, "onCompose" | "onSearch" | "onNote">) {
-  const address = start.to.split(", ")[0];
+  // Everyone it would write to: a link can carry more than it seems.
+  const all = `${start.to}${start.cc ?? ""}`.split(", ").filter(Boolean);
+  const address = all.join(", ");
   return (
     <MenuAt
       at={link.at}
@@ -360,7 +362,7 @@ function AddressMenu({ link, start, onCompose, onSearch, onNote, onClose }: { li
       onClose={onClose}
       groups={[[
         { label: t("Copiar la dirección"), Icon: Copy, select: () => void navigator.clipboard.writeText(address).catch(() => onNote(t("No se pudo copiar la dirección"))) },
-        { label: t("Buscar sus correos"), Icon: Search, select: () => onSearch(address) },
+        all.length === 1 && { label: t("Buscar sus correos"), Icon: Search, select: () => onSearch(address) },
         { label: t("Escribirle un correo"), Icon: SquarePen, select: () => onCompose(start) },
       ]]}
     />
