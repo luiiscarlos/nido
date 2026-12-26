@@ -44,7 +44,8 @@ impl Cursor {
     }
 
     pub fn parse(cursor: &SyncCursor) -> Result<Self> {
-        let damaged = || Error::Protocol("unreadable IMAP sync cursor".into());
+        // A cursor that cannot be read is no use: starting again is the way out, not failing for ever.
+        let damaged = || Error::CursorExpired;
         if cursor.0.len() > MAX_CURSOR {
             return Err(damaged());
         }
@@ -91,7 +92,7 @@ mod tests {
     fn a_damaged_or_foreign_cursor_is_refused() {
         assert!(matches!(
             Cursor::parse(&SyncCursor("{".into())),
-            Err(Error::Protocol(_))
+            Err(Error::CursorExpired)
         ));
         let other = SyncCursor(r#"{"version":2,"queue":[],"folders":{}}"#.into());
         assert!(matches!(Cursor::parse(&other), Err(Error::CursorExpired)));

@@ -3,6 +3,24 @@
 Un proveedor genérico para cualquier cuenta con servidor IMAP y SMTP, en un crate propio e independiente de `gmail` (decisión de Luis, 2026-12-26).
 Los proveedores viven en `crates/providers/` (decisión de Luis, 2026-12-26).
 
+## Estado
+
+Hecho en `feat/imap` (2026-12-26): bloques 1 a 4 (crate `nido-imap`, escritura, envío y borradores, cuenta en la app con formulario en Ajustes). Probado solo con un servidor IMAP simulado (`backend.rs`, tests); **sin probar con un servidor real ni con SMTP real**: queda el bloque 5, a cargo de Luis con una cuenta de prueba.
+
+Desviaciones del plan de abajo, con su motivo:
+
+- **Los datos del servidor van a las preferencias** (`imap.<id de cuenta>`, JSON en la base cifrada), no a una tabla nueva: el puerto `Preferences` ya existe y no hace falta una migración. Se vacían al quitar la cuenta.
+- **Sin preset de Outlook:** Microsoft desactivó la contraseña básica en Outlook.com y en la mayoría de los Microsoft 365; fallaría para casi todos. Presets: iCloud, Fastmail y Yahoo.
+- **IMAP solo con TLS implícito (puerto 993).** SMTP, TLS (465) o STARTTLS (587) sin degradar nunca.
+- **«Archivar»** (quitar la bandeja de entrada) mueve a la carpeta con rol Archive; sin ella, no se puede. **Añadir un destino** mueve el mensaje a esa carpeta (así funcionan «Mover a» y «Etiquetar como» en estas cuentas). Dos destinos a la vez, no.
+- **Se sincronizan todas las carpetas** seleccionables (hasta 100) salvo las virtuales (`\All`, `\Flagged`), para que «Mover a» tenga adonde ir. Decide Luis si basta con INBOX y las de rol.
+- **`Sent`:** `save_sent` es un ajuste de la cuenta (marcado por defecto en el formulario; el preset de Yahoo, que lo guarda solo, lo desmarca). No se detecta solo.
+- **Sin extracto** (`snippet`) en la lista hasta abrir el correo: sacarlo de IMAP exige bajar y decodificar parte del cuerpo.
+- **Búsqueda en el servidor** solo con texto ASCII; con otro texto solo busca la copia local.
+- **Un mensaje movido cambia de id** (el id lleva la carpeta): hasta la siguiente sincronización la copia local conserva el id viejo y abrirlo da «no encontrado».
+- **Cada sincronización repasa todas las carpetas** (`UID SEARCH ALL`, `UNSEEN`, `FLAGGED`) para detectar cambios y borrados, porque no usa `CONDSTORE`; es lo que más pesará en cuentas grandes.
+- **Dependencia sin texto de licencia:** `stop-token` (de `async-imap`), «MIT OR Apache-2.0», no publica ningún archivo de licencia; `ui/licenses/stop-token.txt` lleva el texto MIT estándar con sus autores. Decide Luis si basta o si se cambia de librería.
+
 ## Decisiones (Luis, 2026-12-26)
 
 - **Autenticación:** solo usuario y contraseña, o contraseña de aplicación. Sin OAuth: el de Outlook, Yahoo u otros sería otra tarea.

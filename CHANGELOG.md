@@ -5,6 +5,7 @@ Newest first. Each published version has its `v*` tag and its page on GitHub *Re
 ## 0.2.3 (unreleased)
 
 ### New
+- IMAP accounts: Settings → Accounts → Add account now offers a list of providers; "IMAP" connects any account with an IMAP and an SMTP server using its password (or an app password). Nido checks the password with the server before keeping anything, and keeps it in the system's credential store. Presets fill in iCloud, Fastmail and Yahoo. Only encrypted connections are used. Folders are synced one by one; moving a message to another folder works, labels do not exist on these accounts. Outlook and Gmail through IMAP are not offered: they ask for OAuth, not a password.
 - Undo send: after pressing Send the message is held for a few seconds (5 by default; 10, 30, 60 or none in Settings → Writing) and a floating notice offers "Undo" to bring it back to the editor, with a line showing the time left.
 - Signatures: several per account with formatting, one of them the default. Write them in Settings → Signatures; new messages, replies and forwards start with the default one, and the "Signature" menu next to "Attach" changes or removes it. It goes under what you wrote, above the quoted message.
 - Signature templates: a new signature can start from a template (simple, classic, compact or featured). Pick one, fill in your name, job title, company, phone, email and website, and see the result as you type; it is saved as an ordinary signature that you can still edit by hand.

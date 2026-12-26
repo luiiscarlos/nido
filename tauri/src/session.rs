@@ -228,6 +228,8 @@ pub async fn add_imap_account(
     password: String,
     settings: ImapSettings,
 ) -> Result<String, Failure> {
+    // One at a time: two for the same address would each undo the other's work if one failed.
+    let _busy = Busy::take(&SIGNING_IN).ok_or("alreadySigningIn")?;
     let email = email.trim();
     if !valid_email(email) {
         return Err("badAddress".into());

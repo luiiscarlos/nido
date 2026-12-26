@@ -34,6 +34,16 @@ const MAX_RAW: usize = 64 * 1024 * 1024;
 /// Folders a server-side search goes through.
 const SEARCH_FOLDERS: usize = 20;
 
+/// The longest any one operation may take (a big message on a slow line included).
+const OP_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(300);
+
+/// A server that stops answering must not hold the connection, and the window, for ever.
+async fn within<T>(work: impl Future<Output = Result<T>>) -> Result<T> {
+    tokio::time::timeout(OP_TIMEOUT, work)
+        .await
+        .unwrap_or_else(|_| Err(Error::Network("IMAP server did not answer in time".into())))
+}
+
 const HEADERS: &str = "(UID FLAGS INTERNALDATE RFC822.SIZE BODY.PEEK[HEADER])";
 const FULL: &str = "(UID FLAGS INTERNALDATE RFC822.SIZE BODY.PEEK[])";
 
@@ -182,7 +192,7 @@ impl<A: Authenticator + Send + Sync> ImapBackend<A> {
             return Err(Error::NotFound);
         }
         let mailbox = s.select(folder).await.map_err(|e| match e {
-            async_imap::error::Error::No(_) => Error::NotFound,
+            async_imap::error::Error::No(text) if is_missing(&text) => Error::NotFound,
             other => failure(other),
         })?;
         let validity = mailbox
@@ -204,9 +214,23 @@ impl<A: Authenticator + Send + Sync> ImapBackend<A> {
         self.check(key)?;
         let id = parse_id(&key.id)?;
         let mut live = self.live().await?;
-        let result = async {
+        let result = within(async {
             let s = live.s()?;
             let uid = Self::open_message(s, &key.id).await?;
+            // The server could send any amount: its own word on the size comes first.
+            let sizes: Vec<Fetch> = s
+                .uid_fetch(uid.to_string(), "(UID RFC822.SIZE)")
+                .await
+                .map_err(failure)?
+                .try_collect()
+                .await
+                .map_err(failure)?;
+            if sizes
+                .iter()
+                .any(|f| f.size.is_some_and(|n| n as usize > MAX_RAW))
+            {
+                return Err(Error::Protocol("IMAP message too large".into()));
+            }
             let fetched: Vec<Fetch> = s
                 .uid_fetch(uid.to_string(), FULL)
                 .await
@@ -235,7 +259,7 @@ impl<A: Authenticator + Send + Sync> ImapBackend<A> {
                 },
                 raw.to_vec(),
             ))
-        }
+        })
         .await;
         live.done(result)
     }
@@ -252,7 +276,6 @@ impl<A: Authenticator + Send + Sync> ImapBackend<A> {
             .iter()
             .filter(|n| !n.attributes().contains(&NameAttribute::NoSelect))
             .filter(|n| valid_folder(n.name()))
-            .take(MAX_FOLDERS)
             .map(|n| Folder {
                 raw: n.name().to_string(),
                 name: utf7::decode(n.name()),
@@ -282,7 +305,7 @@ impl<A: Authenticator + Send + Sync> ImapBackend<A> {
     ) -> Result<(Vec<MessageHeader>, Vec<MessageKey>)> {
         let mut removed = Vec::new();
         if cursor.queue.is_empty() {
-            let folders: Vec<String> = Self::folders_of(s)
+            let listed: Vec<String> = Self::folders_of(s)
                 .await?
                 .into_iter()
                 .filter(|f| f.synced)
@@ -291,7 +314,7 @@ impl<A: Authenticator + Send + Sync> ImapBackend<A> {
             let gone: Vec<String> = cursor
                 .folders
                 .keys()
-                .filter(|k| !folders.contains(k))
+                .filter(|k| !listed.contains(k))
                 .cloned()
                 .collect();
             for name in gone {
@@ -299,7 +322,8 @@ impl<A: Authenticator + Send + Sync> ImapBackend<A> {
                     removed.extend(self.keys(&name, state.validity, &state.all));
                 }
             }
-            cursor.queue = folders;
+            // Only these many are looked at, but the ones past them still exist.
+            cursor.queue = listed.into_iter().take(MAX_FOLDERS).collect();
         }
         let Some(name) = cursor.queue.first().cloned() else {
             return Ok((Vec::new(), removed));
@@ -418,11 +442,8 @@ impl<A: Authenticator + Send + Sync> ImapBackend<A> {
                 .collect::<Vec<_>>()
                 .join(",");
             changed = self.headers(s, name, validity, &set).await?;
-            let fetched: BTreeSet<u32> = changed
-                .iter()
-                .filter_map(|h| parse_id(&h.key.id).ok().map(|i| i.uid))
-                .collect();
-            for u in fetched {
+            // Also the ones whose headers could not be read: asking again would never end.
+            for u in todo.iter().copied() {
                 state.all.0.insert(u);
                 set_member(&mut state.unseen.0, u, unseen.0.contains(&u));
                 set_member(&mut state.flagged.0, u, flagged.0.contains(&u));
@@ -496,16 +517,32 @@ impl<A: Authenticator + Send + Sync> ImapBackend<A> {
         let Ok(mut live) = self.live().await else {
             return;
         };
-        let result = async {
+        let result = within(async {
             let s = live.s()?;
             let folder = Self::folder_with(s, MailboxRole::Sent).await?;
             s.append(&folder, Some("(\\Seen)"), None, raw)
                 .await
                 .map_err(failure)
-        }
+        })
         .await;
         let _ = live.done(result);
     }
+}
+
+/// A `NO` to opening a folder that says it is not there. Any other refusal (busy, no permission
+/// for now) is not the folder going away, and must not take its messages with it.
+fn is_missing(text: &str) -> bool {
+    let text = text.to_uppercase();
+    [
+        "NONEXISTENT",
+        "NO SUCH",
+        "DOES NOT EXIST",
+        "DOESN'T EXIST",
+        "UNKNOWN MAILBOX",
+        "NOT FOUND",
+    ]
+    .iter()
+    .any(|k| text.contains(k))
 }
 
 fn set_member(set: &mut BTreeSet<u32>, uid: u32, member: bool) {
@@ -578,7 +615,7 @@ fn quoted(query: &str) -> Option<String> {
 impl<A: Authenticator + Send + Sync> MailBackend for ImapBackend<A> {
     async fn list_mailboxes(&self) -> Result<Vec<Mailbox>> {
         let mut live = self.live().await?;
-        let result = Self::folders_of(live.s()?).await;
+        let result = within(Self::folders_of(live.s()?)).await;
         let folders = live.done(result)?;
         Ok(folders
             .into_iter()
@@ -597,7 +634,7 @@ impl<A: Authenticator + Send + Sync> MailBackend for ImapBackend<A> {
             None => Cursor::new(),
         };
         let mut live = self.live().await?;
-        let result = self.step(live.s()?, &mut cursor).await;
+        let result = within(self.step(live.s()?, &mut cursor)).await;
         let (changed, removed) = live.done(result)?;
         Ok(SyncPage {
             changed,
@@ -632,7 +669,7 @@ impl<A: Authenticator + Send + Sync> MailBackend for ImapBackend<A> {
             _ => return Err(Error::Unsupported("labels on IMAP accounts")),
         };
         let mut live = self.live().await?;
-        let result = async {
+        let result = within(async {
             let s = live.s()?;
             let uid = Self::open_message(s, &key.id).await?;
             for (wanted, flag) in [(change.seen, "\\Seen"), (change.flagged, "\\Flagged")] {
@@ -655,7 +692,7 @@ impl<A: Authenticator + Send + Sync> MailBackend for ImapBackend<A> {
                 }
                 None => Ok(()),
             }
-        }
+        })
         .await;
         live.done(result)
     }
@@ -663,7 +700,7 @@ impl<A: Authenticator + Send + Sync> MailBackend for ImapBackend<A> {
     async fn trash(&self, key: &MessageKey) -> Result<()> {
         self.check(key)?;
         let mut live = self.live().await?;
-        let result = async {
+        let result = within(async {
             let s = live.s()?;
             let trash = Self::folder_with(s, MailboxRole::Trash).await?;
             if parse_id(&key.id)?.folder == trash {
@@ -671,7 +708,7 @@ impl<A: Authenticator + Send + Sync> MailBackend for ImapBackend<A> {
             }
             let uid = Self::open_message(s, &key.id).await?;
             Self::relocate(s, uid, &trash).await
-        }
+        })
         .await;
         live.done(result)
     }
@@ -683,7 +720,7 @@ impl<A: Authenticator + Send + Sync> MailBackend for ImapBackend<A> {
             return Ok(Vec::new());
         };
         let mut live = self.live().await?;
-        let result = async {
+        let result = within(async {
             let s = live.s()?;
             let folders = Self::folders_of(s).await?;
             let mut found = Vec::new();
@@ -715,7 +752,7 @@ impl<A: Authenticator + Send + Sync> MailBackend for ImapBackend<A> {
             found.sort_by_key(|h| std::cmp::Reverse(h.date));
             found.truncate(limit);
             Ok(found)
-        }
+        })
         .await;
         live.done(result)
     }
@@ -777,7 +814,7 @@ impl<A: Authenticator + Send + Sync> MailDrafts for ImapBackend<A> {
         let raw = with_id(&built, &id);
         let mut live = self.live().await?;
         let replacing = id_given(&built, &id);
-        let result = async {
+        let result = within(async {
             let s = live.s()?;
             let folder = Self::folder_with(s, MailboxRole::Drafts).await?;
             let old = if replacing {
@@ -795,7 +832,7 @@ impl<A: Authenticator + Send + Sync> MailDrafts for ImapBackend<A> {
             // The old copy goes after the new one is safe.
             Self::open(s, &folder).await?;
             Self::delete(s, &old).await
-        }
+        })
         .await;
         live.done(result)?;
         Ok(id)
@@ -804,25 +841,25 @@ impl<A: Authenticator + Send + Sync> MailDrafts for ImapBackend<A> {
     async fn send_draft(&self, id: &str, message: &OutgoingMessage) -> Result<()> {
         let id = draft_id(id)?;
         let mut live = self.live().await?;
-        let found = async {
+        let found = within(async {
             let s = live.s()?;
             let folder = Self::folder_with(s, MailboxRole::Drafts).await?;
             let uids = Self::draft_uids(s, &folder, id).await?;
             (!uids.is_empty())
                 .then_some((folder, uids))
                 .ok_or(Error::NotFound)
-        }
+        })
         .await;
         let (folder, uids) = live.done(found)?;
         drop(live);
         self.send(message).await?;
         // Sent: the draft's work is done, and a failure here must not look like a failed send.
         if let Ok(mut live) = self.live().await {
-            let result = async {
+            let result = within(async {
                 let s = live.s()?;
                 Self::open(s, &folder).await?;
                 Self::delete(s, &uids).await
-            }
+            })
             .await;
             let _ = live.done(result);
         }
@@ -832,7 +869,7 @@ impl<A: Authenticator + Send + Sync> MailDrafts for ImapBackend<A> {
     async fn delete_draft(&self, id: &str) -> Result<()> {
         let id = draft_id(id)?;
         let mut live = self.live().await?;
-        let result = async {
+        let result = within(async {
             let s = live.s()?;
             let folder = Self::folder_with(s, MailboxRole::Drafts).await?;
             let uids = Self::draft_uids(s, &folder, id).await?;
@@ -840,13 +877,16 @@ impl<A: Authenticator + Send + Sync> MailDrafts for ImapBackend<A> {
                 return Err(Error::NotFound);
             }
             Self::delete(s, &uids).await
-        }
+        })
         .await;
         live.done(result)
     }
 
     async fn open_draft(&self, key: &MessageKey) -> Result<(String, OutgoingMessage)> {
-        let (m, _) = self.fetch_full(key).await?;
+        let (m, raw) = self.fetch_full(key).await?;
+        let bcc = parse_message(&raw)
+            .map(|p| p.headers.bcc)
+            .unwrap_or_default();
         let h = &m.header;
         let own = h.message_id.clone().unwrap_or_default();
         let id = draft_id(own.trim_matches(['<', '>']))?.to_string();
@@ -857,8 +897,7 @@ impl<A: Authenticator + Send + Sync> MailDrafts for ImapBackend<A> {
             }),
             to: h.to.clone(),
             cc: h.cc.clone(),
-            // Not kept in what the server gives back for a draft.
-            bcc: Vec::new(),
+            bcc,
             reply_to: h.reply_to.clone().unwrap_or_default(),
             subject: h.subject.clone().unwrap_or_default(),
             body: MessageBody {
