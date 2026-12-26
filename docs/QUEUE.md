@@ -11,7 +11,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 ## Hechas
 
-- [x] Pantalla propia para imprimir en Windows: vista previa, impresora, copias, páginas, orientación, color, caras y guardar como PDF (`plan/03-diseno.md`) · `feat/pantalla-imprimir`
+- [x] Pantalla propia para imprimir en Windows: vista previa, impresora, copias, páginas, orientación, color, caras y guardar como PDF (`plan/03-diseno.md`) · `feat/pantalla-imprimir` (#128)
 - [x] Imagen del remitente: foto del contacto de Google, icono según el tipo de remitente confirmado, o inicial · `feat/imagen-remitente` (#127)
 - [x] Ayuda con las palabras reservadas al entrar en el buscador, y etiquetas con el color en las líneas del icono · `feat/imagen-remitente` (#127)
 - [x] Abrir archivos `.eml` con nido · `feat/abrir-eml` (#126)
