@@ -465,7 +465,7 @@ export function ThreadList(props: Props) {
             maxLength={500}
             value={props.query}
             onChange={(e) => { props.onQuery(e.target.value); setHelp(e.target.value === ""); }}
-            onFocus={() => { if (!props.query) setHelp(true); }}
+            onFocus={(e) => { if (!props.query && !words.current?.contains(e.relatedTarget)) setHelp(true); }}
             onBlur={(e) => { if (!words.current?.contains(e.relatedTarget)) setHelp(false); }}
             onClick={() => { if (!props.query) setHelp(true); }}
             onKeyDown={(e) => {

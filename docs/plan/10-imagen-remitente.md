@@ -24,6 +24,7 @@ Hechos el 1, el 3 y el 4. Los logos quedan para una segunda entrega (`QUEUE.md`)
 - `people.connections.list` con `personFields=emailAddresses,photos`: ni teléfonos ni notas. Hasta 10.000 contactos.
 - Se piden al abrir la ventana, al encender la opción y al añadir una cuenta. Solo se descargan las fotos nuevas o cambiadas; las que dibuja Google con una letra, no.
 - La foto se baja solo por `https` de `*.googleusercontent.com`, sin el token de acceso y con tope de 256 KB, y pasa por el código que ya comprueba y limpia las imágenes de las firmas.
+- **Solo con el remitente confirmado**, como los iconos: un correo falso no debe llevar la cara de un contacto.
 - Se guardan en la base cifrada (`contact_photos`) y se borran al quitar la cuenta o apagar la opción. La ventana recibe la imagen, no su dirección.
 
 ## Iconos por tipo

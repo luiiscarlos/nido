@@ -49,6 +49,8 @@ export function SearchHelp({ box, list, onPick, onClose }: Props) {
           onKeyDown={move}
           onOpenAutoFocus={(e) => e.preventDefault()}
           onCloseAutoFocus={(e) => e.preventDefault()}
+          // Before it closes, or the focus would be lost with the row that has it.
+          onEscapeKeyDown={() => box.current?.querySelector("input")?.focus()}
           onInteractOutside={keep}
         >
           {words.map((w) => (

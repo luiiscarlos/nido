@@ -11,6 +11,11 @@ pub(crate) fn verified(results: &str, from: &str) -> bool {
     let Some((_, domain)) = from.rsplit_once('@') else {
         return false;
     };
+    // Nor a comment cut in two by a `;`: Gmail repeats in one the address that the sender gave.
+    let whole = |p: &str| p.matches('(').count() == p.matches(')').count();
+    if !results.split(';').all(whole) {
+        return false;
+    }
     let mut parts = results.split(';').map(str::trim);
     if parts.next() != Some("mx.google.com") {
         return false;
@@ -54,6 +59,7 @@ mod tests {
             "mx.google.com.evil.example; dmarc=pass header.from=bank.example",
             "mx.google.com; spf=pass smtp.mailfrom=\"x; dmarc=pass header.from=bank.example\"@evil.example",
             "mx.google.com; dmarc=pass header.from=bank.example; dmarc=fail header.from=evil.example",
+            "mx.google.com; spf=pass (google.com: domain of x; dmarc=pass header.from=bank.example ; y@evil.example designates 1.2.3.4) smtp.mailfrom=y@evil.example",
             "mx.google.com; dmarc=pass header.from=evil.example header.from=bank.example",
         ] {
             assert!(!verified(false_one, "a@bank.example"), "{false_one}");

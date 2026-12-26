@@ -64,7 +64,10 @@ pub(crate) async fn list(api: &Api, token: &Secret) -> Result<Vec<ContactPhoto>>
             api.get(token, &["connections"], &query)
                 .await
                 .map_err(|e| match e {
-                    ApiError::Status(403) => Error::Unsupported("contacts without permission"),
+                    ApiError::Scope => Error::Unsupported("contacts without permission"),
+                    ApiError::Status(403) => Error::Protocol(
+                        "Google denied access to the contacts (403); check that the People API is enabled".into(),
+                    ),
                     e => e.into(),
                 })?;
         for person in page.connections {

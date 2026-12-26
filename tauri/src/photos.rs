@@ -15,9 +15,10 @@ use crate::session::{Backend, backend_of};
 /// Whether they are wanted. Turned off while they are being brought, none is kept.
 static WANTED: AtomicBool = AtomicBool::new(false);
 
-/// The photo of who sent a message, as a `data:` address for the window.
+/// The photo of who sent a message, as a `data:` address for the window. Only if the mail server
+/// confirmed the sender: a false message must not carry the face of a contact.
 pub fn photo_of(store: &impl PhotoStore, h: &MessageHeader) -> Result<Option<String>, Failure> {
-    let Some(from) = &h.from else {
+    let Some(from) = h.from.as_ref().filter(|_| h.verified) else {
         return Ok(None);
     };
     let photo = store.photo(&h.key.account, &from.email)?;

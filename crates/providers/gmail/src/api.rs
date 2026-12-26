@@ -56,6 +56,8 @@ const MAX_SNIPPET: usize = 200;
 
 pub(crate) enum ApiError {
     Status(u16),
+    /// The person did not give the permission it needs.
+    Scope,
     /// Done, but the answer makes no sense.
     Unreadable,
     Other(Error),
@@ -73,7 +75,7 @@ impl From<ApiError> for Error {
             ApiError::Other(e) => e,
             ApiError::Unreadable => Error::Protocol("unreadable Gmail response".into()),
             ApiError::Status(401) => Error::InvalidCredentials,
-            ApiError::Status(403) => Error::Protocol(
+            ApiError::Scope | ApiError::Status(403) => Error::Protocol(
                 "Gmail denied access (403); check that the Gmail API is enabled".into(),
             ),
             ApiError::Status(404) => Error::NotFound,
@@ -195,6 +197,9 @@ impl Api {
                 // Sin el error original: podría citar el contenido del correo.
                 return serde_json::from_slice(&body).map_err(|_| ApiError::Unreadable);
             }
+            if status == 403 && lacks_scope(&body) {
+                return Err(ApiError::Scope);
+            }
             let ambiguous = method == Method::POST && matches!(status, 500 | 502..=504);
             if attempt == MAX_RETRIES || ambiguous || !is_temporary(status, &body) {
                 return Err(ApiError::Status(status));
@@ -212,6 +217,11 @@ fn outage(e: ApiError) -> Error {
         ApiError::Status(s @ (429 | 500..)) => Error::Network(format!("Gmail answered HTTP {s}")),
         e => e.into(),
     }
+}
+
+/// A 403 is also what an API that is not enabled answers; only this reason is the person's.
+fn lacks_scope(body: &[u8]) -> bool {
+    String::from_utf8_lossy(body).contains("ACCESS_TOKEN_SCOPE_INSUFFICIENT")
 }
 
 /// Gmail usa el mismo 403 para la cuota agotada y para la falta de permisos.
@@ -1418,6 +1428,13 @@ mod tests {
         assert_eq!(seen.lock().unwrap().len(), 2);
 
         let (backend, _) = gmail(|_| (403, "{}".into())).await;
+        assert!(matches!(
+            photos::list(&backend.api, &Secret::new("acceso")).await,
+            Err(Error::Protocol(_))
+        ));
+        let refused =
+            r#"{"error":{"code":403,"details":[{"reason":"ACCESS_TOKEN_SCOPE_INSUFFICIENT"}]}}"#;
+        let (backend, _) = gmail(move |_| (403, refused.into())).await;
         assert!(matches!(
             photos::list(&backend.api, &Secret::new("acceso")).await,
             Err(Error::Unsupported(_))
