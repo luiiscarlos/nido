@@ -6,7 +6,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] (parada, a la espera de Luis) Probar los instaladores: abrir nido en Linux (ventana, icono, notificaciones y sesión guardada) y en un Windows de 32 bits
 - [ ] Bajar la RAM en segundo plano: al cerrar con «seguir en segundo plano», destruir la ventana (el webview) en lugar de ocultarla, y dejar solo el proceso Rust con el icono; llevar la sincronización y los avisos de correo a Rust para que no dependan de la ventana. Medir antes y después la RAM (suma de `msedgewebview2.exe`)
 - [~] Proveedor IMAP/SMTP genérico en `crates/providers/imap`, independiente de `gmail`, para conectar cuentas con IMAP (`plan/08-imap.md`): hecho y probado con un servidor simulado en `feat/imap`; falta probarlo con un servidor real (Luis, con una cuenta de prueba) y la revisión de seguridad antes del PR
-- [ ] (después del IMAP; diseño primero, en un artefacto) Onboarding para conectar cuentas al inicio: varias cuentas y descarga a la vista, con animación. Hasta que Luis cierre el diseño no se toca código
+- [~] Onboarding para conectar cuentas al inicio (solo sin cuentas): bienvenida con el pájaro, Gmail o IMAP, hasta 5 cuentas y descarga a la vista con contador · `feat/onboarding` (hecho y probado en simulador; falta probarlo en la ventana real y la revisión)
 
 ## Hechas
 

@@ -11,6 +11,7 @@ import { Tooltip } from "radix-ui";
 import { ArrowLeft, SquarePen } from "lucide-react";
 import { Resizer, WindowControls, slide, useColumns } from "./components/frame";
 import { Organize } from "./Organize";
+import { Onboarding } from "./Onboarding";
 import { Outbox } from "./Outbox";
 import { Reader, Toolbar } from "./Reader";
 import { Confirm, IconButton, btn } from "./components/ui";
@@ -23,7 +24,6 @@ import { type Answer, type Open, ThreadList } from "./ThreadList";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/bricolage-grotesque";
 import "./theme.css";
-import logo from "./nido.svg";
 
 /** From the start of one sync to the next automatic one. */
 const SYNC_EVERY = 60_000;
@@ -576,9 +576,17 @@ function App() {
   };
 
   const { pane } = appearance;
-  const noAccounts = accounts?.length === 0;
+  // The first start: shown until the person leaves it, even when the first account is already there.
+  // Once: removing the last account later goes to Settings, not back to the greeting.
+  const [welcome, setWelcome] = useState(false);
+  const greeted = useRef(false);
+  useEffect(() => {
+    if (accounts === null || greeted.current) return;
+    greeted.current = true;
+    if (accounts.length === 0) setWelcome(true);
+  }, [accounts]);
   // Without a pane of its own, what is read or written takes the place of the list.
-  const covering = pane === "hidden" && (open !== null || draft !== null || noAccounts);
+  const covering = pane === "hidden" && (open !== null || draft !== null || welcome);
   const reader = useRef<HTMLElement>(null);
   const opener = useRef<Element | null>(null);
   // What had the focus is no longer on screen. A form takes it by itself.
@@ -598,6 +606,18 @@ function App() {
   return (
     <Tooltip.Provider delayDuration={450}>
     <WindowControls />
+    {welcome && (
+      <Onboarding
+        accounts={accounts ?? []}
+        syncing={syncing}
+        ended={syncEnd}
+        waiting={task === "login"}
+        onBrowser={addAccount}
+        onCancelLogin={() => void api.cancelLogin()}
+        onAdded={accountAdded}
+        onEnter={() => setWelcome(false)}
+      />
+    )}
     {settings && (
       <Settings
         tab={settings}
@@ -778,16 +798,6 @@ function App() {
         className={pane === "hidden" && !covering ? "hidden" : `relative flex min-h-0 min-w-0 flex-col outline-none! ${pane === "right" ? "col-start-3 row-start-2" : pane === "bottom" ? "col-start-2 row-start-3 border-t border-border" : "col-start-2 row-start-2"}`}
       >
         {pane === "bottom" && <Resizer label={t("Alto de la lista")} column={columns.rows} />}
-        {noAccounts && (
-          <div className="flex min-h-0 flex-1 flex-col items-center justify-center-safe gap-5 overflow-y-auto px-6 py-3 [&>*]:shrink-0">
-            <img src={logo} alt="" className="size-20" />
-            <div className="text-center font-display font-light">
-              <p className="text-[30px] leading-[1.12] tracking-[-0.02em]">Nido</p>
-              <p className="mt-1.5 text-[22px] text-muted-foreground">{t("Añade una cuenta de Gmail para empezar")}</p>
-            </div>
-            <button className={btn.soft} onClick={() => setSettings("accounts")}>{t("Ir a Cuentas")}</button>
-          </div>
-        )}
         {draft && (
           <ErrorBoundary
             fallback={(error, where) => (

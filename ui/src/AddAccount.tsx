@@ -56,7 +56,16 @@ export function AddAccount({ onClose, onBrowser, onAdded }: {
   );
 }
 
-function PasswordForm({ provider, onBack, onClose, onAdded }: {
+function PasswordForm(props: Parameters<typeof PasswordFormBody>[0]) {
+  return (
+    <Modal title={t("Conectar con {provider}", { provider: props.provider.name })} description={t("Para cualquier proveedor con servidor IMAP y SMTP. Usa tu contraseña o una contraseña de aplicación.")} className="w-[min(480px,calc(100%-48px))]" onClose={props.onClose}>
+      <PasswordFormBody {...props} />
+    </Modal>
+  );
+}
+
+/** The form of an account that connects with a password, with or without a dialog around it. */
+export function PasswordFormBody({ provider, onBack, onClose, onAdded }: {
   provider: ProviderInfo;
   onBack: () => void;
   onClose: () => void;
@@ -90,7 +99,6 @@ function PasswordForm({ provider, onBack, onClose, onAdded }: {
   };
 
   return (
-    <Modal title={t("Conectar con {provider}", { provider: provider.name })} description={t("Para cualquier proveedor con servidor IMAP y SMTP. Usa tu contraseña o una contraseña de aplicación.")} className="w-[min(480px,calc(100%-48px))]" onClose={onClose}>
       <form onSubmit={submit} className="mt-4 flex max-h-[calc(100vh-200px)] flex-col gap-3 overflow-y-auto pr-1">
         {provider.presets.length > 0 && (
           <label className={label}>
@@ -159,6 +167,5 @@ function PasswordForm({ provider, onBack, onClose, onAdded }: {
           <button type="submit" className={btn.primary} disabled={busy}>{busy ? t("Comprobando…") : t("Comprobar y conectar")}</button>
         </div>
       </form>
-    </Modal>
   );
 }

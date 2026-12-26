@@ -340,6 +340,7 @@ export const api = {
   providers: () => call<ProviderInfo[]>("providers"),
   /** The provider of each connected account, by address. */
   accountProviders: () => call<Record<string, string>>("account_providers"),
+  downloaded: () => call<Record<string, number>>("downloaded"),
   /** Checks the password with the server, and keeps the account only if it takes it. */
   addImapAccount: (email: string, password: string, settings: ImapSettings) => call<string>("add_imap_account", { email, password, settings }),
   /** `false`: stopped with `stopSync`. */

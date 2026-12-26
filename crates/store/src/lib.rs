@@ -781,6 +781,21 @@ impl Store {
             .map_err(db_error)
     }
 
+    /// How many messages are kept of each account, by account. For showing a download advance.
+    pub fn message_counts(&self) -> Result<Vec<(AccountId, usize)>> {
+        let conn = self.conn()?;
+        let mut stmt = conn
+            .prepare("SELECT account, COUNT(*) FROM messages GROUP BY account")
+            .map_err(db_error)?;
+        let rows = stmt
+            .query_map([], |r| {
+                Ok((AccountId(r.get(0)?), r.get::<_, i64>(1)? as usize))
+            })
+            .map_err(db_error)?;
+        rows.collect::<std::result::Result<_, _>>()
+            .map_err(db_error)
+    }
+
     /// Forgets an account and, by cascade, everything kept of it.
     pub fn remove_account(&self, account: &AccountId) -> Result<()> {
         self.conn()?

@@ -49,6 +49,7 @@
     "allow-add-imap-account",
     "allow-providers",
     "allow-account-providers",
+    "allow-downloaded",
     "allow-sync",
     "allow-stop-sync",
     "allow-outbox",

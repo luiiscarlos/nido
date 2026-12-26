@@ -497,6 +497,27 @@ fn account_providers(
         .collect())
 }
 
+/// How many messages are saved of each account, by address: the advance of a download.
+#[tauri::command(async)]
+fn downloaded(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+) -> Result<std::collections::BTreeMap<String, usize>, Failure> {
+    let store = core.store(&app)?;
+    let counts = store.message_counts()?;
+    Ok(store
+        .accounts()?
+        .iter()
+        .map(|a| {
+            let n = counts
+                .iter()
+                .find(|(id, _)| *id == a.id)
+                .map_or(0, |(_, n)| *n);
+            (printable(&a.email), n)
+        })
+        .collect())
+}
+
 /// Addresses of an account that match what is typed in a recipient field.
 #[tauri::command(async)]
 fn contacts(
@@ -757,6 +778,7 @@ fn main() {
             add_imap_account,
             providers,
             account_providers,
+            downloaded,
             sync,
             stop_sync,
             tray_icon,
