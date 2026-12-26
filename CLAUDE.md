@@ -7,6 +7,7 @@ Cliente de correo de escritorio en Rust + Tauri. Repo público: `github.com/luii
 - `docs/QUEUE.md` es la cola de trabajo. Léela al empezar cada sesión y trabaja siempre en la primera tarea pendiente.
 - Toda tarea nueva que pida el usuario se añade al final de la cola, salvo que diga que va antes.
 - Al empezar una tarea, márcala `[~]`. Al terminarla, `[x]` y muévela a «Hechas».
+- La cola y los planes se actualizan en la misma rama de la tarea, antes de abrir el PR.
 - No saltes a otra tarea sin que el usuario lo pida. Si una tarea se bloquea (por ejemplo, falta material del usuario), anótalo en la tarea y pregunta antes de pasar a la siguiente.
 
 ## Conducta
