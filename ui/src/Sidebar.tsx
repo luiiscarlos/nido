@@ -1,8 +1,8 @@
 import { t, viewName } from "./i18n";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { Archive, AtSign, BellOff, CalendarDays, Check, ChevronRight, ClockArrowUp, Tag, FileText, Flag, GripVertical, Inbox, Info, type LucideIcon, Mail, OctagonAlert, PanelLeftClose, Paperclip, RefreshCw, Send, Settings, Square, Star, Trash2 } from "lucide-react";
+import { Archive, AtSign, BellOff, CalendarDays, Check, ChevronRight, ClockArrowUp, FileText, Flag, GripVertical, Inbox, Info, type LucideIcon, Mail, OctagonAlert, PanelLeftClose, Paperclip, RefreshCw, Send, Settings, Square, Star, Trash2 } from "lucide-react";
 import type { AccountBoxes, UnifiedView } from "./api";
-import { IconButton, btn } from "./components/ui";
+import { IconButton, LabelIcon, btn } from "./components/ui";
 import { slide } from "./components/frame";
 
 interface Props {
@@ -114,10 +114,10 @@ function Group({ account, current, editing, grip, onSelect }: { account: Account
       <div className={`grid transition-[grid-template-rows] ${slide} ${folded ? "grid-rows-[0fr]" : "grid-rows-[1fr]"}`}>
         <div id={region} className="flex min-h-0 flex-col gap-px overflow-hidden" inert={folded}>
           {account.boxes.map((b) => {
-            const Icon = (b.role && icons[b.role]) || Tag;
+            const Icon = b.role && icons[b.role];
             return (
               <button key={b.id} title={viewName(b)} className={row} aria-current={b.id === current ? "page" : undefined} onClick={() => onSelect(b.id)}>
-                <Icon {...icon} className="shrink-0" />
+                {Icon ? <Icon {...icon} className="shrink-0" /> : <LabelIcon {...icon} color={b.color ?? undefined} className="shrink-0" />}
                 <span className="min-w-0 flex-1 truncate">{viewName(b)}</span>
                 <Count n={b.unread} />
               </button>

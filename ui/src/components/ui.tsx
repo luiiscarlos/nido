@@ -1,7 +1,7 @@
 // shadcn-style wrappers over Radix, only for the parts with hard keyboard and focus behaviour.
 import { t } from "../i18n";
 import { AlertDialog, ContextMenu, DropdownMenu, Switch, Tooltip } from "radix-ui";
-import { Check, type LucideProps } from "lucide-react";
+import { Check, type LucideProps, Tag } from "lucide-react";
 import { type ComponentProps, type ComponentType, type ReactNode, type RefObject, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -38,6 +38,11 @@ export function IconButton({ label, ...props }: { label: string } & ComponentPro
     </Tooltip.Root>
   );
 }
+
+/** The icon of a label, in its colour. The outline takes some of the text's, so that black shows on dark and white on light. */
+export const LabelIcon = ({ color, ...props }: LucideProps) => (
+  <Tag aria-hidden {...props} {...(color && { fill: color, style: { color: `color-mix(in oklab, ${color} 50%, var(--foreground))` } })} />
+);
 
 export function Toggle({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange?: (on: boolean) => void }) {
   return (

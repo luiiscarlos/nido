@@ -82,6 +82,8 @@ pub struct Mailbox {
     pub id: String,
     pub name: String,
     pub role: Option<MailboxRole>,
+    /// The one the person gave it, as `#rrggbb`.
+    pub color: Option<String>,
 }
 
 /// Identidad de un mensaje. `id` es opaco: solo el adaptador del proveedor sabe interpretarlo.

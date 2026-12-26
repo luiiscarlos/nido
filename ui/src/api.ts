@@ -13,6 +13,8 @@ export interface View {
   name?: string | null;
   unread: number;
   place: Place;
+  /** Of a label that has one, as `#rrggbb`. */
+  color?: string | null;
 }
 
 /** A view of the top of the sidebar. They come in the order the person chose. */
@@ -136,6 +138,7 @@ export interface Mailbox {
 }
 
 export interface Label extends Mailbox {
+  color: string | null;
   /** How many of the conversations asked about carry it. */
   threads: number;
 }

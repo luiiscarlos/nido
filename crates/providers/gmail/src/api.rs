@@ -230,6 +230,19 @@ struct Labels {
 struct Label {
     id: String,
     name: String,
+    color: Option<LabelColor>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct LabelColor {
+    background_color: Option<String>,
+}
+
+/// `#rrggbb` or nothing: it ends up in a style of the window.
+fn hex_color(color: String) -> Option<String> {
+    let digits = color.strip_prefix('#')?;
+    (digits.len() == 6 && digits.bytes().all(|b| b.is_ascii_hexdigit())).then_some(color)
 }
 
 #[derive(Deserialize)]
@@ -739,6 +752,7 @@ impl<A: Authenticator + Send + Sync> MailBackend for GmailBackend<A> {
                 },
                 id: l.id,
                 name: l.name,
+                color: l.color.and_then(|c| c.background_color).and_then(hex_color),
             })
             .collect())
     }
@@ -1510,8 +1524,9 @@ mod tests {
                 2 => (429, String::new()),
                 _ => (
                     200,
-                    r#"{"labels":[{"id":"INBOX","name":"INBOX"},{"id":"UNREAD","name":"UNREAD"},
-                        {"id":"Label_1","name":"Facturas"}]}"#
+                    r##"{"labels":[{"id":"INBOX","name":"INBOX"},{"id":"UNREAD","name":"UNREAD"},
+                        {"id":"Label_1","name":"Facturas","color":{"textColor":"#ffffff","backgroundColor":"#16a765"}},
+                        {"id":"Label_2","name":"Mala","color":{"backgroundColor":"red;x:url(//y)"}}]}"##
                         .into(),
                 ),
             }
@@ -1519,7 +1534,9 @@ mod tests {
         .await;
         let boxes = backend.list_mailboxes().await.unwrap();
         assert_eq!(seen.lock().unwrap().len(), 3);
-        assert_eq!(boxes.len(), 2);
+        let colors: Vec<_> = boxes.iter().map(|b| b.color.as_deref()).collect();
+        assert_eq!(colors, [None, Some("#16a765"), None]);
+        assert_eq!(boxes.len(), 3);
         assert_eq!(boxes[0].role, Some(MailboxRole::Inbox));
         assert_eq!((&*boxes[1].id, &*boxes[1].name), ("Label_1", "Facturas"));
 

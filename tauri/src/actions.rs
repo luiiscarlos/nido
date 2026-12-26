@@ -245,6 +245,7 @@ pub fn move_targets(store: &Store, account: String) -> Result<Vec<MailboxDto>, F
 pub struct LabelDto {
     id: String,
     name: String,
+    color: Option<String>,
     /// How many of the conversations asked about carry it, in any of their messages.
     threads: usize,
 }
@@ -272,6 +273,7 @@ pub fn thread_labels(
                 .filter(|t| t.iter().any(|h| h.mailboxes.contains(&m.id)))
                 .count(),
             id: m.id,
+            color: m.color,
         })
         .collect())
 }
@@ -375,6 +377,7 @@ mod tests {
             id: id.into(),
             name: id.into(),
             role,
+            color: None,
         });
         let go = |action: Action, place| {
             let c = relocation(&boxes, &action, place).unwrap();
@@ -407,6 +410,7 @@ mod tests {
             id: id.into(),
             name: name.into(),
             role: None,
+            color: None,
         });
         let mut messages = ["with", "without", "draft"].map(|id| header("a", id, "t", 1));
         messages[0].mailboxes = vec!["Label_1".into()];
