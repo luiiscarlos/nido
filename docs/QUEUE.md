@@ -7,6 +7,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 ## Hechas
 
+- [x] Bajar la RAM en segundo plano: al cerrar con «seguir en segundo plano» se destruye la ventana (el webview) y un bucle en Rust sigue sincronizando, entregando la bandeja de salida y avisando; el icono recrea la ventana. Medido: unos 160 MB con la ventana y 7 MB sin ella · `feat/segundo-plano-sin-webview` (#113)
 - [x] Abrir en nido los enlaces `mailto:` de un correo, y ser el programa de correo de Windows (instalador, `mailto:` desde el sistema y botón en Ajustes) · `feat/mailto` (#112)
 - [x] Firmas, bloque 1 (varias por cuenta, una por defecto, con formato; pestaña «Firmas» en Ajustes y menú «Firma» en el redactor) y, en la misma rama, los arreglos del redactor: destinatarios como insignias, «Responder a», barra de formato, filas Cc/Cco que se cierran, «Seleccionar» en el listado y acciones centradas · `feat/firmas-y-redactor` (#111)
 - [x] Firmas, bloque 3: una imagen incrustada en la firma (PNG, JPEG o GIF, cifrada en la base y sin metadatos) y plantillas propias con huecos `{{…}}`, por cuenta · `feat/firmas-y-redactor`
