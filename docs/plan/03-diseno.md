@@ -52,7 +52,7 @@ Silenciar hilos (2026-12-20):
 - Si se silencia con la primera descarga a medias, lo anterior del hilo que aún no haya bajado se queda en la bandeja.
 - Lo silenciado sin leer sigue contando en «No leídos». «Dejar de silenciar» no devuelve nada a la bandeja; lo que devuelvas tú se queda allí.
 
-Seleccionar (2026-12-24): se empieza desde el menú contextual de un correo o con el botón «Seleccionar» de arriba del listado (con fondo, a la izquierda del filtro, fuera de su grupo). El título de la lista pasa a «N seleccionados». «Seleccionar todo» marca la vista entera, también lo no cargado; una acción sobre muchas enseña el avance y se puede parar, y lo que falte sigue marcado (2026-12-26). Va conversación a conversación: con miles tarda. Mientras se selecciona, ese botón pasa a «Cancelar», el filtro se pliega con una transición de ancho (`ListTools` con `gone`) y «Seleccionar todo» está en el menú Opciones; la fila de debajo del buscador ya no existe. Las acciones de arriba del panel de lectura van en una rejilla de tres columnas (`main.tsx`) para quedar en el centro del panel y no en el de lo que sobra entre «Redactar» y los botones de la ventana.
+Seleccionar (2026-12-24): se empieza desde el menú contextual de un correo o con el botón «Seleccionar» de arriba del listado (con fondo, a la izquierda del filtro, fuera de su grupo). El título de la lista pasa a «N seleccionados». «Seleccionar todo» marca la vista entera, también lo no cargado; una acción sobre muchas enseña el avance y se puede parar, y lo que falte sigue marcado; Esc y «Cancelar» también la paran, y no empieza otra hasta que termina (2026-12-26). Va conversación a conversación: con miles tarda. Mientras se selecciona, ese botón pasa a «Cancelar», el filtro se pliega con una transición de ancho (`ListTools` con `gone`) y «Seleccionar todo» está en el menú Opciones; la fila de debajo del buscador ya no existe. Las acciones de arriba del panel de lectura van en una rejilla de tres columnas (`main.tsx`) para quedar en el centro del panel y no en el de lo que sobra entre «Redactar» y los botones de la ventana.
 
 Ajustes → Acerca de (2026-12-20): página nueva en «Interfaz», con las licencias de terceros.
 
@@ -95,10 +95,10 @@ Luis comenta la app entera, dibujada 1:1 en un artefacto, y los cambios pasan al
 - **Enlaces:** un menú sobre el enlace con la dirección completa y «Abrir», en lugar del diálogo.
 - **Sin correo abierto:** el pájaro y «Selecciona un correo para leerlo», o lo que se esté viendo (selección, búsqueda, bandeja de salida, papelera vacía).
 - **Redactor:** firma (siempre visible), Cc, Cco y «Responder a» junto a «Para», fuera del tabulador; en el pie, «Adjuntar» y el corrector, solo con icono.
-- **Desplazamiento suave** (`ui/src/smoothScroll.ts`): la rueda del ratón se desliza; el panel táctil, el teclado y la barra siguen como los da el sistema. Encendido de serie, se apaga en Ajustes → Apariencia y no actúa con «reducir movimiento».
+- **Desplazamiento suave** (`ui/src/smoothScroll.ts`): la rueda del ratón se desliza; el panel táctil, el teclado y la barra siguen como los da el sistema. La lista solo se vuelve a dibujar cada cuatro filas, no en cada fotograma. Encendido de serie, se apaga en Ajustes → Apariencia y no actúa con «reducir movimiento».
 - **Animaciones** (`ui/src/theme.css`): `page-in` al abrir un mensaje o el redactor y `menu-in` en los menús. Con «reducir movimiento» no hay ninguna.
 
-Dibujado y sin hacer: saltar a una fecha, en la cola. Los iconos o fotos reales de los remitentes quedan fuera: pedirlos por red revela qué se lee.
+Dibujado y sin hacer: saltar a una fecha, en la cola. La imagen del remitente (contactos de Google, logos conocidos e iconos por tipo) también está en la cola; los servicios externos de logos quedan fuera, porque revelan quién escribe.
 
 ## Funciones
 
