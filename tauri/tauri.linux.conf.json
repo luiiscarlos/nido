@@ -3,6 +3,7 @@
   "bundle": {
     "targets": ["deb"],
     "category": "Productivity",
+    "fileAssociations": [{ "ext": ["eml"], "mimeType": "message/rfc822" }],
     "shortDescription": "Cliente de correo"
   }
 }

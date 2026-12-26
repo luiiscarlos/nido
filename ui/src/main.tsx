@@ -4,7 +4,7 @@ import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { type AccountBoxes, type Action, type Filters, type SearchResults, type Sort, type Thread, type UnifiedView, type Waiting, api } from "./api";
+import { type AccountBoxes, type Action, type FileMessage, type Filters, type SearchResults, type Sort, type Thread, type UnifiedView, type Waiting, api } from "./api";
 import { Sidebar } from "./Sidebar";
 import { Settings, type Tab } from "./Settings";
 import { currentNotices, useAppearance, useReading, useWriting } from "./preferences";
@@ -14,7 +14,7 @@ import { SquarePen } from "lucide-react";
 import { Resizer, WindowControls, slide, useColumns } from "./components/frame";
 import { Onboarding } from "./Onboarding";
 import { Outbox } from "./Outbox";
-import { Reader, Slot, Toolbar } from "./Reader";
+import { FileReader, Reader, Slot, Toolbar } from "./Reader";
 import { Confirm, IconButton, btn } from "./components/ui";
 import { listen } from "@tauri-apps/api/event";
 import { Toast, Toasts } from "./components/Toast";
@@ -614,7 +614,20 @@ function App() {
     const start = accounts?.[0] ? mailto(link, accounts[0]) : null;
     if (start) unlessWriting(() => compose(start));
   };
+  // A `.eml` file that the system hands to Nido. Shown until something else is opened. `n`: each one is a new view.
+  const [file, setFile] = useState<(FileMessage & { n: number }) | null>(null);
+  const files = useRef(0);
+  const showFile = useRef<(file: FileMessage) => void>(() => {});
+  showFile.current = (file) => unlessWriting(() => { setOpen(null); setFile({ ...file, n: ++files.current }); });
+  useEffect(() => { if (open) setFile(null); }, [open]);
   const firstAccount = accounts?.[0] ?? null;
+  useEffect(() => {
+    if (!firstAccount) return;
+    const take = () => void api.takeFile().then((file) => file && showFile.current(file), (e) => setError(String(e)));
+    take();
+    const listening = listen("file-arrived", take);
+    return () => void listening.then((stop) => stop());
+  }, [firstAccount]);
   useEffect(() => {
     if (!firstAccount) return;
     const take = () => void api.takeMailto().then((link) => link && incoming.current(link)).catch(() => {});
@@ -668,7 +681,7 @@ function App() {
     if (accounts.length === 0) setWelcome(true);
   }, [accounts]);
   // Without a pane of its own, what is read or written takes the place of the list.
-  const covering = pane === "hidden" && (open !== null || draft !== null || welcome);
+  const covering = pane === "hidden" && (open !== null || file !== null || draft !== null || welcome);
   const reader = useRef<HTMLElement>(null);
   const opener = useRef<Element | null>(null);
   // What had the focus is no longer on screen. A form takes it by itself.
@@ -677,7 +690,7 @@ function App() {
     if (!covering) {
       if (opener.current instanceof HTMLElement) opener.current.focus();
       opener.current = null;
-    } else if (open && !draft) reader.current?.focus();
+    } else if ((open || file) && !draft) reader.current?.focus();
   }, [covering, draft === null]);
   const go = (v: string) => {
     setView(v);
@@ -710,6 +723,7 @@ function App() {
     if (pane !== "hidden" || settings || draft) return;
     opener.current = null; // the focus goes elsewhere
     setOpen(null);
+    setFile(null);
   };
 
   return (
@@ -908,7 +922,18 @@ function App() {
       >
         {pane === "bottom" && <Resizer label={t("Alto de la lista")} column={columns.rows} />}
         {draft && !inline && <Slot host={host} className="contents" />}
-        {(!draft || inline) && accounts?.length !== 0 && (
+        {!draft && !open && file && firstAccount && (
+          <FileReader
+            key={file.n}
+            file={file}
+            account={firstAccount}
+            onCompose={(start) => unlessWriting(() => compose(start))}
+            onSearch={(text) => { setQuery(text.slice(0, 500)); uncover(); }}
+            onNote={setNote}
+            onClose={() => setFile(null)}
+          />
+        )}
+        {(!draft || inline) && accounts?.length !== 0 && (open || !file) && (
           <Reader
             open={open}
             boxes={groups.flatMap((g) => g.boxes)}
