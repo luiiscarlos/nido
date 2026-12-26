@@ -1,7 +1,7 @@
 import { t } from "./i18n";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { held, stays } from "./closing";
+import { held, keepBeforeGoing, stays } from "./closing";
 import { type Contact, type Draft, type Message, type OpenDraft, type Signature, api } from "./api";
 import { ChevronDown, Paperclip, Signature as SignatureIcon, X } from "lucide-react";
 import { Menu, btn } from "./components/ui";
@@ -414,6 +414,10 @@ export function Composer({ start, accounts, control, onClose, onLeave, onUnqueue
   // Closing the window waits for the draft. If it cannot be saved, closing again leaves anyway.
   const leaving = useRef(onLeave);
   leaving.current = onLeave;
+  useEffect(() => {
+    keepBeforeGoing(() => queued(keep));
+    return () => keepBeforeGoing(null);
+  }, []);
   const unsaved = (e: unknown) => t("No se ha podido guardar el borrador: {error}.", { error: String(e) });
   useEffect(() => {
     const listening = getCurrentWindow().onCloseRequested(async (event) => {

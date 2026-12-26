@@ -4,12 +4,11 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 - [ ] (parada, a la espera de Luis) Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga. También enviar una respuesta y un reenvío, y silenciar un hilo y ver que la respuesta siguiente se archiva al sincronizar; responder a un correo que pida otra dirección; las notificaciones y sus botones, también desde el centro de notificaciones; y cerrar la ventana con cada una de las tres opciones y volver desde el icono
 - [ ] (parada, a la espera de Luis) Probar los instaladores: abrir nido en Linux (ventana, icono, notificaciones y sesión guardada) y en un Windows de 32 bits
-- [ ] Bajar la RAM en segundo plano: al cerrar con «seguir en segundo plano», destruir la ventana (el webview) en lugar de ocultarla, y dejar solo el proceso Rust con el icono; llevar la sincronización y los avisos de correo a Rust para que no dependan de la ventana. Medir antes y después la RAM (suma de `msedgewebview2.exe`)
 
 ## Hechas
 
-- [x] Abrir en nido los enlaces `mailto:` de un correo, y ser el programa de correo de Windows (instalador, `mailto:` desde el sistema y botón en Ajustes) · `feat/mailto`
-- [x] Firmas, bloque 1 (varias por cuenta, una por defecto, con formato; pestaña «Firmas» en Ajustes y menú «Firma» en el redactor) y, en la misma rama, los arreglos del redactor: destinatarios como insignias, «Responder a», barra de formato, filas Cc/Cco que se cierran, «Seleccionar» en el listado y acciones centradas · `feat/firmas-y-redactor` (a la espera de integrar #110 para abrir el PR)
+- [x] Abrir en nido los enlaces `mailto:` de un correo, y ser el programa de correo de Windows (instalador, `mailto:` desde el sistema y botón en Ajustes) · `feat/mailto` (#112)
+- [x] Firmas, bloque 1 (varias por cuenta, una por defecto, con formato; pestaña «Firmas» en Ajustes y menú «Firma» en el redactor) y, en la misma rama, los arreglos del redactor: destinatarios como insignias, «Responder a», barra de formato, filas Cc/Cco que se cierran, «Seleccionar» en el listado y acciones centradas · `feat/firmas-y-redactor` (#111)
 - [x] Firmas, bloque 3: una imagen incrustada en la firma (PNG, JPEG o GIF, cifrada en la base y sin metadatos) y plantillas propias con huecos `{{…}}`, por cuenta · `feat/firmas-y-redactor`
 - [x] Firmas, bloque 2: plantillas de firma, con galería, formulario y vista previa en vivo (`plan/07-firmas.md`) · `feat/firmas-y-redactor`
 - [x] Aviso con botón en lugar de ventana negra si algo falla al pintar (`ErrorBoundary`), y tope al bucle de `FormatBar` («Maximum update depth exceeded» en la app real) · `feat/firmas-y-redactor`

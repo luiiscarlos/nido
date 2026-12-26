@@ -1,8 +1,8 @@
 //! The icon next to the clock, for when the window closes but nido goes on receiving mail.
 
+use tauri::AppHandle;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, Manager};
 
 use nido_domain::model::Language;
 
@@ -10,11 +10,7 @@ const ID: &str = "nido";
 
 /// Brings the window back, wherever it is.
 pub fn to_front(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.show();
-        let _ = window.unminimize();
-        let _ = window.set_focus();
-    }
+    crate::background::open(app);
 }
 
 /// Puts the icon, or changes the language of the one there is.
@@ -36,9 +32,7 @@ pub fn put(app: &AppHandle, language: Language) -> tauri::Result<()> {
         .on_menu_event(|app, event| match event.id().as_ref() {
             "open" => to_front(app),
             // The window closes itself: it may have a draft to save first.
-            "quit" => {
-                let _ = app.emit("quit", ());
-            }
+            "quit" => crate::background::quit(app),
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {
