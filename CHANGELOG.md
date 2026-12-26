@@ -30,7 +30,7 @@ Newest first. Each published version has its `v*` tag and its page on GitHub *Re
 - Conversations can carry a flag, apart from the star, and the "Flagged" mailbox gathers them (turn it on with "Edit" in the sidebar). Flags are kept only on this computer.
 - Gmail labels show their colour in the sidebar, in "Label as…" and in the open message, from the next sync.
 - "Jump to a date…" in the options menu of the list opens a calendar and starts the list at that day.
-- The menu of a message has "Print…", with who sent it, to whom and when, and "Download as .eml", which saves the message as it was received in Downloads. Pictures that are blocked are not loaded to print it. Menus no longer scroll when they fit in the window.
+- The menu of a message has "Print…", with who sent it, to whom and when. On Windows it opens a screen with a preview of the pages, the printer, copies, pages, orientation, colour and sides, and "Save as PDF"; "More options…" opens the system dialog, which is the one used on Linux. "Download as .eml" saves the message as it was received in Downloads. Pictures that are blocked are not loaded to print it. Menus no longer scroll when they fit in the window.
 
 ### Changes
 - Replying and forwarding happen under the conversation, with the whole composer, instead of taking the pane; the conversation stays in sight. Reply, Reply all and Forward are now at the top, before Archive.

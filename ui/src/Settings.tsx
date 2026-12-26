@@ -2,7 +2,7 @@ import { type LanguageChoice, type Text, t, viewName } from "./i18n";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, BookOpen, ChevronDown, Inbox, Info, LogOut, type LucideIcon, PenLine, Plus, RefreshCw, Search, Shield, Signature, Square, Sun, Trash2, User, X } from "lucide-react";
 import { type Notices, type View, type Waiting, api } from "./api";
-import { Confirm, IconButton, Menu, Modal, Toggle, btn } from "./components/ui";
+import { Confirm, IconButton, Menu, Modal, Radios, Row, Toggle, btn } from "./components/ui";
 import { type Closing, type MarkRead, type Pane, type Theme, type Undo, type useReading, type useWriting } from "./preferences";
 import { type Clock, fold, size } from "./format";
 import { AddAccount } from "./AddAccount";
@@ -81,55 +81,11 @@ const notices: { id: Notices; name: Text }[] = [
   { id: "off", name: "No avisar" },
 ];
 
-/** One of a few options, all on screen. Arrows move through them and choose, as in any radio group. */
-function Radios<T extends string>({ label, options, value, onChange, className, children }: {
-  label: string;
-  options: { id: T; name: string }[];
-  value: T;
-  onChange: (id: T) => void;
-  className: string;
-  children: (option: { id: T; name: string }) => React.ReactNode;
-}) {
-  return (
-    <div
-      role="radiogroup"
-      aria-label={label}
-      className="flex gap-0.5"
-      onKeyDown={(e) => {
-        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-        if (!step) return;
-        e.preventDefault();
-        const next = (options.findIndex((o) => o.id === value) + step + options.length) % options.length;
-        onChange(options[next].id);
-        e.currentTarget.querySelectorAll<HTMLElement>("[role=radio]")[next]?.focus();
-      }}
-    >
-      {options.map((o) => (
-        <button key={o.id} role="radio" aria-checked={value === o.id} tabIndex={value === o.id ? 0 : -1} onClick={() => onChange(o.id)} className={className}>
-          {children(o)}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 /** Every word of `query` starts a word of `text`, ignoring case and accents. */
 const matches = (text: string, query: string) => {
   const words = fold(text).split(/\s+/);
   return fold(query).split(/\s+/).filter(Boolean).every((q) => words.some((w) => w.startsWith(q)));
 };
-
-function Row({ name, description, children }: { name: string; description?: string; children: React.ReactNode }) {
-  return (
-    <div className="flex min-h-12 items-center gap-6 border-b border-border py-[9px]">
-      <span className="min-w-0 flex-1">
-        <span className="block text-[13.5px] [overflow-wrap:anywhere]">{name}</span>
-        {description && <span className="block text-xs leading-[1.45] text-subtle-foreground">{description}</span>}
-      </span>
-      {children}
-    </div>
-  );
-}
 
 /** Each in its own language, to find it from any other. */
 const nameOfLanguage = (code: string) => {
@@ -473,19 +429,19 @@ export function Settings(p: Props) {
               <>
                 <Section title={t("Idioma y hora")}>
                   <Row name={t("Idioma de la app")} description={t("Sistema: el de tu equipo o, si Nido no lo tiene, inglés.")}>
-                    <Radios label={t("Idioma de la app")} options={languages()} value={p.language} onChange={p.onLanguage} className="h-7 rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground">
+                    <Radios label={t("Idioma de la app")} options={languages()} value={p.language} onChange={p.onLanguage} className={btn.choice}>
                       {(o) => o.name}
                     </Radios>
                   </Row>
                   <Row name={t("Formato de hora")} description={t("Cómo se ven las horas en la lista y en los correos.")}>
-                    <Radios label={t("Formato de hora")} options={clocks.map((o) => ({ ...o, name: t(o.name) }))} value={p.clock} onChange={p.onClock} className="h-7 whitespace-nowrap rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground">
+                    <Radios label={t("Formato de hora")} options={clocks.map((o) => ({ ...o, name: t(o.name) }))} value={p.clock} onChange={p.onClock} className={btn.choice}>
                       {(o) => o.name}
                     </Radios>
                   </Row>
                 </Section>
                 <Section title={t("Aspecto")}>
                   <Row name={t("Tema")} description={t("Claro, oscuro o el que use Windows.")}>
-                    <Radios label={t("Tema")} options={themes.map((o) => ({ ...o, name: t(o.name) }))} value={p.theme} onChange={p.onTheme} className="h-7 rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground">
+                    <Radios label={t("Tema")} options={themes.map((o) => ({ ...o, name: t(o.name) }))} value={p.theme} onChange={p.onTheme} className={btn.choice}>
                       {(o) => o.name}
                     </Radios>
                   </Row>
@@ -510,7 +466,7 @@ export function Settings(p: Props) {
                     </Radios>
                   </Row>
                   <Row name={t("Al cerrar la ventana")}>
-                    <Radios label={t("Al cerrar la ventana")} options={closings.map((o) => ({ ...o, name: t(o.name) }))} value={p.closing} onChange={p.onClosing} className="h-7 whitespace-nowrap rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground">
+                    <Radios label={t("Al cerrar la ventana")} options={closings.map((o) => ({ ...o, name: t(o.name) }))} value={p.closing} onChange={p.onClosing} className={btn.choice}>
                       {(o) => o.name}
                     </Radios>
                   </Row>
@@ -528,12 +484,12 @@ export function Settings(p: Props) {
             {p.tab === "reading" && (
               <Section title={t("Mensajes")}>
                 <Row name={t("Marcar como leído")} description={t("Al abrir un correo o cuando lleva ese tiempo abierto. También se marca en el servidor.")}>
-                  <Radios label={t("Marcar como leído")} options={markReads.map((o) => ({ ...o, name: t(o.name) }))} value={p.reading.markRead} onChange={p.reading.setMarkRead} className="h-7 whitespace-nowrap rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground">
+                  <Radios label={t("Marcar como leído")} options={markReads.map((o) => ({ ...o, name: t(o.name) }))} value={p.reading.markRead} onChange={p.reading.setMarkRead} className={btn.choice}>
                     {(o) => o.name}
                   </Radios>
                 </Row>
                 <Row name={t("Avisos de correo nuevo")}>
-                  <Radios label={t("Avisos de correo nuevo")} options={notices.map((o) => ({ ...o, name: t(o.name) }))} value={p.reading.notices} onChange={p.reading.setNotices} className="h-7 whitespace-nowrap rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground">
+                  <Radios label={t("Avisos de correo nuevo")} options={notices.map((o) => ({ ...o, name: t(o.name) }))} value={p.reading.notices} onChange={p.reading.setNotices} className={btn.choice}>
                     {(o) => o.name}
                   </Radios>
                 </Row>
@@ -543,7 +499,7 @@ export function Settings(p: Props) {
               <>
               <Section title={t("Envío")}>
                 <Row name={t("Deshacer el envío")} description={t("Cuánto espera un mensaje en la bandeja de salida tras pulsar Enviar, por si te arrepientes.")}>
-                  <Radios label={t("Deshacer el envío")} options={undos.map((o) => ({ ...o, name: t(o.name) }))} value={p.writing.undo} onChange={p.writing.setUndo} className="h-7 whitespace-nowrap rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground">
+                  <Radios label={t("Deshacer el envío")} options={undos.map((o) => ({ ...o, name: t(o.name) }))} value={p.writing.undo} onChange={p.writing.setUndo} className={btn.choice}>
                     {(o) => o.name}
                   </Radios>
                 </Row>

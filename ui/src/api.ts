@@ -111,6 +111,24 @@ export interface Recipients {
   replyKnown: boolean;
 }
 
+export interface Printers {
+  /** The number of what is being printed. */
+  n: number;
+  printers: string[];
+  default: string | null;
+}
+
+export interface PrintOptions {
+  /** `null`: to a PDF in Downloads. */
+  printer: string | null;
+  copies: number;
+  /** Like `1-3, 5`. Empty: all. */
+  pages: string;
+  landscape: boolean;
+  color: boolean;
+  bothSides: boolean;
+}
+
 /** As in `crates/app/src/senders.rs`. */
 export type SenderKind = "shopping" | "money" | "travel" | "leisure" | "social" | "services";
 
@@ -350,6 +368,15 @@ export const api = {
   /** That message, with its remote pictures. */
   filePictures: (n: number) => call<Message>("file_pictures", { n }),
   saveFromFile: (n: number, index: number) => call<string>("save_from_file", { n, index }),
+  /** Opens a page to print it. `null`: this system has only its own dialog. */
+  printOpen: (html: string) => call<Printers | null>("print_open", { html }),
+  /** Works out what it will look like, and resolves with how many pages it has. */
+  printPreview: (n: number, landscape: boolean) => call<number>("print_preview", { n, landscape }),
+  /** A page of the preview, from 0, as a `data:` address. */
+  printPage: (n: number, page: number) => call<string>("print_page", { n, page }),
+  /** Resolves with the name of the file if it is saved as a PDF. */
+  printSend: (n: number, title: string, options: PrintOptions) => call<string | null>("print_send", { n, title, options }),
+  printClose: (n: number) => call<void>("print_close", { n }),
   /** Windows: the page where the person makes Nido the program for `mailto:` links. */
   openDefaultApps: () => call<void>("open_default_apps"),
   cancelLogin: () => call<void>("cancel_login"),

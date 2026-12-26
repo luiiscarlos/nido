@@ -11,6 +11,7 @@ mod navigation;
 mod notices;
 mod outbox;
 mod photos;
+mod print;
 mod session;
 mod signatures;
 mod spelling;
@@ -790,6 +791,13 @@ fn main() {
         .manage(mailto::Waiting::default())
         .manage(files::Waiting::default())
         .manage(files::Opened::default())
+        .manage(print::Printing::default())
+        .register_uri_scheme_protocol(print::SCHEME, print::document)
+        .on_window_event(|window, event| {
+            if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
+                print::close_all(window.app_handle());
+            }
+        })
         .setup(|app| {
             // Started by the system to open a link or a file: the window asks for it once it is ready.
             let args: Vec<_> = std::env::args_os()
@@ -825,6 +833,11 @@ fn main() {
             files::take_file,
             files::file_pictures,
             files::save_from_file,
+            print::print_open,
+            print::print_preview,
+            print::print_page,
+            print::print_send,
+            print::print_close,
             cancel_login,
             send,
             save_draft,

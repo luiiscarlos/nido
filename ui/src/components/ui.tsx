@@ -13,6 +13,8 @@ export const btn = {
   secondary: `${pill} h-8 px-4 text-[13px] font-medium bg-secondary hover:bg-accent`,
   primary: `${pill} h-8 px-5 text-[13px] font-medium bg-primary text-primary-foreground hover:opacity-90`,
   soft: `${pill} h-8 px-4 text-[13px] font-medium bg-primary/6 text-primary hover:bg-primary/14`,
+  /** One of `Radios`. */
+  choice: "h-7 whitespace-nowrap rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground",
   icon: `${pill} size-8 justify-center hover:bg-accent`,
   /** On a background of its own, like `soft`. */
   round: `${pill} size-8 justify-center bg-primary/6 hover:bg-primary/14`,
@@ -220,10 +222,55 @@ export function MenuAt({ at, label, heading, groups, onClose }: { at: DOMRect; l
   );
 }
 
+/** One of a few options, all on screen. Arrows move through them and choose, as in any radio group. */
+export function Radios<T extends string>({ label, options, value, onChange, className, children }: {
+  label: string;
+  options: { id: T; name: string }[];
+  value: T;
+  onChange: (id: T) => void;
+  className: string;
+  children: (option: { id: T; name: string }) => ReactNode;
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="flex gap-0.5"
+      onKeyDown={(e) => {
+        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        const next = (options.findIndex((o) => o.id === value) + step + options.length) % options.length;
+        onChange(options[next].id);
+        e.currentTarget.querySelectorAll<HTMLElement>("[role=radio]")[next]?.focus();
+      }}
+    >
+      {options.map((o) => (
+        <button key={o.id} type="button" role="radio" aria-checked={value === o.id} tabIndex={value === o.id ? 0 : -1} onClick={() => onChange(o.id)} className={className}>
+          {children(o)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** A setting: what it is and, on its right, its control. */
+export function Row({ name, description, children }: { name: string; description?: string; children: ReactNode }) {
+  return (
+    <div className="flex min-h-12 items-center gap-6 border-b border-border py-[9px]">
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13.5px] [overflow-wrap:anywhere]">{name}</span>
+        {description && <span className="block text-xs leading-[1.45] text-subtle-foreground">{description}</span>}
+      </span>
+      {children}
+    </div>
+  );
+}
+
 /** A dialog that a click outside does not close; Escape does. */
 export function Modal({ title, description, className, children, onClose }: {
   title: string;
-  description: ReactNode;
+  description?: ReactNode;
   /** Its width. */
   className: string;
   children: ReactNode;
@@ -241,16 +288,21 @@ export function Modal({ title, description, className, children, onClose }: {
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-40 bg-background/62 backdrop-blur-[2px]" />
         <AlertDialog.Content
+          {...(!description && { "aria-describedby": undefined })}
+          // Radix only looks for its own Cancel, which takes the focus after this if there is one.
+          onOpenAutoFocus={(e) => (e.currentTarget as HTMLElement).focus()}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
             if (before instanceof HTMLElement) before.focus();
           }}
-          className={`fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-accent bg-popover px-5 pb-4 pt-5 shadow-xl ${className}`}
+          className={`fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-accent bg-popover px-5 pb-4 pt-5 shadow-xl outline-none! ${className}`}
         >
           <AlertDialog.Title className="text-[15px] font-[650] leading-[1.35]">{title}</AlertDialog.Title>
-          <AlertDialog.Description asChild>
-            <div className="mt-2.5 text-[13px] text-muted-foreground">{description}</div>
-          </AlertDialog.Description>
+          {description && (
+            <AlertDialog.Description asChild>
+              <div className="mt-2.5 text-[13px] text-muted-foreground">{description}</div>
+            </AlertDialog.Description>
+          )}
           {children}
         </AlertDialog.Content>
       </AlertDialog.Portal>
