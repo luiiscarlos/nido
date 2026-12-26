@@ -9,42 +9,30 @@ Con «Fotos de contacto» encendido (apagado de serie), la lista y el mensaje mu
 
 No se pregunta a ningún servicio externo de logos.
 
-## Decisiones de Luis, antes de programar
+## Estado
 
-1. **Permiso de Google.** `contacts.readonly` da los contactos guardados, con sus direcciones y fotos. Hay otro aparte, `contacts.other.readonly`, para las personas a las que se ha escrito sin guardarlas. *Recomendado:* solo el primero; es lo mínimo que hace falta.
-2. **Cuándo se pide.** *Recomendado:* solo al encender «Fotos de contacto», con un botón por cuenta, y no a todo el mundo al iniciar sesión. Quien no lo use no ve cambiar sus permisos.
-3. **Logos de marcas.** Que un archivo tenga licencia libre no da derecho a usar la marca: cada una tiene sus normas. *Recomendado:* una primera entrega con fotos, iconos por tipo e iniciales, y los logos después, revisados uno a uno.
+Hechos el 1, el 3 y el 4. Los logos quedan para una segunda entrega (`QUEUE.md`): que un archivo tenga licencia libre no da derecho a usar la marca, y cada una tiene sus normas.
 
-## Permisos y verificación
+## Permiso
 
-- Falta confirmar en la consola de Google Cloud si `contacts.readonly` cuenta como permiso sensible: la documentación consultada no lo dice con claridad. Si lo es, se suma a la verificación pendiente (`plan/02`, bloque A). El de Gmail ya la exige.
-- El permiso se añade en la consola y en la pantalla de consentimiento. Las cuentas ya conectadas inician sesión otra vez si lo quieren.
-- Si se deniega, todo sigue igual: iconos e iniciales.
+- `contacts.readonly`, solo para los contactos guardados. Se pide al conectar la cuenta (decisión de Luis, 2026-12-26) y se puede rechazar: lo demás funciona igual (`OAuthConfig.optional_scopes`).
+- Las cuentas ya conectadas lo dan al volver a añadirlas en Ajustes → Cuentas; no se borra nada. Si falta, la ventana lo avisa.
+- **Pendiente de Luis, antes de publicar:** activar la People API en Google Cloud, añadir el permiso a la pantalla de consentimiento y ver si cuenta como sensible. Si lo es, se suma a la verificación (`plan/02`, bloque A).
 
 ## Contactos
 
-- People API, `people.connections.list`, con `personFields=emailAddresses,photos` y páginas de hasta 1000. Nada más: ni teléfonos ni notas.
-- Se guarda el `syncToken` para pedir solo los cambios. Caduca a los 7 días; entonces se vuelve a pedir todo.
-- Las fotos genéricas de Google no se guardan: vale más la inicial.
-- La descarga de las fotos solo acepta `https` y servidores de Google, sin mandar el token de acceso, con tope de tamaño y de tiempo. Se comprueba que es una imagen con el código que ya limpia las de las firmas.
-- Dirección y foto se guardan en la base cifrada, por cuenta, y se borran al quitar la cuenta o al apagar la opción.
-- La ventana recibe la imagen desde Rust, nunca su dirección.
+- `people.connections.list` con `personFields=emailAddresses,photos`: ni teléfonos ni notas. Hasta 10.000 contactos.
+- Se piden al abrir la ventana, al encender la opción y al añadir una cuenta. Solo se descargan las fotos nuevas o cambiadas; las que dibuja Google con una letra, no.
+- La foto se baja solo por `https` de `*.googleusercontent.com`, sin el token de acceso y con tope de 256 KB, y pasa por el código que ya comprueba y limpia las imágenes de las firmas.
+- Se guardan en la base cifrada (`contact_photos`) y se borran al quitar la cuenta o apagar la opción. La ventana recibe la imagen, no su dirección.
 
-## Logos e iconos
+## Iconos por tipo
 
-- **Quién es de verdad:** cualquiera puede escribir un remitente falso. El logo solo sale si el servidor de correo de la cuenta confirma al remitente (`Authentication-Results` con DMARC correcto para ese dominio). Solo vale la cabecera que pone ese servidor: el mensaje puede traer otras inventadas. Hoy nido no la guarda; hace falta una migración, y los correos ya descargados se quedan sin logo hasta volver a pedirla.
-- **Dominio:** el exacto o un subdominio. `banco.example` vale para `avisos.banco.example`, no para `banco.example.otro.test`.
-- **Correo personal** (`gmail.com`, `icloud.com`, `outlook.com`…): nunca logo ni icono.
-- **Iconos por tipo:** de Lucide, que ya está en la app. También piden remitente confirmado: un icono de banco da confianza.
-- La lista de dominios es un archivo propio, escrito a mano.
-
-## Piezas
-
-- `domain`: puerto para los contactos con foto, y si el remitente está confirmado en `MessageHeader`.
-- `gmail`: People API y lectura de `Authentication-Results`. En `imap`, solo esto último.
-- `store`: migración con las fotos y el remitente confirmado.
-- `ui`: una sola pieza para la imagen, usada en la lista y en el mensaje.
+- Lista propia en `crates/app/src/senders.rs`: dominio exacto o un subdominio suyo. Sin dominios de correo personal.
+- **Solo con el remitente confirmado**, porque un icono de banco da confianza y cualquiera puede escribir un remitente falso. En Gmail, si su cabecera `Authentication-Results` dice que DMARC es correcto para ese dominio. Se mira solo la primera, la que pone Gmail, y se descarta si lleva comillas o dos resultados.
+- En IMAP no hay iconos: no se sabe qué servidor escribió la cabecera.
+- Los correos descargados antes de esta versión se quedan con la inicial.
 
 ## Pruebas
 
-Remitente falso con cabecera inventada, dominio parecido, subdominio, foto que no es imagen, foto demasiado grande, permiso denegado, cuenta quitada. La prueba con contactos reales la hace Luis.
+Con servidores de mentira: remitente falso con cabecera inventada, dominio parecido, subdominio, foto que no es imagen, foto demasiado grande, permiso denegado, cuenta quitada. La prueba con contactos reales la hace Luis.

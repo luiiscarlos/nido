@@ -1,6 +1,6 @@
 # Plan 09 · Búsqueda con palabras reservadas
 
-El buscador de siempre entiende además condiciones. Sin pantalla nueva: se escriben en el mismo campo.
+El buscador de siempre entiende además condiciones, escritas en el mismo campo. Al entrar en él vacío, o con la flecha abajo, sale la lista de palabras con un ejemplo de cada una; al pulsar una, se escribe.
 
 ## Lo que se puede escribir
 
@@ -31,4 +31,4 @@ El buscador de siempre entiende además condiciones. Sin pantalla nueva: se escr
 
 ## Fuera
 
-Negación (`-palabra`), paréntesis, nombres de las palabras en español y sugerencias al escribir.
+Negación (`-palabra`), paréntesis, nombres de las palabras en español y sugerencias de valores al escribir.
