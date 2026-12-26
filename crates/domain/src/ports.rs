@@ -381,6 +381,7 @@ mod tests {
                 id: "INBOX".into(),
                 name: "INBOX".into(),
                 role: Some(MailboxRole::Inbox),
+                color: None,
             }])
         }
         async fn sync(&self, cursor: Option<&SyncCursor>) -> Result<SyncPage> {

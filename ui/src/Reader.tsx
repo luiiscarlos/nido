@@ -5,7 +5,7 @@ import { type Action, type Mailbox, type Message, type View, api } from "./api";
 import { initial, longDate, size } from "./format";
 import { type Start, forwardAttachedOf, forwardOf, replyAllTo, replyTo, resume } from "./Composer";
 import { Archive, ArchiveX, ArrowLeft, Bell, BellOff, ChevronDown, ChevronRight, Copy, Ellipsis, File, FileDown, FolderInput, Forward, Moon, OctagonAlert, Paperclip, PenLine, Pin, PinOff, Printer, Reply, ReplyAll, Search, SquarePen, Star, StarOff, Sun, Tag, Trash2 } from "lucide-react";
-import { IconButton, Menu, MenuAt, type MenuItem, btn } from "./components/ui";
+import { IconButton, LabelIcon, Menu, MenuAt, type MenuItem, btn } from "./components/ui";
 import { useDark } from "./preferences";
 import { LabelsAt } from "./LabelMenu";
 import { byAddress, mailto, mailtoOf } from "./mailto";
@@ -647,7 +647,10 @@ export function Reader({ open, boxes, stamp, acting, onAct, onCompose, onSearch,
         {labels.length > 0 && (
           <ul className="flex min-w-0 flex-wrap gap-1.5" aria-label={t("Etiquetas")}>
             {labels.map((b) => (
-              <li key={b.id} title={viewName(b)} className="max-w-60 truncate rounded-full bg-muted px-3 text-[11.5px] leading-6 text-muted-foreground">{viewName(b)}</li>
+              <li key={b.id} title={viewName(b)} className="flex max-w-60 items-center gap-1.5 rounded-full bg-muted px-3 text-[11.5px] leading-6 text-muted-foreground">
+                {b.color && <LabelIcon color={b.color} size={12} className="shrink-0" />}
+                <span className="truncate">{viewName(b)}</span>
+              </li>
             ))}
           </ul>
         )}

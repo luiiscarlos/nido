@@ -624,6 +624,7 @@ impl<A: Authenticator + Send + Sync> MailBackend for ImapBackend<A> {
                 id: f.raw,
                 name: f.name,
                 role: f.role,
+                color: None,
             })
             .collect())
     }

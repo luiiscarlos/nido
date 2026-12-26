@@ -36,6 +36,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0012_signature_images.sql"),
     include_str!("../migrations/0013_signature_templates.sql"),
     include_str!("../migrations/0014_outbox_date.sql"),
+    include_str!("../migrations/0015_mailbox_color.sql"),
 ];
 
 /// Largest body (text plus HTML, in bytes) that is kept; bigger ones are fetched every time.
@@ -281,8 +282,8 @@ impl MessageStore for Store {
             .map_err(db_error)?;
         for m in mailboxes {
             tx.execute(
-                "INSERT INTO mailboxes (account, id, name, role) VALUES (?1, ?2, ?3, ?4)",
-                params![account.0, m.id, m.name, m.role.map(role_to_str)],
+                "INSERT INTO mailboxes (account, id, name, role, color) VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![account.0, m.id, m.name, m.role.map(role_to_str), m.color],
             )
             .map_err(db_error)?;
         }
@@ -292,7 +293,7 @@ impl MessageStore for Store {
     fn mailboxes(&self, account: &AccountId) -> Result<Vec<Mailbox>> {
         let conn = self.conn()?;
         let mut stmt = conn
-            .prepare("SELECT id, name, role FROM mailboxes WHERE account = ?1 ORDER BY name")
+            .prepare("SELECT id, name, role, color FROM mailboxes WHERE account = ?1 ORDER BY name")
             .map_err(db_error)?;
         stmt.query_map([&account.0], |r| {
             Ok(Mailbox {
@@ -302,6 +303,7 @@ impl MessageStore for Store {
                     .get::<_, Option<String>>(2)?
                     .as_deref()
                     .and_then(role_from_str),
+                color: r.get(3)?,
             })
         })
         .and_then(Iterator::collect)
@@ -1597,11 +1599,13 @@ mod tests {
             id: "INBOX".into(),
             name: "Recibidos".into(),
             role: Some(MailboxRole::Inbox),
+            color: None,
         };
         let custom = Mailbox {
             id: "L1".into(),
             name: "Trabajo".into(),
             role: None,
+            color: Some("#16a765".into()),
         };
         s.save_mailboxes(&id, &[inbox.clone(), custom.clone()])
             .unwrap();
@@ -1697,16 +1701,19 @@ mod tests {
                     id: "INBOX".into(),
                     name: "INBOX".into(),
                     role: Some(MailboxRole::Inbox),
+                    color: None,
                 },
                 Mailbox {
                     id: "TRASH".into(),
                     name: "Trash".into(),
                     role: Some(MailboxRole::Trash),
+                    color: None,
                 },
                 Mailbox {
                     id: "SPAM".into(),
                     name: "Spam".into(),
                     role: Some(MailboxRole::Junk),
+                    color: None,
                 },
             ],
         )
@@ -1865,6 +1872,7 @@ mod tests {
             id: id.into(),
             name: id.into(),
             role,
+            color: None,
         };
         s.save_mailboxes(
             &account().id,
@@ -2132,6 +2140,7 @@ mod tests {
             id: id.into(),
             name: id.into(),
             role,
+            color: None,
         };
         s.save_mailboxes(
             &id,
@@ -2291,6 +2300,7 @@ mod tests {
             id: "INBOX".into(),
             name: "INBOX".into(),
             role: Some(MailboxRole::Inbox),
+            color: None,
         };
         s.save_mailboxes(&a, &[inbox]).unwrap();
         let arrive = |messages: Vec<MessageHeader>| {
@@ -2341,6 +2351,7 @@ mod tests {
             id: "TRASH".into(),
             name: "TRASH".into(),
             role: Some(MailboxRole::Trash),
+            color: None,
         };
         s.save_mailboxes(&a, &[trash]).unwrap();
         let to = |email: &str| Address {
@@ -2993,11 +3004,13 @@ mod tests {
                     id: "INBOX".into(),
                     name: "INBOX".into(),
                     role: Some(MailboxRole::Inbox),
+                    color: None,
                 },
                 Mailbox {
                     id: "SPAM".into(),
                     name: "Spam".into(),
                     role: Some(MailboxRole::Junk),
+                    color: None,
                 },
             ],
         )

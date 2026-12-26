@@ -1,9 +1,9 @@
 import { locale, t } from "./i18n";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Popover } from "radix-ui";
-import { Check, Tag } from "lucide-react";
+import { Check } from "lucide-react";
 import { type Label, type Place, api } from "./api";
-import { menuBox } from "./components/ui";
+import { LabelIcon, menuBox } from "./components/ui";
 import { fold } from "./format";
 
 interface Props {
@@ -72,7 +72,7 @@ function Labels({ account, ids, place, onPick }: Props) {
               onClick={() => onPick(l.id, !all)}
               className="mb-px flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] outline-none! last:mb-0 hover:bg-accent focus:bg-accent"
             >
-              <Tag size={16} aria-hidden className="shrink-0 text-subtle-foreground" />
+              <LabelIcon color={l.color ?? undefined} size={16} className="shrink-0 text-subtle-foreground" />
               <span className="min-w-0 flex-1 truncate">{l.name}</span>
               {all && <Check size={14} aria-hidden className="shrink-0 text-primary" />}
               {some && <span aria-hidden className="mx-0.5 h-0.5 w-2.5 shrink-0 rounded-[1px] bg-primary" />}

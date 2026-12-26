@@ -239,6 +239,8 @@ pub struct BoxDto {
     pub role: Option<&'static str>,
     /// Of a label.
     pub name: String,
+    /// Of a label that has one, as `#rrggbb`.
+    pub color: Option<String>,
     pub unread: usize,
     pub place: Option<Place>,
 }
@@ -314,6 +316,7 @@ pub fn account_boxes(
                             role,
                             name,
                             place: Place::of(m.role),
+                            color: m.color,
                         },
                     ))
                 })
@@ -767,6 +770,7 @@ mod tests {
             id: id.into(),
             name: id.into(),
             role,
+            color: None,
         });
         let go = |messages: &[&[&str]]| {
             let headers: Vec<_> = messages
@@ -840,6 +844,7 @@ mod tests {
             id: "L1".into(),
             name: "Atlas".into(),
             role: None,
+            color: None,
         };
         store.save_mailboxes(&id, &[label]).unwrap();
         let by_size = Sort {
@@ -888,6 +893,7 @@ mod tests {
                 id: "INBOX".into(),
                 name: "INBOX".into(),
                 role: Some(MailboxRole::Inbox),
+                color: None,
             };
             store.save_mailboxes(&id, &[inbox]).unwrap();
             id
