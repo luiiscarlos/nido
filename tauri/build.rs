@@ -13,6 +13,7 @@ fn main() {
             "set_sort",
             "message_body",
             "tray_icon",
+            "go_background",
             "reply_recipients",
             "act",
             "move_targets",

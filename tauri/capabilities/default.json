@@ -17,6 +17,7 @@
     "allow-thread",
     "allow-message-body",
     "allow-tray-icon",
+    "allow-go-background",
     "allow-reply-recipients",
     "allow-act",
     "allow-move-targets",
