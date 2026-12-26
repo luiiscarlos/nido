@@ -12,7 +12,7 @@ const orders = {
 } as const satisfies Record<Sort["by"], { label: Text; directions: [Text, Text] }>;
 
 const filterNames = { unread: "No leídos", attachments: "Adjuntos" } as const;
-const filterKeys = Object.keys(filterNames) as (keyof Filters)[];
+const filterKeys = Object.keys(filterNames) as (keyof typeof filterNames)[];
 /** The names of the filters that are on. */
 export const active = (filters: Filters) => filterKeys.filter((k) => filters[k]).map((k) => t(filterNames[k]));
 

@@ -126,7 +126,7 @@ fn set_hidden_views(
 }
 
 /// A page of conversations of a view, in the order kept for it; the pinned ones come only with the
-/// first page.
+/// first page, unless the list starts further down, at `start`.
 #[tauri::command(async)]
 fn threads(
     app: tauri::AppHandle,
@@ -135,6 +135,7 @@ fn threads(
     offset: usize,
     unread: bool,
     attachments: bool,
+    start: Option<i64>,
 ) -> Result<ThreadsPage, Failure> {
     let store = core.store(&app)?;
     let scope = &view_scope(&*store, &view)?;
@@ -144,8 +145,9 @@ fn threads(
         reversed: sort.reversed,
         unread,
         attachments,
+        start,
     };
-    let pinned = if offset == 0 {
+    let pinned = if offset == 0 && start.is_none() {
         store.pinned_threads(scope, listing)?
     } else {
         vec![]

@@ -35,7 +35,7 @@ const DELIVER_EVERY = 5 * 60_000;
 /** How long the notice of a message kept as a draft stays (ms). */
 const KEPT_FOR = 10_000;
 
-const NO_FILTERS: Filters = { unread: false, attachments: false };
+const NO_FILTERS: Filters = { unread: false, attachments: false, start: null };
 
 function App() {
   const [views, setViews] = useState<UnifiedView[]>([]);
@@ -270,6 +270,7 @@ function App() {
   const order = (next: Sort) => {
     current.current++; // a list asked for before would bring the old order back
     setSort(next);
+    setFilters((f) => (f.start === null ? f : { ...f, start: null }));
     setActError(null);
     saving.current = saving.current
       .then(() => api.setSort(view, next))

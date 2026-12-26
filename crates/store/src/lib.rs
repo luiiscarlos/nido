@@ -1061,6 +1061,14 @@ fn filter_clause(listing: &Listing) -> String {
     format!("{unread} {attachments}")
 }
 
+/// `HAVING` that skips what comes before the start of `listing`. What has no date is at the end.
+fn start_clause(listing: &Listing) -> Option<(String, Value)> {
+    let start = listing.start.filter(|_| listing.by == SortBy::Date)?;
+    let sign = if listing.reversed { ">=" } else { "<" };
+    let sql = format!("HAVING MAX(m.date) IS NULL OR MAX(m.date) {sign} ?");
+    Some((sql, Value::Integer(start)))
+}
+
 /// `ORDER BY` terms for conversations grouped from messages `m`. What has no value goes last in both
 /// directions, and ties go newest first.
 fn order_clause(listing: &Listing) -> String {
@@ -1126,14 +1134,17 @@ fn thread_page(
             "NOT"
         }
     );
+    let (having, start) = start_clause(listing).unzip();
+    args.extend(start);
     args.push(Value::Integer(page_size(limit)));
     args.push(Value::Integer(skip(offset)));
     let sql = format!(
         "SELECT m.account, COALESCE(m.thread_id, m.id) AS tid FROM messages m {from} {} {} {pinned}
-         GROUP BY m.account, tid ORDER BY {}
+         GROUP BY m.account, tid {} ORDER BY {}
          LIMIT ? OFFSET ?",
         filter_clause(listing),
         within_clause(within),
+        having.unwrap_or_default(),
         order_clause(listing)
     );
     let keys: Vec<(String, String)> = conn
@@ -2531,6 +2542,20 @@ mod tests {
             sorted(SortBy::Date, true),
             ["nz", "enye", "arbol", "zeta", "none"]
         );
+        let from = |start, by, reversed| {
+            let listing = Listing {
+                by,
+                reversed,
+                start: Some(start),
+                ..Listing::default()
+            };
+            let found = s.threads(&inbox, &listing, 10, 0).unwrap();
+            assert_eq!(s.message_count(&inbox, &listing).unwrap(), 5);
+            found.into_iter().map(|t| t.id).collect::<Vec<_>>()
+        };
+        assert_eq!(from(3, SortBy::Date, false), ["enye", "nz"]);
+        assert_eq!(from(3, SortBy::Date, true), ["arbol", "zeta", "none"]);
+        assert_eq!(from(3, SortBy::Size, false).len(), 5);
         // Without a size or a subject, last in both directions.
         assert_eq!(
             sorted(SortBy::Size, false),
