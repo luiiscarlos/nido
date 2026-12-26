@@ -228,8 +228,8 @@ interface ToolbarProps {
   /** An action from the list or from the menu of a message is running. */
   acting: boolean;
   onChanged: (next: Open | null) => void;
-  /** After an action on the ticked ones: reload, and drop from the selection the keys (`account/id`) it reached. */
-  onBatch: (done: string[]) => void;
+  /** An action for the ticked ones. */
+  onBatch: (action: Action) => void;
   /** Starts an answer to the latest message; `null` while something is being written. */
   onAnswer: ((kind: Answer) => void) | null;
   /** An action that closes the conversation waits until what is being written under it is safe. */
@@ -254,23 +254,18 @@ export function Toolbar({ open, marked, acting, onChanged, onBatch, onAnswer, on
 
   const run = async (action: Action, next: (o: Open) => Open | null) => {
     if (on.length === 0) return;
+    if (batch) return onBatch(action);
     setBusy(true);
     setMessage(null);
-    const done: string[] = [];
     try {
-      let synced = true;
-      for (const t of on) {
-        synced = (await api.act(t.account, t.id, action, t.place)) && synced;
-        done.push(`${t.account}/${t.id}`);
-      }
+      const [one] = on;
+      const synced = await api.act(one.account, one.id, action, one.place);
       if (!synced) setMessage(t("Hecho en Gmail. Se verá aquí tras sincronizar."));
-      if (batch) onBatch(done);
-      else onChanged(synced ? next(open!) : open);
+      onChanged(synced ? next(one) : one);
     } catch (e) {
-      setMessage(batch ? t("{error} (hecho en {done} de {all}; el resto sigue marcado)", { error: String(e), done: done.length, all: on.length }) : String(e));
-      // It may have been applied to some of them.
-      if (batch) onBatch(done);
-      else onChanged(open);
+      setMessage(String(e));
+      // It may have been applied to some of its messages.
+      onChanged(open);
     } finally {
       setBusy(false);
     }

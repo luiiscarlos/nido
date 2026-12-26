@@ -1,3 +1,4 @@
+import { number } from "./format";
 import { setLanguage, t, useLanguage, viewName } from "./i18n";
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -414,13 +415,39 @@ function App() {
       if (!next.delete(keyOf(t))) next.set(keyOf(t), t);
       return next;
     });
-  const markAll = (list: Thread[]) =>
-    setMarks((m) => (list.every((t) => m.has(keyOf(t))) ? new Map() : new Map(list.map((t) => [keyOf(t), t]))));
+  // Counts the selections: one that ends stops the ticking that was still going on for it.
+  const ticking = useRef(0);
+  const markAll = async (on: boolean) => {
+    const turn = ++ticking.current;
+    const add = (list: Thread[]) => setMarks((m) => new Map([...m, ...list.map((t) => [keyOf(t), t] as const)]));
+    if (!on) return setMarks(new Map());
+    if (searching) return add(found?.threads ?? []);
+    add([...pinned, ...threads]);
+    if (!more) return;
+    // The rest of the view, page by page. No action until they are all ticked: it would be for some of them.
+    setActing(true);
+    setActError(null);
+    try {
+      for (let offset = 0, left = true; left; ) {
+        const page = await api.threads(view, offset, filters);
+        if (ticking.current !== turn) return;
+        add([...page.pinned, ...page.threads]);
+        offset += page.threads.length;
+        left = page.more;
+      }
+    } catch (e) {
+      if (ticking.current === turn) setActError(String(e));
+    } finally {
+      setActing(false);
+    }
+  };
   const select = (on: boolean) => {
+    ticking.current++;
     setSelecting(on);
     if (!on) setMarks(new Map());
   };
   useEffect(() => {
+    ticking.current++;
     setSelecting(false);
     setMarks(new Map());
   }, [view, searching, filters]);
@@ -428,7 +455,10 @@ function App() {
     if (marks.size === 0) return;
     const clear = (e: KeyboardEvent) => {
       // Not when the Esc is closing a menu or a dialog.
-      if (e.key === "Escape" && !(e.target instanceof HTMLInputElement) && !document.querySelector("[role=menu],[role=dialog],[role=alertdialog]")) setMarks(new Map());
+      if (e.key === "Escape" && !(e.target instanceof HTMLInputElement) && !document.querySelector("[role=menu],[role=dialog],[role=alertdialog]")) {
+        ticking.current++;
+        setMarks(new Map());
+      }
     };
     window.addEventListener("keydown", clear, true);
     return () => window.removeEventListener("keydown", clear, true);
@@ -437,14 +467,20 @@ function App() {
   const [acting, setActing] = useState(false);
   // Apart from `error`, which the reload that follows every action clears.
   const [actError, setActError] = useState<string | null>(null);
+  // How far an action on many conversations has got, and whether to stop it.
+  const [progress, setProgress] = useState<{ done: number; all: number } | null>(null);
+  const halt = useRef(false);
   const act = async (ts: Pick<Thread, "account" | "id">[], action: Action, from = place) => {
     setActing(true);
     setActError(null);
     const done = new Set<string>();
     // Done in Gmail, but not in the local copy yet: what is open stays as it was.
     const late = new Set<string>();
+    halt.current = false;
     try {
       for (const t of ts) {
+        if (halt.current) break;
+        if (ts.length > 10) setProgress({ done: done.size, all: ts.length });
         if (!(await api.act(t.account, t.id, action, from))) late.add(keyOf(t));
         done.add(keyOf(t));
       }
@@ -465,6 +501,7 @@ function App() {
     setOpen((o) => (o && done.has(keyOf(o)) && !late.has(keyOf(o)) ? after(o) : o));
     // What was not reached stays ticked, to try again.
     setMarks((m) => new Map([...m].filter(([k]) => !done.has(k))));
+    setProgress(null);
     setActing(false);
     // Reload even after a failure: part of it may have been applied.
     setStamp((n) => n + 1);
@@ -821,7 +858,7 @@ function App() {
         onSelecting={select}
         marks={marks}
         onMark={mark}
-        onMarkAll={markAll}
+        onMarkAll={(on) => void markAll(on)}
       />
       </div>
       <div className={`row-start-1 min-w-0 ${pane === "right" ? "col-start-3" : "col-start-2"}`}>
@@ -843,12 +880,7 @@ function App() {
             marked={draft && !inline ? [] : [...marks.values()].map(openOf)}
             acting={acting}
             onChanged={changed}
-            onBatch={(done) => {
-              // What was not reached stays ticked, to try again.
-              setMarks((m) => new Map([...m].filter(([k]) => !done.includes(k))));
-              setOpen((o) => (o && done.includes(`${o.account}/${o.id}`) ? null : o));
-              setStamp((n) => n + 1);
-            }}
+            onBatch={(action) => void act([...marks.values()], action)}
             onAnswer={draft ? null : (kind) => open && void answer(open, kind)}
             onLeave={unlessWriting}
           />
@@ -896,6 +928,9 @@ function App() {
       </main>
     </div>
     <Toasts>
+      {progress && (
+        <Toast action={{ label: t("Parar"), onClick: () => { halt.current = true; } }}>{t("Hecho en {done} de {all}", { done: number(progress.done), all: number(progress.all) })}</Toast>
+      )}
       {undo !== null && (
         <Toast
           key={undo}

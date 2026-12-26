@@ -26,7 +26,8 @@ const step = (now: number) => {
   const { el, at, to, then } = glide;
   // Moved by something else (the bar, the keyboard, a new list): that wins.
   if (!el.isConnected || Math.abs(el.scrollTop - at) > 2) return void (glide = null);
-  const next = to + (at - to) * Math.exp(-(now - then) / EASE);
+  // A frame is stamped when it starts, which can be before the wheel moved.
+  const next = to + (at - to) * Math.exp(-Math.max(0, now - then) / EASE);
   const done = Math.abs(to - next) < 0.5;
   el.scrollTop = done ? to : next;
   glide = done ? null : { el, at: next, to, then: now };

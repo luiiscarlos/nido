@@ -1,5 +1,5 @@
 import { type Text, t as tr } from "./i18n";
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactElement, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Archive, ArchiveRestore, Bell, BellOff, Check, ChevronRight, CircleUserRound, Ellipsis, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, PanelLeftOpen, Paperclip, Pin, PinOff, Reply, ReplyAll, Search, SquareCheck, SquareMinus, Star, StarOff, Tag, Trash2, User, X } from "lucide-react";
 import { IconButton, Menu, type MenuItem, RightClick, btn } from "./components/ui";
 import type { Action, Filed, Filters, Place, Sort, Thread } from "./api";
@@ -79,7 +79,8 @@ interface Props {
   /** The ticked conversations, by key (`account/id`). */
   marks: Map<string, Thread>;
   onMark: (t: Thread) => void;
-  onMarkAll: (visible: Thread[]) => void;
+  /** Every conversation of the view, also the ones not loaded yet; `false`: none. */
+  onMarkAll: (on: boolean) => void;
 }
 
 /** `text` with the words of the search marked, ignoring case and accents. */
@@ -300,7 +301,10 @@ export function ThreadList(props: Props) {
       ],
     ];
   };
-  const row = (t: Thread) => (
+  // Scrolling renders the list again with the same props: the rows already made are kept, and React skips them.
+  const rows = useMemo(() => new Map<Thread, ReactElement>(), [props]);
+  const row = (t: Thread) => rows.get(t) ?? rows.set(t, makeRow(t)).get(t);
+  const makeRow = (t: Thread) => (
     <Row
       key={`${t.account}/${t.id}`}
       t={t}
@@ -363,7 +367,7 @@ export function ThreadList(props: Props) {
   }
   const empty = !loading && pinned.length === 0 && threads.length === 0;
   const visible = [...pinned, ...threads];
-  const all = visible.length > 0 && visible.every((t) => props.marks.has(`${t.account}/${t.id}`));
+  const all = visible.length > 0 && visible.every((t) => props.marks.has(`${t.account}/${t.id}`)) && (!more || props.marks.size > visible.length);
   const count = props.marks.size;
   const selection = tr(count === 1 ? "{n} seleccionado" : "{n} seleccionados", { n: number(count) });
   const search = useRef<HTMLInputElement>(null);
@@ -413,7 +417,7 @@ export function ThreadList(props: Props) {
             align="end"
             groups={[[
               // Where "select all" went from under the search box.
-              !props.instead && props.selecting && { label: tr(more ? "Seleccionar las cargadas" : "Seleccionar todo"), Icon: SquareCheck, checked: all, disabled: visible.length === 0, select: () => props.onMarkAll(visible) },
+              !props.instead && props.selecting && { label: tr("Seleccionar todo"), Icon: SquareCheck, checked: all, disabled: visible.length === 0 || props.acting, select: () => props.onMarkAll(!all) },
             ], props.scopes, [
               { label: tr("Fotos de contacto"), Icon: CircleUserRound, checked: props.photos, select: () => props.onPhotos(!props.photos) },
               { label: tr("Gestionar cuentas"), Icon: User, select: props.onAccounts },
@@ -454,7 +458,9 @@ export function ThreadList(props: Props) {
       <div ref={scroller} className={props.instead ? "hidden" : "min-h-0 flex-1 overflow-y-auto pt-3 [overflow-anchor:none]"} onContextMenuCapture={(e) => { pointer.current = { x: e.clientX, y: e.clientY }; }} onScroll={(e) => {
         if (e.currentTarget.clientHeight === 0) return;
         saved.current = e.currentTarget.scrollTop;
-        setScrollTop(saved.current);
+        // In steps shorter than the overscan, or every frame of a scroll would render the list.
+        const step = (OVERSCAN / 2) * rowHeight;
+        setScrollTop(Math.floor(saved.current / step) * step);
       }}>
         <ul style={{ paddingTop: above, paddingBottom: below }}>
           {(first < 0 ? [] : items.slice(first, last + 1)).map((item) =>

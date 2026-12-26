@@ -81,6 +81,8 @@ export const en = {
   "No se pudo sincronizar": "Could not sync",
   "Sincronización parada": "Sync stopped",
   "Sincronizado ahora": "Synced just now",
+  Parar: "Stop",
+  "Hecho en {done} de {all}": "Done on {done} of {all}",
   "Parar la sincronización": "Stop syncing",
   "Cancelar el inicio de sesión": "Cancel sign-in",
 
@@ -95,7 +97,6 @@ export const en = {
   Seleccionar: "Select",
   Deseleccionar: "Deselect",
   "Seleccionar todo": "Select all",
-  "Seleccionar las cargadas": "Select the loaded ones",
   "Buscar «{text}»": "Search “{text}”",
   Fijada: "Pinned",
   Fijadas: "Pinned",
