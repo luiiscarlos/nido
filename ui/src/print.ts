@@ -3,10 +3,11 @@ import { longDate } from "./format";
 import { t } from "./i18n";
 
 // Black on white and one page after another, whatever the theme. `overflow` stays as it is: hidden, only the first page would come out.
+// Our header stays above the message, which cannot use `position`: with a negative margin it would cover who sent it.
 const STYLE =
   ":root{color-scheme:light}body{margin:0;font:11pt/1.5 system-ui,sans-serif;color:#1a1a1a;overflow-wrap:anywhere}" +
   "table,img{max-width:100%}img{height:auto}a{color:inherit}pre{margin:0;font:inherit;white-space:pre-wrap}" +
-  "body>header:first-of-type{margin-bottom:16pt;padding-bottom:10pt;border-bottom:1px solid #cfcfcf;font-size:10pt}body>header:first-of-type h1{margin:0 0 6pt;font-size:16pt;line-height:1.2}body>header:first-of-type p{margin:0}";
+  "body>header:first-of-type{position:relative;z-index:1;background:#fff;margin-bottom:16pt;padding-bottom:10pt;border-bottom:1px solid #cfcfcf;font-size:10pt}body>header:first-of-type h1{margin:0 0 6pt;font-size:16pt;line-height:1.2}body>header:first-of-type p{margin:0}";
 
 let last: HTMLIFrameElement | null = null;
 
