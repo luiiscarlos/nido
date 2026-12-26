@@ -35,6 +35,7 @@ nido-domain = { path = "../crates/domain" }
 nido-gmail = { path = "../crates/providers/gmail" }
 nido-imap = { path = "../crates/providers/imap" }
 nido-mail = { path = "../crates/mail" }
+nido-revocation = { path = "../crates/revocation" }
 nido-spell = { path = "../crates/spell" }
 nido-store = { path = "../crates/store" }
 serde = { version = "1", features = ["derive"] }

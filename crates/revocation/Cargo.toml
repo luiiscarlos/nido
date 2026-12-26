@@ -1,0 +1,19 @@
+[package]
+name = "nido-revocation"
+description = "Revocation adapter: which certificates of the logos their authority has revoked"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+nido-domain = { path = "../domain" }
+reqwest = { version = "0.13", default-features = false }
+# Already here for TLS: it only reads the list.
+rustls-webpki = { version = "0.103", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt"] }

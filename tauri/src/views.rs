@@ -2,6 +2,7 @@
 //! that comes from outside (senders, subjects, snippets) is cleaned here, once, before it leaves Rust.
 
 use nido_app::compose::{knows_reply_to, reply_all, reply_to};
+use nido_app::logos::Checked;
 use nido_app::senders::kind;
 use nido_app::text::{body_text, has_own_colors, printable, sanitize_html};
 use nido_domain::model::{
@@ -13,6 +14,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::failure::Failure;
 use crate::photos::photo_of;
+use crate::session::now;
 use std::collections::{BTreeMap, HashMap};
 
 /// Conversations per page (the store caps it too).
@@ -498,6 +500,8 @@ pub struct ThreadDto {
     pub from: String,
     /// Of who sent the latest message, as a `data:` address.
     pub photo: Option<String>,
+    /// The name of the logo of a well-known brand (`nido_app::logos`).
+    pub logo: Option<&'static str>,
     /// What kind of sender it is (`nido_app::senders`), for its icon.
     pub kind: Option<&'static str>,
     /// Address of the other side: the first participant who is not the account itself.
@@ -579,10 +583,11 @@ pub fn reply_dto(h: &MessageHeader) -> ReplyDto {
 
 /// The rows of a list. `filed` looks at the whole conversation: a row may know only one message.
 pub fn thread_dtos(
-    store: &(impl MessageStore + Mutes + FlaggedThreads + PhotoStore),
+    store: &(impl MessageStore + Mutes + FlaggedThreads + PhotoStore + Preferences),
     threads: &[ThreadSummary],
 ) -> Result<Vec<ThreadDto>, Failure> {
     let mut boxes: HashMap<&AccountId, Vec<Mailbox>> = HashMap::new();
+    let logos = Checked::load(store)?;
     threads
         .iter()
         .map(|t| {
@@ -598,6 +603,7 @@ pub fn thread_dtos(
             Ok(ThreadDto {
                 filed: filed(&messages, &boxes[account]),
                 photo: photo_of(store, &t.latest)?,
+                logo: logos.logo(&t.latest, now()),
                 muted: store.is_muted(account, &t.id)?,
                 flagged: store.has_thread_flag(account, &t.id)?,
                 ..thread_dto(t)
@@ -628,6 +634,7 @@ fn thread_dto(t: &ThreadSummary) -> ThreadDto {
         message: t.latest.key.id.clone(),
         from,
         photo: None,
+        logo: None,
         kind: kind(&t.latest),
         address,
         subject: printable(t.latest.subject.as_deref().unwrap_or("")),
@@ -658,6 +665,7 @@ pub struct MessageDto {
     pub from: String,
     /// As in `ThreadDto`. Never for a message that is not from an account.
     pub photo: Option<String>,
+    pub logo: Option<&'static str>,
     pub kind: Option<&'static str>,
     pub to: Vec<String>,
     #[serde(flatten)]
@@ -694,6 +702,7 @@ pub fn message_dto(h: &MessageHeader, body: Option<&StoredMessage>, images: bool
         id: h.key.id.clone(),
         from: h.from.as_ref().map(who).unwrap_or_default(),
         photo: None,
+        logo: None,
         kind: kind(h),
         to: h.to.iter().map(who).collect(),
         reply: reply_dto(h),

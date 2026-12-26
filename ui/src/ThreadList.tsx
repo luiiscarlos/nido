@@ -195,7 +195,7 @@ function Row({ menu, t, bare, selected, pinned, snippet, photos, wide, query, or
         {unread && !selecting && (
           <span role="img" aria-label={tr("No leída")} className="absolute left-[21px] top-[18px] size-2 rounded-full bg-primary" />
         )}
-        {photos && <Avatar from={t.from} photo={t.photo} kind={t.kind} className={wide ? "size-7 text-xs" : "absolute left-10 top-3.5 size-9 text-sm"} />}
+        {photos && <Avatar from={t.from} photo={t.photo} logo={t.logo} kind={t.kind} className={wide ? "size-7 text-xs" : "absolute left-10 top-3.5 size-9 text-sm"} />}
         {wide ? (
           <>
             <span className="w-[200px] shrink-0 truncate font-[660]"><Marked text={t.from} query={query} /></span>

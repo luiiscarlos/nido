@@ -6,6 +6,7 @@ pub mod attachments;
 pub mod compose;
 pub mod format;
 pub mod image;
+pub mod logos;
 pub mod outbox;
 pub mod photos;
 pub mod prefetch;

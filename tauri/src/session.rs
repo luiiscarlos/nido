@@ -424,9 +424,7 @@ async fn sync_one(
     connected();
     let known = nido_app::arrivals::known(store, &account.id).unwrap_or_default();
     let synced = nido_app::sync::sync_account(&backend, store, account).await;
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs() as i64);
+    let now = now();
     // Also if it failed halfway: the next sync would not see them as new. Best effort: without a
     // notice, the mail is in the list all the same.
     if let Some(Ok(new)) =
@@ -496,6 +494,13 @@ pub async fn sync_all(
         0 => Ok(true),
         n => Err(Failure::with("notSynced", n)),
     }
+}
+
+/// In seconds, as every date.
+pub fn now() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs() as i64)
 }
 
 #[cfg(test)]
