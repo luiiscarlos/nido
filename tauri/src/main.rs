@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod actions;
+mod background;
 mod compose;
 mod failure;
 mod mailto;
@@ -674,6 +675,7 @@ async fn sync(
 ) -> Result<bool, Failure> {
     let store = core.store(&app)?;
     let kept = store.clone();
+    background::remember(notices, language_of(&language));
     session::sync_all(
         &store,
         move || {
@@ -693,6 +695,12 @@ fn tray_icon(app: tauri::AppHandle, shown: bool, language: String) -> Result<(),
         return Ok(());
     }
     tray::put(&app, language_of(&language)).map_err(|_| "noTrayIcon".into())
+}
+
+/// Closes the window and goes on without it, from the icon next to the clock.
+#[tauri::command]
+fn go_background(app: tauri::AppHandle) {
+    background::go(&app);
 }
 
 fn main() {
@@ -760,6 +768,7 @@ fn main() {
             sync,
             stop_sync,
             tray_icon,
+            go_background,
             outbox,
             deliver_outbox,
             release_queued,
@@ -773,8 +782,17 @@ fn main() {
             spelling::download_dictionary,
             spelling::remove_dictionary
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running nido");
+        .build(tauri::generate_context!())
+        .expect("error while building nido")
+        .run(|_, event| {
+            if let tauri::RunEvent::ExitRequested {
+                code: None, api, ..
+            } = event
+                && background::keeps_running()
+            {
+                api.prevent_exit();
+            }
+        });
 }
 
 #[cfg(test)]
