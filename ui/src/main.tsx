@@ -52,6 +52,7 @@ function App() {
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
   const [accounts, setAccounts] = useState<string[] | null>(null);
+  const [providers, setProviders] = useState<Record<string, string>>({});
   const [task, setTask] = useState<"login" | "remove" | null>(null);
   // The syncs running: an account added meanwhile downloads in one of its own ("download").
   const [syncs, setSyncs] = useState<("sync" | "download")[]>([]);
@@ -149,6 +150,7 @@ function App() {
     api.views().then(setViews).catch((e) => setError(String(e)));
     api.accountMailboxes().then(setGroups).catch((e) => setError(String(e)));
     api.accounts().then(setAccounts).catch((e) => setError(String(e)));
+    api.accountProviders().then(setProviders).catch((e) => setError(String(e)));
     loadOutbox().catch((e) => setError(String(e)));
   }, [stamp]);
 
@@ -185,6 +187,13 @@ function App() {
         setSyncs((s) => s.filter((_, i) => i !== s.indexOf(kind)));
       });
   };
+
+  // The account is already saved: all that is left is to bring its mail.
+  const accountAdded = () =>
+    run(async () => {
+      setStamp((n) => n + 1);
+      await sync("download");
+    });
 
   const addAccount = () =>
     run(async () => {
@@ -601,6 +610,8 @@ function App() {
         busy={busy}
         onSync={() => run(() => sync("sync"))}
         onAddAccount={addAccount}
+        onAccountAdded={accountAdded}
+        providers={providers}
         onCancelLogin={() => void api.cancelLogin()}
         onStopSync={() => void api.stopSync()}
         onRemoveAccount={(email) =>

@@ -623,10 +623,12 @@ impl<A: Authenticator + Send + Sync> MailBackend for ImapBackend<A> {
     async fn modify(&self, key: &MessageKey, change: &nido_domain::model::Change) -> Result<()> {
         self.check(key)?;
         let id = parse_id(&key.id)?;
-        // A message is in one folder: only a move from here to another one means anything.
-        let target = match (change.add.as_slice(), change.remove.as_slice()) {
-            ([], []) => None,
-            ([to], [from]) if from == id.folder => Some(to.as_str()),
+        // A message is in one folder, so adding it to another one is moving it there, and taking
+        // it out of its own (with nowhere else to go) is archiving it.
+        let (to, archive) = match (change.add.as_slice(), change.remove.as_slice()) {
+            ([], remove) => (None, remove.iter().any(|f| f == id.folder)),
+            ([to], _) if to != id.folder => (Some(to.as_str()), false),
+            ([_], _) => (None, false),
             _ => return Err(Error::Unsupported("labels on IMAP accounts")),
         };
         let mut live = self.live().await?;
@@ -645,8 +647,12 @@ impl<A: Authenticator + Send + Sync> MailBackend for ImapBackend<A> {
                         .map_err(failure)?;
                 }
             }
-            match target {
+            match to {
                 Some(to) => Self::relocate(s, uid, to).await,
+                None if archive => {
+                    let folder = Self::folder_with(s, MailboxRole::Archive).await?;
+                    Self::relocate(s, uid, &folder).await
+                }
                 None => Ok(()),
             }
         }
@@ -1310,7 +1316,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn it_marks_moves_and_refuses_labels() {
+    async fn it_marks_moves_and_refuses_what_has_no_folder() {
         let (port, server, _) = serve(two_folders()).await;
         let b = backend(port);
         let key = MessageKey {
@@ -1330,12 +1336,21 @@ mod tests {
         assert!(
             server.lock().unwrap()[0].msgs[2].seen && server.lock().unwrap()[0].msgs[2].flagged
         );
-        let label = Change {
-            add: vec!["Sent".into()],
+        let two = Change {
+            add: vec!["Sent".into(), "Other".into()],
             ..Change::default()
         };
         assert!(matches!(
-            b.modify(&key, &label).await,
+            b.modify(&key, &two).await,
+            Err(Error::Unsupported(_))
+        ));
+        // Taking it out of the inbox with no Archive folder to go to.
+        let archive = Change {
+            remove: vec!["INBOX".into()],
+            ..Change::default()
+        };
+        assert!(matches!(
+            b.modify(&key, &archive).await,
             Err(Error::Unsupported(_))
         ));
         let go = Change {

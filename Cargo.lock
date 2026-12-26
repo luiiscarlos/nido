@@ -2573,6 +2573,7 @@ dependencies = [
  "nido-auth",
  "nido-domain",
  "nido-gmail",
+ "nido-imap",
  "nido-spell",
  "nido-store",
  "notify-rust",

@@ -5,6 +5,7 @@ import { type Notices, type View, type Waiting, api } from "./api";
 import { Confirm, IconButton, Menu, Modal, Toggle, btn } from "./components/ui";
 import { type Closing, type MarkRead, type Pane, type Theme, type Undo, type useReading, type useWriting } from "./preferences";
 import { type Clock, fold, size } from "./format";
+import { AddAccount } from "./AddAccount";
 import { Signatures } from "./Signatures";
 
 declare const __VERSION__: string;
@@ -18,7 +19,7 @@ type Group = Extract<Text, "Correo" | "Interfaz">;
 
 // Only what nido has. `items` feed the search: each setting with the page it lives in.
 const tabs: { id: Tab; name: Text; group: Group; icon: LucideIcon; items: Text[] }[] = [
-  { id: "accounts", name: "Cuentas", group: "Correo", icon: User, items: ["Añadir cuenta de Gmail", "Cerrar sesión", "Sincronizar ahora", "Nombre del remitente"] },
+  { id: "accounts", name: "Cuentas", group: "Correo", icon: User, items: ["Añadir cuenta", "Cerrar sesión", "Sincronizar ahora", "Nombre del remitente"] },
   { id: "signatures", name: "Firmas", group: "Correo", icon: Signature, items: ["Nueva firma", "Firma por defecto"] },
   { id: "views", name: "Bandejas", group: "Correo", icon: Inbox, items: ["Bandejas visibles en la barra lateral"] },
   { id: "reading", name: "Lectura", group: "Correo", icon: BookOpen, items: ["Marcar como leído", "Avisos de correo nuevo"] },
@@ -185,7 +186,12 @@ interface Props {
   accounts: string[];
   busy: "sync" | "login" | "download" | "remove" | null;
   onSync: () => void;
+  /** Signs in on the provider's own page. */
   onAddAccount: () => void;
+  /** An account was connected with a form: it is time to download its mail. */
+  onAccountAdded: () => void;
+  /** The provider of each account, by address. */
+  providers: Record<string, string>;
   onCancelLogin: () => void;
   onStopSync: () => void;
   /** Resolves when the removal is over, failed or not (the error is in `error`). */
@@ -362,6 +368,7 @@ function SenderName({ account }: { account: string }) {
 
 function Accounts({ p, onRemove }: { p: Props; onRemove: (email: string) => void }) {
   const [chosen, setChosen] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const selected = p.accounts.find((a) => a === chosen) ?? p.accounts[0];
   return (
     <main className="grid h-full min-h-0 grid-cols-[320px_minmax(0,1fr)]">
@@ -381,7 +388,7 @@ function Accounts({ p, onRemove }: { p: Props; onRemove: (email: string) => void
                 <span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-[13px] uppercase" aria-hidden>{a[0]}</span>
                 <span className="min-w-0">
                   <span className="block truncate text-[13.5px]">{nameOf(a)}</span>
-                  <span className="block truncate text-xs text-subtle-foreground" title={a}>{a} · Gmail</span>
+                  <span className="block truncate text-xs text-subtle-foreground" title={a}>{a} · {p.providers[a] ?? ""}</span>
                 </span>
               </button>
             </li>
@@ -390,7 +397,7 @@ function Accounts({ p, onRemove }: { p: Props; onRemove: (email: string) => void
       </section>
       <div className="flex min-h-0 flex-col">
         <div data-tauri-drag-region className="flex h-[52px] shrink-0 items-center gap-2 border-b border-border bg-header pl-3 pr-[124px]">
-          <button className={`${btn.soft} shrink-0`} disabled={p.busy === "login" || p.busy === "remove"} onClick={p.onAddAccount}>
+          <button className={`${btn.soft} shrink-0`} disabled={p.busy === "login" || p.busy === "remove"} onClick={() => setAdding(true)}>
             <Plus size={16} aria-hidden />
             {p.busy === "login" ? t("Esperando al navegador…") : t("Añadir cuenta")}
           </button>
@@ -417,7 +424,7 @@ function Accounts({ p, onRemove }: { p: Props; onRemove: (email: string) => void
                   <span className="grid size-16 shrink-0 place-items-center rounded-full bg-secondary text-[22px] uppercase" aria-hidden>{selected[0]}</span>
                   <div className="min-w-0">
                     <h2 className="font-display text-[30px] font-normal leading-[1.1] [overflow-wrap:anywhere]">{nameOf(selected)}</h2>
-                    <p className="mt-1 text-[13px] text-subtle-foreground [overflow-wrap:anywhere]">{selected} · Gmail</p>
+                    <p className="mt-1 text-[13px] text-subtle-foreground [overflow-wrap:anywhere]">{selected} · {p.providers[selected] ?? ""}</p>
                   </div>
                 </div>
                 <SenderName key={selected} account={selected} />
@@ -429,6 +436,7 @@ function Accounts({ p, onRemove }: { p: Props; onRemove: (email: string) => void
           </div>
         </div>
       </div>
+          {adding && <AddAccount onClose={() => setAdding(false)} onBrowser={() => p.onAddAccount()} onAdded={p.onAccountAdded} />}
     </main>
   );
 }
@@ -512,7 +520,7 @@ export function Settings(p: Props) {
             )}
             {p.tab === "reading" && (
               <Section title={t("Mensajes")}>
-                <Row name={t("Marcar como leído")} description={t("Al abrir un correo o cuando lleva ese tiempo abierto. También se marca en Gmail.")}>
+                <Row name={t("Marcar como leído")} description={t("Al abrir un correo o cuando lleva ese tiempo abierto. También se marca en el servidor.")}>
                   <Radios label={t("Marcar como leído")} options={markReads.map((o) => ({ ...o, name: t(o.name) }))} value={p.reading.markRead} onChange={p.reading.setMarkRead} className="h-7 whitespace-nowrap rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground">
                     {(o) => o.name}
                   </Radios>
@@ -640,7 +648,7 @@ export function Settings(p: Props) {
           onClose={() => setRemoving(null)}
         >
           <span className="text-foreground [overflow-wrap:anywhere]">{removing}</span>
-          <p className="mt-1.5">{t("Se borran de este equipo su acceso y el correo descargado. En Gmail no cambia nada.")}</p>
+          <p className="mt-1.5">{t("Se borran de este equipo su acceso y el correo descargado. En el servidor no cambia nada.")}</p>
           {unsent > 0 && <p className="mt-1.5 text-foreground">{unsent === 1 ? t("Se perderá 1 mensaje que está en la bandeja de salida sin enviar.") : t("Se perderán {n} mensajes que están en la bandeja de salida sin enviar.", { n: unsent })}</p>}
         </Confirm>
       )}
