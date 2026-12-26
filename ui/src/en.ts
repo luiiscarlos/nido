@@ -82,6 +82,7 @@ export const en = {
   "Sincronización parada": "Sync stopped",
   "Sincronizado ahora": "Synced just now",
   Parar: "Stop",
+  "Espera a que termine lo que está en marcha.": "Wait for what is running to finish.",
   "Hecho en {done} de {all}": "Done on {done} of {all}",
   "Parar la sincronización": "Stop syncing",
   "Cancelar el inicio de sesión": "Cancel sign-in",

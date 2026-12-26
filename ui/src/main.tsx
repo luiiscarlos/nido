@@ -417,14 +417,18 @@ function App() {
     });
   // Counts the selections: one that ends stops the ticking that was still going on for it.
   const ticking = useRef(0);
+  // One at a time, whoever asks: the end of one would hide or let go of the other. `halt` stops it.
+  const working = useRef(false);
+  const halt = useRef(false);
   const markAll = async (on: boolean) => {
     const turn = ++ticking.current;
     const add = (list: Thread[]) => setMarks((m) => new Map([...m, ...list.map((t) => [keyOf(t), t] as const)]));
     if (!on) return setMarks(new Map());
     if (searching) return add(found?.threads ?? []);
     add([...pinned, ...threads]);
-    if (!more) return;
+    if (!more || working.current) return;
     // The rest of the view, page by page. No action until they are all ticked: it would be for some of them.
+    working.current = true;
     setActing(true);
     setActError(null);
     try {
@@ -438,11 +442,13 @@ function App() {
     } catch (e) {
       if (ticking.current === turn) setActError(String(e));
     } finally {
+      working.current = false;
       setActing(false);
     }
   };
   const select = (on: boolean) => {
     ticking.current++;
+    if (!on) halt.current = true;
     setSelecting(on);
     if (!on) setMarks(new Map());
   };
@@ -457,6 +463,7 @@ function App() {
       // Not when the Esc is closing a menu or a dialog.
       if (e.key === "Escape" && !(e.target instanceof HTMLInputElement) && !document.querySelector("[role=menu],[role=dialog],[role=alertdialog]")) {
         ticking.current++;
+        halt.current = true;
         setMarks(new Map());
       }
     };
@@ -469,8 +476,9 @@ function App() {
   const [actError, setActError] = useState<string | null>(null);
   // How far an action on many conversations has got, and whether to stop it.
   const [progress, setProgress] = useState<{ done: number; all: number } | null>(null);
-  const halt = useRef(false);
   const act = async (ts: Pick<Thread, "account" | "id">[], action: Action, from = place) => {
+    if (working.current) return setActError(t("Espera a que termine lo que está en marcha."));
+    working.current = true;
     setActing(true);
     setActError(null);
     const done = new Set<string>();
@@ -502,6 +510,7 @@ function App() {
     // What was not reached stays ticked, to try again.
     setMarks((m) => new Map([...m].filter(([k]) => !done.has(k))));
     setProgress(null);
+    working.current = false;
     setActing(false);
     // Reload even after a failure: part of it may have been applied.
     setStamp((n) => n + 1);
