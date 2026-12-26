@@ -1,12 +1,12 @@
 import { type Text, t as tr } from "./i18n";
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Archive, ArchiveRestore, Bell, BellOff, Check, Ellipsis, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, PanelLeftOpen, Paperclip, Pin, PinOff, RefreshCw, Reply, ReplyAll, Search, Settings, SlidersHorizontal, Square, SquareCheck, SquareMinus, Star, StarOff, Tag, Trash2, X } from "lucide-react";
+import { type ReactElement, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Archive, ArchiveRestore, Bell, BellOff, Check, ChevronRight, CircleUserRound, Ellipsis, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, PanelLeftOpen, Paperclip, Pin, PinOff, Reply, ReplyAll, Search, SquareCheck, SquareMinus, Star, StarOff, Tag, Trash2, User, X } from "lucide-react";
 import { IconButton, Menu, type MenuItem, RightClick, btn } from "./components/ui";
 import type { Action, Filed, Filters, Place, Sort, Thread } from "./api";
 import { slide } from "./components/frame";
 import { LabelsAt } from "./LabelMenu";
 import { ListTools, active } from "./ListTools";
-import { fold, number, shortDate } from "./format";
+import { fold, initial, number, shortDate } from "./format";
 import { type Busy, SyncStatus } from "./SyncStatus";
 
 export type Answer = "reply" | "replyAll" | "forward" | "forwardAttached";
@@ -36,16 +36,14 @@ interface Props {
   /** The sidebar is hidden: the button that brings it back goes here. */
   collapsed: boolean;
   onExpand: () => void;
-  hasAccounts: boolean;
   busy: Busy;
   connected: boolean;
   syncEnd: "failed" | "stopped" | null;
   syncedAt: number | null;
-  onSync: () => void;
-  onStopSync: () => void;
   onCancelLogin: () => void;
-  onSettings: () => void;
-  onOrganize: () => void;
+  onAccounts: () => void;
+  /** Everything together and each account alone, to choose from; empty with one account. */
+  scopes: MenuItem[];
   onAct: (ts: Thread[], action: Action) => void;
   /** Starts an answer to the latest message; `null` while another one is being written. */
   onAnswer: ((t: Thread, kind: Answer) => void) | null;
@@ -63,6 +61,9 @@ interface Props {
   onSubmit: () => void;
   notice: string | null;
   snippet: boolean;
+  /** The initial of who writes, on each row. */
+  photos: boolean;
+  onPhotos: (on: boolean) => void;
   /** The list has the whole width: one line per conversation. */
   wide: boolean;
   /** Ctrl K: the list has to be on screen. */
@@ -78,7 +79,8 @@ interface Props {
   /** The ticked conversations, by key (`account/id`). */
   marks: Map<string, Thread>;
   onMark: (t: Thread) => void;
-  onMarkAll: (visible: Thread[]) => void;
+  /** Every conversation of the view, also the ones not loaded yet; `false`: none. */
+  onMarkAll: (on: boolean) => void;
 }
 
 /** `text` with the words of the search marked, ignoring case and accents. */
@@ -127,11 +129,21 @@ export const restore = {
 export const filing = (on: { filed: Filed }[]) =>
   on.some((t) => t.filed === "inbox") ? "archive" : on.length > 0 && on.every((t) => t.filed === "archive") ? "restore" : null;
 
+/** The shape of a row and of its actions, also for the outbox. */
+export const rowBox = (wide: boolean, photos = false) =>
+  `relative isolate flex w-full pr-[18px] text-left before:absolute before:inset-x-2 before:bottom-px before:top-0 before:-z-10 before:rounded-xl before:bg-(--row) after:absolute after:bottom-0 after:right-[18px] after:h-px after:bg-border ${wide ? "h-11 items-center gap-3 pl-[68px] after:left-[68px]" : `flex-col pt-[11px] ${photos ? "pl-[88px] after:left-[88px]" : "pl-[43px] after:left-[43px]"}`}`;
+/** The text fades into the row under them, and a click on the fade still opens it. */
+export const rowActions = "pointer-events-none absolute right-3.5 flex items-center rounded-r-lg bg-linear-to-r from-transparent to-(--row) to-[44px] pl-11 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [&>button]:hover:bg-primary/12 focus-within:[&>button]:pointer-events-auto group-hover:[&>button]:pointer-events-auto";
+export const rowHover = "[--row:var(--background)] hover:[--row:color-mix(in_srgb,var(--muted)_45%,var(--background))]";
+
 interface RowProps {
   t: Thread;
+  /** The line that ends the pinned ones takes the place of its own. */
+  bare: boolean;
   selected: boolean;
   pinned: boolean;
   snippet: boolean;
+  photos: boolean;
   wide: boolean;
   query: string;
   /** Which account it belongs to, when there is more than one. */
@@ -145,7 +157,7 @@ interface RowProps {
   menu: () => (MenuItem | false)[][];
 }
 
-function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, place, selecting, marked, onAct, onOpen }: RowProps) {
+function Row({ menu, t, bare, selected, pinned, snippet, photos, wide, query, origin, acting, place, selecting, marked, onAct, onOpen }: RowProps) {
   const unread = t.unread > 0;
   const meta = selected ? "text-muted-foreground" : "text-subtle-foreground";
   const icon = { size: 16, "aria-hidden": true } as const;
@@ -158,17 +170,18 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
       {pinned && <Pin size={12} aria-label={tr("Fijada")} className={`shrink-0 self-center ${meta}`} />}
       {t.muted && <BellOff size={12} aria-label={tr("Silenciada")} className={`shrink-0 self-center ${meta}`} />}
       <time className={`shrink-0 text-[13px] tabular-nums ${meta}`}>{shortDate(t.date)}</time>
+      {!selecting && <ChevronRight size={14} strokeWidth={1.6} aria-hidden className={`-mx-1 shrink-0 self-center ${meta}`} />}
     </>
   );
   return (
     <RightClick groups={menu} disabled={acting}>
-    <li className={`group relative ${marked || (selected && !selecting) ? "[--row:var(--accent)]" : "[--row:var(--background)] hover:[--row:color-mix(in_srgb,var(--muted)_45%,var(--background))] data-[state=open]:[--row:var(--muted)]"}`}>
+    <li className={`group relative ${marked || (selected && !selecting) ? "[--row:var(--accent)]" : `${rowHover} data-[state=open]:[--row:var(--muted)]`}`}>
       <button
         aria-current={!selecting && selected ? true : undefined}
         role={selecting ? "checkbox" : undefined}
         aria-checked={selecting ? marked : undefined}
         onClick={onOpen}
-        className={`relative isolate flex w-full pr-[18px] text-left before:absolute before:inset-x-2 before:bottom-px before:top-0 before:-z-10 before:rounded-xl before:bg-(--row) after:absolute after:bottom-0 after:right-[18px] after:h-px after:bg-border ${wide ? "h-11 items-center gap-3 pl-[68px] after:left-[68px]" : `flex-col pl-[43px] after:left-[43px] pt-[11px] ${snippet ? "h-[104px]" : "h-[69px]"}`}`}
+        className={`${rowBox(wide, photos)} ${wide ? "" : snippet ? "h-[104px]" : "h-[69px]"} ${bare ? "after:hidden" : ""}`}
       >
         {selecting && (
           <span aria-hidden className={`absolute left-[17px] ${wide ? "top-3.5" : "top-[16px]"} grid size-4 place-items-center rounded-[5px] border ${marked ? "border-primary bg-primary text-primary-foreground" : "border-subtle-foreground"}`}>
@@ -178,12 +191,10 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
         {unread && !selecting && (
           <span role="img" aria-label={tr("No leída")} className="absolute left-[21px] top-[18px] size-2 rounded-full bg-primary" />
         )}
+        {photos && <span aria-hidden className={`grid shrink-0 place-items-center rounded-full bg-secondary font-semibold ${wide ? "size-7 text-xs" : "absolute left-10 top-3.5 size-9 text-sm"}`}>{initial(t.from)}</span>}
         {wide ? (
           <>
-            <span className="flex w-[200px] shrink-0 items-baseline gap-2">
-              <span className="min-w-0 truncate font-[660]"><Marked text={t.from} query={query} /></span>
-              {t.messages > 1 && <span className={`text-xs tabular-nums ${meta}`}>{t.messages}</span>}
-            </span>
+            <span className="w-[200px] shrink-0 truncate font-[660]"><Marked text={t.from} query={query} /></span>
             <span className="flex min-w-0 flex-1 items-baseline gap-2">
               <span className={`max-w-[60%] shrink-0 truncate ${subject}`}><Marked text={t.subject || tr("(sin asunto)")} query={query} /></span>
               {snippet && t.snippet && <span className={`min-w-0 truncate text-[13px] ${meta}`}>— <Marked text={t.snippet} query={query} /></span>}
@@ -194,7 +205,6 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
         <>
         <span className="flex w-full items-baseline gap-2 leading-6">
           <span className="min-w-[35%] flex-1 truncate font-[660]"><Marked text={t.from} query={query} /></span>
-          {t.messages > 1 && <span className={`text-xs tabular-nums ${meta}`}>{t.messages}</span>}
           {end}
         </span>
         <span className={`block w-full truncate leading-[21px] ${subject}`}><Marked text={t.subject || tr("(sin asunto)")} query={query} /></span>
@@ -213,8 +223,7 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
       >
         <Star size={14} aria-hidden className={t.starred ? "fill-current" : undefined} />
       </button>
-      {/* The text fades into the row under them, and a click on the fade still opens it. */}
-      {!selecting && <div className={`pointer-events-none absolute right-3.5 flex items-center rounded-r-lg bg-linear-to-r from-transparent to-(--row) to-[44px] pl-11 ${wide ? "bottom-0.5 h-10" : snippet ? "bottom-2 h-10" : "bottom-[7px] h-8"} opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [&>button]:hover:bg-primary/12 focus-within:[&>button]:pointer-events-auto group-hover:[&>button]:pointer-events-auto`}>
+      {!selecting && <div className={`${rowActions} ${wide ? "bottom-0.5 h-10" : snippet ? "bottom-2 h-10" : "bottom-[7px] h-8"}`}>
         {back ? (
           <IconButton label={tr(back.label)} disabled={acting} onClick={() => onAct({ kind: "restore" })}><back.Icon {...icon} /></IconButton>
         ) : to && (
@@ -233,9 +242,10 @@ function Row({ menu, t, selected, pinned, snippet, wide, query, origin, acting, 
 }
 
 // Account ids are `provider:address`.
-const address = (account: string) => account.slice(account.indexOf(":") + 1);
+export const address = (account: string) => account.slice(account.indexOf(":") + 1);
 
-const SECTION_HEIGHT = 28;
+// The line between the pinned ones and the rest has its margins inside.
+const SECTION_HEIGHT = { pinned: 28, rest: 11 };
 const section = "flex h-7 items-center gap-1.5 px-[18px] pt-1.5 text-[11.5px] font-semibold text-muted-foreground";
 // Rows kept mounted above and below what is visible, so scrolling and tabbing never hit a gap.
 const OVERSCAN = 8;
@@ -257,6 +267,8 @@ export function ThreadList(props: Props) {
     const on = ticked ? [...props.marks.values()] : [t];
     const one = on.length === 1;
     const { place, onAnswer } = props;
+    // After the menu closes, or it would take the focus back from the form.
+    const answer = (kind: Answer) => void setTimeout(() => onAnswer?.(t, kind));
     const to = filing(on);
     const act = (label: Text, Icon: NonNullable<MenuItem["Icon"]>, action: Action): MenuItem => ({ label: tr(label), Icon, select: () => props.onAct(on, action) });
     const back = (from: keyof typeof restore) => act(restore[from].label, restore[from].Icon, { kind: "restore" });
@@ -269,10 +281,10 @@ export function ThreadList(props: Props) {
       ],
       [find(t.address), find(t.subject)],
       [
-        one && onAnswer !== null && { label: tr("Responder"), Icon: Reply, select: () => onAnswer(t, "reply") },
-        one && onAnswer !== null && t.replyAll && { label: tr("Responder a todos"), Icon: ReplyAll, select: () => onAnswer(t, "replyAll") },
-        one && onAnswer !== null && { label: tr("Reenviar"), Icon: Forward, select: () => onAnswer(t, "forward") },
-        one && onAnswer !== null && { label: tr("Reenviar como adjunto"), Icon: Paperclip, select: () => onAnswer(t, "forwardAttached") },
+        one && onAnswer !== null && { label: tr("Responder"), Icon: Reply, select: () => answer("reply") },
+        one && onAnswer !== null && t.replyAll && { label: tr("Responder a todos"), Icon: ReplyAll, select: () => answer("replyAll") },
+        one && onAnswer !== null && { label: tr("Reenviar"), Icon: Forward, select: () => answer("forward") },
+        one && onAnswer !== null && { label: tr("Reenviar como adjunto"), Icon: Paperclip, select: () => answer("forwardAttached") },
       ],
       [
         place === "trash" ? back("trash") : place !== "spam" && (to === "restore" ? back("archive") : to === "archive" && act("Archivar", Archive, { kind: "archive" })),
@@ -289,11 +301,15 @@ export function ThreadList(props: Props) {
       ],
     ];
   };
-  const row = (t: Thread) => (
+  // Scrolling renders the list again with the same props: the rows already made are kept, and React skips them.
+  const rows = useMemo(() => new Map<Thread, ReactElement>(), [props]);
+  const row = (t: Thread) => rows.get(t) ?? rows.set(t, makeRow(t)).get(t);
+  const makeRow = (t: Thread) => (
     <Row
       key={`${t.account}/${t.id}`}
       t={t}
       pinned={pinned.includes(t)}
+      bare={threads.length > 0 && t === pinned.at(-1)}
       query={props.query}
       origin={props.severalAccounts ? address(t.account).split("@")[0] : null}
       acting={props.acting}
@@ -303,6 +319,7 @@ export function ThreadList(props: Props) {
       menu={menu(t)}
       onAct={(action) => props.onAct([t], action)}
       snippet={props.snippet}
+      photos={props.photos}
       wide={props.wide}
       selected={open?.account === t.account && open.id === t.id}
       onOpen={() =>
@@ -339,7 +356,7 @@ export function ThreadList(props: Props) {
   let below = 0;
   let y = 0;
   for (const [i, item] of items.entries()) {
-    const h = typeof item === "string" ? SECTION_HEIGHT : rowHeight;
+    const h = typeof item === "string" ? SECTION_HEIGHT[item] : rowHeight;
     if (y + h < scrollTop - OVERSCAN * rowHeight) above += h;
     else if (y > scrollTop + viewport + OVERSCAN * rowHeight) below += h;
     else {
@@ -350,7 +367,9 @@ export function ThreadList(props: Props) {
   }
   const empty = !loading && pinned.length === 0 && threads.length === 0;
   const visible = [...pinned, ...threads];
-  const all = visible.length > 0 && visible.every((t) => props.marks.has(`${t.account}/${t.id}`));
+  const all = visible.length > 0 && visible.every((t) => props.marks.has(`${t.account}/${t.id}`)) && (!more || props.marks.size > visible.length);
+  const count = props.marks.size;
+  const selection = tr(count === 1 ? "{n} seleccionado" : "{n} seleccionados", { n: number(count) });
   const search = useRef<HTMLInputElement>(null);
   const onSearch = useRef(props.onSearch);
   onSearch.current = props.onSearch;
@@ -379,11 +398,12 @@ export function ThreadList(props: Props) {
           {/* The more unread mail there is, the heavier the title. */}
           <h1
             data-tauri-drag-region
-            className="min-w-0 flex-1 truncate font-display text-xl leading-7 tracking-[-0.02em] transition-[font-weight] duration-[400ms]"
+            className="min-w-0 flex-1 truncate font-display text-base leading-7 tracking-[-0.02em] transition-[font-weight] duration-[400ms]"
             style={{ fontWeight: Math.round(300 + 450 * (1 - Math.exp(-props.unread / 30))) }}
           >
-            {title}
+            {count > 0 ? selection : title}
           </h1>
+          <span role="status" className="sr-only">{count > 0 ? selection : ""}</span>
           {/* While selecting it becomes "Cancel", and the filter gives way. */}
           {!props.instead && (
             <button type="button" className="ml-2 inline-flex h-8 shrink-0 items-center rounded-full bg-primary/6 px-3.5 text-[13px] hover:bg-primary/14 disabled:pointer-events-none disabled:opacity-45" disabled={!props.selecting && visible.length === 0} onClick={() => props.onSelecting(!props.selecting)}>{tr(props.selecting ? "Cancelar" : "Seleccionar")}</button>
@@ -397,14 +417,11 @@ export function ThreadList(props: Props) {
             align="end"
             groups={[[
               // Where "select all" went from under the search box.
-              !props.instead && props.selecting && { label: tr(more ? "Seleccionar las cargadas" : "Seleccionar todo"), Icon: SquareCheck, checked: all, disabled: visible.length === 0, select: () => props.onMarkAll(visible) },
-              { label: tr("Sincronizar ahora"), Icon: RefreshCw, disabled: props.busy !== null || !props.hasAccounts, select: props.onSync },
+              !props.instead && props.selecting && { label: tr("Seleccionar todo"), Icon: SquareCheck, checked: all, disabled: visible.length === 0 || props.acting, select: () => props.onMarkAll(!all) },
+            ], props.scopes, [
+              { label: tr("Fotos de contacto"), Icon: CircleUserRound, checked: props.photos, select: () => props.onPhotos(!props.photos) },
+              { label: tr("Gestionar cuentas"), Icon: User, select: props.onAccounts },
             ], [
-              { label: tr("Ajustes"), Icon: Settings, select: props.onSettings },
-              { label: tr("Organizar bandejas"), Icon: SlidersHorizontal, select: props.onOrganize },
-            ], [
-              // Last, so nothing moves under the pointer when an automatic sync starts with the menu open.
-              (props.busy === "sync" || props.busy === "download") && { label: tr("Parar la sincronización"), Icon: Square, select: props.onStopSync },
               props.busy === "login" && { label: tr("Cancelar el inicio de sesión"), Icon: X, select: props.onCancelLogin },
             ]]}
           />
@@ -429,7 +446,11 @@ export function ThreadList(props: Props) {
             onChange={(e) => props.onQuery(e.target.value)}
             className="min-w-0 flex-1 text-foreground outline-none! placeholder:text-subtle-foreground"
           />
-          <kbd className="rounded border border-accent px-1.5 font-sans text-[11px] group-focus-within/search:hidden">Ctrl K</kbd>
+          {props.query ? (
+            <button type="button" aria-label={tr("Borrar la búsqueda")} title={tr("Borrar la búsqueda")} className="-mr-2 grid size-7 shrink-0 place-items-center rounded-full text-foreground hover:bg-accent" onClick={() => { props.onQuery(""); search.current?.focus(); }}><X size={15} strokeWidth={1.7} aria-hidden /></button>
+          ) : (
+            <kbd className="rounded border border-accent px-1.5 font-sans text-[11px] group-focus-within/search:hidden">Ctrl K</kbd>
+          )}
         </form>
         {props.notice && <p role="status" className="mt-2 text-xs text-muted-foreground">{props.notice}</p>}
       </header>
@@ -437,14 +458,16 @@ export function ThreadList(props: Props) {
       <div ref={scroller} className={props.instead ? "hidden" : "min-h-0 flex-1 overflow-y-auto pt-3 [overflow-anchor:none]"} onContextMenuCapture={(e) => { pointer.current = { x: e.clientX, y: e.clientY }; }} onScroll={(e) => {
         if (e.currentTarget.clientHeight === 0) return;
         saved.current = e.currentTarget.scrollTop;
-        setScrollTop(saved.current);
+        // In steps shorter than the overscan, or every frame of a scroll would render the list.
+        const step = (OVERSCAN / 2) * rowHeight;
+        setScrollTop(Math.floor(saved.current / step) * step);
       }}>
         <ul style={{ paddingTop: above, paddingBottom: below }}>
           {(first < 0 ? [] : items.slice(first, last + 1)).map((item) =>
             item === "pinned" ? (
               <li key="pinned" className={section}><Pin size={12} aria-hidden />{tr("Fijadas")}</li>
             ) : item === "rest" ? (
-              <li key="rest" className={section}>{tr("Resto")}</li>
+              <li key="rest" aria-hidden className="mb-1.5 mt-1 h-px bg-border" />
             ) : (
               row(item)
             ),

@@ -2,7 +2,8 @@
 import { t } from "../i18n";
 import { AlertDialog, ContextMenu, DropdownMenu, Switch, Tooltip } from "radix-ui";
 import { Check, type LucideProps } from "lucide-react";
-import { type ComponentProps, type ComponentType, type ReactNode, useState } from "react";
+import { type ComponentProps, type ComponentType, type ReactNode, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 const pill = "inline-flex items-center gap-2 rounded-full disabled:pointer-events-none disabled:opacity-45";
 export const btn = {
@@ -57,6 +58,8 @@ export interface MenuItem {
   Icon?: ComponentType<LucideProps>;
   /** Set when the item is one of several to choose from. */
   checked?: boolean;
+  /** The keys that do the same. */
+  keys?: string;
   disabled?: boolean;
   select: () => void;
 }
@@ -79,7 +82,7 @@ function Items({ M, groups, headings, keepOpen, disabled }: {
     <M.Group key={n} aria-label={headings?.[n]}>
       {n > 0 && <M.Separator className="mx-1.5 my-1 h-px shrink-0 bg-border" />}
       {headings?.[n] && <M.Label className="px-2.5 pb-1.5 pt-1 text-xs text-subtle-foreground">{headings[n]}</M.Label>}
-      {group.map(({ label, Icon, checked, disabled: off, select }, i) => {
+      {group.map(({ label, Icon, checked, keys, disabled: off, select }, i) => {
         const props = {
           title: label,
           disabled: disabled || off,
@@ -93,6 +96,7 @@ function Items({ M, groups, headings, keepOpen, disabled }: {
               {Icon && <Icon size={16} aria-hidden className="shrink-0 text-subtle-foreground" />}
               <span className="min-w-0 flex-1 truncate">{label}</span>
               {checked && <Check size={14} aria-hidden className="shrink-0" />}
+              {keys && <span className="shrink-0 text-[11px] text-subtle-foreground">{keys}</span>}
             </>
           ),
         };
@@ -157,6 +161,37 @@ export function RightClick({ groups, disabled, onClosed, children }: {
         </ContextMenu.Content>
       </ContextMenu.Portal>
     </ContextMenu.Root>
+  );
+}
+
+/** A menu under something that was pressed and is not a button of its own. What is chosen runs once the menu has gone and the focus is back. */
+export function MenuAt({ at, label, heading, groups, onClose }: { at: DOMRect; label: string; heading?: boolean; groups: Groups; onClose: () => void }) {
+  // Radix only gives the focus back to a trigger of its own.
+  const [before] = useState(() => document.activeElement);
+  const chosen = useRef<() => void>(undefined);
+  const later = groups.map((g) => g.map((i) => i && { ...i, select: () => { chosen.current = i.select; } }));
+  return createPortal(
+    <DropdownMenu.Root open onOpenChange={(open) => !open && onClose()}>
+      <DropdownMenu.Trigger asChild><span aria-hidden className="pointer-events-none fixed" style={{ left: at.x, top: at.y, width: at.width, height: at.height }} /></DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          aria-label={label}
+          align="start"
+          sideOffset={4}
+          collisionPadding={8}
+          className={menuBox}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            if (before instanceof HTMLElement) before.focus({ preventScroll: true });
+            chosen.current?.();
+          }}
+        >
+          {heading && <DropdownMenu.Label className="px-2.5 pb-1.5 pt-1 text-xs text-subtle-foreground [overflow-wrap:anywhere]">{label}</DropdownMenu.Label>}
+          <Items M={DropdownMenu} groups={() => later} />
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>,
+    document.body,
   );
 }
 

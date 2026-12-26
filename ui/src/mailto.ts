@@ -3,6 +3,23 @@ import type { Start } from "./Composer";
 // Visible characters only: no controls, no zero-width or direction marks, and a plain domain.
 const ADDRESS = /^[^\s@<>,;"&=#%:/?\\\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]+@[\p{L}\p{N}.-]+$/u;
 
+// The same inside a text, with a dot in the domain. The lengths are bounded: the text is someone else's, and must not make it slow.
+const WITHIN = /([^\s@<>,;:"'`()[\]{}|*&=#%/?\\\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]{1,64}@(?:[\p{L}\p{N}-]{1,63}\.){1,8}[\p{L}\p{N}-]{2,63})/u;
+const JOINED = /[^\s@<>,;:"'`()[\]{}|*&=#%/?\\\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/u;
+
+/** The text cut around its addresses: the odd pieces are the addresses. */
+export const byAddress = (text: string) => {
+  const pieces = text.split(WITHIN);
+  const out = [pieces[0]];
+  for (let i = 1; i < pieces.length; i += 2)
+    // Longer than the bounds: what was found is the end or the start of another address, so it stays as text.
+    if (JOINED.test(pieces[i - 1].slice(-1)) || /^\.?[\p{L}\p{N}-]/u.test(pieces[i + 1])) out[out.length - 1] += pieces[i] + pieces[i + 1];
+    else out.push(pieces[i], pieces[i + 1]);
+  return out;
+};
+
+export const mailtoOf = (address: string) => `mailto:${encodeURIComponent(address)}`;
+
 const decode = (s: string) => {
   try {
     return decodeURIComponent(s);

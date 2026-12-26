@@ -21,6 +21,8 @@ export interface UnifiedView extends View {
   together: boolean;
   /** Its place in the default order. */
   rank: number;
+  /** Shown until the person chooses which ones are. */
+  usual: boolean;
 }
 
 export interface AccountBoxes {
@@ -202,6 +204,8 @@ export interface Waiting {
   account: string;
   to: string;
   subject: string;
+  /** When it went into the outbox, in Unix seconds. `null`: not noted then. */
+  date: number | null;
   /** It may have been sent. */
   tried: boolean;
   /** Not tried again until the person decides. `null`: it goes out by itself. */
@@ -356,6 +360,8 @@ export const api = {
   accountMailboxes: () => call<AccountBoxes[]>("account_mailboxes"),
   hiddenViews: () => call<string[]>("hidden_views"),
   setHiddenViews: (ids: string[]) => call<void>("set_hidden_views", { ids }),
+  /** By their addresses, as `accountMailboxes` gives them. */
+  setAccountOrder: (emails: string[]) => call<void>("set_account_order", { emails }),
   /** In the order kept for the view. */
   threads: (view: string, offset: number, filters: Filters) =>
     call<ThreadsPage>("threads", { view, offset, ...filters }),

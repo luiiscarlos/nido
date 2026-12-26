@@ -12,7 +12,7 @@ const big = `${btn.primary} h-11! px-6! text-[15px]!`;
 const row = "flex h-[54px] w-full items-center gap-3.5 rounded-[14px] border border-border bg-muted pr-4 pl-3 text-left text-[15px] font-medium transition-[translate,background-color] duration-300 hover:translate-x-1.5 hover:bg-secondary active:scale-[.98]";
 
 /** The bird of the logo, five pieces that open out of one point. */
-const PIECES: { d: string; tone: string; x: number; y: number; r: number; delay: number }[] = [
+export const PIECES: { d: string; tone: string; x: number; y: number; r: number; delay: number }[] = [
   { d: "M37.5 15 39 11l8 2-6.5 5z", tone: "opacity-55", x: -11, y: 18, r: -120, delay: 0.9 },
   { d: "M8 46 34 19l22 12-16 15z", tone: "opacity-80", x: -1, y: 0, r: -90, delay: 0.3 },
   { d: "M8 46l12-9h17l3 9-13 7z", tone: "opacity-55", x: 7, y: -12, r: 90, delay: 0.5 },

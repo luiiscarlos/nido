@@ -32,7 +32,7 @@ Se reintenta al volver la red, al abrir la app y cada 5 minutos. Un mensaje cada
 ## En la ventana
 - «Enviar» funciona como ahora si hay red. Si no la hay, el redactor se cierra y avisa de que saldrá al volver la conexión.
 - «Bandeja de salida» aparece en la barra lateral solo si hay algo dentro, con el número.
-- Cada mensaje muestra para quién es y por qué espera, con «Enviar ahora», «Editar» y «Descartar». Con un envío «intentado» sin resolver, editar y descartar se bloquean hasta saber si salió. Nunca dos entregas a la vez por cuenta: lo garantiza la ventana, con la misma reserva que la sincronización.
+- Cada mensaje muestra para quién es, cuándo se puso (`0014_outbox_date.sql`) y por qué espera, con las mismas filas que la lista de correo y, al pasar el ratón, «Enviar ahora», «Editar» y «Descartar». Con un envío «intentado» sin resolver, editar y descartar se bloquean hasta saber si salió. Nunca dos entregas a la vez por cuenta: lo garantiza la ventana, con la misma reserva que la sincronización.
 - Al cerrar la app o quitar una cuenta con mensajes esperando, se avisa.
 
 ### Cómo quedó

@@ -8,6 +8,7 @@ fn main() {
             "account_mailboxes",
             "hidden_views",
             "set_hidden_views",
+            "set_account_order",
             "threads",
             "thread",
             "set_sort",

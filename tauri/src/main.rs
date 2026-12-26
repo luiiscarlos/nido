@@ -101,7 +101,16 @@ fn account_mailboxes(
     account_boxes(&*core.store(&app)?)
 }
 
-/// The views the person took out of the sidebar.
+#[tauri::command(async)]
+fn set_account_order(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    emails: Vec<String>,
+) -> Result<(), Failure> {
+    views::set_account_order(&*core.store(&app)?, &emails)
+}
+
+/// The views that are not in the sidebar.
 #[tauri::command(async)]
 fn hidden_views(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<Vec<String>, Failure> {
     views::hidden_views(&*core.store(&app)?)
@@ -750,6 +759,7 @@ fn main() {
             account_mailboxes,
             hidden_views,
             set_hidden_views,
+            set_account_order,
             threads,
             thread,
             set_sort,

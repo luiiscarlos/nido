@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { setSmoothScroll } from "./smoothScroll";
 import { type Dictionary, type Notices, api } from "./api";
 import { type Clock, currentClock, saveClock } from "./format";
 
@@ -41,6 +42,13 @@ export function useAppearance() {
     return () => dark.removeEventListener("change", apply);
   }, [theme]);
   useEffect(() => localStorage.setItem("snippet", snippet ? "on" : "off"), [snippet]);
+  const [smooth, setSmooth] = useState(() => localStorage.getItem("smoothScroll") !== "off");
+  useEffect(() => {
+    localStorage.setItem("smoothScroll", smooth ? "on" : "off");
+    setSmoothScroll(smooth);
+  }, [smooth]);
+  const [photos, setPhotos] = useState(() => localStorage.getItem("photos") === "on");
+  useEffect(() => localStorage.setItem("photos", photos ? "on" : "off"), [photos]);
   const [closing, setClosing] = useState(currentClosing);
   useEffect(() => localStorage.setItem("closing", closing), [closing]);
   const [clock, setClock] = useState(currentClock);
@@ -48,7 +56,7 @@ export function useAppearance() {
     saveClock(next);
     setClock(next);
   };
-  return { theme, setTheme, snippet, setSnippet, pane, setPane, clock, setClock: chooseClock, closing, setClosing };
+  return { theme, setTheme, snippet, setSnippet, photos, setPhotos, smooth, setSmooth, pane, setPane, clock, setClock: chooseClock, closing, setClosing };
 }
 
 /** When an open conversation is marked as read: after these seconds, or only by hand. */

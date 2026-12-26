@@ -5,10 +5,23 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] (parada, a la espera de Luis) Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga. También enviar una respuesta y un reenvío, y silenciar un hilo y ver que la respuesta siguiente se archiva al sincronizar; responder a un correo que pida otra dirección; las notificaciones y sus botones, también desde el centro de notificaciones; y cerrar la ventana con cada una de las tres opciones y volver desde el icono
 - [ ] (parada, a la espera de Luis) Probar los instaladores: abrir nido en Linux (ventana, icono, notificaciones y sesión guardada) y en un Windows de 32 bits
 - [ ] (parada, a la espera de Luis) Probar las cuentas IMAP con un servidor real (bloque 5 de `plan/08-imap.md`, con una cuenta de prueba) y el onboarding en la ventana real, con Gmail y con IMAP, también en el tema claro
-- [~] Pasar el diseño completo de la app, 1:1, a un artefacto, para que Luis haga cambios de diseño sobre él
+- [~] Pasar el diseño completo de la app, 1:1, a un artefacto, para que Luis haga cambios de diseño sobre él, y llevarlos al código · `feat/diseno-lienzo` (aplicado todo lo comentado hasta el 2026-12-26 salvo «Saltar a una fecha»; revisión de seguridad hecha; falta que Luis lo pruebe en la ventana real y el PR; Luis puede seguir haciendo cambios)
+- [ ] Cambiar entre claro y oscuro el cuerpo de un correo abierto, sin cambiar el tema de la app: opción en el menú «⋯» del mensaje
+- [ ] Imprimir un correo desde el menú «⋯» del mensaje, sin cargar al imprimir las imágenes remotas que estén bloqueadas
+- [ ] Descargar un correo como archivo `.eml` desde el menú «⋯» del mensaje (reutilizar `fetch_original`, el de «Reenviar como adjunto»)
+- [ ] Marcar correos con una bandera («flagged») y poder verlos juntos. Antes, decidir con Luis en qué se diferencia de «Destacar»: en IMAP la estrella ya se guarda como `\Flagged`, y Gmail no tiene una bandera aparte
+- [ ] Saltar a una fecha en la lista de correo: opción en el menú «⋯» de la lista que abre un calendario y lleva a los correos de ese día (diseño en el artefacto)
+- [ ] Color de las etiquetas de Gmail: guardar el que da su API y mostrarlo en el icono (barra lateral, menú «Etiquetar como…» y correo abierto). Hoy se descarta al leerlas
+- [ ] Crear etiquetas de Gmail y cambiarles el color desde nido, con la paleta fija que admite su API (el permiso actual, `gmail.modify`, basta). Diseño primero
+- [ ] (parada: Luis la deja para más adelante) Vaciar la papelera: aviso arriba de la lista de «Papelera» para borrar del todo lo que hay en ella, con confirmación. Antes, decidir con Luis: en Gmail el borrado definitivo pide el permiso completo (`https://mail.google.com/`), más amplio que el actual, y volver a iniciar sesión
+- [ ] Búsqueda con palabras reservadas: `from:`, `to:`, `in:`, `before:`, `since:`, `is:`, `subject:` y `has:` (por ejemplo, `from: no-reply@ejemplo.com`), con o sin espacio tras los dos puntos, y varias condiciones unidas con `AND` u `OR`. En la copia local, en Gmail y en IMAP. Primero, el plan
+- [ ] Imagen del remitente («Fotos de contacto»), todo en una sola entrega y sin servicios externos de logos. Se muestra lo primero que haya: la foto del contacto de Google; el logo, si es una marca muy conocida (unos 30 a 50, incluidos en la app); un icono según el tipo de remitente (tienda, música, banco, viajes, envíos, redes…), con una lista propia de 200 a 300 dominios; la inicial. Los dominios de correo personal (`gmail.com`, `icloud.com`, `outlook.com`…) nunca llevan logo ni icono. El logo, solo con el dominio exacto o un subdominio suyo y si el servidor de correo confirma que el remitente es auténtico. Los contactos piden un permiso nuevo de Google y volver a iniciar sesión; apagado de serie. Primero, el plan: permiso exacto, dónde se guardan las fotos, licencia y normas de marca de cada logo
 
 ## Hechas
 
+- [x] Seleccionar todas las conversaciones de la vista, no solo las cargadas · `feat/diseno-lienzo`
+- [x] Desplazamiento suave con la rueda del ratón, con su opción en Ajustes → Apariencia · `feat/diseno-lienzo`
+- [x] Ver una sola cuenta o todas: en el menú «⋯» de la lista y con Ctrl+1, Ctrl+2… · `feat/diseno-lienzo`
 - [x] Onboarding para conectar cuentas al inicio (solo la primera vez, sin cuentas): bienvenida con el pájaro, Gmail o IMAP, hasta 5 cuentas y descarga a la vista con contador; con su foco y teclado · `feat/onboarding` y `fix/onboarding-foco` (#117)
 - [x] Proveedor IMAP/SMTP genérico en `crates/providers/imap`, independiente de `gmail`, y conectar esas cuentas desde Ajustes (`plan/08-imap.md`) · `feat/imap` (#114, #116)
 - [x] Los proveedores de correo, en `crates/providers/` · `chore/carpeta-providers` (#115)

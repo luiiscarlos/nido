@@ -24,7 +24,14 @@
   [role=alert] { color: var(--destructive); }
   button:not(:disabled) { cursor: pointer; }
   .lucide { stroke-width: 1.6; }
-  [role=menu][data-state=open], [role=listbox] { animation: pop-in 120ms var(--ease-nido); }
+  /* The search boxes have a button of their own. */
+  input[type=search]::-webkit-search-cancel-button { display: none; }
+  [role=listbox] { animation: pop-in 120ms var(--ease-nido); }
+  /* Menus and popovers, out of the button or the point they belong to. Tooltips have other states. */
+  [data-radix-popper-content-wrapper] > [data-state=open] {
+    transform-origin: var(--radix-dropdown-menu-content-transform-origin, var(--radix-context-menu-content-transform-origin, var(--radix-popover-content-transform-origin)));
+    animation: menu-in 180ms var(--ease-nido);
+  }
   [role=alertdialog][data-state=open] { animation: dialog-in 120ms var(--ease-nido); }
   @media (prefers-reduced-motion: reduce) {
     *, ::before, ::after { animation: none !important; transition: none !important; }
@@ -94,6 +101,8 @@
 @keyframes toast-in { from { opacity: 0; translate: 0 8px; } }
 @keyframes toast-timer { to { scale: 0 1; } }
 @keyframes pop-in { from { opacity: 0; scale: 0.98; } }
+@keyframes menu-in { from { opacity: 0; scale: 0.92; translate: 0 -4px; } }
+@keyframes page-in { from { opacity: 0; translate: 0 8px; } }
 @keyframes dialog-in { from { opacity: 0; scale: 0.97; } }
 
 @theme static {

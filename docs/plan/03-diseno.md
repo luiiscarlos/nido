@@ -9,7 +9,7 @@ Recrear en nido el diseño propio de Luis de `nido-electron`, solo correo y ajus
 - Textos en español e inglés (`ui/src/en.ts`).
 
 ## Criterios
-- Sin rail de apps de momento (decisión de Luis, 2026-12-17): solo hay correo y ajustes. Ajustes se abre desde el menú «···» de la cabecera de la lista (2026-12-19).
+- Sin rail de apps de momento (decisión de Luis, 2026-12-17): solo hay correo y ajustes. Ajustes se abre desde el pie de la barra lateral (2026-12-26).
 - No se pinta un control hasta que funciona.
 - Un bloque por rama y por PR, y Luis lo ve en la app antes de empezar el siguiente.
 - Un bloque está hecho cuando está todo lo que lista. Lo que se deje fuera se anota aquí y en la cola.
@@ -32,10 +32,11 @@ Hecho. Lo que no se deduce de la referencia:
 - «⋯» del mensaje: fijar y papelera actúan sobre la conversación entera, como en la franja.
 - Etiquetas del hilo: las de todos sus mensajes que tienen fila en la barra lateral, también «Enviados».
 - El estado de la sincronización ocupa el sitio de «N mensajes, N sin leer»: «Conectando…» hasta que Google da acceso, «Buscando correo…» hasta que acaba y el resultado cuatro segundos más; cada texto dura al menos 0,7 segundos. El cambio se desliza hacia arriba en 200 ms.
+- El botón de parar la sincronización sale en la fila «Sincronizar» de la barra lateral, solo mientras sincroniza.
 - Nombre de la cuenta: lo de antes de la @, hasta que se le pueda poner uno.
 
 ### B. Elegir y reordenar bandejas
-Hecho: diálogo con arrastre y flechas, desde «Organizar bandejas» en el menú «···» de la cabecera de la lista. El orden se guarda en las preferencias del núcleo (`views.order`). Solo las bandejas de todas las cuentas; la de entrada se mueve, pero no se oculta.
+Hecho: en la propia barra lateral, con «Editar»: casillas, arrastre y flechas; «Restablecer» y «Listo» (Esc descarta). Las cuentas también se reordenan (`accounts.order`). De serie se ven Todas las entradas, No leídos, Enviados, Borradores y Papelera. El orden se guarda en las preferencias del núcleo (`views.order`). Solo las bandejas de todas las cuentas; la de entrada se mueve, pero no se oculta.
 
 Bandejas nuevas (2026-12-20), todas sin papelera ni spam, y sin borradores:
 - **Para mí o en copia:** la dirección de la cuenta está en «Para» o «Cc». No cuenta los alias (`nombre+algo@`) ni las listas.
@@ -51,7 +52,7 @@ Silenciar hilos (2026-12-20):
 - Si se silencia con la primera descarga a medias, lo anterior del hilo que aún no haya bajado se queda en la bandeja.
 - Lo silenciado sin leer sigue contando en «No leídos». «Dejar de silenciar» no devuelve nada a la bandeja; lo que devuelvas tú se queda allí.
 
-Seleccionar (2026-12-24): se empieza desde el menú contextual de un correo o con el botón «Seleccionar» de arriba del listado (con fondo, a la izquierda del filtro, fuera de su grupo). Mientras se selecciona, ese botón pasa a «Cancelar», el filtro se pliega con una transición de ancho (`ListTools` con `gone`) y «Seleccionar todo» está en el menú Opciones; la fila de debajo del buscador ya no existe. Las acciones de arriba del panel de lectura van en una rejilla de tres columnas (`main.tsx`) para quedar en el centro del panel y no en el de lo que sobra entre «Redactar» y los botones de la ventana.
+Seleccionar (2026-12-24): se empieza desde el menú contextual de un correo o con el botón «Seleccionar» de arriba del listado (con fondo, a la izquierda del filtro, fuera de su grupo). El título de la lista pasa a «N seleccionados». «Seleccionar todo» marca la vista entera, también lo no cargado; una acción sobre muchas enseña el avance y se puede parar, y lo que falte sigue marcado; Esc y «Cancelar» también la paran, y no empieza otra hasta que termina (2026-12-26). Va conversación a conversación: con miles tarda. Mientras se selecciona, ese botón pasa a «Cancelar», el filtro se pliega con una transición de ancho (`ListTools` con `gone`) y «Seleccionar todo» está en el menú Opciones; la fila de debajo del buscador ya no existe. Las acciones de arriba del panel de lectura van en una rejilla de tres columnas (`main.tsx`) para quedar en el centro del panel y no en el de lo que sobra entre «Redactar» y los botones de la ventana.
 
 Ajustes → Acerca de (2026-12-20): página nueva en «Interfaz», con las licencias de terceros.
 
@@ -59,7 +60,7 @@ Ajustes → Acerca de (2026-12-20): página nueva en «Interfaz», con las licen
 Hecho: «N mensajes, N sin leer» en la cabecera de la lista. Los mensajes son los del buzón; «sin leer» cuenta conversaciones, como la barra lateral, y solo si el mensaje sin leer está en ese buzón. La fila sigue resumiendo la conversación entera.
 
 ### D. Etiquetar
-Hecho: «Etiquetar como» en la franja, con búsqueda por inicio de palabra. Una conversación lleva la etiqueta si la lleva alguno de sus mensajes; al ponerla va a todos menos a los borradores, que en Gmail no la admiten. Con conversaciones de varias cuentas queda desactivado, como «Mover a». Fuera: «Crear “nombre”» (el núcleo no sabe crear etiquetas) y el menú contextual (bloque E).
+Hecho: «Etiquetar como», en «Más opciones» de la franja, con búsqueda por inicio de palabra. Una conversación lleva la etiqueta si la lleva alguno de sus mensajes; al ponerla va a todos menos a los borradores, que en Gmail no la admiten. Con conversaciones de varias cuentas queda desactivado, como «Mover a». Fuera: «Crear “nombre”» (el núcleo no sabe crear etiquetas) y el menú contextual (bloque E).
 
 ### E. Orden, filtros y menú contextual
 Hecho. Lo que no se deduce de la referencia:
@@ -77,12 +78,27 @@ Hecho. Lo que no se deduce de la referencia:
 Hecho: derecha, abajo u oculto, en Ajustes → Apariencia. Lo que no se deduce de la referencia:
 - Las tres disposiciones usan los mismos elementos, solo recolocados: cambiar de una a otra no pierde un mensaje a medio escribir.
 - Abajo: la lista mide al menos 250 y el lector 200; el alto se guarda como fracción de la ventana.
-- Oculto: «Volver a la lista» en la franja; también vuelven `Ctrl K`, elegir una bandeja y archivar. Mientras se redacta, la lista no se ve: hay que cerrar el redactor.
+- Oculto: «Volver a la lista» junto al asunto; también vuelven `Ctrl K`, elegir una bandeja y archivar. Mientras se redacta, la lista no se ve: hay que cerrar el redactor.
 - Fuera: «Escala» de la interfaz.
 
 ### G. Formato de los correos HTML
 Hecho. `sanitize_html` deja pasar una lista de propiedades (`STYLE_PROPERTIES`: colores, fuentes, medidas y bordes) con valores sin más funciones que las de color: nada de `url()`, `position` ni `transform`. Las hojas `<style>` se siguen quitando, así que los boletines que dependen de ellas pierden parte del formato.
 El correo sin colores propios es transparente y usa los del tema; el que los tiene va sobre página blanca sin tocarlos (`has_own_colors`). El cambio manual claro/oscuro (en el «⋯», solo con la app en oscuro, global) queda para después.
+
+### H. Revisión del diseño en un lienzo (2026-12-26)
+Luis comenta la app entera, dibujada 1:1 en un artefacto, y los cambios pasan al código cuando él lo dice (`feat/diseno-lienzo`). Hecho, además de lo ya corregido arriba:
+- **Responder, responder a todos y reenviar** van debajo del mensaje, con el redactor completo; el asunto solo sale al reenviar. Están arriba, delante de «Archivar». Archivar o borrar con una respuesta a medias la guarda como borrador.
+- **Lista:** cada fila acaba en una flecha y ya no dice cuántos mensajes tiene la conversación. La bandeja de salida usa las mismas filas, con la hora en que se puso cada mensaje.
+- **Menú «⋯» de la lista:** «Todas las cuentas» (Ctrl+1) o la entrada de una sola (Ctrl+2, Ctrl+3…, en el orden de la barra lateral), si hay más de una; «Fotos de contacto», apagado de serie y solo con iniciales; y «Gestionar cuentas». Los atajos no actúan con un menú o un diálogo abierto, ni con AltGr.
+- **Detalles del remitente:** al pulsar el nombre salen debajo, como más líneas del mismo texto, la dirección, los destinatarios y la fecha entera. Sin desplegar solo se ve el nombre (Luis, 2026-12-26).
+- **Direcciones de correo:** al pulsar una, en la cabecera o en el mensaje, un menú ofrece copiarla, buscar sus correos o escribirle. Si el enlace dice otra cosa, el menú muestra la dirección real. En los correos HTML los enlaces se crean como nodos (`linkAddresses` en `Reader.tsx`), nunca como HTML, y la búsqueda de direcciones (`byAddress` en `mailto.ts`) tiene longitudes acotadas.
+- **Enlaces:** un menú sobre el enlace con la dirección completa y «Abrir», en lugar del diálogo.
+- **Sin correo abierto:** el pájaro y «Selecciona un correo para leerlo», o lo que se esté viendo (selección, búsqueda, bandeja de salida, papelera vacía).
+- **Redactor:** firma (siempre visible), Cc, Cco y «Responder a» junto a «Para», fuera del tabulador; en el pie, «Adjuntar» y el corrector, solo con icono.
+- **Desplazamiento suave** (`ui/src/smoothScroll.ts`): la rueda del ratón se desliza; el panel táctil, el teclado y la barra siguen como los da el sistema. La lista solo se vuelve a dibujar cada cuatro filas, no en cada fotograma. Encendido de serie, se apaga en Ajustes → Apariencia y no actúa con «reducir movimiento».
+- **Animaciones** (`ui/src/theme.css`): `page-in` al abrir un mensaje o el redactor y `menu-in` en los menús. Con «reducir movimiento» no hay ninguna.
+
+Dibujado y sin hacer: saltar a una fecha, en la cola. La imagen del remitente (contactos de Google, logos conocidos e iconos por tipo) también está en la cola; los servicios externos de logos quedan fuera, porque revelan quién escribe.
 
 ## Funciones
 
@@ -90,7 +106,7 @@ Lo que le falta a nido para usarse a diario como `nido-electron`. La lógica es 
 
 ### Imprescindibles
 1. **Recuperar de la papelera y del spam.** Hecho: «Devolver a la bandeja de entrada», «No es spam» y vista de spam. Leer y actuar desde esas vistas solo toca los mensajes que están en ellas.
-2. **Sincronizar sola.** Hecho: al abrir (reanuda una descarga cortada) un minuto después de empezar cada una y al volver a la ventana (si han pasado 15 segundos). Si falla se dice en la cabecera de la lista, sin alerta; sincronizar a mano o parar, en el menú «···».
+2. **Sincronizar sola.** Hecho: al abrir (reanuda una descarga cortada) un minuto después de empezar cada una y al volver a la ventana (si han pasado 15 segundos). Si falla se dice en la cabecera de la lista, sin alerta; sincronizar a mano o parar, al pie de la barra lateral.
 3. **Precarga de cuerpos en la app.** Hecho: tras sincronizar cada cuenta se guardan los cuerpos de los últimos 30 días (hasta 1 MiB por mensaje y 300 por vez).
 4. **Responder a todos.** Hecho: en «Para», a quien va «Responder» (el remitente o, en un mensaje propio, quienes lo recibieron); el resto en «Cc», sin la propia cuenta ni repetidos. Solo se ofrece si hay alguien más. No tiene en cuenta los alias. Si el mensaje pide otra dirección (`Reply-To`), la respuesta va allí en lugar de al remitente, sin texto que lo explique (Luis, 2026-12-20); si esa dirección es solo la propia cuenta, va al remitente.
 5. **No perder lo escrito.** Cerrar la ventana con un mensaje a medias lo pierde sin avisar. Se guardan borradores en Gmail (decisión de Luis, 2026-12-17): método nuevo en el puerto, guardar mientras se escribe, y abrir y seguir un borrador desde «Borradores». Hecho en `feat/borradores`: tres segundos después de la última tecla; un borrador con formato hecho en otro sitio pasa a solo texto al guardarlo, y se avisa.
@@ -98,7 +114,7 @@ Lo que le falta a nido para usarse a diario como `nido-electron`. La lógica es 
 
 ### Después
 - **Notificación de correo nuevo.** Hecha, solo en Windows: una por cuenta tras cada sincronización, si nido no está delante. No avisa de la primera descarga, lo propio, lo leído, lo silenciado ni lo de más de un día. Sus botones (marcar como leído y cerrar; «mover a la papelera» se quitó el 2026-12-24) actúan solo sobre los correos que anuncia, no sobre su conversación.
-- **Enlaces `mailto:` (2026-12-25).** Un `mailto:` de un correo abre el redactor, sin el diálogo de los demás enlaces: solo se leen `to`, `cc`, `subject` y `body` (`ui/src/mailto.ts`; `bcc`, `attach` y el resto se descartan, y los destinatarios, el asunto y el texto se limpian de caracteres de control y de dirección). Nada se envía sin pulsar Enviar. El instalador de Windows (`tauri/installer-hooks.nsh`, por usuario) registra Nido como programa posible de `mailto:` (Windows no deja que una app se ponga sola como predeterminada: Ajustes → Redacción → «Programa de correo predeterminado» abre `ms-settings:defaultapps`). Si el sistema abre Nido con un `mailto:`, `tauri/src/mailto.rs` lo guarda y la ventana lo recoge con `take_mailto` (también con Nido ya abierto, por el evento `mailto-arrived`). Con el redactor abierto se aplica lo mismo que al pulsar un correo de la lista: lo escrito se guarda como borrador y un aviso ofrece volver a él. Sin hacer: Linux (falta `MimeType=x-scheme-handler/mailto` en el `.desktop` del `.deb`).
+- **Enlaces `mailto:` (2026-12-25).** Un `mailto:` de un correo ofrece copiar la dirección, buscarla o escribirle (bloque H); si no trae ninguna, abre el redactor directamente. Al escribir, solo se leen `to`, `cc`, `subject` y `body` (`ui/src/mailto.ts`; `bcc`, `attach` y el resto se descartan, y los destinatarios, el asunto y el texto se limpian de caracteres de control y de dirección). Nada se envía sin pulsar Enviar. El instalador de Windows (`tauri/installer-hooks.nsh`, por usuario) registra Nido como programa posible de `mailto:` (Windows no deja que una app se ponga sola como predeterminada: Ajustes → Redacción → «Programa de correo predeterminado» abre `ms-settings:defaultapps`). Si el sistema abre Nido con un `mailto:`, `tauri/src/mailto.rs` lo guarda y la ventana lo recoge con `take_mailto` (también con Nido ya abierto, por el evento `mailto-arrived`). Con el redactor abierto se aplica lo mismo que al pulsar un correo de la lista: lo escrito se guarda como borrador y un aviso ofrece volver a él. Sin hacer: Linux (falta `MimeType=x-scheme-handler/mailto` en el `.desktop` del `.deb`).
 - **Segundo plano.** Hecho: «Al cerrar la ventana» en Ajustes → Apariencia: seguir en segundo plano (de serie), minimizar o cerrar por completo. Salir desde el icono guarda antes el borrador y avisa si hay correo por enviar; sin icono, la ventana se minimiza en vez de ocultarse. Con «seguir en segundo plano» la ventana (el webview) se destruye, tras guardar el borrador del redactor, y `tauri/src/background.rs` sigue cada minuto sincronizando, entregando la bandeja de salida y avisando; el icono la recrea. RAM medida: unos 160 MB con la ventana, 7 MB sin ella (#113).
 - **Onboarding (2026-12-26, #117).** Hecho: `ui/src/Onboarding.tsx` sustituye a la ventana vacía la primera vez, sin cuentas; quitar después la última cuenta no lo repite. Pasos: bienvenida, elegir (Gmail o IMAP; «Otros proveedores», desactivado), formulario IMAP (el de Ajustes) o espera del navegador, y descarga. Hasta 5 cuentas aquí; Ajustes no tiene tope. Por decisión de Luis, la descarga enseña solo un contador, sin total (comando `downloaded`: mensajes guardados por cuenta), y «Abrir Nido» solo sale al terminar. No hay estado por cuenta: todas aparecen descargando mientras dure la sincronización. Animaciones solo con CSS, sin librería (GSAP descartado por su licencia). El foco va al título de cada paso, Escape vuelve al anterior y la app de debajo queda `inert`. Sin probar en la ventana real.
 - **Formato en el redactor.** Hecho (`plan/06-formato.md`).
@@ -106,7 +122,7 @@ Lo que le falta a nido para usarse a diario como `nido-electron`. La lógica es 
 
 ### Fuera de este plan
 - **Posponer y recordatorios:** no existen en el núcleo y la Gmail API no expone posponer. Es una función nueva, se decide aparte.
-- **Vaciar papelera o spam:** el permiso `gmail.modify` no deja borrar de forma permanente.
+- **Vaciar papelera o spam:** el permiso `gmail.modify` no deja borrar de forma permanente; haría falta el completo (`https://mail.google.com/`). Luis lo deja para más adelante (2026-12-26); está en la cola.
 - Calendario, contactos, actividad, plantillas, reglas, suscripción, MCP y plugins.
 
 ## Sin referencia, hay que diseñarlo
