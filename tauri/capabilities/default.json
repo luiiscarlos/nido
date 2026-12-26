@@ -12,6 +12,7 @@
     "allow-account-mailboxes",
     "allow-hidden-views",
     "allow-set-hidden-views",
+    "allow-set-account-order",
     "allow-threads",
     "allow-set-sort",
     "allow-thread",

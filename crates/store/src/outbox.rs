@@ -78,7 +78,7 @@ fn message_from(v: &Value, attachments: Vec<OutgoingAttachment>) -> Option<Outgo
     })
 }
 
-const COLUMNS: &str = "id, account, message, draft, tried, held";
+const COLUMNS: &str = "id, account, message, draft, tried, held, queued_at";
 
 /// A row of `COLUMNS`, with the message still as JSON.
 struct Row {
@@ -88,6 +88,7 @@ struct Row {
     draft: Option<String>,
     tried: bool,
     held: Option<String>,
+    date: Option<i64>,
 }
 
 impl Row {
@@ -99,6 +100,7 @@ impl Row {
             draft: r.get(3)?,
             tried: r.get(4)?,
             held: r.get(5)?,
+            date: r.get(6)?,
         })
     }
 
@@ -151,7 +153,8 @@ impl Outbox for Store {
         let mut conn = self.conn()?;
         let tx = conn.transaction().map_err(db_error)?;
         tx.execute(
-            "INSERT INTO outbox (account, message, draft) VALUES (?1, ?2, ?3)",
+            "INSERT INTO outbox (account, message, draft, queued_at)
+             VALUES (?1, ?2, ?3, unixepoch())",
             params![account.0, message_json(message).to_string(), draft],
         )
         .map_err(db_error)?;
@@ -219,6 +222,7 @@ impl Outbox for Store {
                     account: AccountId(row.account),
                     to: message.to,
                     subject: message.subject,
+                    date: row.date,
                 })
             })
             .collect()
@@ -332,6 +336,7 @@ mod tests {
         let listed = s.waiting().unwrap().remove(0);
         assert!(listed.id == id && listed.account == a && listed.delivery == delivery);
         assert!(listed.subject == "one" && listed.to == message("one").to);
+        assert!(listed.date.is_some_and(|d| d > 1_700_000_000));
         assert!(s.queued(id + 1).unwrap().is_none());
     }
 

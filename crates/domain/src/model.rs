@@ -366,6 +366,8 @@ pub struct Waiting {
     pub account: AccountId,
     pub to: Vec<Address>,
     pub subject: String,
+    /// When it went into the outbox, in Unix seconds; `None` in the ones from before it was noted.
+    pub date: Option<i64>,
     pub delivery: Delivery,
 }
 

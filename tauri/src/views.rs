@@ -82,6 +82,8 @@ pub struct ViewDto {
     pub place: Option<Place>,
     /// Its place in the default order.
     pub rank: usize,
+    /// Shown until the person chooses which ones are.
+    pub usual: bool,
 }
 
 pub fn place_of(scope: &Scope) -> Option<Place> {
@@ -134,6 +136,14 @@ fn top_views(store: &impl MessageStore) -> Result<Vec<TopView>, Failure> {
 
 const VIEW_ORDER: &str = "views.order";
 const HIDDEN_VIEWS: &str = "views.hidden";
+const ACCOUNT_ORDER: &str = "accounts.order";
+
+/// The views shown until the person chooses.
+const USUAL_VIEWS: [&str; 5] = ["inbox", "unread", "sent", "drafts", "trash"];
+
+fn usual(id: &str) -> bool {
+    USUAL_VIEWS.contains(&id)
+}
 
 /// The views with their unread counts, in the order the person chose. The ones it does not have
 /// go last, in the default order.
@@ -155,6 +165,7 @@ pub fn views(store: &(impl MessageStore + Preferences)) -> Result<Vec<ViewDto>, 
                 unread: store.unread_count(&v.scope)?,
                 place: place_of(&v.scope),
                 together: together && v.name.is_none(),
+                usual: usual(&v.id),
                 id: v.id,
                 name: v.name,
                 rank,
@@ -189,9 +200,13 @@ pub fn set_view_order(
         .map_err(Failure::from)
 }
 
-/// The views the person took out of the sidebar; never the inbox.
+/// The views that are not in the sidebar; never the inbox. The usual ones are left until the
+/// person chooses.
 pub fn hidden_views(store: &(impl MessageStore + Preferences)) -> Result<Vec<String>, Failure> {
-    let saved = store.preference(HIDDEN_VIEWS)?.unwrap_or_default();
+    let Some(saved) = store.preference(HIDDEN_VIEWS)? else {
+        let views = top_views(store)?.into_iter().map(|v| v.id);
+        return Ok(views.filter(|id| !usual(id)).collect());
+    };
     let hidden = known(store, saved.split(',').filter(|id| *id != "inbox"))?;
     Ok(hidden.into_iter().map(str::to_owned).collect())
 }
@@ -260,9 +275,21 @@ fn role_slot(role: MailboxRole) -> Option<(usize, &'static str)> {
 
 /// The mailboxes of every account: the standard ones in a fixed order, then the person's own labels
 /// (provider-internal mailboxes are named like their id and stay out).
-pub fn account_boxes(store: &impl MessageStore) -> Result<Vec<AccountBoxes>, Failure> {
-    store
-        .accounts()?
+///
+/// The accounts go in the order the person chose, and the new ones after them.
+pub fn account_boxes(
+    store: &(impl MessageStore + Preferences),
+) -> Result<Vec<AccountBoxes>, Failure> {
+    let saved = store.preference(ACCOUNT_ORDER)?.unwrap_or_default();
+    let order: Vec<&str> = saved.split(',').collect();
+    let mut accounts = store.accounts()?;
+    accounts.sort_by_key(|a| {
+        order
+            .iter()
+            .position(|id| *id == a.id.0)
+            .unwrap_or(usize::MAX)
+    });
+    accounts
         .into_iter()
         .map(|account| {
             let unread: HashMap<String, usize> =
@@ -298,6 +325,26 @@ pub fn account_boxes(store: &impl MessageStore) -> Result<Vec<AccountBoxes>, Fai
             })
         })
         .collect()
+}
+
+/// `emails` as `account_boxes` gives them. The ones that are not of an account are left out.
+pub fn set_account_order(
+    store: &(impl MessageStore + Preferences),
+    emails: &[String],
+) -> Result<(), Failure> {
+    let accounts = store.accounts()?;
+    let mut order: Vec<&str> = vec![];
+    for email in emails {
+        let account = accounts.iter().find(|a| printable(&a.email) == *email);
+        if let Some(id) = account.map(|a| a.id.0.as_str())
+            && !order.contains(&id)
+        {
+            order.push(id);
+        }
+    }
+    store
+        .set_preference(ACCOUNT_ORDER, &order.join(","))
+        .map_err(Failure::from)
 }
 
 /// The scope of a view id from the window: one of ours, or a mailbox that exists in the store.
@@ -379,6 +426,14 @@ pub fn prune_views(store: &(impl MessageStore + Preferences)) -> Result<(), Fail
             let kept = known(store, saved.split(','))?.join(",");
             store.set_preference(key, &kept)?;
         }
+    }
+    if let Some(saved) = store.preference(ACCOUNT_ORDER)? {
+        let accounts = store.accounts()?;
+        let kept: Vec<&str> = saved
+            .split(',')
+            .filter(|id| accounts.iter().any(|a| a.id.0 == *id))
+            .collect();
+        store.set_preference(ACCOUNT_ORDER, &kept.join(","))?;
     }
     Ok(())
 }
@@ -841,6 +896,11 @@ mod tests {
             || -> Vec<String> { views(&store).unwrap().into_iter().map(|v| v.id).collect() };
         let strings = |ids: &[&str]| ids.iter().map(|i| i.to_string()).collect::<Vec<_>>();
 
+        let groups = || -> Vec<String> {
+            let boxes = account_boxes(&store).unwrap();
+            boxes.into_iter().map(|a| a.email).collect()
+        };
+
         // One account: no inbox of its own, and nothing is called «all».
         add("a@x.com");
         assert_eq!(order()[..2], ["inbox", "unread"]);
@@ -853,6 +913,15 @@ mod tests {
         let all = views(&store).unwrap();
         assert!(all[0].together && !all[1].together);
         assert_eq!(all[2].name.as_deref(), Some("b@x.com"));
+
+        // Nobody has chosen yet: only the usual ones are shown.
+        let off = hidden_views(&store).unwrap();
+        assert_eq!(off.len(), VIEWS.len() + 2 - USUAL_VIEWS.len());
+        assert!(off.iter().any(|id| id == mine) && !off.iter().any(|id| usual(id)));
+
+        assert_eq!(groups(), ["a@x.com", "b@x.com"]);
+        set_account_order(&store, &strings(&["b@x.com", "nope", "b@x.com"])).unwrap();
+        assert_eq!(groups(), ["b@x.com", "a@x.com"]);
 
         set_view_order(&store, &strings(&["spam", "../x", other, "spam"])).unwrap();
         assert_eq!(order()[..4], ["spam", other, "inbox", mine]);
@@ -871,6 +940,7 @@ mod tests {
         let saved = |key| store.preference(key).unwrap().unwrap();
         assert_eq!(saved(VIEW_ORDER), "spam");
         assert_eq!(saved(HIDDEN_VIEWS), "trash");
+        assert_eq!(saved(ACCOUNT_ORDER), "");
         assert_eq!(order()[..3], ["spam", "inbox", "unread"]);
     }
 

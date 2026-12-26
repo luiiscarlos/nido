@@ -25,6 +25,8 @@ pub struct WaitingDto {
     account: String,
     to: String,
     subject: String,
+    /// When it went into the outbox, in Unix seconds.
+    date: Option<i64>,
     /// It may have been sent.
     tried: bool,
     held: Option<&'static str>,
@@ -38,6 +40,7 @@ fn dto(w: &Waiting, accounts: &[Account]) -> WaitingDto {
         account: account.map(|a| printable(&a.email)).unwrap_or_default(),
         to: to.join(", "),
         subject: printable(&w.subject),
+        date: w.date,
         tried: w.delivery.tried,
         held: w.delivery.held.map(|held| match held {
             Held::Rejected => "rejected",
