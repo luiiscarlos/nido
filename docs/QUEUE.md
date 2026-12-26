@@ -9,6 +9,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] Cambiar entre claro y oscuro el cuerpo de un correo abierto, sin cambiar el tema de la app: opción en el menú «⋯» del mensaje
 - [ ] Imprimir un correo desde el menú «⋯» del mensaje, sin cargar al imprimir las imágenes remotas que estén bloqueadas
 - [ ] Descargar un correo como archivo `.eml` desde el menú «⋯» del mensaje (reutilizar `fetch_original`, el de «Reenviar como adjunto»)
+- [ ] Marcar correos con una bandera («flagged») y poder verlos juntos. Antes, decidir con Luis en qué se diferencia de «Destacar»: en IMAP la estrella ya se guarda como `\Flagged`, y Gmail no tiene una bandera aparte
 
 ## Hechas
 
