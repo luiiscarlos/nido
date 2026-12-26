@@ -1,5 +1,5 @@
 import { t, viewName } from "./i18n";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Popover } from "radix-ui";
 import { type Action, type Mailbox, type Message, type View, api } from "./api";
 import { initial, longDate, size } from "./format";
@@ -16,16 +16,18 @@ import { type Answer, filing, type Open, restore } from "./ThreadList";
 // No scripts, no network, no navigation: only what `sanitize_html` left. `allow-same-origin` (without
 // scripts) lets us read the height to fit the frame; it cannot run anything.
 // NEVER add `allow-scripts` next to `allow-same-origin`: the frame would then have the app's origin.
+const frameHead = (images: boolean, style: string) =>
+  `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'${images ? "; img-src https:" : ""}"><style>${style}</style>`;
+
 // A message without colours of its own takes the theme's; one that has them keeps them, on a light page.
-const frameHead = (images: boolean, dark: boolean, ownColors: boolean) => {
+const frameStyle = (dark: boolean, ownColors: boolean) => {
   const [text, link, page] = dark && !ownColors ? ["#ececec", "#82a7cc", "transparent"] : ["#1a1a1a", "#2a5db0", ownColors ? "#ffffff" : "transparent"];
   return (
-    `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'${images ? "; img-src https:" : ""}">` +
     // The frame is see-through only if its colour scheme is the one of the window.
-    `<style>:root{color-scheme:${dark ? "dark" : "light"}}html{overflow:hidden;background:${page}}` +
+    `:root{color-scheme:${dark ? "dark" : "light"}}html{overflow:hidden;background:${page}}` +
     // What is wider than the reader scrolls sideways here: the frame itself never scrolls.
     `body{margin:0;font:14px/1.5 system-ui,sans-serif;color:${text};padding:${ownColors ? 16 : 0}px;overflow-x:auto;overflow-y:hidden;overflow-wrap:anywhere}` +
-    `a{color:${link}}table,img{max-width:100%}img{height:auto}a[data-address]{color:inherit;text-decoration:none}a[data-address]:hover{text-decoration:underline}</style>`
+    `a{color:${link}}table,img{max-width:100%}img{height:auto}a[data-address]{color:inherit;text-decoration:none}a[data-address]:hover{text-decoration:underline}`
   );
 };
 
@@ -85,6 +87,14 @@ function HtmlBody({ html, images, ownColors, flipped, onLink }: { html: string; 
   const dark = useDark();
   // White comes out as the background of the app. The pictures are turned back inside.
   const turned = ownColors && flipped ? "invert(.9) hue-rotate(180deg)" : undefined;
+  const style = frameStyle(dark, ownColors || flipped) + (turned ? "img{filter:invert(1) hue-rotate(180deg)}" : "");
+  // Without `style`: a new document would ask the sender for the pictures again. It is changed in the one already there.
+  const source = useMemo(() => frameHead(images, style) + html, [html, images]);
+  const frame = useRef<HTMLIFrameElement>(null);
+  // The first one is ours: the ones of the message were taken out.
+  const paint = useRef(() => {});
+  paint.current = () => { const ours = frame.current?.contentDocument?.querySelector("style"); if (ours) ours.textContent = style; };
+  useEffect(() => paint.current(), [style]);
   // The frame listens from its load on: it has to reach the latest one.
   const latest = useRef(onLink);
   latest.current = onLink;
@@ -94,11 +104,12 @@ function HtmlBody({ html, images, ownColors, flipped, onLink }: { html: string; 
   useEffect(() => () => observer.current?.disconnect(), []);
   return (
     <iframe
+      ref={frame}
       title={t("Contenido del mensaje")}
       sandbox="allow-same-origin"
       scrolling="no"
       referrerPolicy="no-referrer"
-      srcDoc={frameHead(images, dark, ownColors || flipped) + (turned ? "<style>img{filter:invert(1) hue-rotate(180deg)}</style>" : "") + html}
+      srcDoc={source}
       className={`block w-full transition-opacity duration-[120ms] motion-reduce:transition-none ${ready ? "opacity-100" : "opacity-0"}`}
       style={{ height, colorScheme: dark ? "dark" : "light", filter: turned }}
       onLoad={(e) => {
@@ -106,6 +117,8 @@ function HtmlBody({ html, images, ownColors, flipped, onLink }: { html: string; 
         const frame = e.currentTarget;
         const doc = frame.contentDocument;
         if (!doc) return;
+        // It may have changed while this was loading.
+        paint.current();
         const made = linkAddresses(doc);
         // Links never navigate the frame: the person is asked and they open outside.
         const follow = (event: MouseEvent) => {
