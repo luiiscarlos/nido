@@ -536,11 +536,11 @@ function App() {
   }, [unreadOpen, reading.markRead]);
   const openOf = (t: Thread): Open => ({ account: t.account, id: t.id, message: t.message, pinned: pinned.includes(t), starred: t.starred, muted: t.muted, unread: t.unread > 0, place, filed: t.filed });
   /** `show`: the conversation, if it is not the open one. */
-  const answer = async (t: Pick<Thread, "account" | "id" | "message">, kind: Answer, show?: Open) => {
+  const answer = async (t: Pick<Thread, "account" | "id" | "message">, kind: Answer, show?: Open, from = place) => {
     setActError(null);
     try {
       // A search result may not be in the local copy.
-      const m = (await api.thread(t.account, t.id, place)).at(-1) ?? (await api.messageBody(t.account, t.message));
+      const m = (await api.thread(t.account, t.id, from)).at(-1) ?? (await api.messageBody(t.account, t.message));
       const start = await (m.draft ? resume : { reply: replyTo, replyAll: replyAllTo, forward: forwardOf, forwardAttached: forwardAttachedOf }[kind])(t.account, m);
       if (m.draft) return compose(start);
       if (show) {
@@ -890,7 +890,7 @@ function App() {
             acting={acting}
             onChanged={changed}
             onBatch={(action) => void act([...marks.values()], action)}
-            onAnswer={draft ? null : (kind) => open && void answer(open, kind)}
+            onAnswer={draft ? null : (kind) => open && void answer(open, kind, undefined, open.place)}
             onLeave={unlessWriting}
           />
           <span data-tauri-drag-region aria-hidden />

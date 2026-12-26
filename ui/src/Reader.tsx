@@ -32,15 +32,16 @@ const frameHead = (images: boolean, dark: boolean, ownColors: boolean) => {
 /** A link that was pressed, and where it is in the window. */
 interface Link {
   url: string;
-  /** What it says it is. */
+  /** The address it is written as; empty in a link of the message, which can show anything. */
   text: string;
   at: DOMRect;
 }
 /** `null`: something else was pressed. */
 type OnLink = (link: Link | null) => void;
 
-/** Turns the addresses in the text of a message into links. The nodes are made here, so nothing in the text is read as HTML. */
+/** Turns the addresses in the text of a message into links. The nodes are made here, so nothing in the text is read as HTML. Returns the links it made. */
 function linkAddresses(doc: Document) {
+  const made = new Set<Element>();
   const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
   const texts: Text[] = [];
   while (walker.nextNode()) if (walker.currentNode.nodeValue!.includes("@") && !walker.currentNode.parentElement!.closest("a,style")) texts.push(walker.currentNode as Text);
@@ -53,9 +54,11 @@ function linkAddresses(doc: Document) {
       link.href = mailtoOf(piece);
       link.dataset.address = "";
       link.textContent = piece;
+      made.add(link);
       return link;
     }));
   }
+  return made;
 }
 
 /** A text whose addresses can be pressed. Links and not buttons, so that they can be selected with the rest. */
@@ -100,6 +103,7 @@ function HtmlBody({ html, images, ownColors, onLink }: { html: string; images: b
         const frame = e.currentTarget;
         const doc = frame.contentDocument;
         if (!doc) return;
+        const made = linkAddresses(doc);
         // Links never navigate the frame: the person is asked and they open outside.
         const follow = (event: MouseEvent) => {
           const link = (event.target as Element).closest?.("a[href]") as HTMLAnchorElement | null;
@@ -107,9 +111,8 @@ function HtmlBody({ html, images, ownColors, onLink }: { html: string; images: b
           event.preventDefault();
           const box = frame.getBoundingClientRect();
           const { x, y, width, height } = link.getBoundingClientRect();
-          latest.current({ url: link.href, text: link.textContent, at: new DOMRect(box.x + x, box.y + y, width, height) });
+          latest.current({ url: link.href, text: made.has(link) ? link.textContent : "", at: new DOMRect(box.x + x, box.y + y, width, height) });
         };
-        linkAddresses(doc);
         doc.addEventListener("pointerdown", () => latest.current(null));
         doc.addEventListener("click", follow);
         doc.addEventListener("auxclick", follow);
@@ -346,7 +349,7 @@ export function Toolbar({ open, marked, acting, onChanged, onBatch, onAnswer, on
   );
 }
 
-/** Under the address that was pressed. It is written on top if the link said something else. */
+/** Under the address that was pressed. It is written on top unless what was pressed is the address itself. */
 function AddressMenu({ link, start, onCompose, onSearch, onNote, onClose }: { link: Link; start: Start; onClose: () => void } & Pick<Props, "onCompose" | "onSearch" | "onNote">) {
   // Everyone it would write to: a link can carry more than it seems.
   const all = `${start.to}${start.cc ?? ""}`.split(", ").filter(Boolean);
@@ -355,7 +358,7 @@ function AddressMenu({ link, start, onCompose, onSearch, onNote, onClose }: { li
     <MenuAt
       at={link.at}
       label={address}
-      heading={link.text.trim() !== address}
+      heading={link.text !== address}
       onClose={onClose}
       groups={[[
         { label: t("Copiar la dirección"), Icon: Copy, select: () => void navigator.clipboard.writeText(address).catch(() => onNote(t("No se pudo copiar la dirección"))) },
