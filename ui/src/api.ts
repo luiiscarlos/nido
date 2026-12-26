@@ -288,8 +288,8 @@ export const api = {
   deleteDraft: (account: string, id: string) => call<void>("delete_draft", { account, id }),
   /** The draft the message `id` belongs to. */
   openDraft: (account: string, id: string) => call<OpenDraft<string>>("open_draft", { account, id }),
-  /** Saves it in Downloads and returns the file name. */
-  saveAttachment: (account: string, id: string, index: number) =>
+  /** Saves it in Downloads and returns the file name. `index` `null`: the whole message, as `.eml`. */
+  saveAttachment: (account: string, id: string, index: number | null) =>
     call<string>("save_attachment", { account, id, index }),
   removeAccount: (email: string) => call<void>("remove_account", { email }),
   /** `false`: done on the server, the local copy catches up with the next sync. */

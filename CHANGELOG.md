@@ -22,6 +22,8 @@ Newest first. Each published version has its `v*` tag and its page on GitHub *Re
 - Nido can be the program for mail links on Windows: the installer lists it among the programs that open `mailto:` links, and Settings → Writing → Default mail program opens the Windows page where you choose it. A link opened from a web page or another program starts Nido (or reaches the one that is open) with a new message filled in. You need to install this version for Windows to list it.
 - Opening a message from the list while you are writing one: if you have written something, it is kept as a draft and the message opens, with a notice that offers "Back"; if there is nothing written, the composer just closes. Before, the message did not open until you closed the composer.
 
+- The menu of a message has "Print…", with who sent it, to whom and when, and "Download as .eml", which saves the message as it was received in Downloads. Pictures that are blocked are not loaded to print it.
+
 ### Changes
 - Replying and forwarding happen under the conversation, with the whole composer, instead of taking the pane; the conversation stays in sight. Reply, Reply all and Forward are now at the top, before Archive.
 - The mailboxes are organised in the sidebar itself: "Edit" turns each one into a tick box with a grip, and the accounts can be reordered too. New installations start with All inboxes, Unread, Sent, Drafts and Trash; the rest can be turned on there. If you had never chosen which ones to show, you will see this shorter list as well.

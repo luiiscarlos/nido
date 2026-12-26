@@ -4,12 +4,13 @@ import { Popover } from "radix-ui";
 import { type Action, type Mailbox, type Message, type View, api } from "./api";
 import { initial, longDate, size } from "./format";
 import { type Start, forwardAttachedOf, forwardOf, replyAllTo, replyTo, resume } from "./Composer";
-import { Archive, ArchiveX, ArrowLeft, Bell, BellOff, ChevronDown, ChevronRight, Copy, Ellipsis, File, FolderInput, Forward, Moon, OctagonAlert, Paperclip, PenLine, Pin, PinOff, Reply, ReplyAll, Search, SquarePen, Star, StarOff, Sun, Tag, Trash2 } from "lucide-react";
+import { Archive, ArchiveX, ArrowLeft, Bell, BellOff, ChevronDown, ChevronRight, Copy, Ellipsis, File, FileDown, FolderInput, Forward, Moon, OctagonAlert, Paperclip, PenLine, Pin, PinOff, Printer, Reply, ReplyAll, Search, SquarePen, Star, StarOff, Sun, Tag, Trash2 } from "lucide-react";
 import { IconButton, Menu, MenuAt, type MenuItem, btn } from "./components/ui";
 import { useDark } from "./preferences";
 import { LabelsAt } from "./LabelMenu";
 import { byAddress, mailto, mailtoOf } from "./mailto";
 import { smoothWheel } from "./smoothScroll";
+import { printMessage } from "./print";
 import { PIECES } from "./Onboarding";
 import { type Answer, filing, type Open, restore } from "./ThreadList";
 
@@ -495,7 +496,15 @@ function MessageView({ account, m, actions, acting, onCompose, onLink }: Message
   const dark = useDark();
   const [flip, setFlip] = useState(false);
   const flipped = dark && flip;
-  const look = dark && (full.html !== null || full.text !== null) && {
+  const here = full.html !== null || full.text !== null;
+  const print = here && { label: t("Imprimir…"), Icon: Printer, select: () => printMessage(full) };
+  const [saved, setSaved] = useState<string | null>(null);
+  const download = { label: t("Descargar como .eml"), Icon: FileDown, select: () => {
+    setSaved(t("Descargando el mensaje…"));
+    setError(null);
+    api.saveAttachment(account, m.id, null).then((name) => setSaved(t("Guardado en Descargas: {name}", { name })), (e) => { setSaved(null); setError(String(e)); });
+  } };
+  const look = dark && here && {
     ...(full.ownColors === flipped ? { label: t("Ver con fondo claro"), Icon: Sun } : { label: t("Ver con fondo oscuro"), Icon: Moon }),
     select: () => setFlip(!flip),
   };
@@ -537,11 +546,12 @@ function MessageView({ account, m, actions, acting, onCompose, onLink }: Message
           className={`${btn.round} shrink-0`}
           disabled={acting}
           icon={<Ellipsis size={16} aria-hidden />}
-          groups={[m.draft ? [] : [reply, replyAll, forward, attached], [look], ...actions]}
+          groups={[m.draft ? [] : [reply, replyAll, forward, attached], [look, print, download], ...actions]}
         />
         </div>
       </header>
       {error && <p role="alert" className="pb-3 text-[13px]">{error}</p>}
+      {saved && <p role="status" className="pb-3 text-[13px] text-muted-foreground">{saved}</p>}
       <Body account={account} initial={m} m={full} setM={setFull} flipped={flipped} onLink={onLink} />
     </>
   );

@@ -450,14 +450,15 @@ async fn open_draft(
     compose::open_draft(&store, &key).await
 }
 
-/// Saves an attachment in the Downloads folder and returns the file name.
+/// Saves an attachment in the Downloads folder, or the whole message without an `index`, and
+/// returns the file name.
 #[tauri::command]
 async fn save_attachment(
     app: tauri::AppHandle,
     core: tauri::State<'_, Core>,
     account: String,
     id: String,
-    index: usize,
+    index: Option<usize>,
 ) -> Result<String, Failure> {
     if !plain_id(&account) || !plain_id(&id) {
         return Err("badMessage".into());
