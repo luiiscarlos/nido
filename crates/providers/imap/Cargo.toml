@@ -1,0 +1,25 @@
+[package]
+name = "nido-imap"
+description = "Everything specific to generic IMAP and SMTP accounts (servers, folders, sync by UID)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+nido-domain = { path = "../../domain" }
+nido-mail = { path = "../../mail" }
+async-imap = { version = "0.12", default-features = false, features = ["runtime-tokio"] }
+tokio = { version = "1", features = ["net", "time", "sync", "io-util"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws-lc-rs"] }
+rustls-platform-verifier = "0.7"
+lettre = { version = "0.11", default-features = false, features = ["smtp-transport", "tokio1", "tokio1-rustls", "aws-lc-rs", "rustls-platform-verifier"] }
+futures = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt"] }
+
+[lints]
+workspace = true

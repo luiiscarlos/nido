@@ -485,6 +485,19 @@ fn accounts(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<Vec<Strin
     Ok(accounts.iter().map(|a| printable(&a.email)).collect())
 }
 
+/// The provider of each connected account, by its address, as the window names it.
+#[tauri::command(async)]
+fn account_providers(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+) -> Result<std::collections::BTreeMap<String, String>, Failure> {
+    let accounts = core.store(&app)?.accounts()?;
+    Ok(accounts
+        .iter()
+        .map(|a| (printable(&a.email), session::provider_name(&a.provider)))
+        .collect())
+}
+
 /// Addresses of an account that match what is typed in a recipient field.
 #[tauri::command(async)]
 fn contacts(
@@ -627,6 +640,25 @@ async fn add_account(
     session::add_account(&store, language_of(&language)).await
 }
 
+/// Connects an account with an IMAP server. The window calls `sync` afterwards.
+#[tauri::command]
+async fn add_imap_account(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    email: String,
+    password: String,
+    settings: nido_imap::ImapSettings,
+) -> Result<String, Failure> {
+    let store = core.store(&app)?;
+    session::add_imap_account(&store, &email, password, settings).await
+}
+
+/// The providers an account can be connected with, for the window to offer.
+#[tauri::command]
+fn providers() -> Vec<session::ProviderDto> {
+    session::providers()
+}
+
 #[tauri::command]
 fn stop_sync() {
     session::stop_sync();
@@ -730,6 +762,9 @@ fn main() {
             sender_name,
             set_sender_name,
             add_account,
+            add_imap_account,
+            providers,
+            account_providers,
             sync,
             stop_sync,
             tray_icon,

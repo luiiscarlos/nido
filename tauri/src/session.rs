@@ -7,9 +7,16 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use nido_auth::oauth::{OAuth, OAuthAuthenticator, OAuthConfig};
 use nido_auth::secrets::KeyringTokenStore;
-use nido_domain::model::{Account, AccountId, Language, MessageHeader, Secret};
-use nido_domain::ports::{Authenticator, MessageStore, TokenStore};
+use nido_domain::error::Result as CoreResult;
+use nido_domain::model::{
+    Account, AccountId, Attachment, Change, Language, Mailbox, Message, MessageHeader, MessageKey,
+    OutgoingMessage, Secret, StoredMessage, SyncCursor, SyncPage,
+};
+use nido_domain::ports::{
+    Authenticator, MailBackend, MailDrafts, MailSender, MessageStore, Preferences, TokenStore,
+};
 use nido_gmail::{ClientCredentials, GmailBackend};
+use nido_imap::{ImapBackend, ImapSettings, StoredPassword};
 use nido_store::Store;
 use tokio::task::JoinSet;
 
@@ -133,16 +140,160 @@ pub fn remove_account(store: &Store, shown: &str) -> Result<(), Failure> {
     // Nor while its mail is going out.
     let _sending = DELIVERING.try_lock().map_err(|_| "sendingNow")?;
     KeyringTokenStore.delete(&account.id)?;
+    // Empty is how a preference is forgotten.
+    store.set_preference(&imap_key(&account.id), "")?;
     store.remove_account(&account.id).map_err(Failure::from)
 }
 
-pub type Backend = GmailBackend<OAuthAuthenticator<KeyringTokenStore>>;
+/// A way to connect an account, as the window shows it.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProviderDto {
+    id: &'static str,
+    name: &'static str,
+    /// How a person signs in: `browser` (the provider's own page) or `password` (a form).
+    kind: &'static str,
+    /// The servers it is known to use, to fill the form in.
+    presets: Vec<PresetDto>,
+}
 
-fn backend(email: &str) -> Result<Backend, Failure> {
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PresetDto {
+    id: &'static str,
+    name: &'static str,
+    imap_host: &'static str,
+    smtp_host: &'static str,
+    smtp_port: u16,
+    smtp_security: nido_imap::SmtpSecurity,
+    save_sent: bool,
+}
+
+/// How the window names the provider an account is with.
+pub fn provider_name(provider: &str) -> String {
+    providers()
+        .into_iter()
+        .find(|p| p.id == provider)
+        .map_or_else(|| provider.to_string(), |p| p.name.to_string())
+}
+
+pub fn providers() -> Vec<ProviderDto> {
+    vec![
+        ProviderDto {
+            id: nido_gmail::PROVIDER,
+            name: "Gmail",
+            kind: "browser",
+            presets: Vec::new(),
+        },
+        ProviderDto {
+            id: nido_imap::PROVIDER,
+            name: "IMAP",
+            kind: "password",
+            presets: nido_imap::PRESETS
+                .iter()
+                .map(|p| PresetDto {
+                    id: p.id,
+                    name: p.name,
+                    imap_host: p.imap_host,
+                    smtp_host: p.smtp_host,
+                    smtp_port: p.smtp_port,
+                    smtp_security: p.smtp_security,
+                    save_sent: p.save_sent,
+                })
+                .collect(),
+        },
+    ]
+}
+
+/// Where the servers of an IMAP account are kept (not secret; its password is in the keyring).
+fn imap_key(account: &AccountId) -> String {
+    format!("imap.{}", account.0)
+}
+
+/// The address as a person would write it: one `@`, no controls, a length mail allows.
+fn valid_email(email: &str) -> bool {
+    email.len() <= 254
+        && !email.chars().any(|c| c.is_control() || c.is_whitespace())
+        && email
+            .split_once('@')
+            .is_some_and(|(user, host)| !user.is_empty() && !host.is_empty() && !host.contains('@'))
+}
+
+/// Connects an account with an IMAP server: checks the password with the server and, only if it
+/// takes it, keeps the password in the keyring and the rest here. Downloads nothing: the window
+/// starts a sync afterwards. Returns the account's address.
+pub async fn add_imap_account(
+    store: &Store,
+    email: &str,
+    password: String,
+    settings: ImapSettings,
+) -> Result<String, Failure> {
+    // One at a time: two for the same address would each undo the other's work if one failed.
+    let _busy = Busy::take(&SIGNING_IN).ok_or("alreadySigningIn")?;
+    let email = email.trim();
+    if !valid_email(email) {
+        return Err("badAddress".into());
+    }
+    let id = nido_imap::account_id(email);
+    if store.accounts()?.iter().any(|a| a.id == id) {
+        return Err("accountExists".into());
+    }
+    let password = Secret::new(password);
+    nido_imap::check_login(&settings, &password).await?;
+    let json = serde_json::to_string(&settings).map_err(Failure::storage)?;
+    store.set_preference(&imap_key(&id), &json)?;
+    let saved = KeyringTokenStore
+        .save(&id, &password)
+        .and_then(|()| store.save_account(&imap_account(email)));
+    if let Err(e) = saved {
+        // Nothing half-done is left behind.
+        let _ = KeyringTokenStore.delete(&id);
+        let _ = store.set_preference(&imap_key(&id), "");
+        return Err(e.into());
+    }
+    Ok(email.to_string())
+}
+
+fn imap_account(email: &str) -> Account {
+    Account {
+        id: nido_imap::account_id(email),
+        email: email.into(),
+        provider: nido_imap::PROVIDER.into(),
+    }
+}
+
+/// The provider an account is with. Each operation goes to its crate; nothing else tells them apart.
+pub enum Backend {
+    Gmail(Box<GmailBackend<OAuthAuthenticator<KeyringTokenStore>>>),
+    Imap(Box<ImapBackend<StoredPassword<KeyringTokenStore>>>),
+}
+
+fn imap_backend(
+    store: &Store,
+    account: &Account,
+) -> Result<ImapBackend<StoredPassword<KeyringTokenStore>>, Failure> {
+    let saved = store
+        .preference(&imap_key(&account.id))?
+        .filter(|s| !s.is_empty())
+        .ok_or("unknownAccount")?;
+    let settings: ImapSettings = serde_json::from_str(&saved).map_err(Failure::storage)?;
+    ImapBackend::new(
+        StoredPassword(KeyringTokenStore),
+        account.id.clone(),
+        settings,
+    )
+    .map_err(Failure::from)
+}
+
+fn backend_for(store: &Store, account: &Account) -> Result<Backend, Failure> {
+    if account.provider == nido_imap::PROVIDER {
+        return Ok(Backend::Imap(Box::new(imap_backend(store, account)?)));
+    }
     GmailBackend::new(
         OAuthAuthenticator::new(oauth()?, KeyringTokenStore),
-        nido_gmail::account_id(email),
+        nido_gmail::account_id(&account.email),
     )
+    .map(|b| Backend::Gmail(Box::new(b)))
     .map_err(Failure::from)
 }
 
@@ -153,7 +304,67 @@ pub fn backend_of(store: &Store, id: &str) -> Result<Backend, Failure> {
         .iter()
         .find(|a| a.id.0 == id)
         .ok_or("unknownAccount")?;
-    backend(&account.email)
+    backend_for(store, account)
+}
+
+macro_rules! either {
+    ($self:ident, $b:ident => $call:expr) => {
+        match $self {
+            Backend::Gmail($b) => $call,
+            Backend::Imap($b) => $call,
+        }
+    };
+}
+
+impl MailBackend for Backend {
+    async fn list_mailboxes(&self) -> CoreResult<Vec<Mailbox>> {
+        either!(self, b => b.list_mailboxes().await)
+    }
+    async fn sync(&self, cursor: Option<&SyncCursor>) -> CoreResult<SyncPage> {
+        either!(self, b => b.sync(cursor).await)
+    }
+    async fn fetch_message(&self, key: &MessageKey) -> CoreResult<Message> {
+        either!(self, b => b.fetch_message(key).await)
+    }
+    async fn fetch_original(&self, key: &MessageKey) -> CoreResult<Attachment> {
+        either!(self, b => b.fetch_original(key).await)
+    }
+    async fn fetch_body(&self, key: &MessageKey) -> CoreResult<StoredMessage> {
+        either!(self, b => b.fetch_body(key).await)
+    }
+    async fn fetch_attachment(&self, key: &MessageKey, index: usize) -> CoreResult<Attachment> {
+        either!(self, b => b.fetch_attachment(key, index).await)
+    }
+    async fn modify(&self, key: &MessageKey, change: &Change) -> CoreResult<()> {
+        either!(self, b => b.modify(key, change).await)
+    }
+    async fn trash(&self, key: &MessageKey) -> CoreResult<()> {
+        either!(self, b => b.trash(key).await)
+    }
+    async fn search(&self, query: &str, limit: usize) -> CoreResult<Vec<MessageHeader>> {
+        either!(self, b => b.search(query, limit).await)
+    }
+}
+
+impl MailSender for Backend {
+    async fn send(&self, message: &OutgoingMessage) -> CoreResult<()> {
+        either!(self, b => b.send(message).await)
+    }
+}
+
+impl MailDrafts for Backend {
+    async fn save_draft(&self, id: Option<&str>, message: &OutgoingMessage) -> CoreResult<String> {
+        either!(self, b => b.save_draft(id, message).await)
+    }
+    async fn send_draft(&self, id: &str, message: &OutgoingMessage) -> CoreResult<()> {
+        either!(self, b => b.send_draft(id, message).await)
+    }
+    async fn delete_draft(&self, id: &str) -> CoreResult<()> {
+        either!(self, b => b.delete_draft(id).await)
+    }
+    async fn open_draft(&self, key: &MessageKey) -> CoreResult<(String, OutgoingMessage)> {
+        either!(self, b => b.open_draft(key).await)
+    }
 }
 
 fn account(email: &str) -> Account {
@@ -170,11 +381,21 @@ async fn sync_one(
     connected: &(dyn Fn() + Send + Sync),
     arrived: &(dyn Fn(&[MessageHeader]) + Send + Sync),
 ) -> Result<(), Failure> {
-    let authenticator = OAuthAuthenticator::new(oauth()?, KeyringTokenStore);
-    // Asks Google for access before anything else; the backend then uses this token.
-    authenticator.access_token(&account.id).await?;
+    let backend = if account.provider == nido_imap::PROVIDER {
+        // The first command signs in, which is what reaching the server means here.
+        let backend = backend_for(store, account)?;
+        backend.list_mailboxes().await?;
+        backend
+    } else {
+        let authenticator = OAuthAuthenticator::new(oauth()?, KeyringTokenStore);
+        // Asks Google for access before anything else; the backend then uses this token.
+        authenticator.access_token(&account.id).await?;
+        Backend::Gmail(Box::new(GmailBackend::new(
+            authenticator,
+            account.id.clone(),
+        )?))
+    };
     connected();
-    let backend = GmailBackend::new(authenticator, account.id.clone())?;
     let known = nido_app::arrivals::known(store, &account.id).unwrap_or_default();
     let synced = nido_app::sync::sync_account(&backend, store, account).await;
     let now = SystemTime::now()

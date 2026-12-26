@@ -51,6 +51,7 @@ const missing = {
   dlopen2_derive: () => [join(ui, "licenses/dlopen2.txt")],
   "libappindicator-sys": () => filesIn(dirOf("libappindicator")),
   selectors: () => filesIn(dirOf("cssparser")),
+  "stop-token": () => [join(ui, "licenses/stop-token.txt")],
   "webview2-com": () => [join(ui, "licenses/webview2-com.txt")],
   "webview2-com-macros": () => [join(ui, "licenses/webview2-com.txt")],
   "webview2-com-sys": () => [join(ui, "licenses/webview2-com.txt"), join(ui, "licenses/webview2-loader.txt")],

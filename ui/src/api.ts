@@ -228,6 +228,37 @@ const call = <T>(command: string, args?: Record<string, unknown>): Promise<T> =>
     throw explain(e);
   });
 
+export type SmtpSecurity = "tls" | "startTls";
+
+/** The servers of a provider that is known, to fill the form in. */
+export interface Preset {
+  id: string;
+  name: string;
+  imapHost: string;
+  smtpHost: string;
+  smtpPort: number;
+  smtpSecurity: SmtpSecurity;
+  saveSent: boolean;
+}
+
+export interface ProviderInfo {
+  id: string;
+  name: string;
+  /** `browser`: the person signs in on the provider's page. `password`: in a form. */
+  kind: "browser" | "password";
+  presets: Preset[];
+}
+
+export interface ImapSettings {
+  imapHost: string;
+  imapPort: number;
+  smtpHost: string;
+  smtpPort: number;
+  smtpSecurity: SmtpSecurity;
+  username: string;
+  saveSent: boolean;
+}
+
 export const api = {
   /** `saved`: id of the draft it finishes. `replaces`: the message of the outbox it is the new version of. `hold`: it is not sent but kept in the outbox, held (`held`): `releaseQueued` sends it and `editQueued` takes it back. */
   send: (draft: Draft, saved: string | null, replaces: number | null, hold: boolean): Promise<Sent> =>
@@ -305,6 +336,12 @@ export const api = {
   /** Returns the name as it was kept. */
   setSenderName: (account: string, name: string) => call<string>("set_sender_name", { account, name }),
   addAccount: () => call<string>("add_account", { language: language() }),
+  /** The ways to connect an account. The window offers what comes back, whatever it is. */
+  providers: () => call<ProviderInfo[]>("providers"),
+  /** The provider of each connected account, by address. */
+  accountProviders: () => call<Record<string, string>>("account_providers"),
+  /** Checks the password with the server, and keeps the account only if it takes it. */
+  addImapAccount: (email: string, password: string, settings: ImapSettings) => call<string>("add_imap_account", { email, password, settings }),
   /** `false`: stopped with `stopSync`. */
   /** `connected`: the server has answered, for each account. */
   sync: (connected: () => void, notices: Notices) => call<boolean>("sync", { connected: new Channel<null>(connected), notices, language: language() }),
