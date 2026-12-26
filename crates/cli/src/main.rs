@@ -26,7 +26,7 @@ Uso:
   nido sync                       sincronizar todas las cuentas de la base local
   nido unified <vista> [página]   bandeja de todas las cuentas: inbox, sent, drafts, archive,
                                   trash, junk, all, unread, starred, me, attachments,
-                                  today o muted
+                                  today, muted o flagged
   nido pin <correo> <conversación>     fijar una conversación (id de `threads`); `unpin` la suelta
   nido threads <correo> <buzón> [página]   conversaciones de la base local (ids de `mailboxes`)
   nido unread <correo>            conversaciones sin leer por buzón, en la base local
@@ -326,6 +326,7 @@ fn unified(view: &str, page: usize) -> Result<()> {
         "attachments" => SmartMailbox::Attachments,
         "today" => SmartMailbox::Today,
         "muted" => SmartMailbox::Muted,
+        "flagged" => SmartMailbox::Flagged,
         _ => return Err(Error::Protocol("unknown view".into())),
     };
     list(&Scope::Smart(view), page, true)

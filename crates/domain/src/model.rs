@@ -195,6 +195,8 @@ pub enum SmartMailbox {
     Today,
     /// The conversations the person muted (see `Mutes`).
     Muted,
+    /// The conversations with a flag (see `FlaggedThreads`), not the starred ones.
+    Flagged,
 }
 
 /// Qué conversaciones muestra una lista.

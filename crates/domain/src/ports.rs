@@ -242,6 +242,13 @@ pub trait Mutes {
     fn settle_muted(&self, key: &MessageKey) -> Result<()>;
 }
 
+/// Conversations with a flag (`ThreadSummary::id`), which is not the star (`Flags::flagged`). Kept
+/// only on this computer: Gmail has nothing like it, and in IMAP the star is already `\Flagged`.
+pub trait FlaggedThreads {
+    fn set_thread_flag(&self, account: &AccountId, thread: &str, on: bool) -> Result<()>;
+    fn has_thread_flag(&self, account: &AccountId, thread: &str) -> Result<bool>;
+}
+
 /// People the account has written to or heard from, to suggest as recipients. Read from the mail
 /// already kept on this computer.
 pub trait Contacts {

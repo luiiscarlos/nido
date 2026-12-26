@@ -100,7 +100,7 @@ function Items({ M, groups, headings, keepOpen, disabled, later }: {
             if (opens && later) later.current = select;
             else select();
           },
-          className: "mb-px flex h-8 cursor-default items-center gap-2.5 rounded-lg px-2.5 text-[13px] outline-none last:mb-0 data-[disabled]:opacity-45 data-[highlighted]:bg-accent",
+          className: "mb-px flex h-8 [@media(max-height:680px)]:h-7 cursor-default items-center gap-2.5 rounded-lg px-2.5 text-[13px] outline-none last:mb-0 data-[disabled]:opacity-45 data-[highlighted]:bg-accent",
           children: (
             <>
               {Icon && <Icon size={16} aria-hidden className="shrink-0 text-subtle-foreground" />}
