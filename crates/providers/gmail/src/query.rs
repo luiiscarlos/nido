@@ -1,6 +1,7 @@
 //! A search, in the syntax of Gmail.
 
-use chrono::{Local, TimeZone};
+use jiff::civil::date;
+use jiff::tz::TimeZone;
 use nido_domain::model::MailboxRole;
 use nido_domain::query::{Day, Place, Query, State, Term};
 
@@ -65,12 +66,14 @@ fn value(text: &str) -> String {
 
 /// When a day starts here. Gmail takes a date as one of the Pacific time zone.
 fn start(day: Day) -> Option<i64> {
-    let (year, month, date) = (day.year.into(), day.month.into(), day.day.into());
-    // Where the clock changes at midnight, that hour does not exist.
-    (0..3).find_map(|hour| {
-        let at = Local.with_ymd_and_hms(year, month, date, hour, 0, 0);
-        at.earliest().map(|t| t.timestamp())
-    })
+    let year = day.year.try_into().ok()?;
+    let day = date(year, day.month.try_into().ok()?, day.day.try_into().ok()?);
+    // Where the clock changes at midnight, the first hour that there is.
+    let at = TimeZone::system()
+        .to_ambiguous_zoned_datetime(day.at(0, 0, 0, 0))
+        .compatible()
+        .ok()?;
+    Some(at.timestamp().as_second())
 }
 
 #[cfg(test)]
@@ -104,10 +107,13 @@ mod tests {
 
     #[test]
     fn days_go_as_instants_of_this_time_zone() {
-        let at = Local.with_ymd_and_hms(2026, 3, 1, 0, 0, 0).unwrap();
+        let at = TimeZone::system()
+            .to_ambiguous_zoned_datetime(date(2026, 3, 1).at(0, 0, 0, 0))
+            .compatible()
+            .unwrap();
         assert_eq!(
             to_gmail("since:2026-03 before:2026-03-01").unwrap(),
-            format!("after:{0} before:{0}", at.timestamp())
+            format!("after:{0} before:{0}", at.timestamp().as_second())
         );
     }
 }
