@@ -4,11 +4,14 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 - [ ] (parada, a la espera de Luis) Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga. También enviar una respuesta y un reenvío, y silenciar un hilo y ver que la respuesta siguiente se archiva al sincronizar; responder a un correo que pida otra dirección; las notificaciones y sus botones, también desde el centro de notificaciones; y cerrar la ventana con cada una de las tres opciones y volver desde el icono
 - [ ] (parada, a la espera de Luis) Probar los instaladores: abrir nido en Linux (ventana, icono, notificaciones y sesión guardada) y en un Windows de 32 bits
-- [~] Proveedor IMAP/SMTP genérico en `crates/providers/imap`, independiente de `gmail`, para conectar cuentas con IMAP (`plan/08-imap.md`): hecho y probado con un servidor simulado en `feat/imap`; falta probarlo con un servidor real (Luis, con una cuenta de prueba) y la revisión de seguridad antes del PR
-- [~] Onboarding para conectar cuentas al inicio (solo sin cuentas): bienvenida con el pájaro, Gmail o IMAP, hasta 5 cuentas y descarga a la vista con contador · `feat/onboarding` y `fix/onboarding-foco` (hecho, revisado y probado en simulador; falta que Luis lo pruebe en la ventana real)
+- [ ] (parada, a la espera de Luis) Probar las cuentas IMAP con un servidor real (bloque 5 de `plan/08-imap.md`, con una cuenta de prueba) y el onboarding en la ventana real, con Gmail y con IMAP, también en el tema claro
+- [~] Pasar el diseño completo de la app, 1:1, a un artefacto, para que Luis haga cambios de diseño sobre él
 
 ## Hechas
 
+- [x] Onboarding para conectar cuentas al inicio (solo la primera vez, sin cuentas): bienvenida con el pájaro, Gmail o IMAP, hasta 5 cuentas y descarga a la vista con contador; con su foco y teclado · `feat/onboarding` y `fix/onboarding-foco` (#117)
+- [x] Proveedor IMAP/SMTP genérico en `crates/providers/imap`, independiente de `gmail`, y conectar esas cuentas desde Ajustes (`plan/08-imap.md`) · `feat/imap` (#114, #116)
+- [x] Los proveedores de correo, en `crates/providers/` · `chore/carpeta-providers` (#115)
 - [x] Bajar la RAM en segundo plano: al cerrar con «seguir en segundo plano» se destruye la ventana (el webview) y un bucle en Rust sigue sincronizando, entregando la bandeja de salida y avisando; el icono recrea la ventana. Medido: unos 160 MB con la ventana y 7 MB sin ella · `feat/segundo-plano-sin-webview` (#113)
 - [x] Abrir en nido los enlaces `mailto:` de un correo, y ser el programa de correo de Windows (instalador, `mailto:` desde el sistema y botón en Ajustes) · `feat/mailto` (#112)
 - [x] Firmas, bloque 1 (varias por cuenta, una por defecto, con formato; pestaña «Firmas» en Ajustes y menú «Firma» en el redactor) y, en la misma rama, los arreglos del redactor: destinatarios como insignias, «Responder a», barra de formato, filas Cc/Cco que se cierran, «Seleccionar» en el listado y acciones centradas · `feat/firmas-y-redactor` (#111)

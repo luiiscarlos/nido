@@ -1,6 +1,6 @@
 # 07 · Firmas
 
-Varias firmas por cuenta, una por defecto, con formato, plantillas y, al final, imágenes. Decidido con Luis el 2026-12-24. Tres bloques, hechos en una sola rama (`feat/firmas-y-redactor`, con los arreglos del redactor) y con **un solo PR** (decisión de Luis, 2026-12-24).
+Varias firmas por cuenta, una por defecto, con formato, plantillas y, al final, imágenes. Decidido con Luis el 2026-12-24. Tres bloques, hechos en una sola rama (`feat/firmas-y-redactor`, con los arreglos del redactor) y con **un solo PR** (decisión de Luis, 2026-12-24), integrado: #111.
 
 ## Decisiones
 - **Ajustes:** pestaña propia «Firmas» (grupo Correo), con la misma estructura que Cuentas: a la izquierda las firmas agrupadas por cuenta, a la derecha el editor.

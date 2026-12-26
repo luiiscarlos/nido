@@ -1,6 +1,6 @@
 # 04 · Bandeja de salida (envío sin conexión)
 
-Pulsar «Enviar» sin red guarda el mensaje en este equipo y sale solo al volver la conexión. Estado (2026-12-19): hechos los dos bloques y probados en la app real con Gmail y la red cortada; sin integrar (#70 y #72).
+Pulsar «Enviar» sin red guarda el mensaje en este equipo y sale solo al volver la conexión. Estado (2026-12-19): hechos los dos bloques y probados en la app real con Gmail y la red cortada; integrados (#70 y #72).
 
 ## Lo que no puede pasar
 1. **Enviar dos veces.** Si la respuesta de Gmail se pierde, no se sabe si el correo salió.

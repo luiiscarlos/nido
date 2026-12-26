@@ -5,7 +5,7 @@ Los proveedores viven en `crates/providers/` (decisión de Luis, 2026-12-26).
 
 ## Estado
 
-Hecho en `feat/imap` (2026-12-26): bloques 1 a 4 (crate `nido-imap`, escritura, envío y borradores, cuenta en la app con formulario en Ajustes). Probado solo con un servidor IMAP simulado (`backend.rs`, tests); **sin probar con un servidor real ni con SMTP real**: queda el bloque 5, a cargo de Luis con una cuenta de prueba.
+Hecho e integrado (2026-12-26, #114 y #116): bloques 1 a 4 (crate `nido-imap`, escritura, envío y borradores, cuenta en la app con formulario en Ajustes). Probado solo con un servidor IMAP simulado (`backend.rs`, tests); **sin probar con un servidor real ni con SMTP real**: queda el bloque 5, a cargo de Luis con una cuenta de prueba.
 
 Desviaciones del plan de abajo, con su motivo:
 
@@ -70,7 +70,7 @@ Presets (iCloud, Fastmail, Outlook y poco más) viven en el crate, como datos, y
 
 ## Ventana
 
-`add_account` recibe el proveedor elegido; para IMAP, un formulario (correo, contraseña, servidor y puerto IMAP y SMTP) que comprueba la conexión antes de guardar nada. La lista de proveedores sale de Rust, no de la ventana. Esto enlaza con el onboarding (`plan/09`, cuando se escriba).
+`add_account` recibe el proveedor elegido; para IMAP, un formulario (correo, contraseña, servidor y puerto IMAP y SMTP) que comprueba la conexión antes de guardar nada. La lista de proveedores sale de Rust, no de la ventana. El onboarding usa la misma lista y el mismo formulario (`plan/03`, bloque «Onboarding»).
 
 ## Bloques
 
@@ -86,5 +86,5 @@ OAuth (XOAUTH2), autodescubrimiento, `IDLE` (la sincronización sigue por sondeo
 
 ## Por decidir
 
-- Si el `APPEND` a `Sent` es siempre o solo cuando el servidor no lo hace solo (hay que detectarlo; Gmail por SMTP lo hace, otros no).
-- Cuántas carpetas se sincronizan de serie (todas, o solo las de rol y `INBOX`); una cuenta con cientos de carpetas lo hace lento.
+- Si se detecta solo cuándo el servidor ya guarda lo enviado; hoy es un ajuste de la cuenta (`save_sent`).
+- Cuántas carpetas se sincronizan de serie (hoy todas, hasta 100; o solo las de rol y `INBOX`); una cuenta con cientos de carpetas lo hace lento.
