@@ -1,5 +1,6 @@
-import { setLanguage, t, useLanguage, viewName } from "./i18n";
+import { language, setLanguage, t, useLanguage, viewName } from "./i18n";
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { type AccountBoxes, type Action, type Filters, type SearchResults, type Sort, type Thread, type UnifiedView, type Waiting, api } from "./api";
@@ -8,12 +9,11 @@ import { Settings, type Tab } from "./Settings";
 import { currentNotices, useAppearance, useReading, useWriting } from "./preferences";
 import { held, putIcon, quit, stays } from "./closing";
 import { Tooltip } from "radix-ui";
-import { ArrowLeft, SquarePen } from "lucide-react";
+import { SquarePen } from "lucide-react";
 import { Resizer, WindowControls, slide, useColumns } from "./components/frame";
-import { Organize } from "./Organize";
 import { Onboarding } from "./Onboarding";
 import { Outbox } from "./Outbox";
-import { Reader, Toolbar } from "./Reader";
+import { Reader, Slot, Toolbar } from "./Reader";
 import { Confirm, IconButton, btn } from "./components/ui";
 import { listen } from "@tauri-apps/api/event";
 import { Toast, Toasts } from "./components/Toast";
@@ -106,16 +106,17 @@ function App() {
       .then(() => api.setHiddenViews(ids))
       .catch((e) => setError(String(e)));
   };
-  const [organizing, setOrganizing] = useState(false);
-  const organize = (order: string[], off: string[]) => {
-    setOrganizing(false);
+  const organize = (order: string[], off: string[], emails: string[]) => {
     hide(off);
     setViews((vs) => [...vs].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)));
+    setGroups((gs) => [...gs].sort((a, b) => emails.indexOf(a.email) - emails.indexOf(b.email)));
     saving.current = saving.current
       .then(() => api.setViewOrder(order))
+      .then(() => api.setAccountOrder(emails))
       .catch((e) => setError(String(e)))
       // What was kept, if it failed or a reload that started before brought the old order.
-      .then(() => api.views().then(setViews, () => {}));
+      .then(() => Promise.all([api.views().then(setViews, () => {}), api.accountMailboxes().then(setGroups, () => {})]))
+      .then(() => {});
   };
   // A form in progress is never replaced by another one.
   const compose = (start: Start) => setDraft((current) => current ?? start);
@@ -469,7 +470,9 @@ function App() {
   // Marks what is being read. Not with `act`: its reload would take the conversation out of «Unread»
   // while it is read, drop the pages loaded and repeat the search, and a failure (no connection)
   // interrupts nobody: it just stays unread.
-  const unreadOpen = open?.unread && !settings && !draft ? keyOf(open) : null;
+  // The answer to what is open is written under it; anything else takes the whole pane.
+  const inline = !!draft?.under && !!open && draft.under === keyOf(open);
+  const unreadOpen = open?.unread && !settings && (!draft || inline) ? keyOf(open) : null;
   useEffect(() => {
     if (!open || !unreadOpen || reading.markRead === "never") return;
     const timer = setTimeout(async () => {
@@ -483,12 +486,20 @@ function App() {
     }, Number(reading.markRead) * 1000);
     return () => clearTimeout(timer);
   }, [unreadOpen, reading.markRead]);
-  const answer = async (t: Thread, kind: Answer) => {
+  const openOf = (t: Thread): Open => ({ account: t.account, id: t.id, message: t.message, pinned: pinned.includes(t), starred: t.starred, muted: t.muted, unread: t.unread > 0, place, filed: t.filed });
+  /** `show`: the conversation, if it is not the open one. */
+  const answer = async (t: Pick<Thread, "account" | "id" | "message">, kind: Answer, show?: Open) => {
     setActError(null);
     try {
       // A search result may not be in the local copy.
       const m = (await api.thread(t.account, t.id, place)).at(-1) ?? (await api.messageBody(t.account, t.message));
-      compose(await (m.draft ? resume : { reply: replyTo, replyAll: replyAllTo, forward: forwardOf, forwardAttached: forwardAttachedOf }[kind])(t.account, m));
+      const start = await (m.draft ? resume : { reply: replyTo, replyAll: replyAllTo, forward: forwardOf, forwardAttached: forwardAttachedOf }[kind])(t.account, m);
+      if (m.draft) return compose(start);
+      if (show) {
+        opener.current = document.activeElement;
+        setOpen((o) => (o && keyOf(o) === keyOf(show) ? o : show));
+      }
+      compose({ ...start, under: keyOf(t) });
     } catch (e) {
       setActError(String(e));
     }
@@ -580,6 +591,35 @@ function App() {
     setOpen(next);
     setStamp((n) => n + 1);
   };
+
+  // The names that sign the mail, to greet with one.
+  const [names, setNames] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (settings || !accounts) return;
+    let active = true;
+    void Promise.all(accounts.map(async (a) => [a, await api.senderName(a).catch(() => "")] as const)).then((all) => active && setNames(Object.fromEntries(all)));
+    return () => {
+      active = false;
+    };
+  }, [accounts, settings === null]);
+  const idle = () => {
+    if (marks.size > 0) return { title: marks.size === 1 ? t("1 conversación seleccionada") : t("{n} conversaciones seleccionadas", { n: marks.size }), note: t("Elige qué hacer con ellas en la barra de arriba.") };
+    if (searching) return { title: t("Resultados de «{text}»", { text: query.trim() }), note: t("Elige uno para leerlo aquí.") };
+    if (view === "outbox") return { title: outbox.length === 1 ? t("1 mensaje por enviar") : t("{n} mensajes por enviar", { n: outbox.length }), note: t("Puedes enviarlos, editarlos o descartarlos desde la lista.") };
+    if (place === "trash" && total === 0) return { title: t("La papelera está vacía"), note: t("Lo que borres aparecerá aquí.") };
+    const hour = new Date().getHours();
+    const [noon, night] = language() === "es" ? [13, 21] : [12, 18];
+    const hello = t(hour < 6 || hour >= night ? "Buenas noches" : hour < noon ? "Buenos días" : "Buenas tardes");
+    const name = (names[group?.email ?? ""] || (accounts ?? []).map((a) => names[a]).find(Boolean) || "").trim().split(/\s+/)[0];
+    return { title: name ? `${hello}, ${name}` : hello };
+  };
+
+  // Where the form is drawn: it moves between the pane and the conversation without starting again.
+  const [host] = useState(() => {
+    const div = document.createElement("div");
+    div.className = "contents";
+    return div;
+  });
 
   const { pane } = appearance;
   // The first start: shown until the person leaves it, even when the first account is already there.
@@ -688,7 +728,11 @@ function App() {
       <div className="grid min-h-0 grid-cols-[minmax(0,1fr)]" style={{ width: columns.sidebar.shown }}>
       <Sidebar
         onCollapse={columns.toggle}
-        views={views.filter((v) => !hidden.includes(v.id))}
+        views={views}
+        hidden={hidden}
+        onOrganize={organize}
+        onSync={busy === null && hasAccounts ? () => void run(() => sync("sync")) : null}
+        onSettings={() => setSettings("accounts")}
         accounts={groups}
         outbox={outbox.filter((w) => w.held !== "undo").length}
         current={view}
@@ -710,6 +754,8 @@ function App() {
             editing={draft?.queued ?? null}
             writing={writing}
             busy={handling}
+            severalAccounts={(accounts?.length ?? 0) > 1}
+            wide={pane !== "right"}
             onSend={(id) => void handle(async () => { await api.releaseQueued(id); await deliver(); })}
             onEdit={(id) => void handle(async () => compose(await rewrite(id)))}
             onDiscard={(id) => void handle(() => api.discardQueued(id, true))}
@@ -719,18 +765,15 @@ function App() {
         severalAccounts={(searching || !group) && (accounts?.length ?? 0) > 1}
         collapsed={columns.collapsed}
         onExpand={columns.toggle}
-        hasAccounts={hasAccounts}
         busy={busy}
         connected={connected}
         syncEnd={syncEnd}
         syncedAt={syncedAt}
-        onSync={() => run(() => sync("sync"))}
         onCancelLogin={() => void api.cancelLogin()}
         onStopSync={() => void api.stopSync()}
-        onSettings={() => setSettings("accounts")}
-        onOrganize={() => setOrganizing(true)}
+        onAccounts={() => setSettings("accounts")}
         onAct={act}
-        onAnswer={draft ? null : answer}
+        onAnswer={draft ? null : (t, kind) => void answer(t, kind, openOf(t))}
         acting={acting}
         place={place}
         open={open}
@@ -768,23 +811,19 @@ function App() {
         {/* Three columns: what is to the left (at least as wide as the window buttons, which are to the right), the actions, and the room of the window buttons. So the actions are in the middle of the pane, and not in the middle of what is left. */}
         <div data-tauri-drag-region className="@container relative grid h-[52px] shrink-0 grid-cols-[minmax(124px,max-content)_minmax(0,1fr)_124px] items-center border-b border-border bg-header">
           <div data-tauri-drag-region className="flex items-center gap-1 pl-3">
-          {covering && open && !draft && (
-            <IconButton label={t("Volver a la lista")} onClick={() => setOpen(null)}><ArrowLeft size={16} aria-hidden /></IconButton>
-          )}
-          <button
-            aria-label={t("Redactar")}
-            className={`${btn.soft} @max-[660px]:px-[9px]`}
+          <IconButton
+            label={t("Redactar")}
+            className={btn.round}
             disabled={!accounts?.length || draft !== null}
             onClick={() => compose({ account: accounts?.[0] ?? "", mode: { kind: "new" }, to: "", subject: "" })}
           >
-            <SquarePen size={16} aria-hidden />
-            <span className="@max-[660px]:hidden">{t("Redactar")}</span>
-          </button>
+            <SquarePen size={16} strokeWidth={1.6} aria-hidden />
+          </IconButton>
           </div>
           <Toolbar
             key={open ? `${open.account}/${open.id}` : ""}
-            open={draft ? null : open}
-            marked={draft ? [] : [...marks.values()].map((t) => ({ account: t.account, id: t.id, message: t.message, pinned: false, starred: t.starred, muted: t.muted, unread: t.unread > 0, place, filed: t.filed }))}
+            open={draft && !inline ? null : open}
+            marked={draft && !inline ? [] : [...marks.values()].map(openOf)}
             acting={acting}
             onChanged={changed}
             onBatch={(done) => {
@@ -793,7 +832,8 @@ function App() {
               setOpen((o) => (o && done.includes(`${o.account}/${o.id}`) ? null : o));
               setStamp((n) => n + 1);
             }}
-            onClearMarks={() => setMarks(new Map())}
+            onAnswer={draft ? null : (kind) => open && void answer(open, kind)}
+            onLeave={unlessWriting}
           />
           <span data-tauri-drag-region aria-hidden />
         </div>
@@ -806,7 +846,21 @@ function App() {
         className={pane === "hidden" && !covering ? "hidden" : `relative flex min-h-0 min-w-0 flex-col outline-none! ${pane === "right" ? "col-start-3 row-start-2" : pane === "bottom" ? "col-start-2 row-start-3 border-t border-border" : "col-start-2 row-start-2"}`}
       >
         {pane === "bottom" && <Resizer label={t("Alto de la lista")} column={columns.rows} />}
-        {draft && (
+        {draft && !inline && <Slot host={host} className="contents" />}
+        {(!draft || inline) && accounts?.length !== 0 && (
+          <Reader
+            open={open}
+            boxes={groups.flatMap((g) => g.boxes)}
+            stamp={stamp}
+            acting={acting}
+            onAct={(action) => open && unlessWriting(() => void act([open], action, open.place))}
+            onCompose={(start) => unlessWriting(() => compose(open && start.mode.kind !== "new" && start.mode.kind !== "draft" ? { ...start, under: keyOf(open) } : start))}
+            idle={idle()}
+            reply={inline ? host : null}
+            onBack={pane === "hidden" ? () => unlessWriting(() => setOpen(null)) : undefined}
+          />
+        )}
+        {draft && createPortal(
           <ErrorBoundary
             fallback={(error, where) => (
               <div role="alert" className="flex min-h-0 flex-1 flex-col items-center justify-center-safe gap-4 px-6 text-center">
@@ -816,18 +870,9 @@ function App() {
               </div>
             )}
           >
-            <Composer start={draft} accounts={accounts ?? []} control={control} onClose={closeDraft} onLeave={mayLeave} onUnqueued={loadOutbox} spelling={proofing.dictionary} correcting={proofing.correcting} holding={proofing.undo !== "0"} />
-          </ErrorBoundary>
-        )}
-        {!draft && accounts?.length !== 0 && (
-          <Reader
-            open={open}
-            boxes={groups.flatMap((g) => g.boxes)}
-            stamp={stamp}
-            acting={acting}
-            onAct={(action) => open && void act([open], action, open.place)}
-            onCompose={compose}
-          />
+            <Composer start={draft} accounts={accounts ?? []} control={control} onClose={closeDraft} onLeave={mayLeave} onUnqueued={loadOutbox} inline={inline} spelling={proofing.dictionary} checking={proofing.spelling} onChecking={proofing.setSpelling} correcting={proofing.correcting} holding={proofing.undo !== "0"} />
+          </ErrorBoundary>,
+          host,
         )}
       </main>
     </div>
@@ -845,7 +890,7 @@ function App() {
         <Toast
           key={kept.id}
           duration={KEPT_FOR}
-          action={{ label: t("Volver a él"), disabled: draft !== null || handling, onClick: () => { const k = kept; setKept(null); void handle(async () => compose(await reopen(k.account, k.id))); } }}
+          action={{ label: t("Volver"), disabled: draft !== null || handling, onClick: () => { const k = kept; setKept(null); void handle(async () => compose(await reopen(k.account, k.id))); } }}
           onClose={() => setKept(null)}
         >
           {t("Mensaje guardado como borrador")}
@@ -857,7 +902,6 @@ function App() {
         {t(outbox.length === 1 ? "Se queda guardado en la bandeja de salida. Con Nido cerrado no se envía nada." : "Se quedan guardados en la bandeja de salida. Con Nido cerrado no se envía nada.")}
       </Confirm>
     )}
-    {organizing && views.length > 0 && <Organize views={views} hidden={hidden} onSave={organize} onClose={() => setOrganizing(false)} />}
     </Tooltip.Provider>
   );
 }

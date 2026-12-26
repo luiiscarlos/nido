@@ -24,6 +24,8 @@
   [role=alert] { color: var(--destructive); }
   button:not(:disabled) { cursor: pointer; }
   .lucide { stroke-width: 1.6; }
+  /* The search boxes have a button of their own. */
+  input[type=search]::-webkit-search-cancel-button { display: none; }
   [role=menu][data-state=open], [role=listbox] { animation: pop-in 120ms var(--ease-nido); }
   [role=alertdialog][data-state=open] { animation: dialog-in 120ms var(--ease-nido); }
   @media (prefers-reduced-motion: reduce) {

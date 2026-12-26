@@ -3,8 +3,9 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { held, keepBeforeGoing, stays } from "./closing";
 import { type Contact, type Draft, type Message, type OpenDraft, type Signature, api } from "./api";
-import { ChevronDown, Paperclip, Signature as SignatureIcon, X } from "lucide-react";
-import { Menu, btn } from "./components/ui";
+import { Tooltip } from "radix-ui";
+import { ChevronDown, Paperclip, SendHorizontal, Signature as SignatureIcon, SpellCheck, X } from "lucide-react";
+import { IconButton, Menu, Tip, btn } from "./components/ui";
 import { size } from "./format";
 import { MessageField } from "./MessageField";
 import { Reveal } from "./components/Reveal";
@@ -21,7 +22,7 @@ const IDLE = 10000;
 
 /** What a new form starts with. */
 export type Start = Pick<Draft, "account" | "mode" | "to" | "subject"> &
-  Partial<Pick<Draft, "cc" | "bcc" | "replyTo" | "text" | "html">> & { files?: File[]; saved?: string; formatted?: boolean; /** Its message in the outbox. */ queued?: number };
+  Partial<Pick<Draft, "cc" | "bcc" | "replyTo" | "text" | "html">> & { files?: File[]; saved?: string; formatted?: boolean; /** Its message in the outbox. */ queued?: number; /** The conversation it answers (`account/id`): it is written under it. */ under?: string };
 
 const prefixed = (prefix: string, subject: string) =>
   subject.toLowerCase().startsWith(prefix.toLowerCase()) ? subject : `${prefix} ${subject}`.trim();
@@ -277,6 +278,11 @@ interface Props {
   onUnqueued: () => Promise<void>;
   /** The code of the dictionary the message is checked with. `null`: it is not. */
   spelling: string | null;
+  /** Whether the person wants it checked, which may be without a dictionary yet. */
+  checking: boolean;
+  onChecking: (on: boolean) => void;
+  /** Under the conversation it answers: without title nor subject, and it does not scroll by itself. */
+  inline: boolean;
   /** The surest mistakes are fixed while typing. */
   correcting: boolean;
   /** Send holds the message for a few seconds in the outbox: `onClose` says which, as `undo`. */
@@ -295,7 +301,7 @@ export interface Control {
   discard: () => Promise<void>;
 }
 
-export function Composer({ start, accounts, control, onClose, onLeave, onUnqueued, spelling, correcting, holding }: Props & { control?: { current: Control | null } }) {
+export function Composer({ start, accounts, control, onClose, onLeave, onUnqueued, spelling, checking, onChecking, inline, correcting, holding }: Props & { control?: { current: Control | null } }) {
   const [account, setAccount] = useState(start.account);
   const [to, setTo] = useState(listed(start.to));
   const [cc, setCc] = useState(listed(start.cc ?? ""));
@@ -485,10 +491,21 @@ export function Composer({ start, accounts, control, onClose, onLeave, onUnqueue
   if (control) control.current = { dirty: () => saved.current !== null || changed(), save: leave, saved: () => saved.current, discard };
   const title = t(({ new: "Mensaje nuevo", reply: "Responder", forward: "Reenviar", forwardAttached: "Reenviar como adjunto", draft: "Borrador" } as const)[start.mode.kind]);
 
+  const sign = signatures.length > 0 && start.mode.kind !== "draft" && (
+    <Menu
+      label={t("Firma: {name}", { name: signatures.find((s) => s.id === signature)?.name ?? t("Sin firma") })}
+      headings={[t("Firma")]}
+      align="start"
+      className={`${btn.ghost} h-7 gap-1! px-2.5 text-muted-foreground`}
+      icon={<><SignatureIcon size={16} strokeWidth={1.7} aria-hidden className="shrink-0" /><ChevronDown size={12} aria-hidden className="shrink-0 opacity-70" /></>}
+      groups={[[{ label: t("Sin firma"), checked: signature === null, select: () => setSignature(null) }, ...signatures.map((s) => ({ label: s.name, checked: s.id === signature, select: () => setSignature(s.id) }))]]}
+    />
+  );
+
   return (
-    <form spellCheck={false} className="flex min-h-0 flex-1 flex-col overflow-y-auto px-[46px] pb-6 pt-8 group-data-[pane=hidden]/mail:px-[max(46px,calc((100%-800px)/2))]" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-      <h2 className="mb-[18px] font-display text-[30px] font-light leading-[1.12] tracking-[-0.02em]">{title}</h2>
-      <fieldset disabled={sending} className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <form spellCheck={false} className={inline ? "flex flex-col" : "flex min-h-0 flex-1 flex-col overflow-y-auto px-[46px] pb-6 pt-8 group-data-[pane=hidden]/mail:px-[max(46px,calc((100%-800px)/2))]"} onSubmit={(e) => { e.preventDefault(); void send(); }}>
+      {!inline && <h2 className="mb-[18px] font-display text-[30px] font-light leading-[1.12] tracking-[-0.02em]">{title}</h2>}
+      <fieldset disabled={sending} aria-label={title} className="flex min-h-0 min-w-0 flex-1 flex-col">
         {start.mode.kind === "new" && accounts.length > 1 && (
           <div className={field}>
             <span className={name} aria-hidden>{t("De")}</span>
@@ -501,6 +518,8 @@ export function Composer({ start, accounts, control, onClose, onLeave, onUnqueue
             />
           </div>
         )}
+        {/* The message it answers is of this account: another one cannot. */}
+        {inline && accounts.length > 1 && <div className={field}><span className={name}>{t("De")}</span><span className="min-w-0 truncate text-[12.5px] text-muted-foreground">{account.slice(account.indexOf(":") + 1)}</span></div>}
         <RecipientField
           account={account}
           label={t("Para")}
@@ -509,8 +528,10 @@ export function Composer({ start, accounts, control, onClose, onLeave, onUnqueue
           onChange={setTo}
           required
           autoFocus={!to}
-          end={(!showCc || !showBcc || !showAnswersTo) && (
+          end={(sign || !showCc || !showBcc || !showAnswersTo) && (
             <span className="flex shrink-0 gap-0.5">
+              {/* The row takes the clicks to its field. */}
+              {sign && <span className="flex" onClick={(e) => e.stopPropagation()}>{sign}</span>}
               {!showCc && <button type="button" className={`${btn.ghost} h-7 px-2.5 text-xs text-muted-foreground`} onClick={() => setShowCc(true)}>{t("Cc")}</button>}
               {!showBcc && <button type="button" className={`${btn.ghost} h-7 px-2.5 text-xs text-muted-foreground`} onClick={() => setShowBcc(true)}>{t("Cco")}</button>}
               {!showAnswersTo && <button type="button" className={`${btn.ghost} h-7 px-2.5 text-xs text-muted-foreground`} onClick={() => setShowAnswersTo(true)}>{t("Responder a")}</button>}
@@ -522,10 +543,10 @@ export function Composer({ start, accounts, control, onClose, onLeave, onUnqueue
         <Reveal open={showCc}><RecipientField account={account} label={t("Cc")} value={cc} onChange={setCc} autoFocus={cc === ""} onClose={(had) => { if (had) backToFirst(); setCc(""); setShowCc(false); }} /></Reveal>
         <Reveal open={showBcc}><RecipientField account={account} label={t("Cco")} value={bcc} onChange={setBcc} autoFocus={bcc === ""} onClose={(had) => { if (had) backToFirst(); setBcc(""); setShowBcc(false); }} /></Reveal>
         <Reveal open={showAnswersTo}><RecipientField account={account} label={t("Responder a")} value={answersTo} onChange={setAnswersTo} autoFocus={answersTo === ""} onClose={(had) => { if (had) backToFirst(); setAnswersTo(""); setShowAnswersTo(false); }} /></Reveal>
-        <label className={field}><span className={name}>{t("Asunto")}</span><input className={input} value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
+        {(!inline || start.mode.kind !== "reply") && <label className={field}><span className={name}>{t("Asunto")}</span><input className={input} value={subject} onChange={(e) => setSubject(e.target.value)} /></label>}
         <MessageField value={text} html={start.html ?? null} onChange={(text, html) => { setText(text); setHtml(html); }} disabled={sending} autoFocus={!!to} spelling={spelling} correcting={correcting} onError={setError} />
         {start.formatted && <p className="pb-3 text-xs text-muted-foreground">{t("Este borrador tiene formato que Nido no puede editar, como tablas, colores o imágenes. Si lo cambias o lo envías desde aquí, se perderá.")}</p>}
-        {start.mode.kind === "reply" && <p className="pb-3 text-xs text-muted-foreground">{t("El mensaje original se cita al enviar, sin imágenes ni colores.")}</p>}
+        {start.mode.kind === "reply" && !inline && <p className="pb-3 text-xs text-muted-foreground">{t("El mensaje original se cita al enviar, sin imágenes ni colores.")}</p>}
         {start.mode.kind === "forward" && <p className="pb-3 text-xs text-muted-foreground">{t("El mensaje original se cita al enviar, sin imágenes ni colores, y van sus adjuntos. Para mandarlo tal cual, reenvíalo como adjunto.")}</p>}
         {start.mode.kind === "forwardAttached" && <p className="pb-3 text-xs text-muted-foreground">{t("El mensaje original se adjunta entero al enviar, con sus datos técnicos y sin los destinatarios en copia oculta.")}</p>}
         {files.length > 0 && (
@@ -541,30 +562,26 @@ export function Composer({ start, accounts, control, onClose, onLeave, onUnqueue
         )}
         {error && <p role="alert" className="pb-3 text-[13px]">{error}</p>}
         <div className="flex items-center gap-2 border-t border-border pt-3">
-          <button className={btn.primary} type="submit" disabled={!signaturesReady}>{t("Enviar")}</button>
-          <label className={`${btn.ghost} cursor-pointer text-muted-foreground focus-within:outline-2 focus-within:outline-ring`}>
-            <Paperclip size={16} strokeWidth={1.7} aria-hidden />
-            {t("Adjuntar")}
-            <input
-              type="file"
-              multiple
-              className="sr-only"
-              onChange={(e) => {
-                setFiles([...files, ...Array.from(e.target.files ?? [])]);
-                e.target.value = "";
-              }}
-            />
-          </label>
-          {signatures.length > 0 && start.mode.kind !== "draft" && (
-            <Menu
-              label={t("Firma")}
-              heading
-              align="start"
-              className={`${btn.ghost} text-muted-foreground`}
-              icon={<><SignatureIcon size={16} strokeWidth={1.7} aria-hidden className="shrink-0" /><span className="max-w-[140px] truncate">{signatures.find((s) => s.id === signature)?.name ?? t("Firma")}</span><ChevronDown size={12} aria-hidden className="shrink-0 opacity-70" /></>}
-              groups={[[{ label: t("Sin firma"), checked: signature === null, select: () => setSignature(null) }, ...signatures.map((s) => ({ label: s.name, checked: s.id === signature, select: () => setSignature(s.id) }))]]}
-            />
-          )}
+          <button className={`${btn.primary} pl-3.5! pr-[18px]!`} type="submit" disabled={!signaturesReady}><SendHorizontal size={16} strokeWidth={1.6} aria-hidden />{t("Enviar")}</button>
+          <Tooltip.Root>
+            <Tooltip.Trigger asChild>
+              <label className={`${btn.icon} shrink-0 cursor-pointer text-muted-foreground focus-within:outline-2 focus-within:outline-ring`}>
+                <Paperclip size={16} strokeWidth={1.7} aria-hidden />
+                <input
+                  type="file"
+                  multiple
+                  aria-label={t("Adjuntar")}
+                  className="sr-only"
+                  onChange={(e) => {
+                    setFiles([...files, ...Array.from(e.target.files ?? [])]);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+            </Tooltip.Trigger>
+            <Tip>{t("Adjuntar")}</Tip>
+          </Tooltip.Root>
+          <IconButton label={t("Revisar la ortografía")} aria-pressed={checking} className={`${btn.icon} shrink-0 text-muted-foreground aria-pressed:bg-primary/14 aria-pressed:text-foreground`} onClick={() => onChecking(!checking)}><SpellCheck size={16} strokeWidth={1.7} aria-hidden /></IconButton>
           <span role="status" className="ml-auto min-w-0 truncate text-xs text-subtle-foreground">{status}</span>
           <button className={`${btn.ghost} shrink-0 text-muted-foreground`} type="button" onClick={dirty && !discarding ? () => setDiscarding(true) : () => void discard()}>
             {discarding ? t("Se perderá lo escrito. Descartar") : t("Descartar")}

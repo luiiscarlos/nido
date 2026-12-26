@@ -1,6 +1,6 @@
 import { type LanguageChoice, type Text, t, viewName } from "./i18n";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, BookOpen, ChevronDown, Inbox, Info, LogOut, type LucideIcon, PenLine, Plus, RefreshCw, Search, Shield, Signature, Square, Sun, Trash2, User } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronDown, Inbox, Info, LogOut, type LucideIcon, PenLine, Plus, RefreshCw, Search, Shield, Signature, Square, Sun, Trash2, User, X } from "lucide-react";
 import { type Notices, type View, type Waiting, api } from "./api";
 import { Confirm, IconButton, Menu, Modal, Toggle, btn } from "./components/ui";
 import { type Closing, type MarkRead, type Pane, type Theme, type Undo, type useReading, type useWriting } from "./preferences";
@@ -258,6 +258,8 @@ function Nav({ p }: { p: Props }) {
           onKeyDown={(e) => e.key === "Escape" && setQuery("")}
           className="min-w-0 flex-1 bg-transparent text-[13px] text-foreground outline-none placeholder:text-subtle-foreground"
         />
+        {/* In the label, so the focus goes back to the field. */}
+        {query && <button type="button" aria-label={t("Borrar la búsqueda")} title={t("Borrar la búsqueda")} className="-mr-2 grid size-7 shrink-0 place-items-center rounded-full text-foreground hover:bg-accent" onClick={(e) => { setQuery(""); e.currentTarget.closest("label")?.querySelector("input")?.focus(); }}><X size={15} strokeWidth={1.7} aria-hidden /></button>}
       </label>
       <div ref={nav} onKeyDown={keys} className="min-h-0 flex-1 overflow-y-auto">
         {q ? (

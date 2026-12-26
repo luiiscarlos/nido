@@ -1,14 +1,13 @@
 import { locale, t } from "./i18n";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { Popover, Tooltip } from "radix-ui";
+import { Popover } from "radix-ui";
 import { Check, Tag } from "lucide-react";
 import { type Label, type Place, api } from "./api";
-import { Tip, btn, menuBox } from "./components/ui";
+import { menuBox } from "./components/ui";
 import { fold } from "./format";
 
 interface Props {
-  /** `undefined` if the conversations are of several accounts: each one has its own labels. */
-  account: string | undefined;
+  account: string;
   ids: string[];
   place: Place;
   /** `on`: put it on all of them; otherwise, take it off. */
@@ -23,7 +22,7 @@ const matches = (name: string, query: string) => {
   return false;
 };
 
-function Labels({ account, ids, place, onPick }: Props & { account: string }) {
+function Labels({ account, ids, place, onPick }: Props) {
   const [labels, setLabels] = useState<Label[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -87,31 +86,10 @@ function Labels({ account, ids, place, onPick }: Props & { account: string }) {
 
 const content = () => ({ "aria-label": t("Etiquetar como"), sideOffset: 4, collisionPadding: 8, className: `${menuBox} flex max-h-[360px] flex-col` });
 
-/** The labels of the conversations: ticked if all of them carry it, a dash if only some do. A popover
- *  and not a `Menu`: a Radix menu takes the keyboard away from a text field inside it. */
-export function LabelMenu({ account, disabled, onPick, ...rest }: Props & { disabled: boolean }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Tooltip.Root>
-        <Tooltip.Trigger asChild>
-          <Popover.Trigger className={btn.icon} aria-label={t("Etiquetar como")} disabled={disabled || !account}>
-            <Tag size={16} strokeWidth={1.6} aria-hidden />
-          </Popover.Trigger>
-        </Tooltip.Trigger>
-        {!open && <Tip>{t("Etiquetar como")}</Tip>}
-      </Tooltip.Root>
-      <Popover.Portal>
-        <Popover.Content {...content()}>
-          {account && <Labels account={account} {...rest} onPick={(mailbox, on) => { setOpen(false); onPick(mailbox, on); }} />}
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
-  );
-}
-
-/** The same, opened at a point of the window (from a right-click menu). */
-export function LabelsAt({ x, y, onPick, onClose, ...rest }: Props & { account: string; x: number; y: number; onClose: () => void }) {
+/** The labels of the conversations, at a point of the window: ticked if all of them carry it, a dash
+ *  if only some do. A popover and not a `Menu`: a Radix menu takes the keyboard away from a text
+ *  field inside it. */
+export function LabelsAt({ x, y, onPick, onClose, ...rest }: Props & { x: number; y: number; onClose: () => void }) {
   const point = useRef({ getBoundingClientRect: () => new DOMRect(x, y, 0, 0) });
   // Radix only gives the focus back to a trigger of its own.
   const [before] = useState(() => document.activeElement);

@@ -1,14 +1,16 @@
 import { t, viewName } from "./i18n";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Popover } from "radix-ui";
 import { type Action, type Mailbox, type Message, type View, api } from "./api";
 import { longDate, size } from "./format";
 import { type Start, forwardAttachedOf, forwardOf, replyAllTo, replyTo, resume } from "./Composer";
-import { Bell, BellOff, Archive, ChevronDown, ChevronRight, Ellipsis, File, FolderInput, Forward, Mail, MailOpen, OctagonAlert, Paperclip, PenLine, Pin, PinOff, Reply, ReplyAll, Star, StarOff, Trash2, X } from "lucide-react";
-import { Confirm, IconButton, Menu, type MenuItem, btn } from "./components/ui";
+import { Archive, ArchiveX, ArrowLeft, Bell, BellOff, ChevronDown, ChevronRight, Ellipsis, File, FolderInput, Forward, OctagonAlert, Paperclip, PenLine, Pin, PinOff, Reply, ReplyAll, Star, StarOff, Tag, Trash2 } from "lucide-react";
+import { IconButton, Menu, type MenuItem, btn } from "./components/ui";
 import { useDark } from "./preferences";
-import { LabelMenu } from "./LabelMenu";
+import { LabelsAt } from "./LabelMenu";
 import { mailto } from "./mailto";
-import { filing, type Open, restore } from "./ThreadList";
+import { PIECES } from "./Onboarding";
+import { type Answer, filing, type Open, restore } from "./ThreadList";
 
 // No scripts, no network, no navigation: only what `sanitize_html` left. `allow-same-origin` (without
 // scripts) lets us read the height to fit the frame; it cannot run anything.
@@ -26,8 +28,19 @@ const frameHead = (images: boolean, dark: boolean, ownColors: boolean) => {
   );
 };
 
-function HtmlBody({ html, images, ownColors, onLink }: { html: string; images: boolean; ownColors: boolean; onLink: (url: string) => void }) {
+/** A link that was pressed, and where it is in the window. */
+interface Link {
+  url: string;
+  at: DOMRect;
+}
+/** `null`: something else was pressed. */
+type OnLink = (link: Link | null) => void;
+
+function HtmlBody({ html, images, ownColors, onLink }: { html: string; images: boolean; ownColors: boolean; onLink: OnLink }) {
   const dark = useDark();
+  // The frame listens from its load on: it has to reach the latest one.
+  const latest = useRef(onLink);
+  latest.current = onLink;
   const [height, setHeight] = useState(120);
   const [ready, setReady] = useState(false);
   const observer = useRef<ResizeObserver | null>(null);
@@ -43,15 +56,19 @@ function HtmlBody({ html, images, ownColors, onLink }: { html: string; images: b
       style={{ height, colorScheme: dark ? "dark" : "light" }}
       onLoad={(e) => {
         setReady(true);
-        const doc = e.currentTarget.contentDocument;
+        const frame = e.currentTarget;
+        const doc = frame.contentDocument;
         if (!doc) return;
         // Links never navigate the frame: the person is asked and they open outside.
         const follow = (event: MouseEvent) => {
           const link = (event.target as Element).closest?.("a[href]") as HTMLAnchorElement | null;
           if (!link) return;
           event.preventDefault();
-          onLink(link.href);
+          const box = frame.getBoundingClientRect();
+          const { x, y, width, height } = link.getBoundingClientRect();
+          latest.current({ url: link.href, at: new DOMRect(box.x + x, box.y + y, width, height) });
         };
+        doc.addEventListener("pointerdown", () => latest.current(null));
         doc.addEventListener("click", follow);
         doc.addEventListener("auxclick", follow);
         // The window does not see what happens in here.
@@ -83,15 +100,15 @@ function Attachments({ account, m }: { account: string; m: Message }) {
   };
   return (
     <>
-      <ul className="mt-3.5 flex flex-wrap gap-2">
+      <ul className="mt-3.5 flex flex-col gap-2">
         {m.attachments.map((a, i) => (
-          <li key={i} className="flex w-[340px] max-w-full items-center gap-3 rounded-xl border border-input py-2 pl-3 pr-2">
+          <li key={i} className="flex items-center gap-3 rounded-xl bg-header py-2 pl-3.5 pr-2">
             <File size={18} strokeWidth={1.7} className="shrink-0 text-muted-foreground" aria-hidden />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13px]" title={a.name || t("(sin nombre)")}>{a.name || t("(sin nombre)")}</span>
               <span className="block truncate text-xs text-subtle-foreground">{a.kind} · {size(a.size)}</span>
             </span>
-            <button className={`${btn.secondary} h-7`} disabled={busy} onClick={() => save(i)}>{t("Guardar")}</button>
+            <button className={btn.secondary} disabled={busy} onClick={() => save(i)}>{t("Descargar")}</button>
           </li>
         ))}
       </ul>
@@ -100,7 +117,7 @@ function Attachments({ account, m }: { account: string; m: Message }) {
   );
 }
 
-function Body({ account, initial, onLink }: { account: string; initial: Message; onLink: (url: string) => void }) {
+function Body({ account, initial, onLink }: { account: string; initial: Message; onLink: OnLink }) {
   const [m, setM] = useState(initial);
   const [images, setImages] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
@@ -149,9 +166,9 @@ function Body({ account, initial, onLink }: { account: string; initial: Message;
   return (
     <>
       {m.blockedImages && (
-        <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-input py-2 pl-3.5 pr-2 text-[13px] text-muted-foreground">
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-xl bg-header py-2 pl-3.5 pr-2 text-[13px] text-muted-foreground">
           {t("Imágenes remotas bloqueadas: al cargarlas, el remitente puede saber que has abierto el correo.")}
-          <button className={`${btn.secondary} h-7 shrink-0 text-foreground`} onClick={showImages}>{t("Cargar imágenes")}</button>
+          <button className={`${btn.secondary} shrink-0 text-foreground`} onClick={showImages}>{t("Cargar imágenes")}</button>
         </div>
       )}
       {imageError && <p role="alert">{imageError}</p>}
@@ -170,13 +187,19 @@ interface ToolbarProps {
   onChanged: (next: Open | null) => void;
   /** After an action on the ticked ones: reload, and drop from the selection the keys (`account/id`) it reached. */
   onBatch: (done: string[]) => void;
-  onClearMarks: () => void;
+  /** Starts an answer to the latest message; `null` while something is being written. */
+  onAnswer: ((kind: Answer) => void) | null;
+  /** An action that closes the conversation waits until what is being written under it is safe. */
+  onLeave: (go: () => void) => void;
 }
 
-export function Toolbar({ open, marked, acting, onChanged, onBatch, onClearMarks }: ToolbarProps) {
+export function Toolbar({ open, marked, acting, onChanged, onBatch, onAnswer, onLeave }: ToolbarProps) {
   const [targets, setTargets] = useState<Mailbox[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  // The labels, where the menu they are chosen from was.
+  const [labelling, setLabelling] = useState<{ x: number; y: number } | null>(null);
+  const star = useRef<HTMLDivElement>(null);
   const batch = marked.length > 0;
   const on = batch ? marked : open ? [open] : [];
   // "Move to" needs one account: its mailboxes.
@@ -212,47 +235,29 @@ export function Toolbar({ open, marked, acting, onChanged, onBatch, onClearMarks
   const off = busy || acting || on.length === 0;
   const place = on[0]?.place ?? null;
   const back = place ? restore[place] : filing(on) === "restore" ? restore.archive : null;
-  const allRead = on.every((t) => !t.unread);
   const allStarred = on.length > 0 && on.every((t) => t.starred);
   const icon = { size: 16, strokeWidth: 1.6, "aria-hidden": true } as const;
   const close = () => null;
+  const put = (action: Action) => onLeave(() => void run(action, close));
   return (
     <div data-tauri-drag-region className="relative flex h-full min-w-0 flex-1">
     {/* Scrolls sideways when the window is too narrow for every action, instead of overlapping. */}
-    <div data-tauri-drag-region className={`flex h-full min-w-0 flex-1 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0 ${batch ? "px-2" : "justify-center"}`} role="toolbar" aria-label={t("Acciones de la conversación")}>
-      {batch && (
-        // In the flow, not over the buttons; the word goes first when the window is narrow. It grows
-        // as much as the gap at the end, which keeps the buttons centred while there is room.
-        <span className="flex min-w-max flex-1 basis-0">
-        <span className="mr-1.5 flex h-7 shrink-0 items-center gap-0.5 rounded-full bg-accent pl-2.5 pr-0.5 text-[13px] font-semibold tabular-nums">
-          <span role="status" aria-label={`${marked.length} ${t(marked.length === 1 ? "seleccionado" : "seleccionados")}`}>
-            {marked.length}
-            <span className="@max-[760px]:hidden"> {t(marked.length === 1 ? "seleccionado" : "seleccionados")}</span>
-          </span>
-          <IconButton label={t("Borrar selección (Esc)")} className={`${btn.icon} size-6!`} onClick={onClearMarks}><X size={14} aria-hidden /></IconButton>
-        </span>
-        </span>
+    <div data-tauri-drag-region className="flex h-full min-w-0 flex-1 items-center justify-center-safe gap-2 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0" role="toolbar" aria-label={t("Acciones de la conversación")}>
+      {!batch && (
+        <div className={btn.group}>
+          <IconButton label={t("Responder")} disabled={off || !onAnswer} onClick={() => onAnswer?.("reply")}><Reply {...icon} /></IconButton>
+          <IconButton label={t("Responder a todos")} disabled={off || !onAnswer} onClick={() => onAnswer?.("replyAll")}><ReplyAll {...icon} /></IconButton>
+          <IconButton label={t("Reenviar")} disabled={off || !onAnswer} onClick={() => onAnswer?.("forward")}><Forward {...icon} /></IconButton>
+        </div>
       )}
       <div className={btn.group}>
       {back ? (
-        <IconButton label={t(back.label)} disabled={off} onClick={() => run({ kind: "restore" }, close)}><back.Icon {...icon} /></IconButton>
+        <IconButton label={t(back.label)} disabled={off} onClick={() => put({ kind: "restore" })}><back.Icon {...icon} /></IconButton>
       ) : (
-        <IconButton label={t("Archivar")} disabled={off || filing(on) === null} onClick={() => run({ kind: "archive" }, close)}><Archive {...icon} /></IconButton>
+        <IconButton label={t("Archivar")} disabled={off || filing(on) === null} onClick={() => put({ kind: "archive" })}><Archive {...icon} /></IconButton>
       )}
-      {place !== "spam" && <IconButton label={t("Marcar como spam")} disabled={off} onClick={() => run({ kind: "spam" }, close)}><OctagonAlert {...icon} /></IconButton>}
-      {place !== "trash" && <IconButton label={t("Mover a la papelera")} disabled={off} onClick={() => run({ kind: "trash" }, close)}><Trash2 {...icon} /></IconButton>}
-      </div>
-      <div className={btn.group}>
-      {allStarred ? (
-        <IconButton label={t("Quitar estrella")} disabled={off} onClick={() => run({ kind: "unstar" }, (o) => ({ ...o, starred: false }))}><StarOff {...icon} /></IconButton>
-      ) : (
-        <IconButton label={t("Destacar")} disabled={off} onClick={() => run({ kind: "star" }, (o) => ({ ...o, starred: true }))}><Star {...icon} /></IconButton>
-      )}
-      {allRead ? (
-        <IconButton label={t("Marcar como no leído")} disabled={off} onClick={() => run({ kind: "unread" }, close)}><Mail {...icon} /></IconButton>
-      ) : (
-        <IconButton label={t("Marcar como leído")} disabled={off} onClick={() => run({ kind: "read" }, (o) => ({ ...o, unread: false }))}><MailOpen {...icon} /></IconButton>
-      )}
+      {place !== "trash" && <IconButton label={t("Mover a la papelera")} disabled={off} onClick={() => put({ kind: "trash" })}><Trash2 {...icon} /></IconButton>}
+      {place !== "spam" && <IconButton label={t("Mover a correo no deseado")} disabled={off} onClick={() => put({ kind: "spam" })}><ArchiveX {...icon} /></IconButton>}
       </div>
       <div className={btn.group}>
       <Menu
@@ -260,18 +265,40 @@ export function Toolbar({ open, marked, acting, onChanged, onBatch, onClearMarks
         icon={<FolderInput {...icon} />}
         disabled={off || targets.length === 0}
         heading
-        groups={[targets.map((x) => ({ label: viewName(x), select: () => run({ kind: "move", mailbox: x.id }, close) }))]}
-      />
-      <LabelMenu
-        account={account}
-        ids={on.map((t) => t.id)}
-        place={place}
-        disabled={off}
-        onPick={(mailbox, add) => run({ kind: "label", mailbox, on: add }, (o) => o)}
+        groups={[targets.map((x) => ({ label: viewName(x), select: () => put({ kind: "move", mailbox: x.id }) }))]}
       />
       </div>
-      {batch && <span data-tauri-drag-region className="flex-1 basis-0" aria-hidden />}
+      <div ref={star} className={btn.group}>
+      {allStarred ? (
+        <IconButton label={t("Quitar estrella")} disabled={off} onClick={() => run({ kind: "unstar" }, (o) => ({ ...o, starred: false }))}><StarOff {...icon} /></IconButton>
+      ) : (
+        <IconButton label={t("Destacar")} disabled={off} onClick={() => run({ kind: "star" }, (o) => ({ ...o, starred: true }))}><Star {...icon} /></IconButton>
+      )}
+      <Menu
+        label={t("Más opciones")}
+        icon={<ChevronDown {...icon} />}
+        disabled={off}
+        groups={[[
+          // Where the menu was (240 px wide, centred on its button of 36), and after it closes, or it would take the focus back.
+          { label: t("Etiquetar como…"), Icon: Tag, disabled: !account, select: () => setTimeout(() => {
+            const box = star.current?.getBoundingClientRect();
+            if (box) setLabelling({ x: box.right - 18 - 120, y: box.bottom });
+          }) },
+          place !== "spam" && { label: t("Marcar como spam"), Icon: OctagonAlert, select: () => put({ kind: "spam" }) },
+        ]]}
+      />
+      </div>
     </div>
+      {labelling && account && (
+        <LabelsAt
+          {...labelling}
+          account={account}
+          ids={on.map((t) => t.id)}
+          place={place}
+          onPick={(mailbox, add) => run({ kind: "label", mailbox, on: add }, (o) => o)}
+          onClose={() => setLabelling(null)}
+        />
+      )}
       {message && (
         <span role="status" className="absolute left-1/2 top-[58px] z-10 max-w-md -translate-x-1/2 rounded-xl border border-input bg-popover px-3 py-1.5 text-xs text-muted-foreground shadow-md">
           {message}
@@ -281,19 +308,58 @@ export function Toolbar({ open, marked, acting, onChanged, onBatch, onClearMarks
   );
 }
 
-function LinkDialog({ url, onClose }: { url: string; onClose: () => void }) {
+/** Over the link that was pressed: where it really goes, whole, and the button that opens it. */
+function LinkMenu({ link, onClose }: { link: Link; onClose: () => void }) {
   const [error, setError] = useState<string | null>(null);
+  const place = useRef({ getBoundingClientRect: () => link.at });
+  // Radix only gives the focus back to a trigger of its own.
+  const [before] = useState(() => document.activeElement);
+  const box = useRef<HTMLDivElement>(null);
+  // It would stay where the link was.
+  useEffect(() => {
+    const scrolled = (e: Event) => { if (!(e.target instanceof Node && box.current?.contains(e.target))) onClose(); };
+    window.addEventListener("scroll", scrolled, true);
+    return () => window.removeEventListener("scroll", scrolled, true);
+  }, []);
   return (
-    <Confirm
-      title={t("¿Abrir este enlace en el navegador?")}
-      action={t("Abrir")}
-      onConfirm={() => api.openLink(url).then(onClose, (e) => setError(String(e)))}
-      onClose={onClose}
-    >
-      <code className="block max-h-40 overflow-y-auto rounded-lg bg-muted p-2 text-foreground [overflow-wrap:anywhere]">{url}</code>
-      {error && <p role="alert" className="mt-2">{error}</p>}
-    </Confirm>
+    <Popover.Root open onOpenChange={(open) => !open && onClose()}>
+      <Popover.Anchor virtualRef={place} />
+      <Popover.Portal>
+        <Popover.Content
+          ref={box}
+          side="top"
+          align="start"
+          sideOffset={6}
+          collisionPadding={8}
+          aria-label={t("Abrir el enlace en el navegador")}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            if (before instanceof HTMLElement) before.focus({ preventScroll: true });
+          }}
+          className="z-50 max-w-[420px] rounded-xl border border-border bg-popover py-1.5 pl-3.5 pr-1.5 text-[13px] text-foreground shadow-lg [animation:pop-in_120ms_var(--ease-nido)]"
+        >
+          <div className="flex items-center gap-3">
+            <span className="max-h-40 min-w-0 select-text overflow-y-auto [overflow-wrap:anywhere]">{link.url}</span>
+            <button type="button" className={`${btn.soft} shrink-0 px-3.5! text-foreground!`} onClick={() => api.openLink(link.url).then(onClose, (e) => setError(String(e)))}>{t("Abrir")}</button>
+          </div>
+          {error && <p role="alert" className="py-1.5">{error}</p>}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
+}
+
+/** Holds a form drawn elsewhere (`main.tsx`), so that changing its place does not start it again. */
+export function Slot({ host, className }: { host: HTMLElement; className: string }) {
+  const place = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    place.current!.append(host);
+    // Moving it lets go of the focus; a form that is only now being drawn takes it by itself.
+    if (!host.contains(document.activeElement)) (host.querySelector<HTMLElement>("input[data-primary]:required") ?? host.querySelector<HTMLElement>("[role=textbox]"))?.focus();
+  }, [host]);
+  // With braces: the browser may give a promise back, and an effect cannot return one.
+  useEffect(() => { place.current!.scrollIntoView({ block: "nearest" }); }, [host]);
+  return <div ref={place} className={className} />;
 }
 
 interface Props {
@@ -306,9 +372,30 @@ interface Props {
   /** An action on the whole open conversation. */
   onAct: (action: Action) => void;
   onCompose: (start: Start) => void;
+  /** What it says with nothing open. */
+  idle: { title: string; note?: string };
+  /** The form of the answer to this conversation, which goes under it. */
+  reply: HTMLElement | null;
+  /** Back to the list, when the reader is in its place. */
+  onBack?: () => void;
 }
 
 const empty = "grid flex-1 place-items-center font-display text-[22px] font-light text-muted-foreground";
+const page = "px-1.5 pb-6 pt-1.5 group-data-[pane=hidden]/mail:px-[max(6px,calc((100%-880px)/2))]";
+
+function Idle({ title, note }: Props["idle"]) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center-safe overflow-y-auto px-6 text-center">
+      <svg viewBox="4 6 56 52" className="mb-5 w-[72px] shrink-0 opacity-28" aria-hidden>
+        {PIECES.map((p) => <path key={p.d} d={p.d} fill="currentColor" className={p.tone} />)}
+      </svg>
+      <p className="max-w-full font-display text-[22px] font-light leading-7 [overflow-wrap:anywhere]">{title}</p>
+      {note && <p className="mt-1.5 text-[13px] text-muted-foreground">{note}</p>}
+    </div>
+  );
+}
+/** Of the name, or of the address if it has no letters. */
+const initial = (from: string) => (/[\p{L}\p{N}]/u.exec(from)?.[0] ?? "?").toUpperCase();
 const sender = (from: string) => from.replace(/\s*<[^<>]*>$/, "") || from;
 
 interface MessageProps {
@@ -318,7 +405,7 @@ interface MessageProps {
   actions: (MenuItem | false)[][];
   acting: boolean;
   onCompose: (start: Start) => void;
-  onLink: (url: string) => void;
+  onLink: OnLink;
 }
 
 function MessageView({ account, m, actions, acting, onCompose, onLink }: MessageProps) {
@@ -337,38 +424,26 @@ function MessageView({ account, m, actions, acting, onCompose, onLink }: Message
   return (
     <>
       <header className="mb-4 flex flex-wrap items-start gap-x-3 gap-y-1">
-        <div className="min-w-[180px] flex-1 text-[13px]">
+        <div className="flex min-w-[220px] flex-1 items-start gap-3">
+        <span aria-hidden className="mt-[1.5px] grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-[14px] font-semibold">{initial(m.from)}</span>
+        <div className="min-w-0 flex-1 text-[13px] leading-[19.5px]">
           <button className="flex max-w-full items-center gap-1 text-left font-semibold" aria-expanded={details} onClick={() => setDetails((d) => !d)}>
-            <ChevronRight size={14} aria-hidden className={`shrink-0 text-subtle-foreground transition-transform duration-200 motion-reduce:transition-none ${details ? "rotate-90" : ""}`} />
             <span className={details ? "[overflow-wrap:anywhere]" : "truncate"}>{details ? m.from : sender(m.from)}</span>
+            <ChevronRight size={14} aria-hidden className={`shrink-0 text-subtle-foreground transition-transform duration-200 motion-reduce:transition-none ${details ? "rotate-90" : ""}`} />
           </button>
           {m.to.length > 0 && (
-            <div className={`pl-[18px] text-subtle-foreground [overflow-wrap:anywhere] ${details ? "" : "truncate"}`}>{t("Para: {people}", { people: m.to.join(", ") })}</div>
+            <div className={`text-subtle-foreground [overflow-wrap:anywhere] ${details ? "" : "truncate"}`}>{t("Para: {people}", { people: m.to.join(", ") })}</div>
           )}
         </div>
-        {/* Goes under the sender when there is no room for both. */}
-        <div className="flex gap-3">
-        <time className="text-[13px] leading-[30px] tabular-nums text-subtle-foreground">{longDate(m.date)}</time>
-        {m.draft ? (
-          <button className={`${btn.secondary} shrink-0`} disabled={opening} onClick={edit}><PenLine size={15} aria-hidden />{t("Seguir escribiendo")}</button>
-        ) : (
-        <div className="flex h-[30px] shrink-0 overflow-hidden rounded-full bg-muted">
-          <button className="flex items-center gap-2 pl-3.5 pr-2.5 text-[13px] font-medium hover:bg-accent" onClick={reply.select}>
-            <Reply size={15} aria-hidden />{t("Responder")}
-          </button>
-          <Menu
-            label={t("Más formas de responder")}
-            align="end"
-            className="grid w-7 place-items-center border-l border-input hover:bg-accent"
-            icon={<ChevronDown size={14} aria-hidden />}
-            groups={[[replyAll, forward, attached]]}
-          />
         </div>
-        )}
+        {/* Goes under the sender when there is no room for both. */}
+        <div className="flex h-[39px] items-center gap-3">
+        <time className="text-[13px] tabular-nums text-subtle-foreground">{longDate(m.date)}</time>
+        {m.draft && <button className={`${btn.secondary} shrink-0`} disabled={opening} onClick={edit}><PenLine size={15} aria-hidden />{t("Seguir escribiendo")}</button>}
         <Menu
           label={t("Más acciones")}
           align="end"
-          className={`${btn.icon} mt-px size-7! shrink-0`}
+          className={`${btn.round} shrink-0`}
           disabled={acting}
           icon={<Ellipsis size={16} aria-hidden />}
           groups={[m.draft ? [] : [reply, replyAll, forward, attached], ...actions]}
@@ -381,12 +456,12 @@ function MessageView({ account, m, actions, acting, onCompose, onLink }: Message
   );
 }
 
-export function Reader({ open, boxes, stamp, acting, onAct, onCompose }: Props) {
+export function Reader({ open, boxes, stamp, acting, onAct, onCompose, idle, reply, onBack }: Props) {
   const [messages, setMessages] = useState<Message[] | null>(null);
   // Older read messages start folded; the latest and the unread ones start open.
   const [folded, setFolded] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
-  const [link, setLink] = useState<string | null>(null);
+  const [link, setLink] = useState<Link | null>(null);
   // The folded row that was just opened: its button is gone, so focus moves to the open message.
   const [unfolded, setUnfolded] = useState<string | null>(null);
   useEffect(() => {
@@ -435,9 +510,17 @@ export function Reader({ open, boxes, stamp, acting, onAct, onCompose }: Props) 
     // Not on opening: the effect above has just read them.
   }, [stamp]);
 
-  if (!open) return <p className={empty}>{t("Ninguna conversación abierta")}</p>;
-  if (error) return <p role="alert" className="px-6 py-4 text-[13px]">{error}</p>;
-  if (!messages) return <p className={empty}>{t("Cargando…")}</p>;
+  // In the margin of the subject. Also while there is none.
+  const back = onBack && <IconButton label={t("Volver a la lista")} className={`${btn.round} absolute left-0.5 top-[27px]`} onClick={onBack}><ArrowLeft size={16} aria-hidden /></IconButton>;
+  if (!open) return <Idle {...idle} />;
+  if (error || !messages)
+    return (
+      <div className={`flex min-h-0 flex-1 flex-col overflow-y-auto ${page}`}>
+        <div className="relative">{back}</div>
+        {error ? <p role="alert" className={`px-10 text-[13px] ${back ? "pt-[34px]" : "pt-3"}`}>{error}</p> : <p className={empty}>{t("Cargando…")}</p>}
+        {error && reply && <Slot host={reply} className="px-10 pt-2" />}
+      </div>
+    );
 
   const last = messages[messages.length - 1];
   const labels = boxes.filter((b) => messages.some((m) => m.mailboxes.includes(b.id)));
@@ -455,8 +538,9 @@ export function Reader({ open, boxes, stamp, acting, onAct, onCompose }: Props) 
     [open.place !== "trash" && { label: t("Mover a la papelera"), Icon: Trash2, select: () => onAct({ kind: "trash" }) }],
   ];
   return (
-    <article key={`${open.account}/${open.id}`} className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-6 pt-1.5 group-data-[pane=hidden]/mail:px-[max(6px,calc((100%-880px)/2))]">
-      <header className="flex flex-wrap items-center gap-x-3.5 gap-y-2 border-b border-border px-10 pb-[18px] pt-[26px] group-data-[pane=bottom]/mail:pt-3.5">
+    <article key={`${open.account}/${open.id}`} className={`min-h-0 flex-1 overflow-y-auto ${page}`}>
+      <header className="relative flex flex-wrap items-center gap-x-3.5 gap-y-2 border-b border-border px-10 pb-[18px] pt-[26px] group-data-[pane=bottom]/mail:pt-3.5">
+        {back}
         <h2 className="text-balance font-display text-[30px] font-[560] leading-[1.12] [overflow-wrap:anywhere] group-data-[pane=bottom]/mail:text-2xl">{last?.subject || t("(sin asunto)")}</h2>
         {labels.length > 0 && (
           <ul className="flex min-w-0 flex-wrap gap-1.5" aria-label={t("Etiquetas")}>
@@ -470,7 +554,7 @@ export function Reader({ open, boxes, stamp, acting, onAct, onCompose }: Props) 
         folded.has(m.id) ? (
           <button
             key={m.id}
-            className="flex w-full items-baseline gap-3 border-b border-border px-10 py-3 text-left text-[13px] text-subtle-foreground hover:bg-accent/50"
+            className="flex w-full items-center gap-3 border-b border-border px-10 py-3 text-left text-[13px] text-subtle-foreground hover:bg-accent/50"
             aria-expanded={false}
             aria-controls={`msg-${m.id}`}
             onClick={() => {
@@ -481,14 +565,17 @@ export function Reader({ open, boxes, stamp, acting, onAct, onCompose }: Props) 
             <span className="max-w-[200px] shrink-0 truncate font-semibold">{sender(m.from)}</span>
             <span className="min-w-0 flex-1 truncate">{m.snippet}</span>
             <time className="shrink-0 tabular-nums">{longDate(m.date)}</time>
+            <span aria-hidden className="grid w-8 shrink-0 place-items-center"><ChevronRight size={14} /></span>
           </button>
         ) : (
           <section key={m.id} id={`msg-${m.id}`} className="border-b border-border px-10 py-3.5">
-            <MessageView account={open.account} m={m} actions={actions} acting={acting} onCompose={onCompose} onLink={(url) => { const start = mailto(url, open.account); if (start) onCompose(start); else setLink(url); }} />
+            <MessageView account={open.account} m={m} actions={actions} acting={acting} onCompose={onCompose} onLink={(link) => { const start = link && mailto(link.url, open.account); if (start) onCompose(start); else setLink(link); }} />
           </section>
         ),
       )}
-      {last && !last.draft && (
+      {reply ? (
+        <Slot host={reply} className="px-10 pt-2" />
+      ) : last && !last.draft && (
         <button
           className="mx-10 mt-4 flex w-[calc(100%-80px)] items-center gap-2 border-t border-dashed border-border pt-4 text-left text-[13px] text-subtle-foreground hover:text-foreground"
           onClick={() => void replyTo(open.account, last).then(onCompose)}
@@ -496,7 +583,7 @@ export function Reader({ open, boxes, stamp, acting, onAct, onCompose }: Props) 
           <Reply size={15} aria-hidden />{t("Escribe una respuesta…")}
         </button>
       )}
-      {link && <LinkDialog url={link} onClose={() => setLink(null)} />}
+      {link && <LinkMenu key={`${link.url}/${link.at.y}`} link={link} onClose={() => setLink(null)} />}
     </article>
   );
 }
