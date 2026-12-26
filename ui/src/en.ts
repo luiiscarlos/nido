@@ -387,6 +387,7 @@ export const en = {
   Firma: "Signature",
   "Escribe la firma": "Write the signature",
   "Nueva firma": "New signature",
+  "Crear una firma…": "Create a signature…",
   "Empezar desde": "Start from",
   "En blanco": "Blank",
   Sencilla: "Simple",

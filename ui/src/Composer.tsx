@@ -4,7 +4,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { held, keepBeforeGoing, stays } from "./closing";
 import { type Contact, type Draft, type Message, type OpenDraft, type Signature, api } from "./api";
 import { Tooltip } from "radix-ui";
-import { ChevronDown, Paperclip, SendHorizontal, Signature as SignatureIcon, SpellCheck, X } from "lucide-react";
+import { ChevronDown, Paperclip, Plus, SendHorizontal, Signature as SignatureIcon, SpellCheck, X } from "lucide-react";
 import { IconButton, Menu, Tip, btn } from "./components/ui";
 import { size } from "./format";
 import { MessageField } from "./MessageField";
@@ -283,6 +283,9 @@ interface Props {
   onChecking: (on: boolean) => void;
   /** Under the conversation it answers: without title nor subject, and it does not scroll by itself. */
   inline: boolean;
+  /** To the settings, to write a signature; `configuring` while they are open. */
+  onSignatures: () => void;
+  configuring: boolean;
   /** The surest mistakes are fixed while typing. */
   correcting: boolean;
   /** Send holds the message for a few seconds in the outbox: `onClose` says which, as `undo`. */
@@ -301,7 +304,7 @@ export interface Control {
   discard: () => Promise<void>;
 }
 
-export function Composer({ start, accounts, control, onClose, onLeave, onUnqueued, spelling, checking, onChecking, inline, correcting, holding }: Props & { control?: { current: Control | null } }) {
+export function Composer({ start, accounts, control, onClose, onLeave, onUnqueued, spelling, checking, onChecking, inline, onSignatures, configuring, correcting, holding }: Props & { control?: { current: Control | null } }) {
   const [account, setAccount] = useState(start.account);
   const [to, setTo] = useState(listed(start.to));
   const [cc, setCc] = useState(listed(start.cc ?? ""));
@@ -351,6 +354,16 @@ export function Composer({ start, accounts, control, onClose, onLeave, onUnqueue
       active = false;
     };
   }, [account, start.mode.kind]);
+  // Back from the settings: what was written there is on offer, and the first one is taken.
+  const wasConfiguring = useRef(false);
+  useEffect(() => {
+    if (wasConfiguring.current && !configuring && start.mode.kind !== "draft")
+      api.signatures(account).then((list) => {
+        setSignatures(list);
+        setSignature((id) => (list.some((s) => s.id === id) ? id : signatures.length === 0 ? list.find((s) => s.default)?.id ?? null : null));
+      }, (e) => setError(String(e)));
+    wasConfiguring.current = configuring;
+  }, [configuring]);
 
   // What the form says now, for the code that runs after a wait, and what Gmail has of it.
   const fields = [account, to, cc, bcc, subject, text, files, html, answersTo, signature] as const;
@@ -491,19 +504,21 @@ export function Composer({ start, accounts, control, onClose, onLeave, onUnqueue
   if (control) control.current = { dirty: () => saved.current !== null || changed(), save: leave, saved: () => saved.current, discard };
   const title = t(({ new: "Mensaje nuevo", reply: "Responder", forward: "Reenviar", forwardAttached: "Reenviar como adjunto", draft: "Borrador" } as const)[start.mode.kind]);
 
-  const sign = signatures.length > 0 && start.mode.kind !== "draft" && (
+  // Not in a draft opened again: its signature is already part of the text.
+  const sign = start.mode.kind !== "draft" && (
     <Menu
+      tabIndex={-1}
       label={t("Firma: {name}", { name: signatures.find((s) => s.id === signature)?.name ?? t("Sin firma") })}
       headings={[t("Firma")]}
       align="start"
       className={`${btn.ghost} h-7 gap-1! px-2.5 text-muted-foreground`}
       icon={<><SignatureIcon size={16} strokeWidth={1.7} aria-hidden className="shrink-0" /><ChevronDown size={12} aria-hidden className="shrink-0 opacity-70" /></>}
-      groups={[[{ label: t("Sin firma"), checked: signature === null, select: () => setSignature(null) }, ...signatures.map((s) => ({ label: s.name, checked: s.id === signature, select: () => setSignature(s.id) }))]]}
+      groups={[[{ label: t("Sin firma"), checked: signature === null, select: () => setSignature(null) }, ...signatures.map((s) => ({ label: s.name, checked: s.id === signature, select: () => setSignature(s.id) }))], [signatures.length === 0 && { label: t("Crear una firma…"), Icon: Plus, select: onSignatures }]]}
     />
   );
 
   return (
-    <form spellCheck={false} className={inline ? "flex flex-col" : "flex min-h-0 flex-1 flex-col overflow-y-auto px-[46px] pb-6 pt-8 group-data-[pane=hidden]/mail:px-[max(46px,calc((100%-800px)/2))]"} onSubmit={(e) => { e.preventDefault(); void send(); }}>
+    <form spellCheck={false} className={`flex flex-col [animation:page-in_220ms_var(--ease-nido)] ${inline ? "" : "min-h-0 flex-1 overflow-y-auto px-[46px] pb-6 pt-8 group-data-[pane=hidden]/mail:px-[max(46px,calc((100%-800px)/2))]"}`} onSubmit={(e) => { e.preventDefault(); void send(); }}>
       {!inline && <h2 className="mb-[18px] font-display text-[30px] font-light leading-[1.12] tracking-[-0.02em]">{title}</h2>}
       <fieldset disabled={sending} aria-label={title} className="flex min-h-0 min-w-0 flex-1 flex-col">
         {start.mode.kind === "new" && accounts.length > 1 && (
@@ -532,9 +547,9 @@ export function Composer({ start, accounts, control, onClose, onLeave, onUnqueue
             <span className="flex shrink-0 gap-0.5">
               {/* The row takes the clicks to its field. */}
               {sign && <span className="flex" onClick={(e) => e.stopPropagation()}>{sign}</span>}
-              {!showCc && <button type="button" className={`${btn.ghost} h-7 px-2.5 text-xs text-muted-foreground`} onClick={() => setShowCc(true)}>{t("Cc")}</button>}
-              {!showBcc && <button type="button" className={`${btn.ghost} h-7 px-2.5 text-xs text-muted-foreground`} onClick={() => setShowBcc(true)}>{t("Cco")}</button>}
-              {!showAnswersTo && <button type="button" className={`${btn.ghost} h-7 px-2.5 text-xs text-muted-foreground`} onClick={() => setShowAnswersTo(true)}>{t("Responder a")}</button>}
+              {!showCc && <button type="button" tabIndex={-1} className={`${btn.ghost} h-7 px-2.5 text-xs text-muted-foreground`} onClick={() => setShowCc(true)}>{t("Cc")}</button>}
+              {!showBcc && <button type="button" tabIndex={-1} className={`${btn.ghost} h-7 px-2.5 text-xs text-muted-foreground`} onClick={() => setShowBcc(true)}>{t("Cco")}</button>}
+              {!showAnswersTo && <button type="button" tabIndex={-1} className={`${btn.ghost} h-7 px-2.5 text-xs text-muted-foreground`} onClick={() => setShowAnswersTo(true)}>{t("Responder a")}</button>}
             </span>
           )}
         />

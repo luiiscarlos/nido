@@ -32,7 +32,8 @@ Newest first. Each published version has its `v*` tag and its page on GitHub *Re
 - The outbox looks like the mail list and says when each message was put there.
 - With nothing open, the reader greets you, or says what you are looking at. The search boxes have a button to clear them.
 - The composer has a button to turn the spelling check on and off, and attaching is an icon.
-- Opening a message and opening a menu have a short animation, and the one of editing the mailboxes is smoother. With reduced motion in the system there is none.
+- In the composer, the signature button is always there, and offers to create one when the account has none. Tab goes from "To" to the subject without stopping at the signature, Cc, Bcc and Reply to buttons.
+- Opening a message, the composer or a menu has a short animation, and the one of editing the mailboxes is smoother. With reduced motion in the system there is none.
 - The "Select" button is back in the mail list, at the top and left of the filter; while selecting it turns into "Cancel", the filter folds away and "Select all" moves into the options menu (the row under the search box is gone).
 - The message actions at the top are centred in the pane, and not in the room left between the "Compose" button and the window buttons.
 - Recipients become badges once they are written: a comma, Enter, leaving the field or choosing a suggestion closes the address, and Backspace removes a whole one. Cc and Bcc are buttons next to "To" that open their rows.

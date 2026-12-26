@@ -872,7 +872,7 @@ function App() {
               </div>
             )}
           >
-            <Composer start={draft} accounts={accounts ?? []} control={control} onClose={closeDraft} onLeave={mayLeave} onUnqueued={loadOutbox} inline={inline} spelling={proofing.dictionary} checking={proofing.spelling} onChecking={proofing.setSpelling} correcting={proofing.correcting} holding={proofing.undo !== "0"} />
+            <Composer start={draft} accounts={accounts ?? []} control={control} onClose={closeDraft} onLeave={mayLeave} onUnqueued={loadOutbox} inline={inline} onSignatures={() => setSettings("signatures")} configuring={settings !== null} spelling={proofing.dictionary} checking={proofing.spelling} onChecking={proofing.setSpelling} correcting={proofing.correcting} holding={proofing.undo !== "0"} />
           </ErrorBoundary>,
           host,
         )}
