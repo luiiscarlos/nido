@@ -2,7 +2,7 @@
 
 Newest first. Each published version has its `v*` tag and its page on GitHub *Releases*.
 
-## 0.2.3 (2026-12-26)
+## 0.2.3 (released 2026-12-26)
 
 ### New
 - First start: instead of an empty window, Nido greets you with its bird and walks you through connecting your first accounts (Gmail or any IMAP account, up to five here). The mail downloaded so far is counted live for each one, and you can add another account while it runs. Settings → Accounts works as before.
@@ -58,14 +58,14 @@ Newest first. Each published version has its `v*` tag and its page on GitHub *Re
 - Tab no longer stops at the buttons of the formatting bar, and their focus ring follows the shape of the button.
 - The name is written "Nido" with a capital letter in the tray icon menu, the notifications and the messages inside the app.
 
-## 0.2.2 (2026-12-23)
+## 0.2.2 (released 2026-12-23)
 
 ### New
 - Closing the window keeps Nido running in the background with an icon next to the clock; in Settings → Appearance you can choose to minimize or quit instead.
 - Installers for 32-bit Windows (x86) and 64-bit Linux (`.deb`: Debian 12, Ubuntu 22.04 or later).
 - New-mail notifications on Linux too.
 
-## 0.2.1 (2026-12-23)
+## 0.2.1 (released 2026-12-23)
 
 ### New
 - A Windows notification when mail arrives while Nido is open and idle, with buttons to mark it as read or move it to the trash; choose what it shows, or turn it off, in Settings → Reading.
@@ -76,7 +76,7 @@ Newest first. Each published version has its `v*` tag and its page on GitHub *Re
 ### Before updating
 - The local database is upgraded when this version opens, and earlier versions can no longer read it.
 
-## 0.2.0 (2026-12-23)
+## 0.2.0 (released 2026-12-23)
 
 ### New
 - Outbox: messages written offline are sent when you're back online.
