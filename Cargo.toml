@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/app", "crates/auth", "crates/cli", "crates/domain", "crates/mail", "crates/revocation", "crates/spell", "crates/store", "crates/providers/*", "tauri"]
 
 [workspace.package]
-version = "0.2.2"
+version = "0.2.3"
 edition = "2024"
 license = "MPL-2.0"
 publish = false # not on crates.io: nido ships as an app

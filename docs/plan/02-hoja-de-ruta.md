@@ -1,6 +1,6 @@
 # Plan 02 · Hoja de ruta tras el núcleo
 
-Orden propuesto. Cada bloque se convierte en su propio plan detallado cuando le toque. Estado (2026-12-26): A a D hechos, con la `v0.2.2` publicada y la 0.2.3 en preparación (`CHANGELOG.md`), salvo lo pendiente de `plan/03`; E en curso; el resto sin empezar. E y F se intercambiaron el 2026-12-19 (decisión de Luis): las funciones avanzadas van antes que el segundo proveedor.
+Orden propuesto. Cada bloque se convierte en su propio plan detallado cuando le toque. Estado (2026-12-26): A a D hechos, con la `v0.2.3` publicada (`CHANGELOG.md`), salvo lo pendiente de `plan/03`; E en curso; el resto sin empezar. E y F se intercambiaron el 2026-12-19 (decisión de Luis): las funciones avanzadas van antes que el segundo proveedor.
 
 ## A. Google Cloud (bloquea la fase 2 del plan 01)
 Proyecto, pantalla de consentimiento «Externo», Gmail API activada, cliente OAuth de tipo escritorio, scope `https://www.googleapis.com/auth/gmail.modify` (leer, enviar y modificar, sin borrado permanente). En modo «Testing» el refresh token caduca a los 7 días: para uso personal, publicar la app sin verificar. El `client_id`/`secret` van a `_local/` y a secretos de GitHub, nunca al repo.
