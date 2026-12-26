@@ -2,7 +2,7 @@ import { t, viewName } from "./i18n";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Popover } from "radix-ui";
 import { type Action, type Mailbox, type Message, type View, api } from "./api";
-import { longDate, size } from "./format";
+import { initial, longDate, size } from "./format";
 import { type Start, forwardAttachedOf, forwardOf, replyAllTo, replyTo, resume } from "./Composer";
 import { Archive, ArchiveX, ArrowLeft, Bell, BellOff, ChevronDown, ChevronRight, Ellipsis, File, FolderInput, Forward, OctagonAlert, Paperclip, PenLine, Pin, PinOff, Reply, ReplyAll, Star, StarOff, Tag, Trash2 } from "lucide-react";
 import { IconButton, Menu, type MenuItem, btn } from "./components/ui";
@@ -395,8 +395,9 @@ function Idle({ title, note }: Props["idle"]) {
   );
 }
 /** Of the name, or of the address if it has no letters. */
-const initial = (from: string) => (/[\p{L}\p{N}]/u.exec(from)?.[0] ?? "?").toUpperCase();
 const sender = (from: string) => from.replace(/\s*<[^<>]*>$/, "") || from;
+/** The address behind the name, if `sender` leaves it out. */
+const addressOf = (from: string) => (sender(from) === from ? "" : (/<([^<>]*)>$/.exec(from)?.[1] ?? ""));
 
 interface MessageProps {
   account: string;
@@ -428,12 +429,14 @@ function MessageView({ account, m, actions, acting, onCompose, onLink }: Message
         <span aria-hidden className="mt-[1.5px] grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-[14px] font-semibold">{initial(m.from)}</span>
         <div className="min-w-0 flex-1 text-[13px] leading-[19.5px]">
           <button className="flex max-w-full items-center gap-1 text-left font-semibold" aria-expanded={details} onClick={() => setDetails((d) => !d)}>
-            <span className={details ? "[overflow-wrap:anywhere]" : "truncate"}>{details ? m.from : sender(m.from)}</span>
+            <span className={details ? "[overflow-wrap:anywhere]" : "truncate"}>{sender(m.from)}</span>
             <ChevronRight size={14} aria-hidden className={`shrink-0 text-subtle-foreground transition-transform duration-200 motion-reduce:transition-none ${details ? "rotate-90" : ""}`} />
           </button>
+          {details && addressOf(m.from) && <div className="text-subtle-foreground [overflow-wrap:anywhere]">{addressOf(m.from)}</div>}
           {m.to.length > 0 && (
             <div className={`text-subtle-foreground [overflow-wrap:anywhere] ${details ? "" : "truncate"}`}>{t("Para: {people}", { people: m.to.join(", ") })}</div>
           )}
+          {details && <div className="text-subtle-foreground first-letter:uppercase">{longDate(m.date, "exact")}</div>}
         </div>
         </div>
         {/* Goes under the sender when there is no room for both. */}
@@ -568,7 +571,7 @@ export function Reader({ open, boxes, stamp, acting, onAct, onCompose, idle, rep
             <span aria-hidden className="grid w-8 shrink-0 place-items-center"><ChevronRight size={14} /></span>
           </button>
         ) : (
-          <section key={m.id} id={`msg-${m.id}`} className="border-b border-border px-10 py-3.5">
+          <section key={m.id} id={`msg-${m.id}`} className={`px-10 py-3.5 ${m === last ? "" : "border-b border-border"}`}>
             <MessageView account={open.account} m={m} actions={actions} acting={acting} onCompose={onCompose} onLink={(link) => { const start = link && mailto(link.url, open.account); if (start) onCompose(start); else setLink(link); }} />
           </section>
         ),

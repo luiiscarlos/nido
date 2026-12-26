@@ -30,6 +30,9 @@ Newest first. Each published version has its `v*` tag and its page on GitHub *Re
 - The message header shows the initial of the sender. Attachments and the notice of blocked images share one look, and the button of an attachment says "Download".
 - The top bar has "Move to junk" next to the trash, and labels and spam in a "More options" menu next to the star. While selecting, the title of the list says how many are ticked.
 - The outbox looks like the mail list and says when each message was put there.
+- The state of the sync is now in the "Sync" row of the sidebar, with when the last one ended and a button to stop it.
+- With several accounts, the options menu of the list switches between all of them and the inbox of one (Ctrl+1 for all, Ctrl+2 for the first, and so on). It can also show the initial of the sender on every row ("Contact photos", off by default).
+- Pressing the name of a sender shows the address, the recipients and the full date under it. Each row of the list ends in an arrow.
 - With nothing open, the reader greets you, or says what you are looking at. The search boxes have a button to clear them.
 - The composer has a button to turn the spelling check on and off, and attaching is an icon.
 - In the composer, the signature button is always there, and offers to create one when the account has none. Tab goes from "To" to the subject without stopping at the signature, Cc, Bcc and Reply to buttons.

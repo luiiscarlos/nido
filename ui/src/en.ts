@@ -80,7 +80,7 @@ export const en = {
   "Cerrando sesión…": "Signing out…",
   "No se pudo sincronizar": "Could not sync",
   "Sincronización parada": "Sync stopped",
-  "Sincronizado ahora": "Synced just now",
+  ahora: "now",
   "Parar la sincronización": "Stop syncing",
   "Cancelar el inicio de sesión": "Cancel sign-in",
 
@@ -219,6 +219,8 @@ export const en = {
   "Bandejas y orden predeterminados": "Default mailboxes and order",
   Restablecer: "Reset",
   "Gestionar cuentas": "Manage accounts",
+  "Todas las cuentas": "All accounts",
+  "Fotos de contacto": "Contact photos",
   "{n} seleccionado": "{n} selected",
   "{n} seleccionados": "{n} selected",
   "Borrar la búsqueda": "Clear the search",

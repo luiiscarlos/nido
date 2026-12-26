@@ -1,13 +1,13 @@
 import { type Text, t as tr } from "./i18n";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Archive, ArchiveRestore, Bell, BellOff, Check, Ellipsis, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, PanelLeftOpen, Paperclip, Pin, PinOff, Reply, ReplyAll, Search, Square, SquareCheck, SquareMinus, Star, StarOff, Tag, Trash2, User, X } from "lucide-react";
+import { Archive, ArchiveRestore, Bell, BellOff, Check, ChevronRight, CircleUserRound, Ellipsis, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, PanelLeftOpen, Paperclip, Pin, PinOff, Reply, ReplyAll, Search, SquareCheck, SquareMinus, Star, StarOff, Tag, Trash2, User, X } from "lucide-react";
 import { IconButton, Menu, type MenuItem, RightClick, btn } from "./components/ui";
 import type { Action, Filed, Filters, Place, Sort, Thread } from "./api";
 import { slide } from "./components/frame";
 import { LabelsAt } from "./LabelMenu";
 import { ListTools, active } from "./ListTools";
-import { fold, number, shortDate } from "./format";
-import { type Busy, SyncStatus } from "./SyncStatus";
+import { fold, initial, number, shortDate } from "./format";
+import type { Busy } from "./SyncStatus";
 
 export type Answer = "reply" | "replyAll" | "forward" | "forwardAttached";
 
@@ -37,12 +37,10 @@ interface Props {
   collapsed: boolean;
   onExpand: () => void;
   busy: Busy;
-  connected: boolean;
-  syncEnd: "failed" | "stopped" | null;
-  syncedAt: number | null;
-  onStopSync: () => void;
   onCancelLogin: () => void;
   onAccounts: () => void;
+  /** Everything together and each account alone, to choose from; empty with one account. */
+  scopes: MenuItem[];
   onAct: (ts: Thread[], action: Action) => void;
   /** Starts an answer to the latest message; `null` while another one is being written. */
   onAnswer: ((t: Thread, kind: Answer) => void) | null;
@@ -60,6 +58,9 @@ interface Props {
   onSubmit: () => void;
   notice: string | null;
   snippet: boolean;
+  /** The initial of who writes, on each row. */
+  photos: boolean;
+  onPhotos: (on: boolean) => void;
   /** The list has the whole width: one line per conversation. */
   wide: boolean;
   /** Ctrl K: the list has to be on screen. */
@@ -125,8 +126,8 @@ export const filing = (on: { filed: Filed }[]) =>
   on.some((t) => t.filed === "inbox") ? "archive" : on.length > 0 && on.every((t) => t.filed === "archive") ? "restore" : null;
 
 /** The shape of a row and of its actions, also for the outbox. */
-export const rowBox = (wide: boolean) =>
-  `relative isolate flex w-full pr-[18px] text-left before:absolute before:inset-x-2 before:bottom-px before:top-0 before:-z-10 before:rounded-xl before:bg-(--row) after:absolute after:bottom-0 after:right-[18px] after:h-px after:bg-border ${wide ? "h-11 items-center gap-3 pl-[68px] after:left-[68px]" : "flex-col pl-[43px] pt-[11px] after:left-[43px]"}`;
+export const rowBox = (wide: boolean, photos = false) =>
+  `relative isolate flex w-full pr-[18px] text-left before:absolute before:inset-x-2 before:bottom-px before:top-0 before:-z-10 before:rounded-xl before:bg-(--row) after:absolute after:bottom-0 after:right-[18px] after:h-px after:bg-border ${wide ? "h-11 items-center gap-3 pl-[68px] after:left-[68px]" : `flex-col pt-[11px] ${photos ? "pl-[88px] after:left-[88px]" : "pl-[43px] after:left-[43px]"}`}`;
 /** The text fades into the row under them, and a click on the fade still opens it. */
 export const rowActions = "pointer-events-none absolute right-3.5 flex items-center rounded-r-lg bg-linear-to-r from-transparent to-(--row) to-[44px] pl-11 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [&>button]:hover:bg-primary/12 focus-within:[&>button]:pointer-events-auto group-hover:[&>button]:pointer-events-auto";
 export const rowHover = "[--row:var(--background)] hover:[--row:color-mix(in_srgb,var(--muted)_45%,var(--background))]";
@@ -138,6 +139,7 @@ interface RowProps {
   selected: boolean;
   pinned: boolean;
   snippet: boolean;
+  photos: boolean;
   wide: boolean;
   query: string;
   /** Which account it belongs to, when there is more than one. */
@@ -151,7 +153,7 @@ interface RowProps {
   menu: () => (MenuItem | false)[][];
 }
 
-function Row({ menu, t, bare, selected, pinned, snippet, wide, query, origin, acting, place, selecting, marked, onAct, onOpen }: RowProps) {
+function Row({ menu, t, bare, selected, pinned, snippet, photos, wide, query, origin, acting, place, selecting, marked, onAct, onOpen }: RowProps) {
   const unread = t.unread > 0;
   const meta = selected ? "text-muted-foreground" : "text-subtle-foreground";
   const icon = { size: 16, "aria-hidden": true } as const;
@@ -164,6 +166,7 @@ function Row({ menu, t, bare, selected, pinned, snippet, wide, query, origin, ac
       {pinned && <Pin size={12} aria-label={tr("Fijada")} className={`shrink-0 self-center ${meta}`} />}
       {t.muted && <BellOff size={12} aria-label={tr("Silenciada")} className={`shrink-0 self-center ${meta}`} />}
       <time className={`shrink-0 text-[13px] tabular-nums ${meta}`}>{shortDate(t.date)}</time>
+      {!selecting && <ChevronRight size={14} strokeWidth={1.6} aria-hidden className={`-mx-1 shrink-0 self-center ${meta}`} />}
     </>
   );
   return (
@@ -174,7 +177,7 @@ function Row({ menu, t, bare, selected, pinned, snippet, wide, query, origin, ac
         role={selecting ? "checkbox" : undefined}
         aria-checked={selecting ? marked : undefined}
         onClick={onOpen}
-        className={`${rowBox(wide)} ${wide ? "" : snippet ? "h-[104px]" : "h-[69px]"} ${bare ? "after:hidden" : ""}`}
+        className={`${rowBox(wide, photos)} ${wide ? "" : snippet ? "h-[104px]" : "h-[69px]"} ${bare ? "after:hidden" : ""}`}
       >
         {selecting && (
           <span aria-hidden className={`absolute left-[17px] ${wide ? "top-3.5" : "top-[16px]"} grid size-4 place-items-center rounded-[5px] border ${marked ? "border-primary bg-primary text-primary-foreground" : "border-subtle-foreground"}`}>
@@ -184,6 +187,7 @@ function Row({ menu, t, bare, selected, pinned, snippet, wide, query, origin, ac
         {unread && !selecting && (
           <span role="img" aria-label={tr("No leída")} className="absolute left-[21px] top-[18px] size-2 rounded-full bg-primary" />
         )}
+        {photos && <span aria-hidden className={`grid shrink-0 place-items-center rounded-full bg-secondary font-semibold ${wide ? "size-7 text-xs" : "absolute left-10 top-3.5 size-9 text-sm"}`}>{initial(t.from)}</span>}
         {wide ? (
           <>
             <span className="w-[200px] shrink-0 truncate font-[660]"><Marked text={t.from} query={query} /></span>
@@ -308,6 +312,7 @@ export function ThreadList(props: Props) {
       menu={menu(t)}
       onAct={(action) => props.onAct([t], action)}
       snippet={props.snippet}
+      photos={props.photos}
       wide={props.wide}
       selected={open?.account === t.account && open.id === t.id}
       onOpen={() =>
@@ -406,19 +411,18 @@ export function ThreadList(props: Props) {
             groups={[[
               // Where "select all" went from under the search box.
               !props.instead && props.selecting && { label: tr(more ? "Seleccionar las cargadas" : "Seleccionar todo"), Icon: SquareCheck, checked: all, disabled: visible.length === 0, select: () => props.onMarkAll(visible) },
-            ], [
+            ], props.scopes, [
+              { label: tr("Fotos de contacto"), Icon: CircleUserRound, checked: props.photos, select: () => props.onPhotos(!props.photos) },
               { label: tr("Gestionar cuentas"), Icon: User, select: props.onAccounts },
             ], [
-              // Last, so nothing moves under the pointer when an automatic sync starts with the menu open.
-              (props.busy === "sync" || props.busy === "download") && { label: tr("Parar la sincronización"), Icon: Square, select: props.onStopSync },
               props.busy === "login" && { label: tr("Cancelar el inicio de sesión"), Icon: X, select: props.onCancelLogin },
             ]]}
           />
           </div>
         </div>
-        <SyncStatus busy={props.busy} connected={props.connected} syncEnd={props.syncEnd} syncedAt={props.syncedAt}>
+        <p data-tauri-drag-region className="mt-1 truncate text-xs tabular-nums text-subtle-foreground">
           {props.query.trim() ? tr("En todo el correo") : summary(props.total, props.unread, active(props.filters))}
-        </SyncStatus>
+        </p>
         <form
           role="search"
           className="group/search mt-3 flex h-[34px] items-center gap-3 rounded-full bg-primary/6 px-3 text-subtle-foreground focus-within:bg-primary/14"

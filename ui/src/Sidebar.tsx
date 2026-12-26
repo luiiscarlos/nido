@@ -1,9 +1,10 @@
 import { t, viewName } from "./i18n";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { Archive, AtSign, BellOff, CalendarDays, Check, ChevronRight, ClockArrowUp, Tag, FileText, Flag, GripVertical, Inbox, Info, type LucideIcon, Mail, OctagonAlert, PanelLeftClose, Paperclip, RefreshCw, Send, Settings, Star, Trash2 } from "lucide-react";
+import { Archive, AtSign, BellOff, CalendarDays, Check, ChevronRight, ClockArrowUp, Tag, FileText, Flag, GripVertical, Inbox, Info, type LucideIcon, Mail, OctagonAlert, PanelLeftClose, Paperclip, Send, Settings, Star, Trash2 } from "lucide-react";
 import type { AccountBoxes, UnifiedView } from "./api";
 import { IconButton, btn } from "./components/ui";
 import { slide } from "./components/frame";
+import { SyncRow, type SyncState } from "./SyncStatus";
 
 interface Props {
   /** All of them, also the hidden ones. */
@@ -19,6 +20,7 @@ interface Props {
   onOrganize: (order: string[], hidden: string[], accounts: string[]) => void;
   /** `null`: not now. */
   onSync: (() => void) | null;
+  sync: SyncState;
   onSettings: () => void;
 }
 
@@ -103,7 +105,7 @@ function Group({ account, current, editing, grip, onSelect }: { account: Account
   return (
     <>
       <div className="flex items-center">
-        <button className="flex h-[28px] min-w-0 flex-1 items-center gap-1.5 rounded-full px-3 text-left text-xs font-medium text-subtle-foreground hover:bg-accent/50 disabled:pointer-events-none" disabled={editing} aria-expanded={!folded} aria-controls={region} onClick={toggle} title={account.email}>
+        <button className="flex h-[28px] min-w-0 flex-1 items-center gap-1.5 rounded-full px-3 text-left text-xs font-medium text-subtle-foreground hover:text-foreground disabled:pointer-events-none" disabled={editing} aria-expanded={!folded} aria-controls={region} onClick={toggle} title={account.email}>
           <span className="min-w-0 flex-1 truncate">{account.email}</span>
           <ChevronRight size={12} aria-hidden className={`shrink-0 transition-transform duration-200 motion-reduce:transition-none ${folded ? "" : "rotate-90"}`} />
         </button>
@@ -127,7 +129,7 @@ function Group({ account, current, editing, grip, onSelect }: { account: Account
   );
 }
 
-export function Sidebar({ views, hidden, accounts, outbox, current, onSelect, onCollapse, onOrganize, onSync, onSettings }: Props) {
+export function Sidebar({ views, hidden, accounts, outbox, current, onSelect, onCollapse, onOrganize, onSync, sync, onSettings }: Props) {
   // Which views show and in which order, and the order of the accounts. Nothing is kept until it is done.
   const [edit, setEdit] = useState<{ order: string[]; off: string[]; accounts: string[] } | null>(null);
   const [said, setSaid] = useState("");
@@ -246,9 +248,7 @@ export function Sidebar({ views, hidden, accounts, outbox, current, onSelect, on
         <span role="status" className="sr-only">{said}</span>
       </div>
       <div className="flex shrink-0 flex-col gap-px pt-2">
-        <button type="button" className={`${row} disabled:opacity-45`} disabled={!onSync} onClick={() => onSync?.()}>
-          <RefreshCw {...icon} className="shrink-0" /><span className="min-w-0 flex-1 truncate">{t("Sincronizar")}</span>
-        </button>
+        <SyncRow {...sync} className={row} onSync={onSync} />
         <button type="button" className={row} onClick={onSettings}>
           <Settings {...icon} className="shrink-0" /><span className="min-w-0 flex-1 truncate">{t("Ajustes")}</span>
         </button>

@@ -645,6 +645,33 @@ function App() {
       opener.current = null;
     } else if (open && !draft) reader.current?.focus();
   }, [covering, draft === null]);
+  const go = (v: string) => {
+    setView(v);
+    uncover();
+  };
+  // Everything together, and each account alone: its inbox, once it has been synced.
+  const alone = groups.flatMap((g) => views.find((v) => v.id.startsWith("mb:") && v.name === g.email) ?? []);
+  const scopes = alone.length > 1 ? [{ id: "inbox", label: t("Todas las cuentas") }, ...alone.map((v) => ({ id: v.id, label: viewName(v) }))] : [];
+  const pick = (n: number) => {
+    if (!scopes[n]) return;
+    setQuery("");
+    go(scopes[n].id);
+  };
+  const choose = useRef(pick);
+  choose.current = (n) => {
+    if (!settings && !welcome && !document.querySelector("[role=menu],[role=dialog],[role=alertdialog]")) pick(n);
+  };
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1];
+      // Alt too: AltGr, which writes with the same keys, comes as Ctrl and Alt.
+      if (!digit || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+      e.preventDefault();
+      choose.current(Number(digit) - 1);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
   const uncover = () => {
     if (pane !== "hidden" || settings || draft) return;
     opener.current = null; // the focus goes elsewhere
@@ -734,14 +761,12 @@ function App() {
         hidden={hidden}
         onOrganize={organize}
         onSync={busy === null && hasAccounts ? () => void run(() => sync("sync")) : null}
+        sync={{ busy, connected, syncEnd, syncedAt, onStop: () => void api.stopSync() }}
         onSettings={() => setSettings("accounts")}
         accounts={groups}
         outbox={outbox.filter((w) => w.held !== "undo").length}
         current={view}
-        onSelect={(v) => {
-          setView(v);
-          uncover();
-        }}
+        onSelect={go}
       />
       </div>
       </div>
@@ -768,11 +793,8 @@ function App() {
         collapsed={columns.collapsed}
         onExpand={columns.toggle}
         busy={busy}
-        connected={connected}
-        syncEnd={syncEnd}
-        syncedAt={syncedAt}
         onCancelLogin={() => void api.cancelLogin()}
-        onStopSync={() => void api.stopSync()}
+        scopes={scopes.map(({ id, label }, i) => ({ label, checked: !searching && view === id, keys: `Ctrl ${i + 1}`, select: () => pick(i) }))}
         onAccounts={() => setSettings("accounts")}
         onAct={act}
         onAnswer={draft ? null : (t, kind) => void answer(t, kind, openOf(t))}
@@ -802,6 +824,8 @@ function App() {
         filters={filters}
         onFilters={setFilters}
         snippet={appearance.snippet}
+        photos={appearance.photos}
+        onPhotos={appearance.setPhotos}
         selecting={selecting}
         onSelecting={select}
         marks={marks}

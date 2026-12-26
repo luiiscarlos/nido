@@ -15,6 +15,7 @@ const make = (tag: string) => ({
   day: new Intl.DateTimeFormat(tag, { day: "numeric", month: "short" }),
   year: new Intl.DateTimeFormat(tag, { day: "numeric", month: "short", year: "2-digit" }),
   full: new Intl.DateTimeFormat(tag, { day: "numeric", month: "short", year: "numeric", ...hours[clock] }),
+  exact: new Intl.DateTimeFormat(tag, { weekday: "long", day: "numeric", month: "long", year: "numeric", ...hours[clock] }),
   number: new Intl.NumberFormat(tag),
 });
 let made = make(locale());
@@ -39,11 +40,14 @@ export function shortDate(seconds: number | null, now = new Date()): string {
   return (date.getFullYear() === now.getFullYear() ? formats().day : formats().year).format(date);
 }
 
-export function longDate(seconds: number | null): string {
+export function longDate(seconds: number | null, style: "full" | "exact" = "full"): string {
   if (seconds === null) return "";
   const date = new Date(seconds * 1000);
-  return Number.isNaN(date.getTime()) ? "" : formats().full.format(date);
+  return Number.isNaN(date.getTime()) ? "" : formats()[style].format(date);
 }
+
+/** What stands for the photo of whoever writes. */
+export const initial = (from: string) => (/[\p{L}\p{N}]/u.exec(from)?.[0] ?? "?").toUpperCase();
 
 export const number = (n: number) => formats().number.format(n);
 

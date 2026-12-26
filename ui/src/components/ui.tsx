@@ -57,6 +57,8 @@ export interface MenuItem {
   Icon?: ComponentType<LucideProps>;
   /** Set when the item is one of several to choose from. */
   checked?: boolean;
+  /** The keys that do the same. */
+  keys?: string;
   disabled?: boolean;
   select: () => void;
 }
@@ -79,7 +81,7 @@ function Items({ M, groups, headings, keepOpen, disabled }: {
     <M.Group key={n} aria-label={headings?.[n]}>
       {n > 0 && <M.Separator className="mx-1.5 my-1 h-px shrink-0 bg-border" />}
       {headings?.[n] && <M.Label className="px-2.5 pb-1.5 pt-1 text-xs text-subtle-foreground">{headings[n]}</M.Label>}
-      {group.map(({ label, Icon, checked, disabled: off, select }, i) => {
+      {group.map(({ label, Icon, checked, keys, disabled: off, select }, i) => {
         const props = {
           title: label,
           disabled: disabled || off,
@@ -93,6 +95,7 @@ function Items({ M, groups, headings, keepOpen, disabled }: {
               {Icon && <Icon size={16} aria-hidden className="shrink-0 text-subtle-foreground" />}
               <span className="min-w-0 flex-1 truncate">{label}</span>
               {checked && <Check size={14} aria-hidden className="shrink-0" />}
+              {keys && <span className="shrink-0 text-[11px] text-subtle-foreground">{keys}</span>}
             </>
           ),
         };
