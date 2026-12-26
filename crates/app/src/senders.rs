@@ -342,20 +342,25 @@ const KINDS: [(&str, &[&str]); 6] = [
 /// The kind of who sent it, or nothing if the domain is not one we know or the mail server did not
 /// confirm it: an icon gives trust, and anyone can write a false sender.
 pub fn kind(h: &MessageHeader) -> Option<&'static str> {
-    if !h.verified {
-        return None;
-    }
-    let (_, domain) = h.from.as_ref()?.email.rsplit_once('@')?;
+    KINDS
+        .iter()
+        .find(|(_, domains)| confirmed_from(h, domains))
+        .map(|(kind, _)| *kind)
+}
+
+/// Whether a message comes from one of `domains`, or from a subdomain, and the mail server
+/// confirmed it.
+pub(crate) fn confirmed_from(h: &MessageHeader, domains: &[&str]) -> bool {
+    let from = h.from.as_ref().filter(|_| h.verified);
+    let Some((_, domain)) = from.and_then(|a| a.email.rsplit_once('@')) else {
+        return false;
+    };
     let domain = domain.to_ascii_lowercase();
-    let known = |d: &str| {
+    domains.iter().any(|d| {
         domain
             .strip_suffix(d)
             .is_some_and(|rest| rest.is_empty() || rest.ends_with('.'))
-    };
-    KINDS
-        .iter()
-        .find(|(_, domains)| domains.iter().any(|d| known(d)))
-        .map(|(kind, _)| *kind)
+    })
 }
 
 #[cfg(test)]

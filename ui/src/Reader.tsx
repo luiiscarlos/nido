@@ -534,7 +534,7 @@ function MessageView({ account, m, icons, actions, acting, onCompose, onLink }: 
     <>
       <header className="mb-4 flex flex-wrap items-start gap-x-3 gap-y-1">
         <div className="flex min-w-[220px] flex-1 items-start gap-3">
-        <Avatar from={m.from} photo={m.photo} kind={icons ? m.kind : null} className="mt-[1.5px] size-9 text-[14px]" />
+        <Avatar from={m.from} photo={m.photo} logo={icons ? m.logo : null} kind={icons ? m.kind : null} className="mt-[1.5px] size-9 text-[14px]" />
         <div className="min-w-0 flex-1 text-[13px] leading-[19.5px]">
           <button className="flex max-w-full items-center gap-1 text-left font-semibold" aria-expanded={details} onClick={() => setDetails((d) => !d)}>
             <span className={details ? "[overflow-wrap:anywhere]" : "truncate"}>{sender(m.from)}</span>

@@ -22,6 +22,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use failure::Failure;
+use nido_app::logos::Checked;
 use nido_app::text::printable;
 use nido_domain::model::{AccountId, Language, Listing, MessageKey};
 use nido_domain::ports::{MailBackend, MessageStore};
@@ -196,12 +197,14 @@ fn thread(
     }
     let store = core.store(&app)?;
     let headers = store.thread(&AccountId(account), &id, place.map(Place::role))?;
+    let logos = Checked::load(&*store)?;
     headers
         .iter()
         .map(|h| {
             let body = store.body(&h.key)?;
             let mut dto = message_dto(h, body.as_ref(), false);
             dto.photo = photos::photo_of(&*store, h)?;
+            dto.logo = logos.logo(h, session::now());
             Ok(dto)
         })
         .collect()
@@ -235,6 +238,7 @@ async fn message_body(
     }
     let mut dto = message_dto(&header, Some(&message), images);
     dto.photo = photos::photo_of(&*store, &header)?;
+    dto.logo = Checked::load(&*store)?.logo(&header, session::now());
     Ok(dto)
 }
 

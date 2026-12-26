@@ -7,10 +7,11 @@ use base64::engine::general_purpose::STANDARD;
 use nido_domain::error::Error;
 use nido_domain::model::MessageHeader;
 use nido_domain::ports::{MessageStore, PhotoStore};
+use nido_revocation::Authority;
 use nido_store::Store;
 
 use crate::failure::Failure;
-use crate::session::{Backend, backend_of};
+use crate::session::{Backend, backend_of, now};
 
 /// Whether they are wanted. Turned off while they are being brought, none is kept.
 static WANTED: AtomicBool = AtomicBool::new(false);
@@ -25,7 +26,7 @@ pub fn photo_of(store: &impl PhotoStore, h: &MessageHeader) -> Result<Option<Str
     Ok(photo.map(|p| format!("data:{};base64,{}", p.content_type, STANDARD.encode(p.data))))
 }
 
-/// Brings the photos of every account, or deletes them all. Returns the accounts that did not give
+/// Brings the photos of every account and checks the logos, or deletes the photos. Returns the accounts that did not give
 /// permission.
 pub async fn show(store: &Store, on: bool) -> Result<Vec<String>, Failure> {
     WANTED.store(on, Ordering::SeqCst);
@@ -33,6 +34,8 @@ pub async fn show(store: &Store, on: bool) -> Result<Vec<String>, Failure> {
         store.remove_photos()?;
         return Ok(vec![]);
     }
+    // Without a connection, the logos last what is left of their week.
+    let _ = nido_app::logos::refresh(&Authority::default(), store, now()).await;
     let mut refused = vec![];
     let mut failed = None;
     for account in store.accounts()? {

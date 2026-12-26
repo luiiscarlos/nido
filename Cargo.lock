@@ -2627,6 +2627,7 @@ dependencies = [
  "nido-gmail",
  "nido-imap",
  "nido-mail",
+ "nido-revocation",
  "nido-spell",
  "nido-store",
  "notify-rust",
@@ -2686,6 +2687,16 @@ dependencies = [
  "lettre",
  "mail-parser",
  "nido-domain",
+]
+
+[[package]]
+name = "nido-revocation"
+version = "0.2.2"
+dependencies = [
+ "nido-domain",
+ "reqwest",
+ "rustls-webpki",
+ "tokio",
 ]
 
 [[package]]

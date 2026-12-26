@@ -274,6 +274,12 @@ pub trait ContactPhotos {
     fn contact_photo(&self, url: &str) -> impl Future<Output = Result<Vec<u8>>> + Send;
 }
 
+/// The authority that signs the certificates of the logos.
+pub trait Revocations {
+    /// The ones of `serials`, in hexadecimal, that it has revoked. An error if it cannot be known.
+    fn revoked(&self, serials: &[&str]) -> impl Future<Output = Result<Vec<String>>> + Send;
+}
+
 /// The photos of the contacts kept on this computer.
 pub trait PhotoStore {
     fn photo_sources(&self, account: &AccountId) -> Result<Vec<ContactPhoto>>;

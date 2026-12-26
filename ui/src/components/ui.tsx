@@ -334,9 +334,14 @@ const kinds: Record<SenderKind, [Icon: ComponentType<LucideProps>, hue: number]>
   shopping: [ShoppingBag, 55], money: [Landmark, 150], travel: [Plane, 250], leisure: [Play, 300], social: [Users, 0], services: [LayoutGrid, 195],
 };
 
-/** Who sent something: their photo, if the account has it, the icon of their kind or their initial. */
-export function Avatar({ from, photo, kind, className }: { from: string; photo: string | null; kind: SenderKind | null; className: string }) {
-  if (photo) return <img src={photo} alt="" draggable={false} className={`shrink-0 rounded-full object-cover ${className}`} />;
+/** By their address. As images: whatever an SVG has inside, it does not run. */
+const logos = import.meta.glob<string>("../logos/*.svg", { eager: true, query: "?url", import: "default" });
+
+/** Who sent something: their photo, if the account has it, the logo of the brand, the icon of their kind or their initial. */
+export function Avatar({ from, photo, logo, kind, className }: { from: string; photo: string | null; logo: string | null; kind: SenderKind | null; className: string }) {
+  const image = photo ?? logos[`../logos/${logo}.svg`];
+  // White, for the logos without a background: their terms do not allow another colour.
+  if (image) return <img src={image} alt="" draggable={false} className={`shrink-0 rounded-full bg-white object-cover ${photo ? "" : "ring-1 ring-border"} ${className}`} />;
   const [Icon, hue] = (kind && kinds[kind]) ?? [];
   return (
     <span aria-hidden className={`grid shrink-0 place-items-center rounded-full bg-secondary font-semibold ${className}`} style={Icon && { background: `oklch(var(--kind-back) ${hue})`, color: `oklch(var(--kind) ${hue})` }}>
