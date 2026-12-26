@@ -1,6 +1,7 @@
 //! Todo lo propio de Gmail (endpoints, scopes y cliente de Gmail API). Nadie fuera de las entradas (`cli`, `tauri`) lo nombra.
 
 mod api;
+mod query;
 
 pub use api::GmailBackend;
 use nido_domain::error::{Error, Result};

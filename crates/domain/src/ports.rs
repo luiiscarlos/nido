@@ -82,9 +82,9 @@ pub trait MailBackend {
     /// Borrar es mover a la papelera: el mensaje se puede recuperar.
     fn trash(&self, key: &MessageKey) -> impl Future<Output = Result<()>> + Send;
 
-    /// Busca en el servidor, también en los cuerpos y adjuntos que no se guardan en local. La
-    /// consulta usa la sintaxis del proveedor (se pasa tal cual). Como mucho `limit` resultados,
-    /// de más reciente a más antiguo.
+    /// Searches on the server, also in the bodies and attachments not kept here. `query` is read
+    /// as in `query::Query`; what the server cannot look for is left to the local search. At most
+    /// `limit` results, newest first.
     fn search(
         &self,
         query: &str,
@@ -231,9 +231,9 @@ pub trait MessageStore {
     /// Deja el mensaje solo en el buzón de la papelera, igual que tras `trash`.
     fn apply_trash(&self, key: &MessageKey, trash_mailbox: &str) -> Result<()>;
 
-    /// Busca en la copia local, sin red: palabras sueltas (cada una por prefijo, sin distinguir
-    /// mayúsculas ni acentos) en asunto, remitente y destinatarios. Deja fuera la papelera y el
-    /// spam. De más reciente a más antiguo, como mucho `limit`.
+    /// Searches the local copy, without network. `query` is read as in `query::Query`; words match
+    /// by prefix, whatever their case and accents. The trash and spam are left out unless the
+    /// query names them. Newest first, at most `limit`.
     fn search(&self, account: &AccountId, query: &str, limit: usize) -> Result<Vec<MessageHeader>>;
 }
 

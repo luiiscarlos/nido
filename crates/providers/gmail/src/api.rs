@@ -18,6 +18,8 @@ use reqwest::{Method, Url, redirect};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
+use crate::query::to_gmail;
+
 const BASE_URL: &str = "https://gmail.googleapis.com/gmail/v1/users/me";
 /// Cada cabecera es una petición de 20 unidades de cuota, de 6.000 por minuto.
 const PAGE_SIZE: &str = "50";
@@ -872,18 +874,18 @@ impl<A: Authenticator + Send + Sync> MailBackend for GmailBackend<A> {
     }
 
     async fn search(&self, query: &str, limit: usize) -> Result<Vec<MessageHeader>> {
-        let query = query.trim();
-        if query.is_empty() {
-            return Ok(vec![]);
-        }
         if query.chars().count() > MAX_QUERY {
             return Err(Error::Protocol("the search is too long".into()));
         }
+        // An empty one would list the whole mailbox.
+        let Some(query) = to_gmail(query) else {
+            return Ok(vec![]);
+        };
         // Una petición por mensaje: se acota para no agotar la cuota.
         let max = limit.clamp(1, MAX_SEARCH).to_string();
         // Sin operadores como `in:trash`, Gmail deja fuera la papelera y el spam; ordena de más reciente a más antiguo.
         let list: MessageList = self
-            .get(&["messages"], &[("q", query), ("maxResults", &max)])
+            .get(&["messages"], &[("q", &query), ("maxResults", &max)])
             .await?;
         let ids: Vec<_> = list.messages.into_iter().map(|m| m.id).collect();
         Ok(self.headers_of(&ids, true).await?.0)

@@ -13,6 +13,7 @@ use nido_domain::model::{
     SyncCursor, SyncPage, ThreadSummary, Timestamp,
 };
 use nido_domain::ports::{Contacts, FlaggedThreads, MessageStore, Mutes, Preferences};
+use nido_domain::query::{Day, Place, Query, State, Term};
 use rusqlite::functions::FunctionFlags;
 use rusqlite::types::Value;
 use rusqlite::{Connection, OptionalExtension, Row, params};
@@ -182,18 +183,96 @@ fn address_text<'a>(list: impl IntoIterator<Item = &'a Address>) -> String {
     parts.join(" ")
 }
 
-/// Turns what the user typed into an FTS5 query: every word is quoted (so no operator or syntax
-/// from the input gets through) and matches by prefix; all words must match. `None` if nothing
-/// searchable is left.
-fn fts_query(text: &str) -> Option<String> {
-    let words: Vec<_> = text
-        .split_whitespace()
-        .map(|w| w.replace('"', ""))
-        .filter(|w| w.chars().any(char::is_alphanumeric))
-        .map(|w| format!("\"{w}\"*"))
-        .collect();
-    (!words.is_empty()).then(|| words.join(" "))
+/// The longest search taken, in characters. It also bounds the SQL made from it.
+const MAX_QUERY: usize = 500;
+
+/// One word or phrase as an FTS5 query: quoted, so no operator or syntax from the input gets
+/// through, and by prefix. `None` if it has nothing searchable.
+fn fts_term(text: &str) -> Option<String> {
+    text.chars()
+        .any(char::is_alphanumeric)
+        .then(|| format!("\"{}\"*", text.replace('"', "")))
 }
+
+/// The condition on the messages (`m`) that meet every one of `terms`, and its arguments. `None`
+/// if there is nothing in them to look for.
+fn group_clause(terms: &[Term]) -> Option<(String, Vec<Value>)> {
+    // The start of a day here, in seconds.
+    const DAY: &str = "CAST(strftime('%s', ?, 'utc') AS INTEGER)";
+    let date = |d: &Day| {
+        Value::Text(format!(
+            "{:04}-{:02}-{:02} 00:00:00",
+            d.year, d.month, d.day
+        ))
+    };
+    let mut matches = vec![];
+    let mut sql = vec![];
+    let mut args = vec![];
+    let mut hidden = vec!["trash", "junk"];
+    for term in terms {
+        match term {
+            Term::Text(t) => matches.extend(fts_term(t)),
+            Term::From(t) => matches.extend(fts_term(t).map(|t| format!("sender : {t}"))),
+            Term::To(t) => matches.extend(fts_term(t).map(|t| format!("recipients : {t}"))),
+            Term::Subject(t) => matches.extend(fts_term(t).map(|t| format!("subject : {t}"))),
+            Term::Before(day) => {
+                sql.push(format!("m.date < {DAY}"));
+                args.push(date(day));
+            }
+            Term::Since(day) => {
+                sql.push(format!("m.date >= {DAY}"));
+                args.push(date(day));
+            }
+            Term::In(place) => {
+                let (column, value) = match place {
+                    Place::Role(role) => {
+                        let role = role_to_str(*role);
+                        hidden.retain(|h| *h != role);
+                        ("b.role = ?", role.to_owned())
+                    }
+                    // shortcut: outside ASCII, the case of the name counts.
+                    Place::Named(name) => ("b.name = ? COLLATE NOCASE", name.clone()),
+                };
+                sql.push(format!("EXISTS ({IN_MAILBOX} AND {column})"));
+                args.push(Value::Text(value));
+            }
+            Term::Is(state) => sql.push(
+                match state {
+                    State::Read => "m.seen = 1",
+                    State::Unread => "m.seen = 0",
+                    State::Starred => "m.flagged = 1",
+                    State::Flagged => {
+                        "EXISTS (SELECT 1 FROM flagged_threads ft WHERE ft.account = m.account
+                         AND ft.thread = COALESCE(m.thread_id, m.id))"
+                    }
+                }
+                .into(),
+            ),
+            Term::HasAttachment => sql.push(
+                "EXISTS (SELECT 1 FROM attachments fa
+                 WHERE fa.account = m.account AND fa.message = m.id)"
+                    .into(),
+            ),
+        }
+    }
+    if !matches.is_empty() {
+        sql.push(
+            "m.rowid IN (SELECT rowid FROM message_search WHERE message_search MATCH ?)".into(),
+        );
+        args.push(Value::Text(matches.join(" AND ")));
+    }
+    if sql.is_empty() {
+        return None;
+    }
+    for role in hidden {
+        sql.push(format!("NOT EXISTS ({IN_MAILBOX} AND b.role = '{role}')"));
+    }
+    Some((format!("({})", sql.join(" AND ")), args))
+}
+
+const IN_MAILBOX: &str = "SELECT 1 FROM message_mailboxes mm
+    JOIN mailboxes b ON b.account = mm.account AND b.id = mm.mailbox
+    WHERE mm.account = m.account AND mm.message = m.id";
 
 fn corrupt() -> Error {
     Error::Storage("unexpected format in the local data".into())
@@ -742,23 +821,25 @@ impl MessageStore for Store {
     }
 
     fn search(&self, account: &AccountId, query: &str, limit: usize) -> Result<Vec<MessageHeader>> {
-        let Some(query) = fts_query(query) else {
+        if query.chars().count() > MAX_QUERY {
+            return Err(Error::Storage("the search is too long".into()));
+        }
+        let groups = Query::parse(query).any;
+        let (any, args): (Vec<_>, Vec<_>) = groups.iter().filter_map(|g| group_clause(g)).unzip();
+        if any.is_empty() {
             return Ok(vec![]);
-        };
-        let limit = page_size(limit);
+        }
+        let mut all = vec![Value::Text(account.0.clone())];
+        all.extend(args.into_iter().flatten());
+        all.push(Value::Integer(page_size(limit)));
         self.query(
             account,
-            "SELECT m.* FROM message_search
-             JOIN messages m ON m.rowid = message_search.rowid
-             WHERE message_search MATCH ?2 AND m.account = ?1
-               AND NOT EXISTS (
-                   SELECT 1 FROM message_mailboxes mm
-                   JOIN mailboxes b ON b.account = mm.account AND b.id = mm.mailbox
-                   WHERE mm.account = m.account AND mm.message = m.id
-                     AND b.role IN ('trash', 'junk'))
-             ORDER BY m.date DESC, m.id
-             LIMIT ?3",
-            params![account.0, query, limit],
+            &format!(
+                "SELECT m.* FROM messages m WHERE m.account = ? AND ({})
+                 ORDER BY m.date DESC, m.id LIMIT ?",
+                any.join(" OR ")
+            ),
+            rusqlite::params_from_iter(all),
         )
     }
 }
@@ -1827,6 +1908,94 @@ mod tests {
             .execute("DELETE FROM accounts", [])
             .unwrap();
         assert_eq!(indexed(&s), 0);
+    }
+
+    #[test]
+    fn search_understands_conditions() {
+        let s = store();
+        let a = account().id;
+        let mut boxes = vec![];
+        for (id, name, role) in [
+            ("INBOX", "INBOX", Some(MailboxRole::Inbox)),
+            ("SPAM", "SPAM", Some(MailboxRole::Junk)),
+            ("L1", "Mis viajes", None),
+        ] {
+            boxes.push(Mailbox {
+                id: id.into(),
+                name: name.into(),
+                role,
+                color: None,
+            });
+        }
+        s.save_mailboxes(&a, &boxes).unwrap();
+        let long_ago = 86_400 * 365;
+        let mut old = header("old", long_ago, &["INBOX", "L1"]);
+        old.subject = Some("Factura de enero".into());
+        old.from = Some(Address {
+            name: Some("Berta Gil".into()),
+            email: "berta@shop.example".into(),
+        });
+        old.flags.seen = true;
+        let mut new = header("new", 86_400 * 800, &["INBOX"]);
+        new.subject = Some("Hola Berta".into());
+        new.flags.seen = false;
+        new.flags.flagged = true;
+        let mut spam = header("spam", 86_400 * 900, &["SPAM"]);
+        spam.subject = Some("Factura falsa".into());
+        spam.flags.seen = false;
+        s.apply_page(&a, &page(vec![old, new, spam], vec![], "1"))
+            .unwrap();
+        s.set_thread_flag(&a, "old", true).unwrap();
+        let found = |q: &str| ids(s.search(&a, q, 10).unwrap());
+        for (query, expected) in [
+            ("berta", &["new", "old"][..]),
+            ("from: berta", &["old"]),
+            ("from:berta@shop.example", &["old"]),
+            ("subject:berta", &["new"]),
+            ("subject:\"de enero\"", &["old"]),
+            ("subject:\"enero de\"", &[]),
+            ("to:berta", &[]),
+            ("factura", &["old"]),
+            ("in:spam", &["spam"]),
+            ("in:spam OR in:\"mis VIAJES\"", &["spam", "old"]),
+            ("is:unread", &["new"]),
+            ("is:read AND in:inbox", &["old"]),
+            ("is:starred", &["new"]),
+            ("is:flagged", &["old"]),
+            ("has:attachment", &[]),
+            ("since:1972", &["new"]),
+            ("before:1972", &["old"]),
+            ("before:1972 is:unread OR subject:hola", &["new"]),
+            ("from:", &[]),
+            ("from:\") OR 1=1 --\"", &[]),
+            ("in:\"x' OR '1'='1\"", &[]),
+        ] {
+            assert_eq!(found(query), expected, "{query}");
+        }
+        assert!(s.search(&a, &"a OR ".repeat(100), 10).is_ok());
+        assert!(s.search(&a, &"a".repeat(501), 10).is_err());
+    }
+
+    #[test]
+    fn a_day_starts_at_midnight_here() {
+        let s = store();
+        let a = account().id;
+        let midnight: i64 = s
+            .conn()
+            .unwrap()
+            .query_row(
+                "SELECT CAST(strftime('%s', '2026-07-01 00:00:00', 'utc') AS INTEGER)",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        let headers = vec![
+            header("first", midnight, &["INBOX"]),
+            header("eve", midnight - 1, &["INBOX"]),
+        ];
+        s.apply_page(&a, &page(headers, vec![], "1")).unwrap();
+        assert_eq!(ids(s.search(&a, "since:2026-07-01", 9).unwrap()), ["first"]);
+        assert_eq!(ids(s.search(&a, "before:2026/7", 9).unwrap()), ["eve"]);
     }
 
     #[test]
