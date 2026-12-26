@@ -19,6 +19,8 @@ fn main() {
             "thread_labels",
             "search",
             "open_link",
+            "open_default_apps",
+            "take_mailto",
             "cancel_login",
             "stop_sync",
             "send",

@@ -1,0 +1,48 @@
+import type { Start } from "./Composer";
+
+// Visible characters only: no controls, no zero-width or direction marks, and a plain domain.
+const ADDRESS = /^[^\s@<>,;"&=#%:/?\\\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]+@[\p{L}\p{N}.-]+$/u;
+
+const decode = (s: string) => {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return "";
+  }
+};
+
+/** Only addresses that look like one, each once, as the composer writes a list. */
+const addresses = (list: string) => {
+  const seen = [...new Set(list.split(/[,;]/).map((a) => a.trim()).filter((a) => ADDRESS.test(a)))].slice(0, 50);
+  return seen.map((a) => `${a}, `).join("");
+};
+
+/** No control characters (the line breaks of the body stay), and no more than `max` characters. */
+const plain = (s: string, max: number) => s.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, "").slice(0, max);
+
+/**
+ * What a `mailto:` link of a message asks for, as a new message to write, or `null` if it is not one.
+ * The link comes from a message of someone else: only `to`, `cc`, `subject` and `body` are read. `bcc`,
+ * `attach` and any other field are dropped, so that a link cannot copy the message to a hidden address
+ * or attach a file; the person reads what was filled in before sending.
+ */
+export const mailto = (url: string, account: string): Start | null => {
+  if (!/^mailto:/i.test(url)) return null;
+  const rest = url.slice("mailto:".length);
+  const cut = rest.indexOf("?");
+  const [path, query] = cut < 0 ? [rest, ""] : [rest.slice(0, cut), rest.slice(cut + 1)];
+  const fields: Record<string, string> = {};
+  for (const pair of query.split("&")) {
+    const at = pair.indexOf("=");
+    const name = decode(at < 0 ? pair : pair.slice(0, at)).toLowerCase();
+    if (["to", "cc", "subject", "body"].includes(name) && !(name in fields)) fields[name] = decode(at < 0 ? "" : pair.slice(at + 1));
+  }
+  return {
+    account,
+    mode: { kind: "new" },
+    to: addresses([decode(path), fields.to ?? ""].join(",")),
+    cc: addresses(fields.cc ?? ""),
+    subject: plain(fields.subject ?? "", 300).replace(/\n/g, " "),
+    text: plain(fields.body ?? "", 10000),
+  };
+};

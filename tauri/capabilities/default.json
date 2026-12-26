@@ -23,6 +23,8 @@
     "allow-thread-labels",
     "allow-search",
     "allow-open-link",
+    "allow-open-default-apps",
+    "allow-take-mailto",
     "allow-cancel-login",
     "allow-send",
     "allow-save-draft",

@@ -60,7 +60,8 @@ export const forwardOf = (account: string, m: Message): Start => ({
 export const forwardAttachedOf = (account: string, m: Message): Start => ({ ...forwardOf(account, m), mode: { kind: "forwardAttached", id: m.id } });
 
 /** A draft kept in Gmail, to go on writing it. */
-export const resume = async (account: string, m: Message) => startOf(await api.openDraft(account, m.id));
+export const reopen = async (account: string, id: string) => startOf(await api.openDraft(account, id));
+export const resume = (account: string, m: Message) => reopen(account, m.id);
 
 /** A message of the outbox, to write it again. */
 export const rewrite = async (id: number): Promise<Start> => ({ ...startOf(await api.editQueued(id)), queued: id });
@@ -282,7 +283,19 @@ interface Props {
   holding: boolean;
 }
 
-export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelling, correcting, holding }: Props) {
+/** What the window can ask of the composer from outside, to make room for something else. */
+export interface Control {
+  /** Whether something of it would be lost: it has text or a draft in Gmail. */
+  dirty: () => boolean;
+  /** Keeps it as a draft and closes. */
+  save: () => Promise<void>;
+  /** Its draft in Gmail, if it has one. */
+  saved: () => { account: string; id: string } | null;
+  /** Throws away what was written and closes. */
+  discard: () => Promise<void>;
+}
+
+export function Composer({ start, accounts, control, onClose, onLeave, onUnqueued, spelling, correcting, holding }: Props & { control?: { current: Control | null } }) {
   const [account, setAccount] = useState(start.account);
   const [to, setTo] = useState(listed(start.to));
   const [cc, setCc] = useState(listed(start.cc ?? ""));
@@ -464,6 +477,8 @@ export function Composer({ start, accounts, onClose, onLeave, onUnqueued, spelli
       kept.current = form.current;
     });
   const dirty = saved.current !== null || changed();
+  useEffect(() => () => { if (control) control.current = null; }, []);
+  if (control) control.current = { dirty: () => saved.current !== null || changed(), save: leave, saved: () => saved.current, discard };
   const title = t(({ new: "Mensaje nuevo", reply: "Responder", forward: "Reenviar", forwardAttached: "Reenviar como adjunto", draft: "Borrador" } as const)[start.mode.kind]);
 
   return (
