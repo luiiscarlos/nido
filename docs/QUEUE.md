@@ -6,18 +6,19 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] (parada, a la espera de Luis) Probar los instaladores: abrir nido en Linux (ventana, icono, notificaciones y sesión guardada) y en un Windows de 32 bits
 - [ ] (parada, a la espera de Luis) Probar las cuentas IMAP con un servidor real (bloque 5 de `plan/08-imap.md`, con una cuenta de prueba) y el onboarding en la ventana real, con Gmail y con IMAP, también en el tema claro
 - [ ] Marcar correos con una bandera («flagged») y poder verlos juntos. Antes, decidir con Luis en qué se diferencia de «Destacar»: en IMAP la estrella ya se guarda como `\Flagged`, y Gmail no tiene una bandera aparte
-- [ ] Saltar a una fecha en la lista de correo: opción en el menú «⋯» de la lista que abre un calendario y lleva a los correos de ese día (diseño en el artefacto)
 - [ ] Color de las etiquetas de Gmail: guardar el que da su API y mostrarlo en el icono (barra lateral, menú «Etiquetar como…» y correo abierto). Hoy se descarta al leerlas
 - [ ] Crear etiquetas de Gmail y cambiarles el color desde nido, con la paleta fija que admite su API (el permiso actual, `gmail.modify`, basta). Diseño primero
 - [ ] (parada: Luis la deja para más adelante) Vaciar la papelera: aviso arriba de la lista de «Papelera» para borrar del todo lo que hay en ella, con confirmación. Antes, decidir con Luis: en Gmail el borrado definitivo pide el permiso completo (`https://mail.google.com/`), más amplio que el actual, y volver a iniciar sesión
 - [ ] Búsqueda con palabras reservadas: `from:`, `to:`, `in:`, `before:`, `since:`, `is:`, `subject:` y `has:` (por ejemplo, `from: no-reply@ejemplo.com`), con o sin espacio tras los dos puntos, y varias condiciones unidas con `AND` u `OR`. En la copia local, en Gmail y en IMAP. Primero, el plan
 - [ ] Imagen del remitente («Fotos de contacto»), todo en una sola entrega y sin servicios externos de logos. Se muestra lo primero que haya: la foto del contacto de Google; el logo, si es una marca muy conocida (unos 30 a 50, incluidos en la app); un icono según el tipo de remitente (tienda, música, banco, viajes, envíos, redes…), con una lista propia de 200 a 300 dominios; la inicial. Los dominios de correo personal (`gmail.com`, `icloud.com`, `outlook.com`…) nunca llevan logo ni icono. El logo, solo con el dominio exacto o un subdominio suyo y si el servidor de correo confirma que el remitente es auténtico. Los contactos piden un permiso nuevo de Google y volver a iniciar sesión; apagado de serie. Primero, el plan: permiso exacto, dónde se guardan las fotos, licencia y normas de marca de cada logo
 - [ ] Pantalla propia para imprimir, en vez del diálogo del sistema: vista previa de la hoja y opciones (impresora, copias, páginas, color, doble cara, orientación, guardar como PDF), con «Más opciones…» para abrir el del sistema. Primero el diseño en el artefacto. Windows antes; en Linux se queda el diálogo actual hasta programarlo aparte
+- [ ] Abrir archivos `.eml` con nido: que aparezca entre los programas que los abren (el instalador registra el tipo de archivo) y muestre el mensaje, tratado como contenido sin confianza. Hoy nido no sale en la lista
 
 ## Hechas
 
-- [x] Imprimir un correo y descargarlo como `.eml`, en el menú «⋯» del mensaje · `feat/cuerpo-claro-oscuro`
-- [x] Cambiar entre claro y oscuro el cuerpo de un correo abierto, en el menú «⋯» del mensaje · `feat/cuerpo-claro-oscuro`
+- [x] Saltar a una fecha en la lista de correo, en su menú «⋯» · `feat/saltar-a-fecha`
+- [x] Imprimir un correo y descargarlo como `.eml`, en el menú «⋯» del mensaje · `feat/cuerpo-claro-oscuro` (#120)
+- [x] Cambiar entre claro y oscuro el cuerpo de un correo abierto, en el menú «⋯» del mensaje · `feat/cuerpo-claro-oscuro` (#120)
 - [x] Pasar el diseño completo de la app a un artefacto, comentarlo y llevar los cambios al código · #119
 - [x] Seleccionar todas las conversaciones de la vista, no solo las cargadas · `feat/diseno-lienzo`
 - [x] Desplazamiento suave con la rueda del ratón, con su opción en Ajustes → Apariencia · `feat/diseno-lienzo`
