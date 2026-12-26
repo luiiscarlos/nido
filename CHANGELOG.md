@@ -33,6 +33,7 @@ Newest first. Each published version has its `v*` tag and its page on GitHub *Re
 - The button to stop a sync is in the "Sync" row of the sidebar, and no longer in the options menu.
 - With several accounts, the options menu of the list switches between all of them and the inbox of one (Ctrl+1 for all, Ctrl+2 for the first, and so on). It can also show the initial of the sender on every row ("Contact photos", off by default).
 - "Select all" ticks every conversation of the view, not only the loaded ones. An action on many of them shows how far it has got and can be stopped, also with Esc; what was not reached stays ticked.
+- With Nido in dark, the menu of a message can show it on a light background, or darken one that comes with its own colours. It is for that message, while it is open.
 - The mouse wheel scrolls smoothly. It can be turned off in Settings → Appearance, and it is off with reduced motion in the system.
 - Pressing an address in a message, in its text or in who sent it and to whom, offers to copy it, search its mail or write to it.
 - Pressing the name of a sender shows the address, the recipients and the full date under it. Each row of the list ends in an arrow.

@@ -81,6 +81,8 @@ export const en = {
   "No se pudo sincronizar": "Could not sync",
   "Sincronización parada": "Sync stopped",
   "Sincronizado ahora": "Synced just now",
+  "Ver con fondo claro": "View on a light background",
+  "Ver con fondo oscuro": "View on a dark background",
   Parar: "Stop",
   "Espera a que termine lo que está en marcha.": "Wait for what is running to finish.",
   "Hecho en {done} de {all}": "Done on {done} of {all}",

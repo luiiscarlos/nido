@@ -4,7 +4,7 @@ import { Popover } from "radix-ui";
 import { type Action, type Mailbox, type Message, type View, api } from "./api";
 import { initial, longDate, size } from "./format";
 import { type Start, forwardAttachedOf, forwardOf, replyAllTo, replyTo, resume } from "./Composer";
-import { Archive, ArchiveX, ArrowLeft, Bell, BellOff, ChevronDown, ChevronRight, Copy, Ellipsis, File, FolderInput, Forward, OctagonAlert, Paperclip, PenLine, Pin, PinOff, Reply, ReplyAll, Search, SquarePen, Star, StarOff, Tag, Trash2 } from "lucide-react";
+import { Archive, ArchiveX, ArrowLeft, Bell, BellOff, ChevronDown, ChevronRight, Copy, Ellipsis, File, FolderInput, Forward, Moon, OctagonAlert, Paperclip, PenLine, Pin, PinOff, Reply, ReplyAll, Search, SquarePen, Star, StarOff, Sun, Tag, Trash2 } from "lucide-react";
 import { IconButton, Menu, MenuAt, type MenuItem, btn } from "./components/ui";
 import { useDark } from "./preferences";
 import { LabelsAt } from "./LabelMenu";
@@ -80,8 +80,11 @@ function Addresses({ text, onLink }: { text: string; onLink: OnLink }) {
   );
 }
 
-function HtmlBody({ html, images, ownColors, onLink }: { html: string; images: boolean; ownColors: boolean; onLink: OnLink }) {
+/** `flipped`: with the app in dark, the other way round: a light page, or the light page of the message darkened. */
+function HtmlBody({ html, images, ownColors, flipped, onLink }: { html: string; images: boolean; ownColors: boolean; flipped: boolean; onLink: OnLink }) {
   const dark = useDark();
+  // White comes out as the background of the app. The pictures are turned back inside.
+  const turned = ownColors && flipped ? "invert(.9) hue-rotate(180deg)" : undefined;
   // The frame listens from its load on: it has to reach the latest one.
   const latest = useRef(onLink);
   latest.current = onLink;
@@ -95,9 +98,9 @@ function HtmlBody({ html, images, ownColors, onLink }: { html: string; images: b
       sandbox="allow-same-origin"
       scrolling="no"
       referrerPolicy="no-referrer"
-      srcDoc={frameHead(images, dark, ownColors) + html}
+      srcDoc={frameHead(images, dark, ownColors || flipped) + (turned ? "<style>img{filter:invert(1) hue-rotate(180deg)}</style>" : "") + html}
       className={`block w-full transition-opacity duration-[120ms] motion-reduce:transition-none ${ready ? "opacity-100" : "opacity-0"}`}
-      style={{ height, colorScheme: dark ? "dark" : "light" }}
+      style={{ height, colorScheme: dark ? "dark" : "light", filter: turned }}
       onLoad={(e) => {
         setReady(true);
         const frame = e.currentTarget;
@@ -163,8 +166,8 @@ function Attachments({ account, m }: { account: string; m: Message }) {
   );
 }
 
-function Body({ account, initial, onLink }: { account: string; initial: Message; onLink: OnLink }) {
-  const [m, setM] = useState(initial);
+/** `m`: `initial`, or the whole message once it is here (`setM`). */
+function Body({ account, initial, m, setM, flipped, onLink }: { account: string; initial: Message; m: Message; setM: (m: Message) => void; flipped: boolean; onLink: OnLink }) {
   const [images, setImages] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
   const showImages = () =>
@@ -218,7 +221,7 @@ function Body({ account, initial, onLink }: { account: string; initial: Message;
         </div>
       )}
       {imageError && <p role="alert">{imageError}</p>}
-      {m.html ? <HtmlBody html={m.html} images={images} ownColors={m.ownColors} onLink={onLink} /> : <pre className="whitespace-pre-wrap font-sans leading-normal [overflow-wrap:anywhere]">{m.text && <Addresses text={m.text} onLink={onLink} />}</pre>}
+      {m.html ? <HtmlBody html={m.html} images={images} ownColors={m.ownColors} flipped={flipped} onLink={onLink} /> : <pre data-theme={flipped ? "light" : undefined} className={`${flipped ? "bg-background p-4 text-foreground" : ""} whitespace-pre-wrap font-sans leading-normal [overflow-wrap:anywhere]`}>{m.text && <Addresses text={m.text} onLink={onLink} />}</pre>}
       <Attachments account={account} m={m} />
     </>
   );
@@ -474,6 +477,15 @@ interface MessageProps {
 
 function MessageView({ account, m, actions, acting, onCompose, onLink }: MessageProps) {
   const [details, setDetails] = useState(false);
+  const [full, setFull] = useState(m);
+  // Only in dark, where a message can be hard to read either way. For this message, while it is open.
+  const dark = useDark();
+  const [flip, setFlip] = useState(false);
+  const flipped = dark && flip;
+  const look = dark && (full.html !== null || full.text !== null) && {
+    ...(full.ownColors === flipped ? { label: t("Ver con fondo claro"), Icon: Sun } : { label: t("Ver con fondo oscuro"), Icon: Moon }),
+    select: () => setFlip(!flip),
+  };
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const edit = () => {
@@ -512,12 +524,12 @@ function MessageView({ account, m, actions, acting, onCompose, onLink }: Message
           className={`${btn.round} shrink-0`}
           disabled={acting}
           icon={<Ellipsis size={16} aria-hidden />}
-          groups={[m.draft ? [] : [reply, replyAll, forward, attached], ...actions]}
+          groups={[m.draft ? [] : [reply, replyAll, forward, attached], [look], ...actions]}
         />
         </div>
       </header>
       {error && <p role="alert" className="pb-3 text-[13px]">{error}</p>}
-      <Body account={account} initial={m} onLink={onLink} />
+      <Body account={account} initial={m} m={full} setM={setFull} flipped={flipped} onLink={onLink} />
     </>
   );
 }
