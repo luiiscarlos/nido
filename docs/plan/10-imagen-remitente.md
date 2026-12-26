@@ -3,7 +3,7 @@
 Con «Fotos de contacto» encendido (apagado de serie), la lista y el mensaje muestran lo primero que haya:
 
 1. La foto del contacto de Google.
-2. El logo, si es una marca muy conocida (30 a 50, dentro de la app).
+2. El logo, si es una marca muy conocida (dentro de la app).
 3. Un icono de color según el tipo de remitente, de una lista propia de unos 300 dominios.
 4. La inicial, como hoy.
 
@@ -11,7 +11,7 @@ No se pregunta a ningún servicio externo de logos.
 
 ## Estado
 
-Hechos el 1, el 3 y el 4 (#127). Los logos quedan para una segunda entrega (`QUEUE.md`): que un archivo tenga licencia libre no da derecho a usar la marca, y cada una tiene sus normas.
+Hechos los cuatro: el 1, el 3 y el 4 en #127, y los logos después.
 
 ## Permiso
 
@@ -26,6 +26,16 @@ Hechos el 1, el 3 y el 4 (#127). Los logos quedan para una segunda entrega (`QUE
 - La foto se baja solo por `https` de `*.googleusercontent.com`, sin el token de acceso y con tope de 256 KB, y pasa por el código que ya comprueba y limpia las imágenes de las firmas.
 - **Solo con el remitente confirmado**, como los iconos: un correo falso no debe llevar la cara de un contacto.
 - Se guardan en la base cifrada (`contact_photos`) y se borran al quitar la cuenta o apagar la opción. La ventana recibe la imagen, no su dirección.
+
+## Logos
+
+- **De dónde salen.** Las normas de muchas marcas (Apple, Google, GitHub, Cloudflare…) piden permiso para usar su logo. En cambio, con BIMI cada marca lo publica para los programas de correo, en un certificado cuyas [condiciones](https://bimigroup.org/resources/VMC_Requirements_latest.pdf) (apéndice D) dan licencia para guardarlo y enseñarlo junto a sus correos.
+- **Lo que piden:** solo junto a correos de los dominios del certificado, sin cambiarlo (se puede escalar y recortar igual que los demás) y mirando al menos cada 7 días si se ha revocado.
+- **Cómo se cumple.** `crates/app/logos.py` comprueba la firma del certificado y saca de él el logo, los dominios y la fecha de fin. nido baja una vez al día como mucho la lista de certificados revocados (`crates/revocation`) y, si la última es de hace 7 días o más, o el certificado ha caducado o está revocado, sale el icono.
+- **Privacidad.** Es un solo archivo, igual para todos: no dice quién escribe a la persona. Solo se pide con «Fotos de contacto» encendido.
+- La lista se sirve sin TLS y su firma no se comprueba: quien controle la red podría ocultar una revocación, y lo único que conseguiría es que siga saliendo un logo.
+- **Fuera:** las marcas que no publican su logo así (Google, Microsoft, Slack, Instagram, WhatsApp, Correos, Renfe, BBVA, Santander), las que lo publican sin certificado (Spotify, Airbnb, Uber, Discord, CaixaBank) y las de otras autoridades (Wallapop, X, Zalando), que obligarían a pedir más listas.
+- **Antes de cada versión**, ejecutar `crates/app/logos.py`: los certificados duran poco más de un año.
 
 ## Iconos por tipo
 
