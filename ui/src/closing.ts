@@ -14,13 +14,19 @@ export const putIcon = async (shown: boolean) => {
   icon = shown;
 };
 
+/** What has to be kept before the window is destroyed: the composer's draft. */
+let beforeGoing: (() => Promise<unknown>) | null = null;
+export const keepBeforeGoing = (keep: (() => Promise<unknown>) | null) => { beforeGoing = keep; };
+
 /** `true` if the window is only hidden or minimized, and then nothing else has to be done. */
 export const stays = (event: { preventDefault: () => void }) => {
   const choice = currentClosing();
   if (quitting || choice === "quit") return false;
   event.preventDefault();
   const window = getCurrentWindow();
-  void (choice === "minimize" || !icon ? window.minimize() : window.hide());
+  if (choice === "minimize" || !icon) void window.minimize();
+  // Destroying the window loses what is not saved: if it cannot be, it only minimizes.
+  else void (beforeGoing?.() ?? Promise.resolve()).then(() => api.goBackground(), () => window.minimize());
   return true;
 };
 

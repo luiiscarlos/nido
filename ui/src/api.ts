@@ -310,6 +310,8 @@ export const api = {
   sync: (connected: () => void, notices: Notices) => call<boolean>("sync", { connected: new Channel<null>(connected), notices, language: language() }),
   /** The icon next to the clock. */
   trayIcon: (shown: boolean) => call<void>("tray_icon", { shown, language: language() }),
+  /** Destroys this window; Rust goes on syncing and sending until the icon opens a new one. */
+  goBackground: () => call<void>("go_background"),
   stopSync: () => call<void>("stop_sync"),
   views: () => call<UnifiedView[]>("views"),
   setViewOrder: (ids: string[]) => call<void>("set_view_order", { ids }),
