@@ -71,7 +71,8 @@ export function JumpToDate({ at, day, onPick, onClose }: { at: HTMLElement; day:
           <div className="mb-1 flex items-center">
             <span aria-live="polite" className="flex-1 pl-2 text-[13px] font-semibold first-letter:uppercase">{month}</span>
             <button type="button" aria-label={t("Mes anterior")} className={`${btn.icon} size-7!`} onClick={() => go(shiftMonth(on, -1))}><ChevronLeft size={14} aria-hidden /></button>
-            <button type="button" aria-label={t("Mes siguiente")} disabled={last} className={`${btn.icon} size-7!`} onClick={() => go(shiftMonth(on, 1))}><ChevronRight size={14} aria-hidden /></button>
+            {/* At the last month it is disabled, and the focus goes to the days instead of getting lost. */}
+            <button type="button" aria-label={t("Mes siguiente")} disabled={last} className={`${btn.icon} size-7!`} onClick={() => { const next = shiftMonth(on, 1); moved.current = next >= new Date(today.getFullYear(), today.getMonth(), 1); go(next); }}><ChevronRight size={14} aria-hidden /></button>
           </div>
           <div ref={grid} role="group" aria-label={month} onKeyDown={keys} className="grid grid-cols-7 gap-0.5 text-center">
             {/* 2 January 2000 was a Sunday. */}
