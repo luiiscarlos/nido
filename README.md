@@ -288,7 +288,7 @@ There is also a command-line program to use the core without a window, for examp
 | `crates/mail` | Building and parsing MIME messages. |
 | `crates/store` | The local database, encrypted with SQLCipher. |
 | `crates/auth` | OAuth sign-in and the system credential store. |
-| `crates/gmail` | The Gmail adapter. Other providers get their own crate. |
+| `crates/providers/gmail` | The Gmail adapter. Each provider gets its own crate in `crates/providers/`. |
 | `crates/spell` | The spell checker. |
 | `crates/cli` | The command-line program. |
 | `tauri/`, `ui/` | The desktop app: Tauri outside; React, TypeScript and Tailwind inside. |

@@ -45,11 +45,12 @@ Workspace de Cargo, un crate por capa. Detalle y reglas completas en `docs/plan/
 
 - `crates/domain`: modelo, errores y puertos (traits). Sin I/O ni dependencias del proyecto.
 - `crates/app`: casos de uso. Depende solo de `domain` y es genérico sobre los puertos.
-- `crates/mail`, `store`, `auth`, `gmail`, `spell`: adaptadores. Dependen de `domain`, no entre sí (salvo `gmail` → `mail` si hace falta).
+- `crates/mail`, `store`, `auth`, `spell`: adaptadores. Dependen de `domain`, no entre sí.
+- `crates/providers/<proveedor>` (`gmail`, `imap`…): un crate por proveedor de correo. Dependen de `domain`, no entre sí (salvo hacia `mail` si hace falta).
 - `crates/cli` y `tauri/`: entradas y ensamblado. Sin lógica de negocio.
 - **Nunca** importes un adaptador desde `domain` o `app`.
-- **Genérico antes que específico.** Lo propio de un proveedor vive solo en su crate (`gmail/`), y solo `cli` y `tauri` lo nombran. Si algo no puede ser genérico, va en un crate especializado y separado.
-- Dónde va lo nuevo: proveedor = crate nuevo; operación = método del puerto en `domain` + implementación en el adaptador; tabla = migración en `store/migrations/`.
+- **Genérico antes que específico.** Lo propio de un proveedor vive solo en su crate (`providers/gmail/`), y solo `cli` y `tauri` lo nombran. Si algo no puede ser genérico, va en un crate especializado y separado.
+- Dónde va lo nuevo: proveedor = crate nuevo en `crates/providers/`; operación = método del puerto en `domain` + implementación en el adaptador; tabla = migración en `store/migrations/`.
 
 ## Seguridad y licencia (repo público)
 

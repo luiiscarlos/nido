@@ -17,8 +17,10 @@ crates/
             imap.rs y smtp.rs quedan vacíos hasta que haya un proveedor IMAP genérico.
   store/    adaptador: SQLite (rusqlite) + migrations/.
   auth/     adaptador: oauth (PKCE + loopback, genérico) y secrets (keyring).
-  gmail/    todo lo de Gmail: endpoints, scopes y cliente de Gmail API (reqwest).
-  outlook/  (plan 02) todo lo de Outlook: Microsoft Graph.
+  providers/  un crate por proveedor de correo (decisión de Luis, 2026-12-26):
+    gmail/    todo lo de Gmail: endpoints, scopes y cliente de Gmail API (reqwest).
+    imap/     (plan 08) IMAP y SMTP genéricos.
+    outlook/  (plan 02) todo lo de Outlook: Microsoft Graph.
   cli/      entrada 1 y ensamblado de piezas (composition root).
 tauri/      entrada 2 (más adelante), mismo papel que cli.
 ```
@@ -29,7 +31,7 @@ Reglas de dependencia (las impone el compilador):
 - Los adaptadores (`mail`, `store`, `auth`, `gmail`) dependen de `domain`, nunca entre sí salvo `gmail` → `mail` para el formato MIME.
 - Solo `cli` y `tauri` conocen todos los crates y los ensamblan. **Solo ellos nombran a `gmail`.**
 
-Dónde va lo nuevo: un proveedor = crate nuevo junto a `gmail/`; una operación = método de un puerto en `domain` + implementación en el adaptador; un caso de uso = módulo en `app`; una tabla = migración en `store/migrations/`.
+Dónde va lo nuevo: un proveedor = crate nuevo en `providers/`, junto a `gmail/`; una operación = método de un puerto en `domain` + implementación en el adaptador; un caso de uso = módulo en `app`; una tabla = migración en `store/migrations/`.
 
 ## Stack elegido y alternativas descartadas (datos de crates.io, 2026-12-15)
 
