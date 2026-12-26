@@ -24,8 +24,10 @@
   DeleteRegValue SHCTX "Software\RegisteredApplications" "Nido"
   DeleteRegKey SHCTX "Software\Nido\Capabilities"
   DeleteRegKey SHCTX "Software\Classes\Nido.Url.mailto"
-  ; Only our value: the key belongs to every program that opens these files.
+  ; Only what is ours: the key belongs to every program that opens these files.
   DeleteRegValue SHCTX "Software\Classes\.eml\OpenWithProgids" "Nido.File.eml"
+  DeleteRegKey /ifempty SHCTX "Software\Classes\.eml\OpenWithProgids"
+  DeleteRegKey /ifempty SHCTX "Software\Classes\.eml"
   DeleteRegKey SHCTX "Software\Classes\Nido.File.eml"
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 !macroend

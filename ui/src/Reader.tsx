@@ -148,17 +148,17 @@ function HtmlBody({ html, images, ownColors, flipped, onLink }: { html: string; 
   );
 }
 
-/** What a message from a file has instead of an account. */
-const FILE = null;
+/** Where a message is: its account, or the number of its file (`FileMessage.n`). */
+type Source = string | number;
 
-function Attachments({ account, m }: { account: string | typeof FILE; m: Message }) {
+function Attachments({ account, m }: { account: Source; m: Message }) {
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   if (m.attachments.length === 0) return null;
   const save = (index: number) => {
     setBusy(true);
     setStatus(null);
-    (account === FILE ? api.saveFromFile(index) : api.saveAttachment(account, m.id, index))
+    (typeof account === "number" ? api.saveFromFile(account, index) : api.saveAttachment(account, m.id, index))
       .then((name) => setStatus(t("Guardado en Descargas: {name}", { name })))
       .catch((e) => setStatus(String(e)))
       .finally(() => setBusy(false));
@@ -183,23 +183,23 @@ function Attachments({ account, m }: { account: string | typeof FILE; m: Message
 }
 
 /** `m`: `initial`, or the whole message once it is here (`setM`). */
-function Body({ account, initial, m, setM, flipped, onLink }: { account: string | typeof FILE; initial: Message; m: Message; setM: (m: Message) => void; flipped: boolean; onLink: OnLink }) {
+function Body({ account, initial, m, setM, flipped, onLink }: { account: Source; initial: Message; m: Message; setM: (m: Message) => void; flipped: boolean; onLink: OnLink }) {
   const [images, setImages] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
   const showImages = () =>
-    (account === FILE ? api.filePictures() : api.messageBody(account, initial.id, true))
+    (typeof account === "number" ? api.filePictures(account) : api.messageBody(account, initial.id, true))
       .then((full) => {
         setM(full);
         setImages(true);
       })
       .catch((e) => setImageError(String(e)));
   // A file is always whole.
-  const missing = account !== FILE && initial.html === null && initial.text === null;
+  const missing = typeof account === "string" && initial.html === null && initial.text === null;
   const [state, setState] = useState<"loading" | "done" | string>(missing ? "loading" : "done");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!missing || account === FILE) return;
+    if (!missing || typeof account === "number") return;
     let active = true;
     setState("loading");
     api
@@ -482,7 +482,7 @@ const sender = (from: string) => from.replace(/\s*<[^<>]*>$/, "") || from;
 const addressOf = (from: string) => /<([^<>]*)>$/.exec(from)?.[1] ?? (from.includes("@") ? from : "");
 
 interface MessageProps {
-  account: string | typeof FILE;
+  account: Source;
   m: Message;
   /** What its menu offers for the whole conversation. */
   actions: (MenuItem | false)[][];
@@ -501,7 +501,7 @@ function MessageView({ account, m, actions, acting, onCompose, onLink }: Message
   const here = full.html !== null || full.text !== null;
   const print = here && { label: t("Imprimir…"), Icon: Printer, select: () => printMessage(full) };
   const [saved, setSaved] = useState<string | null>(null);
-  const download = account !== FILE && { label: t("Descargar como .eml"), Icon: FileDown, select: () => {
+  const download = typeof account === "string" && { label: t("Descargar como .eml"), Icon: FileDown, select: () => {
     setSaved(t("Descargando el mensaje…"));
     setError(null);
     api.saveAttachment(account, m.id, null).then((name) => setSaved(t("Guardado en Descargas: {name}", { name })), (e) => { setSaved(null); setError(String(e)); });
@@ -513,13 +513,13 @@ function MessageView({ account, m, actions, acting, onCompose, onLink }: Message
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const edit = () => {
-    if (account === FILE) return;
+    if (typeof account === "number") return;
     setOpening(true);
     setError(null);
     resume(account, m).then(onCompose, (e) => setError(String(e))).finally(() => setOpening(false));
   };
   // Not from a file: there is no conversation, and its addresses may be made up.
-  const answers: (MenuItem | false)[] = account === FILE || m.draft ? [] : [
+  const answers: (MenuItem | false)[] = typeof account === "number" || m.draft ? [] : [
     { label: t("Responder"), Icon: Reply, select: () => void replyTo(account, m).then(onCompose) },
     m.replyAll !== null && { label: t("Responder a todos"), Icon: ReplyAll, select: () => void replyAllTo(account, m).then(onCompose) },
     { label: t("Reenviar"), Icon: Forward, select: () => onCompose(forwardOf(account, m)) },
@@ -545,7 +545,7 @@ function MessageView({ account, m, actions, acting, onCompose, onLink }: Message
         {/* Goes under the sender when there is no room for both. */}
         <div className="flex h-[39px] items-center gap-3">
         <time className="text-[13px] tabular-nums text-subtle-foreground">{longDate(m.date)}</time>
-        {m.draft && account !== FILE && <button className={`${btn.secondary} shrink-0`} disabled={opening} onClick={edit}><PenLine size={15} aria-hidden />{t("Seguir escribiendo")}</button>}
+        {m.draft && typeof account === "string" && <button className={`${btn.secondary} shrink-0`} disabled={opening} onClick={edit}><PenLine size={15} aria-hidden />{t("Seguir escribiendo")}</button>}
         <Menu
           label={t("Más acciones")}
           align="end"
@@ -726,7 +726,7 @@ export function FileReader({ file, account, onCompose, onSearch, onNote, onClose
         </div>
       </header>
       <section className="px-10 py-3.5">
-        <MessageView account={FILE} m={file.message} actions={[]} acting={false} onCompose={onCompose} onLink={setLink} />
+        <MessageView account={file.n} m={file.message} actions={[]} acting={false} onCompose={onCompose} onLink={setLink} />
       </section>
       {link && (writeTo?.to
         ? <AddressMenu link={link} start={writeTo} onCompose={onCompose} onSearch={onSearch} onNote={onNote} onClose={() => setLink(null)} />

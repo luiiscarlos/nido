@@ -614,11 +614,10 @@ function App() {
     const start = accounts?.[0] ? mailto(link, accounts[0]) : null;
     if (start) unlessWriting(() => compose(start));
   };
-  // A `.eml` file that the system hands to Nido. Shown until something else is opened. `n`: each one is a new view.
-  const [file, setFile] = useState<(FileMessage & { n: number }) | null>(null);
-  const files = useRef(0);
+  // A `.eml` file that the system hands to Nido. Shown until something else is opened.
+  const [file, setFile] = useState<FileMessage | null>(null);
   const showFile = useRef<(file: FileMessage) => void>(() => {});
-  showFile.current = (file) => unlessWriting(() => { setOpen(null); setFile({ ...file, n: ++files.current }); });
+  showFile.current = (file) => unlessWriting(() => { setOpen(null); setFile(file); });
   useEffect(() => { if (open) setFile(null); }, [open]);
   const firstAccount = accounts?.[0] ?? null;
   useEffect(() => {

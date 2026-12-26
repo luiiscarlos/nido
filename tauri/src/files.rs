@@ -24,9 +24,32 @@ const MAX_FILE: u64 = 64 * 1024 * 1024;
 #[derive(Default)]
 pub struct Waiting(Mutex<Option<PathBuf>>);
 
-/// The message on screen, for its pictures and its attachments. Only in memory.
+/// The last message handed to the window, for its pictures and its attachments, and its number.
+/// Only in memory.
 #[derive(Default)]
-pub struct Opened(Mutex<Option<FileMessage>>);
+pub struct Opened(Mutex<(u32, Option<FileMessage>)>);
+
+impl Opened {
+    /// What `then` makes of message `n`. The window may still show the one before, while something
+    /// is being written: that one is no longer here.
+    fn with<T>(
+        &self,
+        n: u32,
+        then: impl FnOnce(&FileMessage) -> Result<T, Failure>,
+    ) -> Result<T, Failure> {
+        match &*lock(&self.0) {
+            (last, Some(file)) if *last == n => then(file),
+            _ => Err("badFile".into()),
+        }
+    }
+
+    fn put(&self, file: FileMessage) -> u32 {
+        let mut opened = lock(&self.0);
+        let n = opened.0.wrapping_add(1);
+        *opened = (n, Some(file));
+        n
+    }
+}
 
 struct FileMessage {
     message: StoredMessage,
@@ -35,6 +58,8 @@ struct FileMessage {
 
 #[derive(Serialize)]
 pub struct FileDto {
+    /// What the window asks for it by.
+    n: u32,
     name: String,
     message: MessageDto,
 }
@@ -125,33 +150,35 @@ pub fn take_file(
         return Ok(None);
     };
     let file = read(&path).ok_or("badFile")?;
-    let dto = FileDto {
+    let message = message_dto(&file.message.header, Some(&file.message), false);
+    Ok(Some(FileDto {
+        n: opened.put(file),
         name: printable(&path.file_name().unwrap_or_default().to_string_lossy()),
-        message: message_dto(&file.message.header, Some(&file.message), false),
-    };
-    *lock(&opened.0) = Some(file);
-    Ok(Some(dto))
+        message,
+    }))
 }
 
-/// The message on screen again, with its remote pictures.
+/// Message `n` again, with its remote pictures.
 #[tauri::command(async)]
-pub fn file_pictures(opened: State<'_, Opened>) -> Result<MessageDto, Failure> {
-    let opened = lock(&opened.0);
-    let file = opened.as_ref().ok_or("badFile")?;
-    Ok(message_dto(&file.message.header, Some(&file.message), true))
+pub fn file_pictures(opened: State<'_, Opened>, n: u32) -> Result<MessageDto, Failure> {
+    opened.with(n, |file| {
+        Ok(message_dto(&file.message.header, Some(&file.message), true))
+    })
 }
 
-/// Saves an attachment of the message on screen in Downloads and returns the name of the file.
+/// Saves an attachment of message `n` in Downloads and returns the name of the file.
 #[tauri::command(async)]
 pub fn save_from_file(
     app: AppHandle,
     opened: State<'_, Opened>,
+    n: u32,
     index: usize,
 ) -> Result<String, Failure> {
     let dir = app.path().download_dir().map_err(|_| "noDownloads")?;
-    let opened = lock(&opened.0);
-    let attachment = opened.as_ref().and_then(|f| f.attachments.get(index));
-    let path = nido_app::attachments::save_attachment(&dir, attachment.ok_or("badFile")?)?;
+    let path = opened.with(n, |file| {
+        let attachment = file.attachments.get(index).ok_or("badFile")?;
+        Ok(nido_app::attachments::save_attachment(&dir, attachment)?)
+    })?;
     Ok(printable(
         &path.file_name().unwrap_or_default().to_string_lossy(),
     ))
@@ -195,6 +222,12 @@ mod tests {
         assert_eq!(dto.date, Some(60));
         assert_eq!(dto.attachments[0].name, "n.txt");
         assert_eq!(good.attachments[0].data, b"tres");
+        let opened = Opened::default();
+        let first = opened.put(good);
+        assert!(opened.with(first, |_| Ok(())).is_ok());
+        let second = opened.put(file("a.eml", raw).unwrap());
+        assert!(opened.with(first, |_| Ok(())).is_err());
+        assert!(opened.with(second, |_| Ok(())).is_ok());
         let html = dto.html.unwrap();
         assert!(html.contains("uno") && !html.contains("dos") && !html.contains("e.example"));
         assert!(dto.blocked_images);

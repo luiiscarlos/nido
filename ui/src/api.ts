@@ -108,6 +108,8 @@ export interface Recipients {
 }
 
 export interface FileMessage {
+  /** What it is asked for by. */
+  n: number;
   /** Of the file. */
   name: string;
   message: Message;
@@ -334,8 +336,8 @@ export const api = {
   /** The message of the `.eml` file that the system handed to Nido and the window has not read yet. */
   takeFile: () => call<FileMessage | null>("take_file"),
   /** That message, with its remote pictures. */
-  filePictures: () => call<Message>("file_pictures"),
-  saveFromFile: (index: number) => call<string>("save_from_file", { index }),
+  filePictures: (n: number) => call<Message>("file_pictures", { n }),
+  saveFromFile: (n: number, index: number) => call<string>("save_from_file", { n, index }),
   /** Windows: the page where the person makes Nido the program for `mailto:` links. */
   openDefaultApps: () => call<void>("open_default_apps"),
   cancelLogin: () => call<void>("cancel_login"),
