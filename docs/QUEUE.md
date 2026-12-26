@@ -11,6 +11,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] Descargar un correo como archivo `.eml` desde el menú «⋯» del mensaje (reutilizar `fetch_original`, el de «Reenviar como adjunto»)
 - [ ] Marcar correos con una bandera («flagged») y poder verlos juntos. Antes, decidir con Luis en qué se diferencia de «Destacar»: en IMAP la estrella ya se guarda como `\Flagged`, y Gmail no tiene una bandera aparte
 - [ ] Saltar a una fecha en la lista de correo: opción en el menú «⋯» de la lista que abre un calendario y lleva a los correos de ese día (diseño en el artefacto)
+- [ ] Ver una sola cuenta o todas: en el menú «⋯» de la lista, «Todas las cuentas» y cada cuenta, con Ctrl+1 para todas, Ctrl+2 para la primera, y así (diseño en el artefacto)
 
 ## Hechas
 
