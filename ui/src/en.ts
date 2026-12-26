@@ -232,9 +232,8 @@ export const en = {
   "Revisar la ortografía": "Check spelling",
   "Firma: {name}": "Signature: {name}",
   // The reader with nothing open
-  "Buenos días": "Good morning",
-  "Buenas tardes": "Good afternoon",
-  "Buenas noches": "Good evening",
+  "Selecciona un correo para leerlo": "Select a message to read it",
+  "No hay correos en esta bandeja": "There are no messages in this mailbox",
   "1 conversación seleccionada": "1 conversation selected",
   "{n} conversaciones seleccionadas": "{n} conversations selected",
   "Elige qué hacer con ellas en la barra de arriba.": "Choose what to do with them in the bar above.",

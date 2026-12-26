@@ -46,7 +46,7 @@ export function longDate(seconds: number | null, style: "full" | "exact" = "full
   return Number.isNaN(date.getTime()) ? "" : formats()[style].format(date);
 }
 
-/** What stands for the photo of whoever writes. */
+/** What stands for the photo of whoever writes: of the name, or of the address if it has no letters. */
 export const initial = (from: string) => (/[\p{L}\p{N}]/u.exec(from)?.[0] ?? "?").toUpperCase();
 
 export const number = (n: number) => formats().number.format(n);

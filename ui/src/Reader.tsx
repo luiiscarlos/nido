@@ -394,7 +394,7 @@ function Idle({ title, note }: Props["idle"]) {
     </div>
   );
 }
-/** Of the name, or of the address if it has no letters. */
+
 const sender = (from: string) => from.replace(/\s*<[^<>]*>$/, "") || from;
 /** The address behind the name, if `sender` leaves it out. */
 const addressOf = (from: string) => (sender(from) === from ? "" : (/<([^<>]*)>$/.exec(from)?.[1] ?? ""));

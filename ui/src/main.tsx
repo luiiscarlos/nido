@@ -1,4 +1,4 @@
-import { language, setLanguage, t, useLanguage, viewName } from "./i18n";
+import { setLanguage, t, useLanguage, viewName } from "./i18n";
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
@@ -594,26 +594,12 @@ function App() {
     setStamp((n) => n + 1);
   };
 
-  // The names that sign the mail, to greet with one.
-  const [names, setNames] = useState<Record<string, string>>({});
-  useEffect(() => {
-    if (settings || !accounts) return;
-    let active = true;
-    void Promise.all(accounts.map(async (a) => [a, await api.senderName(a).catch(() => "")] as const)).then((all) => active && setNames(Object.fromEntries(all)));
-    return () => {
-      active = false;
-    };
-  }, [accounts, settings === null]);
   const idle = () => {
     if (marks.size > 0) return { title: marks.size === 1 ? t("1 conversación seleccionada") : t("{n} conversaciones seleccionadas", { n: marks.size }), note: t("Elige qué hacer con ellas en la barra de arriba.") };
     if (searching) return { title: t("Resultados de «{text}»", { text: query.trim() }), note: t("Elige uno para leerlo aquí.") };
     if (view === "outbox") return { title: outbox.length === 1 ? t("1 mensaje por enviar") : t("{n} mensajes por enviar", { n: outbox.length }), note: t("Puedes enviarlos, editarlos o descartarlos desde la lista.") };
     if (place === "trash" && total === 0) return { title: t("La papelera está vacía"), note: t("Lo que borres aparecerá aquí.") };
-    const hour = new Date().getHours();
-    const [noon, night] = language() === "es" ? [13, 21] : [12, 18];
-    const hello = t(hour < 6 || hour >= night ? "Buenas noches" : hour < noon ? "Buenos días" : "Buenas tardes");
-    const name = (names[group?.email ?? ""] || (accounts ?? []).map((a) => names[a]).find(Boolean) || "").trim().split(/\s+/)[0];
-    return { title: name ? `${hello}, ${name}` : hello };
+    return { title: total === 0 ? t("No hay correos en esta bandeja") : t("Selecciona un correo para leerlo") };
   };
 
   // Where the form is drawn: it moves between the pane and the conversation without starting again.

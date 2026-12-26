@@ -33,7 +33,7 @@ Newest first. Each published version has its `v*` tag and its page on GitHub *Re
 - The state of the sync is now in the "Sync" row of the sidebar, with when the last one ended and a button to stop it.
 - With several accounts, the options menu of the list switches between all of them and the inbox of one (Ctrl+1 for all, Ctrl+2 for the first, and so on). It can also show the initial of the sender on every row ("Contact photos", off by default).
 - Pressing the name of a sender shows the address, the recipients and the full date under it. Each row of the list ends in an arrow.
-- With nothing open, the reader greets you, or says what you are looking at. The search boxes have a button to clear them.
+- With nothing open, the reader asks you to select a message, or says what you are looking at. The search boxes have a button to clear them.
 - The composer has a button to turn the spelling check on and off, and attaching is an icon.
 - In the composer, the signature button is always there, and offers to create one when the account has none. Tab goes from "To" to the subject without stopping at the signature, Cc, Bcc and Reply to buttons.
 - Opening a message, the composer or a menu has a short animation, and the one of editing the mailboxes is smoother. With reduced motion in the system there is none.
