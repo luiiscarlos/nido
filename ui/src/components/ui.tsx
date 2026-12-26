@@ -1,5 +1,6 @@
 // shadcn-style wrappers over Radix, only for the parts with hard keyboard and focus behaviour.
 import { t } from "../i18n";
+import { initial } from "../format";
 import { AlertDialog, ContextMenu, DropdownMenu, Switch, Tooltip } from "radix-ui";
 import { Check, type LucideProps, Tag } from "lucide-react";
 import { type ComponentProps, type ComponentType, type ReactNode, type RefObject, useRef, useState } from "react";
@@ -273,4 +274,11 @@ export function Confirm({ title, children, action, destructive, onConfirm, onClo
       </div>
     </Modal>
   );
+}
+
+/** Who sent something: their photo, if the account has it, or their initial. */
+export function Avatar({ from, photo, className }: { from: string; photo: string | null; className: string }) {
+  return photo
+    ? <img src={photo} alt="" draggable={false} className={`shrink-0 rounded-full object-cover ${className}`} />
+    : <span aria-hidden className={`grid shrink-0 place-items-center rounded-full bg-secondary font-semibold ${className}`}>{initial(from)}</span>;
 }

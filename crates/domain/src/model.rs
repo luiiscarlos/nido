@@ -442,6 +442,19 @@ pub struct SignatureImage {
     pub data: Vec<u8>,
 }
 
+/// Where the photo of a contact is. The address is in lower case.
+#[derive(Clone, PartialEq, Eq)]
+pub struct ContactPhoto {
+    pub email: String,
+    pub url: String,
+}
+
+impl fmt::Debug for ContactPhoto {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ContactPhoto").finish_non_exhaustive()
+    }
+}
+
 impl fmt::Debug for SignatureImage {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("SignatureImage")

@@ -44,6 +44,7 @@ fn oauth() -> Result<OAuth, Failure> {
         auth_url: nido_gmail::AUTH_URL.into(),
         token_url: nido_gmail::TOKEN_URL.into(),
         scopes: vec![nido_gmail::SCOPE.into()],
+        optional_scopes: vec![nido_gmail::CONTACTS_SCOPE.into()],
         auth_params: nido_gmail::AUTH_PARAMS
             .map(|(k, v)| (k.into(), v.into()))
             .into(),

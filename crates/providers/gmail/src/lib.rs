@@ -1,6 +1,7 @@
 //! Todo lo propio de Gmail (endpoints, scopes y cliente de Gmail API). Nadie fuera de las entradas (`cli`, `tauri`) lo nombra.
 
 mod api;
+mod photos;
 mod query;
 
 pub use api::GmailBackend;
@@ -12,6 +13,8 @@ pub const AUTH_URL: &str = "https://accounts.google.com/o/oauth2/v2/auth";
 pub const TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
 /// Leer, enviar y modificar, sin borrado permanente.
 pub const SCOPE: &str = "https://www.googleapis.com/auth/gmail.modify";
+/// To show the photos of the contacts. The person can say no and use everything else.
+pub const CONTACTS_SCOPE: &str = "https://www.googleapis.com/auth/contacts.readonly";
 /// Google solo entrega refresh token con `offline`, y al repetir el login solo con `consent`.
 pub const AUTH_PARAMS: [(&str, &str); 2] = [("access_type", "offline"), ("prompt", "consent")];
 

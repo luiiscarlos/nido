@@ -8,11 +8,11 @@ use std::sync::Mutex;
 
 use nido_domain::error::{Error, Result};
 use nido_domain::model::{
-    Account, AccountId, Address, AttachmentInfo, Change, Flags, Listing, Mailbox, MailboxRole,
-    MessageBody, MessageHeader, MessageKey, Scope, Secret, SmartMailbox, SortBy, StoredMessage,
-    SyncCursor, SyncPage, ThreadSummary, Timestamp,
+    Account, AccountId, Address, AttachmentInfo, Change, ContactPhoto, Flags, Listing, Mailbox,
+    MailboxRole, MessageBody, MessageHeader, MessageKey, Scope, Secret, SignatureImage,
+    SmartMailbox, SortBy, StoredMessage, SyncCursor, SyncPage, ThreadSummary, Timestamp,
 };
-use nido_domain::ports::{Contacts, FlaggedThreads, MessageStore, Mutes, Preferences};
+use nido_domain::ports::{Contacts, FlaggedThreads, MessageStore, Mutes, PhotoStore, Preferences};
 use nido_domain::query::{Day, Place, Query, State, Term};
 use rusqlite::functions::FunctionFlags;
 use rusqlite::types::Value;
@@ -39,6 +39,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0014_outbox_date.sql"),
     include_str!("../migrations/0015_mailbox_color.sql"),
     include_str!("../migrations/0016_flagged_threads.sql"),
+    include_str!("../migrations/0017_contact_photos.sql"),
 ];
 
 /// Largest body (text plus HTML, in bytes) that is kept; bigger ones are fetched every time.
@@ -841,6 +842,80 @@ impl MessageStore for Store {
             ),
             rusqlite::params_from_iter(all),
         )
+    }
+}
+
+impl PhotoStore for Store {
+    fn photo_sources(&self, account: &AccountId) -> Result<Vec<ContactPhoto>> {
+        let conn = self.conn()?;
+        let mut stmt = conn
+            .prepare("SELECT email, url FROM contact_photos WHERE account = ?1")
+            .map_err(db_error)?;
+        let rows = stmt
+            .query_map([&account.0], |r| {
+                Ok(ContactPhoto {
+                    email: r.get(0)?,
+                    url: r.get(1)?,
+                })
+            })
+            .map_err(db_error)?;
+        rows.collect::<std::result::Result<_, _>>()
+            .map_err(db_error)
+    }
+
+    fn save_photo(
+        &self,
+        account: &AccountId,
+        photo: &ContactPhoto,
+        image: &SignatureImage,
+    ) -> Result<()> {
+        self.conn()?
+            .execute(
+                "INSERT OR REPLACE INTO contact_photos (account, email, url, image_type, image)
+                 VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![
+                    account.0,
+                    photo.email,
+                    photo.url,
+                    image.content_type,
+                    image.data
+                ],
+            )
+            .map(drop)
+            .map_err(db_error)
+    }
+
+    fn remove_photo(&self, account: &AccountId, email: &str) -> Result<()> {
+        self.conn()?
+            .execute(
+                "DELETE FROM contact_photos WHERE account = ?1 AND email = ?2",
+                params![account.0, email],
+            )
+            .map(drop)
+            .map_err(db_error)
+    }
+
+    fn photo(&self, account: &AccountId, email: &str) -> Result<Option<SignatureImage>> {
+        self.conn()?
+            .query_row(
+                "SELECT image_type, image FROM contact_photos WHERE account = ?1 AND email = ?2",
+                params![account.0, email.to_lowercase()],
+                |r| {
+                    Ok(SignatureImage {
+                        content_type: r.get(0)?,
+                        data: r.get(1)?,
+                    })
+                },
+            )
+            .optional()
+            .map_err(db_error)
+    }
+
+    fn remove_photos(&self) -> Result<()> {
+        self.conn()?
+            .execute("DELETE FROM contact_photos", [])
+            .map(drop)
+            .map_err(db_error)
     }
 }
 
@@ -1996,6 +2071,31 @@ mod tests {
         s.apply_page(&a, &page(headers, vec![], "1")).unwrap();
         assert_eq!(ids(s.search(&a, "since:2026-07-01", 9).unwrap()), ["first"]);
         assert_eq!(ids(s.search(&a, "before:2026/7", 9).unwrap()), ["eve"]);
+    }
+
+    #[test]
+    fn contact_photos_go_with_their_account_and_all_together() {
+        let s = store();
+        let a = account().id;
+        let photo = ContactPhoto {
+            email: "ana@example.com".into(),
+            url: "u".into(),
+        };
+        let image = SignatureImage {
+            content_type: "image/png".into(),
+            data: vec![1, 2],
+        };
+        s.save_photo(&a, &photo, &image).unwrap();
+        s.save_photo(&a, &photo, &image).unwrap();
+        assert_eq!(s.photo_sources(&a).unwrap(), [photo.clone()]);
+        assert_eq!(s.photo(&a, "ANA@example.com").unwrap(), Some(image.clone()));
+        let other = AccountId("other".into());
+        assert_eq!(s.photo(&other, "ana@example.com").unwrap(), None);
+        s.remove_photos().unwrap();
+        assert!(s.photo_sources(&a).unwrap().is_empty());
+        s.save_photo(&a, &photo, &image).unwrap();
+        s.remove_account(&a).unwrap();
+        assert_eq!(s.photo(&a, "ana@example.com").unwrap(), None);
     }
 
     #[test]
