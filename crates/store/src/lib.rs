@@ -781,6 +781,21 @@ impl Store {
             .map_err(db_error)
     }
 
+    /// How many messages are kept of each account, by account. For showing a download advance.
+    pub fn message_counts(&self) -> Result<Vec<(AccountId, usize)>> {
+        let conn = self.conn()?;
+        let mut stmt = conn
+            .prepare("SELECT account, COUNT(*) FROM messages GROUP BY account")
+            .map_err(db_error)?;
+        let rows = stmt
+            .query_map([], |r| {
+                Ok((AccountId(r.get(0)?), r.get::<_, i64>(1)? as usize))
+            })
+            .map_err(db_error)?;
+        rows.collect::<std::result::Result<_, _>>()
+            .map_err(db_error)
+    }
+
     /// Forgets an account and, by cascade, everything kept of it.
     pub fn remove_account(&self, account: &AccountId) -> Result<()> {
         self.conn()?
@@ -1947,6 +1962,20 @@ mod tests {
         assert_eq!(at(400)[0], "m049");
         assert_eq!(at(449), ["m000"]);
         assert!(at(450).is_empty());
+    }
+
+    #[test]
+    fn message_counts_go_by_account() {
+        let s = store();
+        mailboxes(&s);
+        let a = account().id;
+        assert_eq!(s.message_counts().unwrap(), []);
+        let both = vec![
+            threaded("d1", "td", 5, &["INBOX", "SENT"], true),
+            threaded("d2", "td", 6, &["SENT"], false),
+        ];
+        s.apply_page(&a, &page(both, vec![], "1")).unwrap();
+        assert_eq!(s.message_counts().unwrap(), [(a, 2)]);
     }
 
     #[test]

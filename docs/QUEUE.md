@@ -5,7 +5,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] (parada, a la espera de Luis) Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga. También enviar una respuesta y un reenvío, y silenciar un hilo y ver que la respuesta siguiente se archiva al sincronizar; responder a un correo que pida otra dirección; las notificaciones y sus botones, también desde el centro de notificaciones; y cerrar la ventana con cada una de las tres opciones y volver desde el icono
 - [ ] (parada, a la espera de Luis) Probar los instaladores: abrir nido en Linux (ventana, icono, notificaciones y sesión guardada) y en un Windows de 32 bits
 - [~] Proveedor IMAP/SMTP genérico en `crates/providers/imap`, independiente de `gmail`, para conectar cuentas con IMAP (`plan/08-imap.md`): hecho y probado con un servidor simulado en `feat/imap`; falta probarlo con un servidor real (Luis, con una cuenta de prueba) y la revisión de seguridad antes del PR
-- [ ] (después del IMAP; diseño primero, en un artefacto) Onboarding para conectar cuentas al inicio: varias cuentas y descarga a la vista, con animación. Hasta que Luis cierre el diseño no se toca código
+- [~] Onboarding para conectar cuentas al inicio (solo sin cuentas): bienvenida con el pájaro, Gmail o IMAP, hasta 5 cuentas y descarga a la vista con contador · `feat/onboarding` y `fix/onboarding-foco` (hecho, revisado y probado en simulador; falta que Luis lo pruebe en la ventana real)
 
 ## Hechas
 

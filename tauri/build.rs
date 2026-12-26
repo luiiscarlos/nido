@@ -47,6 +47,7 @@ fn main() {
             "add_imap_account",
             "providers",
             "account_providers",
+            "downloaded",
             "sync",
             "outbox",
             "deliver_outbox",
