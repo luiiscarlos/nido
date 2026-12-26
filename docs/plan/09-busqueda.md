@@ -25,8 +25,8 @@ El buscador de siempre entiende además condiciones. Sin pantalla nueva: se escr
 
 - `domain::query` interpreta el texto y da alternativas de condiciones. Sin red ni SQL. Los puertos no cambian: siguen recibiendo el texto.
 - `store`: cada condición es SQL con parámetros o una expresión de FTS5 entre comillas; nada de lo escrito llega como sintaxis.
-- `gmail`: se traduce a la sintaxis de Gmail (`since:` es `after:`, y el día va como instante, porque Gmail cuenta los días en la hora del Pacífico). Si hay paréntesis o llaves, la consulta va tal cual: es sintaxis propia de Gmail.
-- `imap`: se traduce a `SEARCH`, y `in:` elige las carpetas. El servidor no puede buscar adjuntos ni texto que no sea ASCII: esas alternativas solo se buscan en la copia local.
+- `gmail`: se traduce a la sintaxis de Gmail (`since:` es `after:`, y el día va como instante, porque Gmail cuenta los días en la hora del Pacífico). Si hay paréntesis o llaves, la consulta va tal cual, porque es sintaxis propia de Gmail; salvo si lleva `since:` o `is:flagged`, que Gmail no entiende: entonces se traduce y los paréntesis son texto.
+- `imap`: se traduce a `SEARCH`, y `in:` elige las carpetas. El servidor no puede buscar adjuntos ni texto que no sea ASCII: esas alternativas solo se buscan en la copia local. Los días los cuenta el servidor en su zona horaria: un correo de cerca de medianoche puede salir en el día de al lado.
 - La bandera solo existe en este equipo: las alternativas con `is:flagged` no se piden al servidor.
 
 ## Fuera

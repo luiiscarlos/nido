@@ -4,11 +4,15 @@ use chrono::{Local, TimeZone};
 use nido_domain::model::MailboxRole;
 use nido_domain::query::{Day, Place, Query, State, Term};
 
+const BRACKETS: [char; 4] = ['(', ')', '{', '}'];
+
 /// `None` if there is nothing in it that Gmail can look for.
 pub(crate) fn to_gmail(text: &str) -> Option<String> {
     let query = Query::parse(text);
-    // Groups between brackets are the syntax of Gmail itself: they go as they are.
-    if !query.any.is_empty() && text.contains(['(', ')', '{', '}']) {
+    // Groups between brackets are the syntax of Gmail itself: they go as they are, unless there is
+    // something in the query that Gmail would not understand.
+    let ours = |t: &Term| matches!(t, Term::Since(_) | Term::Is(State::Flagged));
+    if !query.any.is_empty() && text.contains(BRACKETS) && !query.any.iter().flatten().any(ours) {
         return Some(text.trim().into());
     }
     let mut groups: Vec<String> = query
@@ -52,7 +56,7 @@ fn one(term: &Term) -> Option<String> {
 }
 
 fn value(text: &str) -> String {
-    if text.contains(char::is_whitespace) {
+    if text.contains(char::is_whitespace) || text.contains(BRACKETS) {
         format!("\"{text}\"")
     } else {
         text.into()
@@ -89,6 +93,7 @@ mod tests {
             // Nido's flag is not sent.
             ("is:flagged OR is:starred", "is:starred"),
             ("(a OR b) c", "(a OR b) c"),
+            ("(a) is:flagged OR (b) is:read", "\"(b)\" is:read"),
         ] {
             assert_eq!(to_gmail(typed).as_deref(), Some(sent), "{typed}");
         }
