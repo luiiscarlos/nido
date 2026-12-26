@@ -18,6 +18,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 ## Hechas
 
+- [x] Desplazamiento suave con la rueda del ratón, con su opción en Ajustes → Apariencia · `feat/diseno-lienzo`
 - [x] Ver una sola cuenta o todas: en el menú «⋯» de la lista y con Ctrl+1, Ctrl+2… · `feat/diseno-lienzo`
 - [x] Onboarding para conectar cuentas al inicio (solo la primera vez, sin cuentas): bienvenida con el pájaro, Gmail o IMAP, hasta 5 cuentas y descarga a la vista con contador; con su foco y teclado · `feat/onboarding` y `fix/onboarding-foco` (#117)
 - [x] Proveedor IMAP/SMTP genérico en `crates/providers/imap`, independiente de `gmail`, y conectar esas cuentas desde Ajustes (`plan/08-imap.md`) · `feat/imap` (#114, #116)

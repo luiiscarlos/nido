@@ -95,6 +95,7 @@ Luis comenta la app entera, dibujada 1:1 en un artefacto, y los cambios pasan al
 - **Enlaces:** un menú sobre el enlace con la dirección completa y «Abrir», en lugar del diálogo.
 - **Sin correo abierto:** el pájaro y «Selecciona un correo para leerlo», o lo que se esté viendo (selección, búsqueda, bandeja de salida, papelera vacía).
 - **Redactor:** firma (siempre visible), Cc, Cco y «Responder a» junto a «Para», fuera del tabulador; en el pie, «Adjuntar» y el corrector, solo con icono.
+- **Desplazamiento suave** (`ui/src/smoothScroll.ts`): la rueda del ratón se desliza; el panel táctil, el teclado y la barra siguen como los da el sistema. Encendido de serie, se apaga en Ajustes → Apariencia y no actúa con «reducir movimiento».
 - **Animaciones** (`ui/src/theme.css`): `page-in` al abrir un mensaje o el redactor y `menu-in` en los menús. Con «reducir movimiento» no hay ninguna.
 
 Dibujado y sin hacer: saltar a una fecha, en la cola. Los iconos o fotos reales de los remitentes quedan fuera: pedirlos por red revela qué se lee.
