@@ -201,26 +201,29 @@ export function Sidebar({ views, hidden, accounts, outbox, current, onSelect, on
             const always = v.id === "inbox";
             return (
               // The pixel under each one goes with it when it hides.
-              <li key={v.id} inert={!there} className={`flex items-start overflow-hidden rounded-full transition-[height,opacity] ${slide} ${there ? "h-[31px]" : "h-0 opacity-0"} ${byView.dragged === v.id ? "bg-accent" : ""}`}>
+              <li key={v.id} inert={!there} className={`relative flex items-start overflow-hidden rounded-full transition-[height,opacity] ${slide} ${there ? "h-[31px]" : "h-0 opacity-0"} ${byView.dragged === v.id ? "bg-accent" : ""}`}>
+                {/* What is in a row only moves and fades: laying it all out again in each frame drops frames. */}
                 <button
                   title={viewName(v)}
-                  className={`${row} flex-1 -outline-offset-2 transition-[padding,font-size] ${slide} ${editing ? `pl-2.5! pr-0! text-[13px] ${on ? "text-foreground!" : "text-subtle-foreground!"}` : ""}`}
+                  className={`${row} relative w-full -outline-offset-2 ${editing ? `text-[13px] ${on ? "text-foreground!" : "text-subtle-foreground!"}` : ""}`}
                   role={editing ? "checkbox" : undefined}
                   aria-checked={editing ? on : undefined}
                   disabled={editing && always}
                   aria-current={!editing && v.id === current ? "page" : undefined}
                   onClick={() => (edit ? setEdit({ ...edit, off: on ? [...edit.off, v.id] : edit.off.filter((id) => id !== v.id) }) : onSelect(v.id))}
                 >
-                  <span aria-hidden className={`flex shrink-0 overflow-hidden transition-[width,margin,opacity] ${slide} ${editing ? "w-4" : "-mr-2 w-0 opacity-0"}`}>
-                    <span className={`grid size-4 shrink-0 place-items-center rounded-[5px] border ${on ? "border-primary bg-primary text-primary-foreground" : "border-subtle-foreground"} ${always ? "opacity-45" : ""}`}>
+                  <span aria-hidden className={`absolute left-2.5 transition-[translate,opacity] ${slide} ${editing ? "" : "-translate-x-2 opacity-0"}`}>
+                    <span className={`grid size-4 place-items-center rounded-[5px] border ${on ? "border-primary bg-primary text-primary-foreground" : "border-subtle-foreground"} ${always ? "opacity-45" : ""}`}>
                       {on && <Check size={12} strokeWidth={2.4} />}
                     </span>
                   </span>
-                  <Icon {...icon} className="shrink-0" />
-                  <span className="min-w-0 flex-1 truncate">{viewName(v)}</span>
-                  <span className={`transition-[margin] ${slide} ${editing ? "-ml-2" : ""}`}><Side show={!editing}><Count n={v.unread} /></Side></span>
+                  <span className={`flex min-w-0 flex-1 items-center gap-2 transition-[translate] ${slide} ${editing ? "translate-x-[22px] pr-[34px]" : ""}`}>
+                    <Icon {...icon} className="shrink-0" />
+                    <span className="min-w-0 flex-1 truncate">{viewName(v)}</span>
+                  </span>
+                  <span aria-hidden={editing} className={`transition-opacity ${slide} ${editing ? "absolute right-3 opacity-0" : ""}`}><Count n={v.unread} /></span>
                 </button>
-                <Side show={editing}>{byView.grip(v.id)}</Side>
+                <span inert={!editing} className={`absolute right-0 top-px transition-[translate,opacity] ${slide} ${editing ? "" : "translate-x-2 opacity-0"}`}>{byView.grip(v.id)}</span>
               </li>
             );
           })}

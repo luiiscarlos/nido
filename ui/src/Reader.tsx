@@ -336,7 +336,7 @@ function LinkMenu({ link, onClose }: { link: Link; onClose: () => void }) {
             e.preventDefault();
             if (before instanceof HTMLElement) before.focus({ preventScroll: true });
           }}
-          className="z-50 max-w-[420px] rounded-xl border border-border bg-popover py-1.5 pl-3.5 pr-1.5 text-[13px] text-foreground shadow-lg [animation:pop-in_120ms_var(--ease-nido)]"
+          className="z-50 max-w-[420px] rounded-xl border border-border bg-popover py-1.5 pl-3.5 pr-1.5 text-[13px] text-foreground shadow-lg"
         >
           <div className="flex items-center gap-3">
             <span className="max-h-40 min-w-0 select-text overflow-y-auto [overflow-wrap:anywhere]">{link.url}</span>
@@ -517,7 +517,7 @@ export function Reader({ open, boxes, stamp, acting, onAct, onCompose, idle, rep
     return (
       <div className={`flex min-h-0 flex-1 flex-col overflow-y-auto ${page}`}>
         <div className="relative">{back}</div>
-        {error ? <p role="alert" className={`px-10 text-[13px] ${back ? "pt-[34px]" : "pt-3"}`}>{error}</p> : <p className={empty}>{t("Cargando…")}</p>}
+        {error ? <p role="alert" className={`px-10 text-[13px] ${back ? "pt-[34px]" : "pt-3"}`}>{error}</p> : <p className={`${empty} [animation:page-in_200ms_200ms_backwards]`}>{t("Cargando…")}</p>}
         {error && reply && <Slot host={reply} className="px-10 pt-2" />}
       </div>
     );
@@ -538,7 +538,7 @@ export function Reader({ open, boxes, stamp, acting, onAct, onCompose, idle, rep
     [open.place !== "trash" && { label: t("Mover a la papelera"), Icon: Trash2, select: () => onAct({ kind: "trash" }) }],
   ];
   return (
-    <article key={`${open.account}/${open.id}`} className={`min-h-0 flex-1 overflow-y-auto ${page}`}>
+    <article key={`${open.account}/${open.id}`} className={`min-h-0 flex-1 overflow-y-auto [animation:page-in_220ms_var(--ease-nido)] ${page}`}>
       <header className="relative flex flex-wrap items-center gap-x-3.5 gap-y-2 border-b border-border px-10 pb-[18px] pt-[26px] group-data-[pane=bottom]/mail:pt-3.5">
         {back}
         <h2 className="text-balance font-display text-[30px] font-[560] leading-[1.12] [overflow-wrap:anywhere] group-data-[pane=bottom]/mail:text-2xl">{last?.subject || t("(sin asunto)")}</h2>

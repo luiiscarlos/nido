@@ -114,6 +114,8 @@ function App() {
       .then(() => api.setViewOrder(order))
       .then(() => api.setAccountOrder(emails))
       .catch((e) => setError(String(e)))
+      // Not while the sidebar is still moving.
+      .then(() => new Promise((done) => setTimeout(done, 300)))
       // What was kept, if it failed or a reload that started before brought the old order.
       .then(() => Promise.all([api.views().then(setViews, () => {}), api.accountMailboxes().then(setGroups, () => {})]))
       .then(() => {});
