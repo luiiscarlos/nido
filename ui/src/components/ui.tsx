@@ -2,7 +2,7 @@
 import { t } from "../i18n";
 import { AlertDialog, ContextMenu, DropdownMenu, Switch, Tooltip } from "radix-ui";
 import { Check, type LucideProps, Tag } from "lucide-react";
-import { type ComponentProps, type ComponentType, type ReactNode, useRef, useState } from "react";
+import { type ComponentProps, type ComponentType, type ReactNode, type RefObject, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 const pill = "inline-flex items-center gap-2 rounded-full disabled:pointer-events-none disabled:opacity-45";
@@ -67,6 +67,8 @@ export interface MenuItem {
   keys?: string;
   disabled?: boolean;
   select: () => void;
+  /** It opens something that takes the focus: `select` waits until the menu has gone and given it back, or that would close it. */
+  opens?: boolean;
 }
 
 /** `false` items are left out, and so are the empty groups. */
@@ -75,25 +77,28 @@ type Groups = (MenuItem | false)[][];
 export const menuBox = "z-50 w-60 overflow-y-auto rounded-xl border border-border bg-popover p-[5px] text-foreground shadow-lg";
 
 // What both kinds of menu show inside. A component, so the items are only worked out while it is open.
-function Items({ M, groups, headings, keepOpen, disabled }: {
+function Items({ M, groups, headings, keepOpen, disabled, later }: {
   M: Pick<typeof DropdownMenu, "Item" | "CheckboxItem" | "Separator" | "Label" | "Group">;
   groups: () => Groups;
   headings?: string[];
   keepOpen?: boolean;
   disabled?: boolean;
+  /** Where the choice that has to wait is left. */
+  later?: RefObject<(() => void) | null>;
 }) {
   const shown = groups().map((g) => g.filter((i) => i !== false)).filter((g) => g.length > 0);
   return shown.map((group, n) => (
     <M.Group key={n} aria-label={headings?.[n]}>
       {n > 0 && <M.Separator className="mx-1.5 my-1 h-px shrink-0 bg-border" />}
       {headings?.[n] && <M.Label className="px-2.5 pb-1.5 pt-1 text-xs text-subtle-foreground">{headings[n]}</M.Label>}
-      {group.map(({ label, Icon, checked, keys, disabled: off, select }, i) => {
+      {group.map(({ label, Icon, checked, keys, disabled: off, select, opens }, i) => {
         const props = {
           title: label,
           disabled: disabled || off,
           onSelect: (e: Event) => {
             if (keepOpen) e.preventDefault();
-            select();
+            if (opens && later) later.current = select;
+            else select();
           },
           className: "mb-px flex h-8 cursor-default items-center gap-2.5 rounded-lg px-2.5 text-[13px] outline-none last:mb-0 data-[disabled]:opacity-45 data-[highlighted]:bg-accent",
           children: (
@@ -109,6 +114,17 @@ function Items({ M, groups, headings, keepOpen, disabled }: {
       })}
     </M.Group>
   ));
+}
+
+/** For a menu with items that open something: where they wait, and what to do when it closes. */
+function useLater(onClosed?: (e: Event) => void) {
+  const later = useRef<(() => void) | null>(null);
+  const closed = (e: Event) => {
+    onClosed?.(e);
+    if (later.current) setTimeout(later.current);
+    later.current = null;
+  };
+  return [later, closed] as const;
 }
 
 /**
@@ -131,6 +147,7 @@ export function Menu({ label, icon, disabled, heading, headings, keepOpen, onClo
   align?: "start" | "center" | "end";
 }) {
   const [open, setOpen] = useState(false);
+  const [later, closed] = useLater(onClosed);
   return (
     <DropdownMenu.Root open={open} onOpenChange={setOpen}>
       <Tooltip.Root>
@@ -140,9 +157,9 @@ export function Menu({ label, icon, disabled, heading, headings, keepOpen, onClo
         {!open && <Tip>{label}</Tip>}
       </Tooltip.Root>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content onCloseAutoFocus={onClosed} align={align} sideOffset={4} collisionPadding={8} className={`${menuBox} max-h-(--radix-dropdown-menu-content-available-height)`}>
+        <DropdownMenu.Content onCloseAutoFocus={closed} align={align} sideOffset={4} collisionPadding={8} className={`${menuBox} max-h-(--radix-dropdown-menu-content-available-height)`}>
           {heading && <DropdownMenu.Label className="px-2.5 pb-1.5 pt-1 text-xs text-subtle-foreground">{label}</DropdownMenu.Label>}
-          <Items M={DropdownMenu} groups={() => groups} headings={headings} keepOpen={keepOpen} />
+          <Items M={DropdownMenu} groups={() => groups} headings={headings} keepOpen={keepOpen} later={later} />
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
@@ -157,12 +174,13 @@ export function RightClick({ groups, disabled, onClosed, children }: {
   onClosed?: (e: Event) => void;
   children: ReactNode;
 }) {
+  const [later, closed] = useLater(onClosed);
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger asChild>{children}</ContextMenu.Trigger>
       <ContextMenu.Portal>
-        <ContextMenu.Content collisionPadding={8} onCloseAutoFocus={onClosed} className={`${menuBox} max-h-[calc(100vh-16px)]`}>
-          <Items M={ContextMenu} groups={groups} disabled={disabled} />
+        <ContextMenu.Content collisionPadding={8} onCloseAutoFocus={closed} className={`${menuBox} max-h-[calc(100vh-16px)]`}>
+          <Items M={ContextMenu} groups={groups} disabled={disabled} later={later} />
         </ContextMenu.Content>
       </ContextMenu.Portal>
     </ContextMenu.Root>
