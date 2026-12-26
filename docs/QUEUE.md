@@ -13,7 +13,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] Saltar a una fecha en la lista de correo: opción en el menú «⋯» de la lista que abre un calendario y lleva a los correos de ese día (diseño en el artefacto)
 - [ ] Color de las etiquetas de Gmail: guardar el que da su API y mostrarlo en el icono (barra lateral, menú «Etiquetar como…» y correo abierto). Hoy se descarta al leerlas
 - [ ] Crear etiquetas de Gmail y cambiarles el color desde nido, con la paleta fija que admite su API (el permiso actual, `gmail.modify`, basta). Diseño primero
-- [ ] Vaciar la papelera: aviso arriba de la lista de «Papelera» para borrar del todo lo que hay en ella, con confirmación. Antes, decidir con Luis: en Gmail el borrado definitivo pide el permiso completo (`https://mail.google.com/`), más amplio que el actual, y volver a iniciar sesión
+- [ ] (parada: Luis la deja para más adelante) Vaciar la papelera: aviso arriba de la lista de «Papelera» para borrar del todo lo que hay en ella, con confirmación. Antes, decidir con Luis: en Gmail el borrado definitivo pide el permiso completo (`https://mail.google.com/`), más amplio que el actual, y volver a iniciar sesión
 - [ ] Búsqueda con palabras reservadas: `from:`, `to:`, `in:`, `before:`, `since:`, `is:`, `subject:` y `has:` (por ejemplo, `from: no-reply@ejemplo.com`), con o sin espacio tras los dos puntos, y varias condiciones unidas con `AND` u `OR`. En la copia local, en Gmail y en IMAP. Primero, el plan
 
 ## Hechas
