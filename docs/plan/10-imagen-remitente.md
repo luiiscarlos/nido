@@ -29,6 +29,7 @@ Hechos el 1, el 3 y el 4. Los logos quedan para una segunda entrega (`QUEUE.md`)
 
 ## Iconos por tipo
 
+- Seis tipos, cada uno con su color (decisión de Luis, 2026-12-26): compras, dinero, viajes, ocio, redes sociales y servicios.
 - Lista propia en `crates/app/src/senders.rs`: dominio exacto o un subdominio suyo. Sin dominios de correo personal.
 - **Solo con el remitente confirmado**, porque un icono de banco da confianza y cualquiera puede escribir un remitente falso. En Gmail, si su cabecera `Authentication-Results` dice que DMARC es correcto para ese dominio. Se mira solo la primera, la que pone Gmail, y se descarta si lleva comillas o dos resultados.
 - En IMAP no hay iconos: no se sabe qué servidor escribió la cabecera.

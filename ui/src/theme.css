@@ -47,6 +47,9 @@
   /* How light the lines of a label can be. */
   --line-min: 0;
   --line-max: .65;
+  /* Lightness and chroma of the icon of a kind of sender, and of its background. */
+  --kind: .48 .13;
+  --kind-back: .92 .05;
   --accent: #dadada;
   --muted: #f0f0f0;
   --muted-foreground: #4d4d4d;
@@ -69,6 +72,8 @@
   --foreground: #ececec;
   --line-min: .6;
   --line-max: 1;
+  --kind: .82 .11;
+  --kind-back: .34 .06;
   --accent: #383838;
   --muted: #282828;
   --muted-foreground: #b4b4b4;

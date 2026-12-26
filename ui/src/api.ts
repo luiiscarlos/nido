@@ -112,7 +112,7 @@ export interface Recipients {
 }
 
 /** As in `crates/app/src/senders.rs`. */
-export type SenderKind = "shop" | "music" | "video" | "bank" | "payment" | "travel" | "transport" | "delivery" | "food" | "social" | "code" | "cloud" | "games" | "news" | "public" | "utility" | "learning";
+export type SenderKind = "shopping" | "money" | "travel" | "leisure" | "social" | "services";
 
 export interface FileMessage {
   /** What it is asked for by. */

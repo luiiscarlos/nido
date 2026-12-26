@@ -2,7 +2,7 @@
 import { t } from "../i18n";
 import { initial } from "../format";
 import { AlertDialog, ContextMenu, DropdownMenu, Switch, Tooltip } from "radix-ui";
-import { Building2, Car, Check, Clapperboard, Cloud, Code, CreditCard, Gamepad2, GraduationCap, Landmark, type LucideProps, Music, Newspaper, Package, Plane, Plug, ShoppingBag, Tag, Users, Utensils } from "lucide-react";
+import { Check, Landmark, LayoutGrid, type LucideProps, Plane, Play, ShoppingBag, Tag, Users } from "lucide-react";
 import type { SenderKind } from "../api";
 import { type ComponentProps, type ComponentType, type ReactNode, type RefObject, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -277,15 +277,18 @@ export function Confirm({ title, children, action, destructive, onConfirm, onClo
   );
 }
 
-const kinds: Record<SenderKind, ComponentType<LucideProps>> = {
-  shop: ShoppingBag, music: Music, video: Clapperboard, bank: Landmark, payment: CreditCard, travel: Plane, transport: Car, delivery: Package, food: Utensils,
-  social: Users, code: Code, cloud: Cloud, games: Gamepad2, news: Newspaper, public: Building2, utility: Plug, learning: GraduationCap,
+/** Each with its hue: how light it is depends on the theme. */
+const kinds: Record<SenderKind, [Icon: ComponentType<LucideProps>, hue: number]> = {
+  shopping: [ShoppingBag, 55], money: [Landmark, 150], travel: [Plane, 250], leisure: [Play, 300], social: [Users, 0], services: [LayoutGrid, 195],
 };
 
 /** Who sent something: their photo, if the account has it, the icon of their kind or their initial. */
 export function Avatar({ from, photo, kind, className }: { from: string; photo: string | null; kind: SenderKind | null; className: string }) {
-  const Icon = kind && kinds[kind];
-  return photo
-    ? <img src={photo} alt="" draggable={false} className={`shrink-0 rounded-full object-cover ${className}`} />
-    : <span aria-hidden className={`grid shrink-0 place-items-center rounded-full bg-secondary font-semibold ${className}`}>{Icon ? <Icon strokeWidth={1.7} className="size-[45%]" /> : initial(from)}</span>;
+  if (photo) return <img src={photo} alt="" draggable={false} className={`shrink-0 rounded-full object-cover ${className}`} />;
+  const [Icon, hue] = (kind && kinds[kind]) ?? [];
+  return (
+    <span aria-hidden className={`grid shrink-0 place-items-center rounded-full bg-secondary font-semibold ${className}`} style={Icon && { background: `oklch(var(--kind-back) ${hue})`, color: `oklch(var(--kind) ${hue})` }}>
+      {Icon ? <Icon strokeWidth={1.8} className="size-[45%]" /> : initial(from)}
+    </span>
+  );
 }
