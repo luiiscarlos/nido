@@ -18,7 +18,7 @@ Newest first. Each published version has its `v*` tag and its page on GitHub *Re
 - Formatting bar: Font and Size are buttons that show their value, and there are new buttons for strikethrough, quote and emojis. The buttons have no background and are square. When the window is narrow the bar gives way piece by piece, only as far as needed: first the name of the font, then the name of the size, then quote, link and clear formatting go into a "More options" menu, and last bold, italic, underline and strikethrough share one menu. The two kinds of list share one menu too. The "Write your message" hint no longer sits over an empty quote or list.
 - The Cc, Bcc and Reply to rows have an X to close them and close by themselves after ten seconds with nobody in them; they open and close smoothly, and each address badge and the emoji panel appear with a short animation. Fonts: Arial, Georgia, Verdana, Courier New, Times New Roman and Trebuchet MS.
 - Recipient suggestions: typing in "To", "Cc" or "Bcc" offers the addresses of the account you have written to or heard from, most frequent first. Nothing leaves your computer.
-- Links `mailto:` in a message open a new message in Nido with the address, subject and text filled in (only To, Cc, Subject and Body are read; Bcc and attachments in the link are ignored).
+- Links `mailto:` in a message can open a new message in Nido with the address, subject and text filled in (only To, Cc, Subject and Body are read; Bcc and attachments in the link are ignored).
 - Nido can be the program for mail links on Windows: the installer lists it among the programs that open `mailto:` links, and Settings → Writing → Default mail program opens the Windows page where you choose it. A link opened from a web page or another program starts Nido (or reaches the one that is open) with a new message filled in. You need to install this version for Windows to list it.
 - Opening a message from the list while you are writing one: if you have written something, it is kept as a draft and the message opens, with a notice that offers "Back"; if there is nothing written, the composer just closes. Before, the message did not open until you closed the composer.
 
@@ -30,8 +30,9 @@ Newest first. Each published version has its `v*` tag and its page on GitHub *Re
 - The message header shows the initial of the sender. Attachments and the notice of blocked images share one look, and the button of an attachment says "Download".
 - The top bar has "Move to junk" next to the trash, and labels and spam in a "More options" menu next to the star. While selecting, the title of the list says how many are ticked.
 - The outbox looks like the mail list and says when each message was put there.
-- The state of the sync is now in the "Sync" row of the sidebar, with when the last one ended and a button to stop it.
+- The button to stop a sync is in the "Sync" row of the sidebar, and no longer in the options menu.
 - With several accounts, the options menu of the list switches between all of them and the inbox of one (Ctrl+1 for all, Ctrl+2 for the first, and so on). It can also show the initial of the sender on every row ("Contact photos", off by default).
+- Pressing an address in a message, in its text or in who sent it and to whom, offers to copy it, search its mail or write to it.
 - Pressing the name of a sender shows the address, the recipients and the full date under it. Each row of the list ends in an arrow.
 - With nothing open, the reader asks you to select a message, or says what you are looking at. The search boxes have a button to clear them.
 - The composer has a button to turn the spelling check on and off, and attaching is an icon.

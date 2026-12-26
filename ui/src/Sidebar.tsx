@@ -1,10 +1,9 @@
 import { t, viewName } from "./i18n";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { Archive, AtSign, BellOff, CalendarDays, Check, ChevronRight, ClockArrowUp, Tag, FileText, Flag, GripVertical, Inbox, Info, type LucideIcon, Mail, OctagonAlert, PanelLeftClose, Paperclip, Send, Settings, Star, Trash2 } from "lucide-react";
+import { Archive, AtSign, BellOff, CalendarDays, Check, ChevronRight, ClockArrowUp, Tag, FileText, Flag, GripVertical, Inbox, Info, type LucideIcon, Mail, OctagonAlert, PanelLeftClose, Paperclip, RefreshCw, Send, Settings, Square, Star, Trash2 } from "lucide-react";
 import type { AccountBoxes, UnifiedView } from "./api";
 import { IconButton, btn } from "./components/ui";
 import { slide } from "./components/frame";
-import { SyncRow, type SyncState } from "./SyncStatus";
 
 interface Props {
   /** All of them, also the hidden ones. */
@@ -20,7 +19,8 @@ interface Props {
   onOrganize: (order: string[], hidden: string[], accounts: string[]) => void;
   /** `null`: not now. */
   onSync: (() => void) | null;
-  sync: SyncState;
+  /** `null`: no sync is running. */
+  onStopSync: (() => void) | null;
   onSettings: () => void;
 }
 
@@ -129,7 +129,7 @@ function Group({ account, current, editing, grip, onSelect }: { account: Account
   );
 }
 
-export function Sidebar({ views, hidden, accounts, outbox, current, onSelect, onCollapse, onOrganize, onSync, sync, onSettings }: Props) {
+export function Sidebar({ views, hidden, accounts, outbox, current, onSelect, onCollapse, onOrganize, onSync, onStopSync, onSettings }: Props) {
   // Which views show and in which order, and the order of the accounts. Nothing is kept until it is done.
   const [edit, setEdit] = useState<{ order: string[]; off: string[]; accounts: string[] } | null>(null);
   const [said, setSaid] = useState("");
@@ -248,7 +248,14 @@ export function Sidebar({ views, hidden, accounts, outbox, current, onSelect, on
         <span role="status" className="sr-only">{said}</span>
       </div>
       <div className="flex shrink-0 flex-col gap-px pt-2">
-        <SyncRow {...sync} className={row} onSync={onSync} />
+        <div className="relative grid">
+          <button type="button" className={`${row} ${onStopSync ? "pr-9!" : "disabled:opacity-45"}`} disabled={!onSync} onClick={() => onSync?.()}>
+            <RefreshCw {...icon} className="shrink-0" /><span className="min-w-0 flex-1 truncate">{t("Sincronizar")}</span>
+          </button>
+          {onStopSync && (
+            <IconButton label={t("Parar la sincronización")} className="absolute right-2 top-1 grid size-[22px] place-items-center rounded-full bg-primary/6 hover:bg-primary/14" onClick={onStopSync}><Square size={10} aria-hidden className="fill-current" /></IconButton>
+          )}
+        </div>
         <button type="button" className={row} onClick={onSettings}>
           <Settings {...icon} className="shrink-0" /><span className="min-w-0 flex-1 truncate">{t("Ajustes")}</span>
         </button>

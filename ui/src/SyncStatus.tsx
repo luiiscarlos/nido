@@ -1,13 +1,10 @@
-import { useEffect, useRef, useState } from "react";
-import { RefreshCw, Square } from "lucide-react";
-import { IconButton } from "./components/ui";
-import { shortDate } from "./format";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type Text, t } from "./i18n";
 
 /** What is running, if anything. "download" is the sync that follows a sign-in. */
 export type Busy = "sync" | "login" | "download" | "remove" | null;
 
-export interface SyncState {
+interface Props {
   busy: Busy;
   /** The server has answered the sync. */
   connected: boolean;
@@ -15,7 +12,8 @@ export interface SyncState {
   syncEnd: "failed" | "stopped" | null;
   /** When the last good sync ended, in milliseconds. */
   syncedAt: number | null;
-  onStop: () => void;
+  /** What is shown the rest of the time. */
+  children: ReactNode;
 }
 
 const running = { sync: "Buscando correo…", login: "Esperando al navegador…", download: "Descargando correo…", remove: "Cerrando sesión…" } as const;
@@ -25,15 +23,14 @@ const ended = { failed: "No se pudo sincronizar", stopped: "Sincronización para
 const SHOWN = 4000;
 /** Each text stays at least this long, or a quick sync could not be read. */
 const READABLE = 700;
-/** Two automatic syncs: until then, the last one was "now". */
-const RECENT = 120_000;
 
 const line = "col-start-1 row-start-1 truncate transition-[opacity,translate] duration-200";
 
-/** "Sync", with when the last one ended. It says what is running, and how a sync ended if not well. */
-export function SyncRow({ busy, connected, syncEnd, syncedAt, onStop, onSync, className }: SyncState & { onSync: (() => void) | null; className: string }) {
+/** Takes the place of `children` while something runs and for a moment after each sync. */
+export function SyncStatus({ busy, connected, syncEnd, syncedAt, children }: Props) {
   // An object, so the same result twice starts the time again.
   const [result, setResult] = useState<{ text: Text } | null>(null);
+  useEffect(() => { if (syncedAt !== null) setResult({ text: "Sincronizado ahora" }); }, [syncedAt]);
   useEffect(() => { if (syncEnd) setResult({ text: ended[syncEnd] }); }, [syncEnd]);
   useEffect(() => {
     if (!result) return;
@@ -63,31 +60,15 @@ export function SyncRow({ busy, connected, syncEnd, syncedAt, onStop, onSync, cl
     timer.current = undefined;
   }, []);
 
-  // The time of the last sync ages even when no other one ends well.
-  const [, tick] = useState(0);
-  useEffect(() => {
-    const timer = setInterval(() => tick((n) => n + 1), 30_000);
-    return () => clearInterval(timer);
-  }, []);
-
   // It keeps its words while it leaves.
   const last = useRef<Text | null>(null);
   if (text) last.current = text;
   // Read out only what does not happen every minute.
-  const aloud = text && text !== "Conectando…" && text !== running.sync ? t(text) : "";
+  const aloud = text && text !== "Conectando…" && text !== running.sync && text !== "Sincronizado ahora" ? t(text) : "";
   return (
-    <div className="relative grid">
-      <button type="button" aria-label={t("Sincronizar")} className={`${className} ${syncing ? "pr-9!" : "disabled:opacity-45"}`} disabled={!onSync} onClick={() => onSync?.()}>
-        <RefreshCw size={16} strokeWidth={1.7} aria-hidden className="shrink-0" />
-        <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] overflow-hidden">
-          <span className={`${line} ${text ? "-translate-y-full opacity-0" : ""}`}>{t("Sincronizar")}</span>
-          <span aria-hidden className={`${line} ${text ? "" : "translate-y-full opacity-0"}`}>{last.current && t(last.current)}</span>
-        </span>
-        {!text && !syncing && syncedAt !== null && <span className="shrink-0 text-xs tabular-nums text-subtle-foreground">{Date.now() - syncedAt < RECENT ? t("ahora") : shortDate(syncedAt / 1000)}</span>}
-      </button>
-      {syncing && (
-        <IconButton label={t("Parar la sincronización")} className="absolute right-2 top-1 grid size-[22px] place-items-center rounded-full bg-primary/6 hover:bg-primary/14" onClick={onStop}><Square size={10} aria-hidden className="fill-current" /></IconButton>
-      )}
+    <div data-tauri-drag-region className="mt-1 grid grid-cols-[minmax(0,1fr)] overflow-hidden text-xs tabular-nums text-subtle-foreground">
+      <p data-tauri-drag-region className={`${line} ${text ? "-translate-y-full opacity-0" : ""}`}>{children}</p>
+      <p data-tauri-drag-region aria-hidden className={`${line} ${text ? "" : "translate-y-full opacity-0"}`}>{last.current && t(last.current)}</p>
       <span role="status" className="sr-only">{aloud}</span>
     </div>
   );

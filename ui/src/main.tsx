@@ -747,7 +747,7 @@ function App() {
         hidden={hidden}
         onOrganize={organize}
         onSync={busy === null && hasAccounts ? () => void run(() => sync("sync")) : null}
-        sync={{ busy, connected, syncEnd, syncedAt, onStop: () => void api.stopSync() }}
+        onStopSync={busy === "sync" || busy === "download" ? () => void api.stopSync() : null}
         onSettings={() => setSettings("accounts")}
         accounts={groups}
         outbox={outbox.filter((w) => w.held !== "undo").length}
@@ -779,6 +779,9 @@ function App() {
         collapsed={columns.collapsed}
         onExpand={columns.toggle}
         busy={busy}
+        connected={connected}
+        syncEnd={syncEnd}
+        syncedAt={syncedAt}
         onCancelLogin={() => void api.cancelLogin()}
         scopes={scopes.map(({ id, label }, i) => ({ label, checked: !searching && view === id, keys: `Ctrl ${i + 1}`, select: () => pick(i) }))}
         onAccounts={() => setSettings("accounts")}
@@ -867,6 +870,8 @@ function App() {
             acting={acting}
             onAct={(action) => open && unlessWriting(() => void act([open], action, open.place))}
             onCompose={(start) => unlessWriting(() => compose(open && start.mode.kind !== "new" && start.mode.kind !== "draft" ? { ...start, under: keyOf(open) } : start))}
+            onSearch={(text) => { setQuery(text.slice(0, 500)); uncover(); }}
+            onNote={setNote}
             idle={idle()}
             reply={inline ? host : null}
             onBack={pane === "hidden" ? () => unlessWriting(() => setOpen(null)) : undefined}

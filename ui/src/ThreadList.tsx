@@ -7,7 +7,7 @@ import { slide } from "./components/frame";
 import { LabelsAt } from "./LabelMenu";
 import { ListTools, active } from "./ListTools";
 import { fold, initial, number, shortDate } from "./format";
-import type { Busy } from "./SyncStatus";
+import { type Busy, SyncStatus } from "./SyncStatus";
 
 export type Answer = "reply" | "replyAll" | "forward" | "forwardAttached";
 
@@ -37,6 +37,9 @@ interface Props {
   collapsed: boolean;
   onExpand: () => void;
   busy: Busy;
+  connected: boolean;
+  syncEnd: "failed" | "stopped" | null;
+  syncedAt: number | null;
   onCancelLogin: () => void;
   onAccounts: () => void;
   /** Everything together and each account alone, to choose from; empty with one account. */
@@ -420,9 +423,9 @@ export function ThreadList(props: Props) {
           />
           </div>
         </div>
-        <p data-tauri-drag-region className="mt-1 truncate text-xs tabular-nums text-subtle-foreground">
+        <SyncStatus busy={props.busy} connected={props.connected} syncEnd={props.syncEnd} syncedAt={props.syncedAt}>
           {props.query.trim() ? tr("En todo el correo") : summary(props.total, props.unread, active(props.filters))}
-        </p>
+        </SyncStatus>
         <form
           role="search"
           className="group/search mt-3 flex h-[34px] items-center gap-3 rounded-full bg-primary/6 px-3 text-subtle-foreground focus-within:bg-primary/14"

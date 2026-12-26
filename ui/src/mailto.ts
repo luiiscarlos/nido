@@ -3,6 +3,14 @@ import type { Start } from "./Composer";
 // Visible characters only: no controls, no zero-width or direction marks, and a plain domain.
 const ADDRESS = /^[^\s@<>,;"&=#%:/?\\\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]+@[\p{L}\p{N}.-]+$/u;
 
+// The same inside a text, with a dot in the domain. The lengths are bounded: the text is someone else's, and must not make it slow.
+const WITHIN = /([^\s@<>,;:"'`()[\]{}|*&=#%/?\\\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]{1,64}@(?:[\p{L}\p{N}-]{1,63}\.){1,8}[\p{L}\p{N}-]{2,63})/u;
+
+/** The text cut around its addresses: the odd pieces are the addresses. */
+export const byAddress = (text: string) => text.split(WITHIN);
+
+export const mailtoOf = (address: string) => `mailto:${encodeURIComponent(address)}`;
+
 const decode = (s: string) => {
   try {
     return decodeURIComponent(s);

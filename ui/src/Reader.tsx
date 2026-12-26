@@ -4,11 +4,11 @@ import { Popover } from "radix-ui";
 import { type Action, type Mailbox, type Message, type View, api } from "./api";
 import { initial, longDate, size } from "./format";
 import { type Start, forwardAttachedOf, forwardOf, replyAllTo, replyTo, resume } from "./Composer";
-import { Archive, ArchiveX, ArrowLeft, Bell, BellOff, ChevronDown, ChevronRight, Ellipsis, File, FolderInput, Forward, OctagonAlert, Paperclip, PenLine, Pin, PinOff, Reply, ReplyAll, Star, StarOff, Tag, Trash2 } from "lucide-react";
-import { IconButton, Menu, type MenuItem, btn } from "./components/ui";
+import { Archive, ArchiveX, ArrowLeft, Bell, BellOff, ChevronDown, ChevronRight, Copy, Ellipsis, File, FolderInput, Forward, OctagonAlert, Paperclip, PenLine, Pin, PinOff, Reply, ReplyAll, Search, SquarePen, Star, StarOff, Tag, Trash2 } from "lucide-react";
+import { IconButton, Menu, MenuAt, type MenuItem, btn } from "./components/ui";
 import { useDark } from "./preferences";
 import { LabelsAt } from "./LabelMenu";
-import { mailto } from "./mailto";
+import { byAddress, mailto, mailtoOf } from "./mailto";
 import { PIECES } from "./Onboarding";
 import { type Answer, filing, type Open, restore } from "./ThreadList";
 
@@ -24,17 +24,57 @@ const frameHead = (images: boolean, dark: boolean, ownColors: boolean) => {
     `<style>:root{color-scheme:${dark ? "dark" : "light"}}html{overflow:hidden;background:${page}}` +
     // What is wider than the reader scrolls sideways here: the frame itself never scrolls.
     `body{margin:0;font:14px/1.5 system-ui,sans-serif;color:${text};padding:${ownColors ? 16 : 0}px;overflow-x:auto;overflow-y:hidden;overflow-wrap:anywhere}` +
-    `a{color:${link}}table,img{max-width:100%}img{height:auto}</style>`
+    `a{color:${link}}table,img{max-width:100%}img{height:auto}a[data-address]{color:inherit;text-decoration:none}a[data-address]:hover{text-decoration:underline}</style>`
   );
 };
 
 /** A link that was pressed, and where it is in the window. */
 interface Link {
   url: string;
+  /** What it says it is. */
+  text: string;
   at: DOMRect;
 }
 /** `null`: something else was pressed. */
 type OnLink = (link: Link | null) => void;
+
+/** Turns the addresses in the text of a message into links. The nodes are made here, so nothing in the text is read as HTML. */
+function linkAddresses(doc: Document) {
+  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+  const texts: Text[] = [];
+  while (walker.nextNode()) if (walker.currentNode.nodeValue!.includes("@") && !walker.currentNode.parentElement!.closest("a,style")) texts.push(walker.currentNode as Text);
+  for (const text of texts) {
+    const pieces = byAddress(text.data);
+    if (pieces.length === 1) continue;
+    text.replaceWith(...pieces.map((piece, i) => {
+      if (i % 2 === 0) return piece;
+      const link = doc.createElement("a");
+      link.href = mailtoOf(piece);
+      link.dataset.address = "";
+      link.textContent = piece;
+      return link;
+    }));
+  }
+}
+
+/** A text whose addresses can be pressed. Links and not buttons, so that they can be selected with the rest. */
+function Addresses({ text, onLink }: { text: string; onLink: OnLink }) {
+  return byAddress(text).map((piece, i) =>
+    i % 2 === 0 ? piece : (
+      <a
+        key={i}
+        href={mailtoOf(piece)}
+        draggable={false}
+        aria-haspopup="menu"
+        className="underline-offset-3 hover:text-foreground hover:underline"
+        onClick={(e) => { e.preventDefault(); onLink({ url: mailtoOf(piece), text: piece, at: e.currentTarget.getBoundingClientRect() }); }}
+        onAuxClick={(e) => e.preventDefault()}
+      >
+        {piece}
+      </a>
+    ),
+  );
+}
 
 function HtmlBody({ html, images, ownColors, onLink }: { html: string; images: boolean; ownColors: boolean; onLink: OnLink }) {
   const dark = useDark();
@@ -66,8 +106,9 @@ function HtmlBody({ html, images, ownColors, onLink }: { html: string; images: b
           event.preventDefault();
           const box = frame.getBoundingClientRect();
           const { x, y, width, height } = link.getBoundingClientRect();
-          latest.current({ url: link.href, at: new DOMRect(box.x + x, box.y + y, width, height) });
+          latest.current({ url: link.href, text: link.textContent, at: new DOMRect(box.x + x, box.y + y, width, height) });
         };
+        linkAddresses(doc);
         doc.addEventListener("pointerdown", () => latest.current(null));
         doc.addEventListener("click", follow);
         doc.addEventListener("auxclick", follow);
@@ -172,7 +213,7 @@ function Body({ account, initial, onLink }: { account: string; initial: Message;
         </div>
       )}
       {imageError && <p role="alert">{imageError}</p>}
-      {m.html ? <HtmlBody html={m.html} images={images} ownColors={m.ownColors} onLink={onLink} /> : <pre className="whitespace-pre-wrap font-sans leading-normal [overflow-wrap:anywhere]">{m.text}</pre>}
+      {m.html ? <HtmlBody html={m.html} images={images} ownColors={m.ownColors} onLink={onLink} /> : <pre className="whitespace-pre-wrap font-sans leading-normal [overflow-wrap:anywhere]">{m.text && <Addresses text={m.text} onLink={onLink} />}</pre>}
       <Attachments account={account} m={m} />
     </>
   );
@@ -308,6 +349,24 @@ export function Toolbar({ open, marked, acting, onChanged, onBatch, onAnswer, on
   );
 }
 
+/** Under the address that was pressed. It is written on top if the link said something else. */
+function AddressMenu({ link, start, onCompose, onSearch, onNote, onClose }: { link: Link; start: Start; onClose: () => void } & Pick<Props, "onCompose" | "onSearch" | "onNote">) {
+  const address = start.to.split(", ")[0];
+  return (
+    <MenuAt
+      at={link.at}
+      label={address}
+      heading={link.text.trim() !== address}
+      onClose={onClose}
+      groups={[[
+        { label: t("Copiar la dirección"), Icon: Copy, select: () => void navigator.clipboard.writeText(address).catch(() => onNote(t("No se pudo copiar la dirección"))) },
+        { label: t("Buscar sus correos"), Icon: Search, select: () => onSearch(address) },
+        { label: t("Escribirle un correo"), Icon: SquarePen, select: () => onCompose(start) },
+      ]]}
+    />
+  );
+}
+
 /** Over the link that was pressed: where it really goes, whole, and the button that opens it. */
 function LinkMenu({ link, onClose }: { link: Link; onClose: () => void }) {
   const [error, setError] = useState<string | null>(null);
@@ -372,6 +431,9 @@ interface Props {
   /** An action on the whole open conversation. */
   onAct: (action: Action) => void;
   onCompose: (start: Start) => void;
+  onSearch: (text: string) => void;
+  /** Says something for a while. */
+  onNote: (text: string) => void;
   /** What it says with nothing open. */
   idle: { title: string; note?: string };
   /** The form of the answer to this conversation, which goes under it. */
@@ -396,8 +458,7 @@ function Idle({ title, note }: Props["idle"]) {
 }
 
 const sender = (from: string) => from.replace(/\s*<[^<>]*>$/, "") || from;
-/** The address behind the name, if `sender` leaves it out. */
-const addressOf = (from: string) => (sender(from) === from ? "" : (/<([^<>]*)>$/.exec(from)?.[1] ?? ""));
+const addressOf = (from: string) => /<([^<>]*)>$/.exec(from)?.[1] ?? (from.includes("@") ? from : "");
 
 interface MessageProps {
   account: string;
@@ -432,9 +493,9 @@ function MessageView({ account, m, actions, acting, onCompose, onLink }: Message
             <span className={details ? "[overflow-wrap:anywhere]" : "truncate"}>{sender(m.from)}</span>
             <ChevronRight size={14} aria-hidden className={`shrink-0 text-subtle-foreground transition-transform duration-200 motion-reduce:transition-none ${details ? "rotate-90" : ""}`} />
           </button>
-          {details && addressOf(m.from) && <div className="text-subtle-foreground [overflow-wrap:anywhere]">{addressOf(m.from)}</div>}
+          {details && addressOf(m.from) && <div className="text-subtle-foreground [overflow-wrap:anywhere]"><Addresses text={addressOf(m.from)} onLink={onLink} /></div>}
           {m.to.length > 0 && (
-            <div className={`text-subtle-foreground [overflow-wrap:anywhere] ${details ? "" : "truncate"}`}>{t("Para: {people}", { people: m.to.join(", ") })}</div>
+            <div className={`text-subtle-foreground [overflow-wrap:anywhere] ${details ? "" : "truncate"}`}><Addresses text={t("Para: {people}", { people: m.to.join(", ") })} onLink={onLink} /></div>
           )}
           {details && <div className="text-subtle-foreground first-letter:uppercase">{longDate(m.date, "exact")}</div>}
         </div>
@@ -459,7 +520,7 @@ function MessageView({ account, m, actions, acting, onCompose, onLink }: Message
   );
 }
 
-export function Reader({ open, boxes, stamp, acting, onAct, onCompose, idle, reply, onBack }: Props) {
+export function Reader({ open, boxes, stamp, acting, onAct, onCompose, onSearch, onNote, idle, reply, onBack }: Props) {
   const [messages, setMessages] = useState<Message[] | null>(null);
   // Older read messages start folded; the latest and the unread ones start open.
   const [folded, setFolded] = useState<Set<string>>(new Set());
@@ -526,6 +587,7 @@ export function Reader({ open, boxes, stamp, acting, onAct, onCompose, idle, rep
     );
 
   const last = messages[messages.length - 1];
+  const writeTo = link && mailto(link.url, open.account);
   const labels = boxes.filter((b) => messages.some((m) => m.mailboxes.includes(b.id)));
   const actions: (MenuItem | false)[][] = [
     [
@@ -572,7 +634,7 @@ export function Reader({ open, boxes, stamp, acting, onAct, onCompose, idle, rep
           </button>
         ) : (
           <section key={m.id} id={`msg-${m.id}`} className={`px-10 py-3.5 ${m === last ? "" : "border-b border-border"}`}>
-            <MessageView account={open.account} m={m} actions={actions} acting={acting} onCompose={onCompose} onLink={(link) => { const start = link && mailto(link.url, open.account); if (start) onCompose(start); else setLink(link); }} />
+            <MessageView account={open.account} m={m} actions={actions} acting={acting} onCompose={onCompose} onLink={(link) => { const start = link && mailto(link.url, open.account); if (start && !start.to) onCompose(start); else setLink(link); }} />
           </section>
         ),
       )}
@@ -586,7 +648,9 @@ export function Reader({ open, boxes, stamp, acting, onAct, onCompose, idle, rep
           <Reply size={15} aria-hidden />{t("Escribe una respuesta…")}
         </button>
       )}
-      {link && <LinkMenu key={`${link.url}/${link.at.y}`} link={link} onClose={() => setLink(null)} />}
+      {link && (writeTo
+        ? <AddressMenu link={link} start={writeTo} onCompose={onCompose} onSearch={onSearch} onNote={onNote} onClose={() => setLink(null)} />
+        : <LinkMenu key={`${link.url}/${link.at.y}`} link={link} onClose={() => setLink(null)} />)}
     </article>
   );
 }
