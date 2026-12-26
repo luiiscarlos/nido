@@ -104,6 +104,7 @@ fn read(path: &Path) -> Option<FileMessage> {
         return None;
     }
     let header = MessageHeader {
+        verified: false,
         key: MessageKey {
             account: AccountId(String::new()),
             id: "file".into(),

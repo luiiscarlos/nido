@@ -148,6 +148,7 @@ impl<A: Authenticator + Send + Sync> ImapBackend<A> {
         });
         let thread_id = thread_of(&h.references, None, h.message_id.as_deref());
         Some(MessageHeader {
+            verified: false,
             key: self.key(folder, validity, uid),
             mailboxes: vec![folder.to_string()],
             date: f.internal_date().map(|d| d.timestamp()),

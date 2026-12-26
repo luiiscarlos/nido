@@ -951,6 +951,7 @@ function App() {
         {(!draft || inline) && accounts?.length !== 0 && (open || !file) && (
           <Reader
             open={open}
+            photos={photos}
             boxes={groups.flatMap((g) => g.boxes)}
             stamp={stamp}
             acting={acting}

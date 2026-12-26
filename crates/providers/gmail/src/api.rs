@@ -22,11 +22,13 @@ use serde::de::DeserializeOwned;
 
 use crate::photos;
 use crate::query::to_gmail;
+use crate::sender::verified;
 
 const BASE_URL: &str = "https://gmail.googleapis.com/gmail/v1/users/me";
 /// Cada cabecera es una petición de 20 unidades de cuota, de 6.000 por minuto.
 const PAGE_SIZE: &str = "50";
-const HEADERS: [&str; 7] = [
+const HEADERS: [&str; 8] = [
+    "Authentication-Results",
     "From",
     "Reply-To",
     "To",
@@ -660,13 +662,20 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
     fn header(&self, meta: MessageMeta) -> MessageHeader {
         let fields = meta.payload.map(|p| p.headers).unwrap_or_default();
         let h = nido_mail::mime::parse_headers(fields.iter().map(|h| (&*h.name, &*h.value)));
-        self.header_with(
+        let results = fields
+            .iter()
+            .find(|h| h.name.eq_ignore_ascii_case("Authentication-Results"))
+            .map_or("", |h| &h.value);
+        let from = h.from.as_ref().map_or("", |a| &a.email);
+        let verified = verified(results, from);
+        let header = self.header_with(
             meta.id,
             meta.label_ids,
             meta.internal_date,
             (meta.thread_id, meta.snippet, meta.size_estimate),
             h,
-        )
+        );
+        MessageHeader { verified, ..header }
     }
 
     fn header_with(
@@ -686,6 +695,7 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
             answered: false,
         };
         MessageHeader {
+            verified: false,
             key: self.key(id),
             // Fecha de recepción de Gmail, en milisegundos; la cabecera Date la pone el remitente.
             date: internal_date

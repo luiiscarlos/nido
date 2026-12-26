@@ -102,6 +102,7 @@ mod tests {
 
     fn header(id: &str) -> MessageHeader {
         MessageHeader {
+            verified: false,
             thread_id: None,
             snippet: None,
             size: None,

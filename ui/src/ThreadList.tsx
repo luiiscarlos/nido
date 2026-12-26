@@ -195,7 +195,7 @@ function Row({ menu, t, bare, selected, pinned, snippet, photos, wide, query, or
         {unread && !selecting && (
           <span role="img" aria-label={tr("No leída")} className="absolute left-[21px] top-[18px] size-2 rounded-full bg-primary" />
         )}
-        {photos && <Avatar from={t.from} photo={t.photo} className={wide ? "size-7 text-xs" : "absolute left-10 top-3.5 size-9 text-sm"} />}
+        {photos && <Avatar from={t.from} photo={t.photo} kind={t.kind} className={wide ? "size-7 text-xs" : "absolute left-10 top-3.5 size-9 text-sm"} />}
         {wide ? (
           <>
             <span className="w-[200px] shrink-0 truncate font-[660]"><Marked text={t.from} query={query} /></span>
@@ -476,10 +476,8 @@ export function ThreadList(props: Props) {
             }}
             className="min-w-0 flex-1 text-foreground outline-none! placeholder:text-subtle-foreground"
           />
-          {props.query ? (
+          {props.query && (
             <button type="button" aria-label={tr("Borrar la búsqueda")} title={tr("Borrar la búsqueda")} className="-mr-2 grid size-7 shrink-0 place-items-center rounded-full text-foreground hover:bg-accent" onClick={() => { props.onQuery(""); search.current?.focus(); }}><X size={15} strokeWidth={1.7} aria-hidden /></button>
-          ) : (
-            <kbd className="rounded border border-accent px-1.5 font-sans text-[11px] group-focus-within/search:hidden">Ctrl K</kbd>
           )}
         </form>
         {help && <SearchHelp box={box} list={words} onPick={write} onClose={() => setHelp(false)} />}

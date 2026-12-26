@@ -3,6 +3,7 @@
 mod api;
 mod photos;
 mod query;
+mod sender;
 
 pub use api::GmailBackend;
 use nido_domain::error::{Error, Result};

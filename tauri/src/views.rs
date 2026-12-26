@@ -2,6 +2,7 @@
 //! that comes from outside (senders, subjects, snippets) is cleaned here, once, before it leaves Rust.
 
 use nido_app::compose::{knows_reply_to, reply_all, reply_to};
+use nido_app::senders::kind;
 use nido_app::text::{body_text, has_own_colors, printable, sanitize_html};
 use nido_domain::model::{
     AccountId, Address, Mailbox, MailboxRole, MessageHeader, Scope, SmartMailbox, SortBy,
@@ -497,6 +498,8 @@ pub struct ThreadDto {
     pub from: String,
     /// Of who sent the latest message, as a `data:` address.
     pub photo: Option<String>,
+    /// What kind of sender it is (`nido_app::senders`), for its icon.
+    pub kind: Option<&'static str>,
     /// Address of the other side: the first participant who is not the account itself.
     pub address: String,
     pub subject: String,
@@ -625,6 +628,7 @@ fn thread_dto(t: &ThreadSummary) -> ThreadDto {
         message: t.latest.key.id.clone(),
         from,
         photo: None,
+        kind: kind(&t.latest),
         address,
         subject: printable(t.latest.subject.as_deref().unwrap_or("")),
         snippet: printable(t.latest.snippet.as_deref().unwrap_or("")),
@@ -654,6 +658,7 @@ pub struct MessageDto {
     pub from: String,
     /// As in `ThreadDto`. Never for a message that is not from an account.
     pub photo: Option<String>,
+    pub kind: Option<&'static str>,
     pub to: Vec<String>,
     #[serde(flatten)]
     pub reply: ReplyDto,
@@ -689,6 +694,7 @@ pub fn message_dto(h: &MessageHeader, body: Option<&StoredMessage>, images: bool
         id: h.key.id.clone(),
         from: h.from.as_ref().map(who).unwrap_or_default(),
         photo: None,
+        kind: kind(h),
         to: h.to.iter().map(who).collect(),
         reply: reply_dto(h),
         date: h.date,
@@ -728,6 +734,7 @@ mod tests {
         ThreadSummary {
             id: "t1".into(),
             latest: MessageHeader {
+                verified: false,
                 key: MessageKey {
                     account: AccountId("a".into()),
                     id: "m1".into(),

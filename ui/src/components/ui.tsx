@@ -2,7 +2,8 @@
 import { t } from "../i18n";
 import { initial } from "../format";
 import { AlertDialog, ContextMenu, DropdownMenu, Switch, Tooltip } from "radix-ui";
-import { Check, type LucideProps, Tag } from "lucide-react";
+import { Building2, Car, Check, Clapperboard, Cloud, Code, CreditCard, Gamepad2, GraduationCap, Landmark, type LucideProps, Music, Newspaper, Package, Plane, Plug, ShoppingBag, Tag, Users, Utensils } from "lucide-react";
+import type { SenderKind } from "../api";
 import { type ComponentProps, type ComponentType, type ReactNode, type RefObject, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -40,9 +41,9 @@ export function IconButton({ label, ...props }: { label: string } & ComponentPro
   );
 }
 
-/** The icon of a label, in its colour. The outline takes some of the text's, so that black shows on dark and white on light. */
+/** The icon of a label, with its lines in its colour: lighter or darker if it would not show on this theme, like black on dark. */
 export const LabelIcon = ({ color, ...props }: LucideProps) => (
-  <Tag aria-hidden {...props} {...(color && { fill: color, style: { color: `color-mix(in oklab, ${color} 50%, var(--foreground))` } })} />
+  <Tag aria-hidden {...props} {...(color && { style: { color: `oklch(from ${color} clamp(var(--line-min), l, var(--line-max)) c h)` } })} />
 );
 
 export function Toggle({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange?: (on: boolean) => void }) {
@@ -276,9 +277,15 @@ export function Confirm({ title, children, action, destructive, onConfirm, onClo
   );
 }
 
-/** Who sent something: their photo, if the account has it, or their initial. */
-export function Avatar({ from, photo, className }: { from: string; photo: string | null; className: string }) {
+const kinds: Record<SenderKind, ComponentType<LucideProps>> = {
+  shop: ShoppingBag, music: Music, video: Clapperboard, bank: Landmark, payment: CreditCard, travel: Plane, transport: Car, delivery: Package, food: Utensils,
+  social: Users, code: Code, cloud: Cloud, games: Gamepad2, news: Newspaper, public: Building2, utility: Plug, learning: GraduationCap,
+};
+
+/** Who sent something: their photo, if the account has it, the icon of their kind or their initial. */
+export function Avatar({ from, photo, kind, className }: { from: string; photo: string | null; kind: SenderKind | null; className: string }) {
+  const Icon = kind && kinds[kind];
   return photo
     ? <img src={photo} alt="" draggable={false} className={`shrink-0 rounded-full object-cover ${className}`} />
-    : <span aria-hidden className={`grid shrink-0 place-items-center rounded-full bg-secondary font-semibold ${className}`}>{initial(from)}</span>;
+    : <span aria-hidden className={`grid shrink-0 place-items-center rounded-full bg-secondary font-semibold ${className}`}>{Icon ? <Icon strokeWidth={1.7} className="size-[45%]" /> : initial(from)}</span>;
 }

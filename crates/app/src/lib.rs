@@ -11,6 +11,7 @@ pub mod photos;
 pub mod prefetch;
 pub mod read;
 pub mod search;
+pub mod senders;
 pub mod signatures;
 pub mod spelling;
 pub mod sync;

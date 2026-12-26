@@ -444,6 +444,8 @@ export function Slot({ host, className }: { host: HTMLElement; className: string
 
 interface Props {
   open: Open | null;
+  /** Icons in place of the initials of the senders that have one. */
+  photos: boolean;
   /** The mailboxes of every account, for the names of the labels. */
   boxes: View[];
   /** Changes after every action: the labels may be others. */
@@ -484,6 +486,8 @@ const addressOf = (from: string) => /<([^<>]*)>$/.exec(from)?.[1] ?? (from.inclu
 interface MessageProps {
   account: Source;
   m: Message;
+  /** "Contact photos" is on. */
+  icons?: boolean;
   /** What its menu offers for the whole conversation. */
   actions: (MenuItem | false)[][];
   acting: boolean;
@@ -491,7 +495,7 @@ interface MessageProps {
   onLink: OnLink;
 }
 
-function MessageView({ account, m, actions, acting, onCompose, onLink }: MessageProps) {
+function MessageView({ account, m, icons, actions, acting, onCompose, onLink }: MessageProps) {
   const [details, setDetails] = useState(false);
   const [full, setFull] = useState(m);
   // Only in dark, where a message can be hard to read either way. For this message, while it is open.
@@ -529,7 +533,7 @@ function MessageView({ account, m, actions, acting, onCompose, onLink }: Message
     <>
       <header className="mb-4 flex flex-wrap items-start gap-x-3 gap-y-1">
         <div className="flex min-w-[220px] flex-1 items-start gap-3">
-        <Avatar from={m.from} photo={m.photo} className="mt-[1.5px] size-9 text-[14px]" />
+        <Avatar from={m.from} photo={m.photo} kind={icons ? m.kind : null} className="mt-[1.5px] size-9 text-[14px]" />
         <div className="min-w-0 flex-1 text-[13px] leading-[19.5px]">
           <button className="flex max-w-full items-center gap-1 text-left font-semibold" aria-expanded={details} onClick={() => setDetails((d) => !d)}>
             <span className={details ? "[overflow-wrap:anywhere]" : "truncate"}>{sender(m.from)}</span>
@@ -563,7 +567,7 @@ function MessageView({ account, m, actions, acting, onCompose, onLink }: Message
   );
 }
 
-export function Reader({ open, boxes, stamp, acting, onAct, onCompose, onSearch, onNote, idle, reply, onBack }: Props) {
+export function Reader({ open, photos, boxes, stamp, acting, onAct, onCompose, onSearch, onNote, idle, reply, onBack }: Props) {
   const [messages, setMessages] = useState<Message[] | null>(null);
   // Older read messages start folded; the latest and the unread ones start open.
   const [folded, setFolded] = useState<Set<string>>(new Set());
@@ -684,7 +688,7 @@ export function Reader({ open, boxes, stamp, acting, onAct, onCompose, onSearch,
           </button>
         ) : (
           <section key={m.id} id={`msg-${m.id}`} className={`px-10 py-3.5 ${m === last ? "" : "border-b border-border"}`}>
-            <MessageView account={open.account} m={m} actions={actions} acting={acting} onCompose={onCompose} onLink={(link) => { const start = link && mailto(link.url, open.account); if (start && !start.to) onCompose(start); else setLink(link); }} />
+            <MessageView account={open.account} m={m} icons={photos} actions={actions} acting={acting} onCompose={onCompose} onLink={(link) => { const start = link && mailto(link.url, open.account); if (start && !start.to) onCompose(start); else setLink(link); }} />
           </section>
         ),
       )}

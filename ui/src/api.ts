@@ -46,6 +46,8 @@ export interface Thread {
   from: string;
   /** Of who sent the latest message, as a `data:` address. */
   photo: string | null;
+  /** What kind of sender it is, if it is known and confirmed. */
+  kind: SenderKind | null;
   /** Address of the other side of the conversation; may be empty. */
   address: string;
   subject: string;
@@ -109,6 +111,9 @@ export interface Recipients {
   replyKnown: boolean;
 }
 
+/** As in `crates/app/src/senders.rs`. */
+export type SenderKind = "shop" | "music" | "video" | "bank" | "payment" | "travel" | "transport" | "delivery" | "food" | "social" | "code" | "cloud" | "games" | "news" | "public" | "utility" | "learning";
+
 export interface FileMessage {
   /** What it is asked for by. */
   n: number;
@@ -122,6 +127,7 @@ export interface Message extends Recipients {
   from: string;
   /** `data:` address. */
   photo: string | null;
+  kind: SenderKind | null;
   to: string[];
   date: number | null;
   subject: string;
