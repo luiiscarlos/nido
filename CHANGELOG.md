@@ -5,6 +5,7 @@ Newest first. Each published version has its `v*` tag and its page on GitHub *Re
 ## 0.2.3 (unreleased)
 
 ### New
+- Closing Nido to the icon next to the clock now closes its window for real instead of hiding it. Mail still arrives, goes out and is announced every minute; the icon opens a fresh window.
 - Undo send: after pressing Send the message is held for a few seconds (5 by default; 10, 30, 60 or none in Settings → Writing) and a floating notice offers "Undo" to bring it back to the editor, with a line showing the time left.
 - Signatures: several per account with formatting, one of them the default. Write them in Settings → Signatures; new messages, replies and forwards start with the default one, and the "Signature" menu next to "Attach" changes or removes it. It goes under what you wrote, above the quoted message.
 - Signature templates: a new signature can start from a template (simple, classic, compact or featured). Pick one, fill in your name, job title, company, phone, email and website, and see the result as you type; it is saved as an ordinary signature that you can still edit by hand.
