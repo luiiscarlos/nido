@@ -3,9 +3,14 @@
 use tauri::plugin::{Builder, TauriPlugin};
 use tauri::{Manager, Runtime, Url};
 
+use crate::print;
+
 pub fn guard<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("navigation")
         .on_navigation(|webview, url| {
+            if print::number(webview.label()).is_some() {
+                return print::own_page(url);
+            }
             let dev = webview.config().build.dev_url.as_ref();
             own_page(url, dev.filter(|_| tauri::is_dev()))
         })

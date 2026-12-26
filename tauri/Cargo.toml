@@ -14,6 +14,15 @@ tauri-build = { version = "2", features = [] }
 
 [target.'cfg(windows)'.dependencies]
 tauri-winrt-notification = "0.8"
+# The same versions that Tauri uses, to talk to its WebView2.
+webview2-com = "0.39"
+windows = { version = "0.62", features = [
+    "Data_Pdf",
+    "Storage_Streams",
+    "Win32_Globalization",
+    "Win32_Graphics_Printing",
+    "Win32_System_Com",
+] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 notify-rust = "4"

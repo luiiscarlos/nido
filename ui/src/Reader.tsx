@@ -10,7 +10,7 @@ import { useDark } from "./preferences";
 import { LabelsAt } from "./LabelMenu";
 import { byAddress, mailto, mailtoOf } from "./mailto";
 import { smoothWheel } from "./smoothScroll";
-import { printMessage } from "./print";
+import { PrintDialog } from "./PrintDialog";
 import { PIECES } from "./Onboarding";
 import { type Answer, filing, type Open, restore } from "./ThreadList";
 
@@ -503,7 +503,8 @@ function MessageView({ account, m, icons, actions, acting, onCompose, onLink }: 
   const [flip, setFlip] = useState(false);
   const flipped = dark && flip;
   const here = full.html !== null || full.text !== null;
-  const print = here && { label: t("Imprimir…"), Icon: Printer, select: () => printMessage(full) };
+  const print = here && { label: t("Imprimir…"), Icon: Printer, opens: true, select: () => setPrinting(true) };
+  const [printing, setPrinting] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
   const download = typeof account === "string" && { label: t("Descargar como .eml"), Icon: FileDown, select: () => {
     setSaved(t("Descargando el mensaje…"));
@@ -561,6 +562,7 @@ function MessageView({ account, m, icons, actions, acting, onCompose, onLink }: 
         </div>
       </header>
       {error && <p role="alert" className="pb-3 text-[13px]">{error}</p>}
+      {printing && <PrintDialog m={full} onDone={setSaved} onClose={() => setPrinting(false)} />}
       {saved && <p role="status" className="pb-3 text-[13px] text-muted-foreground">{saved}</p>}
       <Body account={account} initial={m} m={full} setM={setFull} flipped={flipped} onLink={onLink} />
     </>
