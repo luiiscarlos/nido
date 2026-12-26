@@ -10,6 +10,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] Imprimir un correo desde el menú «⋯» del mensaje, sin cargar al imprimir las imágenes remotas que estén bloqueadas
 - [ ] Descargar un correo como archivo `.eml` desde el menú «⋯» del mensaje (reutilizar `fetch_original`, el de «Reenviar como adjunto»)
 - [ ] Marcar correos con una bandera («flagged») y poder verlos juntos. Antes, decidir con Luis en qué se diferencia de «Destacar»: en IMAP la estrella ya se guarda como `\Flagged`, y Gmail no tiene una bandera aparte
+- [ ] Saltar a una fecha en la lista de correo: opción en el menú «⋯» de la lista que abre un calendario y lleva a los correos de ese día (diseño en el artefacto)
 
 ## Hechas
 
