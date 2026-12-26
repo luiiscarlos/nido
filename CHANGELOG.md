@@ -32,6 +32,7 @@ Newest first. Each published version has its `v*` tag and its page on GitHub *Re
 - The outbox looks like the mail list and says when each message was put there.
 - The button to stop a sync is in the "Sync" row of the sidebar, and no longer in the options menu.
 - With several accounts, the options menu of the list switches between all of them and the inbox of one (Ctrl+1 for all, Ctrl+2 for the first, and so on). It can also show the initial of the sender on every row ("Contact photos", off by default).
+- The mouse wheel scrolls smoothly. It can be turned off in Settings → Appearance, and it is off with reduced motion in the system.
 - Pressing an address in a message, in its text or in who sent it and to whom, offers to copy it, search its mail or write to it.
 - Pressing the name of a sender shows the address, the recipients and the full date under it. Each row of the list ends in an arrow.
 - With nothing open, the reader asks you to select a message, or says what you are looking at. The search boxes have a button to clear them.

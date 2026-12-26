@@ -720,6 +720,8 @@ function App() {
         onPane={appearance.setPane}
         snippet={appearance.snippet}
         onSnippet={appearance.setSnippet}
+        smooth={appearance.smooth}
+        onSmooth={appearance.setSmooth}
         views={views}
         hidden={hidden}
         onHidden={hide}

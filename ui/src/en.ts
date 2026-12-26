@@ -316,6 +316,8 @@ export const en = {
   Abajo: "Bottom",
   Oculto: "Hidden",
   Lista: "List",
+  "Desplazamiento suave": "Smooth scrolling",
+  "La rueda del ratón se desliza en lugar de saltar.": "The mouse wheel glides instead of jumping.",
   "Extracto en la lista": "Preview in the list",
   "El principio del mensaje, junto al asunto.": "The beginning of the message, next to the subject.",
   "Barra lateral": "Sidebar",

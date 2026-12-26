@@ -25,7 +25,7 @@ const tabs: { id: Tab; name: Text; group: Group; icon: LucideIcon; items: Text[]
   { id: "reading", name: "Lectura", group: "Correo", icon: BookOpen, items: ["Marcar como leído", "Avisos de correo nuevo"] },
   { id: "writing", name: "Redacción", group: "Correo", icon: PenLine, items: ["Revisar la ortografía", "Corregir al escribir", "Idioma de los mensajes", "Deshacer el envío", ...(windows ? (["Programa de correo predeterminado"] as const) : [])] },
   { id: "privacy", name: "Privacidad", group: "Correo", icon: Shield, items: ["Bloquear imágenes remotas", "Confirmar antes de abrir un enlace"] },
-  { id: "appearance", name: "Apariencia", group: "Interfaz", icon: Sun, items: ["Idioma de la app", "Formato de hora", "Tema", "Panel de lectura", "Al cerrar la ventana", "Extracto en la lista"] },
+  { id: "appearance", name: "Apariencia", group: "Interfaz", icon: Sun, items: ["Idioma de la app", "Formato de hora", "Tema", "Panel de lectura", "Al cerrar la ventana", "Desplazamiento suave", "Extracto en la lista"] },
   { id: "about", name: "Acerca de", group: "Interfaz", icon: Info, items: ["Versión", "Licencias de terceros"] },
 ];
 const groups: Group[] = ["Correo", "Interfaz"];
@@ -212,6 +212,8 @@ interface Props {
   onPane: (pane: Pane) => void;
   snippet: boolean;
   onSnippet: (on: boolean) => void;
+  smooth: boolean;
+  onSmooth: (on: boolean) => void;
   views: View[];
   hidden: string[];
   onHidden: (ids: string[]) => void;
@@ -511,6 +513,9 @@ export function Settings(p: Props) {
                     <Radios label={t("Al cerrar la ventana")} options={closings.map((o) => ({ ...o, name: t(o.name) }))} value={p.closing} onChange={p.onClosing} className="h-7 whitespace-nowrap rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground">
                       {(o) => o.name}
                     </Radios>
+                  </Row>
+                  <Row name={t("Desplazamiento suave")} description={t("La rueda del ratón se desliza en lugar de saltar.")}>
+                    <Toggle label={t("Desplazamiento suave")} checked={p.smooth} onChange={p.onSmooth} />
                   </Row>
                 </Section>
                 <Section title={t("Lista")}>

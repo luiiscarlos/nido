@@ -9,6 +9,7 @@ import { IconButton, Menu, MenuAt, type MenuItem, btn } from "./components/ui";
 import { useDark } from "./preferences";
 import { LabelsAt } from "./LabelMenu";
 import { byAddress, mailto, mailtoOf } from "./mailto";
+import { smoothWheel } from "./smoothScroll";
 import { PIECES } from "./Onboarding";
 import { type Answer, filing, type Open, restore } from "./ThreadList";
 
@@ -113,6 +114,7 @@ function HtmlBody({ html, images, ownColors, onLink }: { html: string; images: b
         doc.addEventListener("click", follow);
         doc.addEventListener("auxclick", follow);
         // The window does not see what happens in here.
+        doc.addEventListener("wheel", (event) => smoothWheel(event, frame), { passive: false });
         doc.addEventListener("contextmenu", (event) => event.preventDefault());
         // Plus the sideways scroll bar, when there is one.
         const fit = () => setHeight(doc.body.scrollHeight + doc.body.offsetHeight - doc.body.clientHeight);
