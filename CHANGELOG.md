@@ -22,6 +22,8 @@ Newest first. Each published version has its `v*` tag and its page on GitHub *Re
 - Nido can be the program for mail links on Windows: the installer lists it among the programs that open `mailto:` links, and Settings → Writing → Default mail program opens the Windows page where you choose it. A link opened from a web page or another program starts Nido (or reaches the one that is open) with a new message filled in. You need to install this version for Windows to list it.
 - Opening a message from the list while you are writing one: if you have written something, it is kept as a draft and the message opens, with a notice that offers "Back"; if there is nothing written, the composer just closes. Before, the message did not open until you closed the composer.
 
+- The menu of a message has "Print…", with who sent it, to whom and when, and "Download as .eml", which saves the message as it was received in Downloads. Pictures that are blocked are not loaded to print it. Menus no longer scroll when they fit in the window.
+
 ### Changes
 - Replying and forwarding happen under the conversation, with the whole composer, instead of taking the pane; the conversation stays in sight. Reply, Reply all and Forward are now at the top, before Archive.
 - The mailboxes are organised in the sidebar itself: "Edit" turns each one into a tick box with a grip, and the accounts can be reordered too. New installations start with All inboxes, Unread, Sent, Drafts and Trash; the rest can be turned on there. If you had never chosen which ones to show, you will see this shorter list as well.
@@ -33,6 +35,7 @@ Newest first. Each published version has its `v*` tag and its page on GitHub *Re
 - The button to stop a sync is in the "Sync" row of the sidebar, and no longer in the options menu.
 - With several accounts, the options menu of the list switches between all of them and the inbox of one (Ctrl+1 for all, Ctrl+2 for the first, and so on). It can also show the initial of the sender on every row ("Contact photos", off by default).
 - "Select all" ticks every conversation of the view, not only the loaded ones. An action on many of them shows how far it has got and can be stopped, also with Esc; what was not reached stays ticked.
+- With Nido in dark, the menu of a message can show it on a light background, or darken one that comes with its own colours. It is for that message, while it is open.
 - The mouse wheel scrolls smoothly. It can be turned off in Settings → Appearance, and it is off with reduced motion in the system.
 - Pressing an address in a message, in its text or in who sent it and to whom, offers to copy it, search its mail or write to it.
 - Pressing the name of a sender shows the address, the recipients and the full date under it. Each row of the list ends in an arrow.

@@ -13,7 +13,7 @@ use nido_domain::model::{
 };
 use nido_domain::ports::{Authenticator, MailBackend, MailDrafts, MailSender};
 use nido_mail::build::{build_draft, build_message};
-use nido_mail::mime::{Headers, parse_message, without_bcc};
+use nido_mail::mime::{Headers, parse_message, safe_filename, without_bcc};
 use tokio::sync::{Mutex, MutexGuard};
 
 use crate::conn::{self, Sess, failure};
@@ -649,9 +649,11 @@ impl<A: Authenticator + Send + Sync> MailBackend for ImapBackend<A> {
     }
 
     async fn fetch_original(&self, key: &MessageKey) -> Result<Attachment> {
-        let (_, raw) = self.fetch_full(key).await?;
+        let (message, raw) = self.fetch_full(key).await?;
+        let subject = message.header.subject.unwrap_or_default();
+        let name = safe_filename(&subject).unwrap_or_else(|| "message".into());
         Ok(Attachment {
-            filename: Some("message.eml".into()),
+            filename: Some(format!("{name}.eml")),
             content_type: "message/rfc822".into(),
             data: without_bcc(&raw),
         })
@@ -1225,6 +1227,18 @@ mod tests {
                 ("Sent", Some(MailboxRole::Sent))
             ]
         );
+    }
+
+    #[tokio::test]
+    async fn the_original_message_is_named_after_its_subject() {
+        let (port, _, _) = serve(two_folders()).await;
+        let b = backend(port);
+        let page = b.sync(None).await.unwrap();
+        let wanted = |h: &&MessageHeader| h.subject.as_deref() == Some("dos");
+        let key = &page.changed.iter().find(wanted).unwrap().key;
+        let file = b.fetch_original(key).await.unwrap();
+        assert_eq!(file.filename.as_deref(), Some("dos.eml"));
+        assert!(file.data.ends_with(b"cuerpo 2\r\n"));
     }
 
     #[tokio::test]

@@ -1,31 +1,34 @@
 import { t, viewName } from "./i18n";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Popover } from "radix-ui";
 import { type Action, type Mailbox, type Message, type View, api } from "./api";
 import { initial, longDate, size } from "./format";
 import { type Start, forwardAttachedOf, forwardOf, replyAllTo, replyTo, resume } from "./Composer";
-import { Archive, ArchiveX, ArrowLeft, Bell, BellOff, ChevronDown, ChevronRight, Copy, Ellipsis, File, FolderInput, Forward, OctagonAlert, Paperclip, PenLine, Pin, PinOff, Reply, ReplyAll, Search, SquarePen, Star, StarOff, Tag, Trash2 } from "lucide-react";
+import { Archive, ArchiveX, ArrowLeft, Bell, BellOff, ChevronDown, ChevronRight, Copy, Ellipsis, File, FileDown, FolderInput, Forward, Moon, OctagonAlert, Paperclip, PenLine, Pin, PinOff, Printer, Reply, ReplyAll, Search, SquarePen, Star, StarOff, Sun, Tag, Trash2 } from "lucide-react";
 import { IconButton, Menu, MenuAt, type MenuItem, btn } from "./components/ui";
 import { useDark } from "./preferences";
 import { LabelsAt } from "./LabelMenu";
 import { byAddress, mailto, mailtoOf } from "./mailto";
 import { smoothWheel } from "./smoothScroll";
+import { printMessage } from "./print";
 import { PIECES } from "./Onboarding";
 import { type Answer, filing, type Open, restore } from "./ThreadList";
 
 // No scripts, no network, no navigation: only what `sanitize_html` left. `allow-same-origin` (without
 // scripts) lets us read the height to fit the frame; it cannot run anything.
 // NEVER add `allow-scripts` next to `allow-same-origin`: the frame would then have the app's origin.
+const frameHead = (images: boolean, style: string) =>
+  `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'${images ? "; img-src https:" : ""}"><style>${style}</style>`;
+
 // A message without colours of its own takes the theme's; one that has them keeps them, on a light page.
-const frameHead = (images: boolean, dark: boolean, ownColors: boolean) => {
+const frameStyle = (dark: boolean, ownColors: boolean) => {
   const [text, link, page] = dark && !ownColors ? ["#ececec", "#82a7cc", "transparent"] : ["#1a1a1a", "#2a5db0", ownColors ? "#ffffff" : "transparent"];
   return (
-    `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'${images ? "; img-src https:" : ""}">` +
     // The frame is see-through only if its colour scheme is the one of the window.
-    `<style>:root{color-scheme:${dark ? "dark" : "light"}}html{overflow:hidden;background:${page}}` +
+    `:root{color-scheme:${dark ? "dark" : "light"}}html{overflow:hidden;background:${page}}` +
     // What is wider than the reader scrolls sideways here: the frame itself never scrolls.
     `body{margin:0;font:14px/1.5 system-ui,sans-serif;color:${text};padding:${ownColors ? 16 : 0}px;overflow-x:auto;overflow-y:hidden;overflow-wrap:anywhere}` +
-    `a{color:${link}}table,img{max-width:100%}img{height:auto}a[data-address]{color:inherit;text-decoration:none}a[data-address]:hover{text-decoration:underline}</style>`
+    `a{color:${link}}table,img{max-width:100%}img{height:auto}a[data-address]{color:inherit;text-decoration:none}a[data-address]:hover{text-decoration:underline}`
   );
 };
 
@@ -80,8 +83,19 @@ function Addresses({ text, onLink }: { text: string; onLink: OnLink }) {
   );
 }
 
-function HtmlBody({ html, images, ownColors, onLink }: { html: string; images: boolean; ownColors: boolean; onLink: OnLink }) {
+/** `flipped`: with the app in dark, the other way round: a light page, or the light page of the message darkened. */
+function HtmlBody({ html, images, ownColors, flipped, onLink }: { html: string; images: boolean; ownColors: boolean; flipped: boolean; onLink: OnLink }) {
   const dark = useDark();
+  // White comes out as the background of the app. The pictures are turned back inside.
+  const turned = ownColors && flipped ? "invert(.9) hue-rotate(180deg)" : undefined;
+  const style = frameStyle(dark, ownColors || flipped) + (turned ? "img{filter:invert(1) hue-rotate(180deg)}" : "");
+  // Without `style`: a new document would ask the sender for the pictures again. It is changed in the one already there.
+  const source = useMemo(() => frameHead(images, style) + html, [html, images]);
+  const frame = useRef<HTMLIFrameElement>(null);
+  // The first one is ours: the ones of the message were taken out.
+  const paint = useRef(() => {});
+  paint.current = () => { const ours = frame.current?.contentDocument?.querySelector("style"); if (ours) ours.textContent = style; };
+  useEffect(() => paint.current(), [style]);
   // The frame listens from its load on: it has to reach the latest one.
   const latest = useRef(onLink);
   latest.current = onLink;
@@ -91,18 +105,21 @@ function HtmlBody({ html, images, ownColors, onLink }: { html: string; images: b
   useEffect(() => () => observer.current?.disconnect(), []);
   return (
     <iframe
+      ref={frame}
       title={t("Contenido del mensaje")}
       sandbox="allow-same-origin"
       scrolling="no"
       referrerPolicy="no-referrer"
-      srcDoc={frameHead(images, dark, ownColors) + html}
+      srcDoc={source}
       className={`block w-full transition-opacity duration-[120ms] motion-reduce:transition-none ${ready ? "opacity-100" : "opacity-0"}`}
-      style={{ height, colorScheme: dark ? "dark" : "light" }}
+      style={{ height, colorScheme: dark ? "dark" : "light", filter: turned }}
       onLoad={(e) => {
         setReady(true);
         const frame = e.currentTarget;
         const doc = frame.contentDocument;
         if (!doc) return;
+        // It may have changed while this was loading.
+        paint.current();
         const made = linkAddresses(doc);
         // Links never navigate the frame: the person is asked and they open outside.
         const follow = (event: MouseEvent) => {
@@ -163,8 +180,8 @@ function Attachments({ account, m }: { account: string; m: Message }) {
   );
 }
 
-function Body({ account, initial, onLink }: { account: string; initial: Message; onLink: OnLink }) {
-  const [m, setM] = useState(initial);
+/** `m`: `initial`, or the whole message once it is here (`setM`). */
+function Body({ account, initial, m, setM, flipped, onLink }: { account: string; initial: Message; m: Message; setM: (m: Message) => void; flipped: boolean; onLink: OnLink }) {
   const [images, setImages] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
   const showImages = () =>
@@ -218,7 +235,7 @@ function Body({ account, initial, onLink }: { account: string; initial: Message;
         </div>
       )}
       {imageError && <p role="alert">{imageError}</p>}
-      {m.html ? <HtmlBody html={m.html} images={images} ownColors={m.ownColors} onLink={onLink} /> : <pre className="whitespace-pre-wrap font-sans leading-normal [overflow-wrap:anywhere]">{m.text && <Addresses text={m.text} onLink={onLink} />}</pre>}
+      {m.html ? <HtmlBody html={m.html} images={images} ownColors={m.ownColors} flipped={flipped} onLink={onLink} /> : <pre data-theme={flipped ? "light" : undefined} className={`${flipped ? "bg-background p-4 text-foreground" : ""} whitespace-pre-wrap font-sans leading-normal [overflow-wrap:anywhere]`}>{m.text && <Addresses text={m.text} onLink={onLink} />}</pre>}
       <Attachments account={account} m={m} />
     </>
   );
@@ -474,6 +491,23 @@ interface MessageProps {
 
 function MessageView({ account, m, actions, acting, onCompose, onLink }: MessageProps) {
   const [details, setDetails] = useState(false);
+  const [full, setFull] = useState(m);
+  // Only in dark, where a message can be hard to read either way. For this message, while it is open.
+  const dark = useDark();
+  const [flip, setFlip] = useState(false);
+  const flipped = dark && flip;
+  const here = full.html !== null || full.text !== null;
+  const print = here && { label: t("Imprimir…"), Icon: Printer, select: () => printMessage(full) };
+  const [saved, setSaved] = useState<string | null>(null);
+  const download = { label: t("Descargar como .eml"), Icon: FileDown, select: () => {
+    setSaved(t("Descargando el mensaje…"));
+    setError(null);
+    api.saveAttachment(account, m.id, null).then((name) => setSaved(t("Guardado en Descargas: {name}", { name })), (e) => { setSaved(null); setError(String(e)); });
+  } };
+  const look = dark && here && {
+    ...(full.ownColors === flipped ? { label: t("Ver con fondo claro"), Icon: Sun } : { label: t("Ver con fondo oscuro"), Icon: Moon }),
+    select: () => setFlip(!flip),
+  };
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const edit = () => {
@@ -512,12 +546,13 @@ function MessageView({ account, m, actions, acting, onCompose, onLink }: Message
           className={`${btn.round} shrink-0`}
           disabled={acting}
           icon={<Ellipsis size={16} aria-hidden />}
-          groups={[m.draft ? [] : [reply, replyAll, forward, attached], ...actions]}
+          groups={[m.draft ? [] : [reply, replyAll, forward, attached], [look, print, download], ...actions]}
         />
         </div>
       </header>
       {error && <p role="alert" className="pb-3 text-[13px]">{error}</p>}
-      <Body account={account} initial={m} onLink={onLink} />
+      {saved && <p role="status" className="pb-3 text-[13px] text-muted-foreground">{saved}</p>}
+      <Body account={account} initial={m} m={full} setM={setFull} flipped={flipped} onLink={onLink} />
     </>
   );
 }

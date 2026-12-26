@@ -438,22 +438,28 @@ pub fn as_form(id: Option<String>, account: String, m: OutgoingMessage) -> OpenD
     }
 }
 
-/// Downloads attachment number `index` of a message into `dir`. Returns the name it was saved as.
+/// Downloads attachment number `index` of a message into `dir`, or the whole message as it was
+/// received, without an `index`. Returns the name it was saved as.
 pub async fn save_attachment(
     store: &Store,
     key: &MessageKey,
-    index: usize,
+    index: Option<usize>,
     dir: &Path,
 ) -> Result<String, Failure> {
     let backend = backend_of(store, &key.account.0)?;
-    let listed = store
-        .body(key)?
-        .and_then(|m| m.attachments.into_iter().nth(index));
-    let attachment = nido_app::read::read_attachment(&backend, key, index).await?;
-    // A list kept by an older version may be numbered differently: never save another file.
-    if listed.is_some_and(|l| l.filename != attachment.filename) {
-        return Err("attachmentsChanged".into());
-    }
+    let attachment = if let Some(index) = index {
+        let listed = store
+            .body(key)?
+            .and_then(|m| m.attachments.into_iter().nth(index));
+        let attachment = nido_app::read::read_attachment(&backend, key, index).await?;
+        // A list kept by an older version may be numbered differently: never save another file.
+        if listed.is_some_and(|l| l.filename != attachment.filename) {
+            return Err("attachmentsChanged".into());
+        }
+        attachment
+    } else {
+        backend.fetch_original(key).await?
+    };
     let path = nido_app::attachments::save_attachment(dir, &attachment)?;
     Ok(printable(
         &path.file_name().unwrap_or_default().to_string_lossy(),
