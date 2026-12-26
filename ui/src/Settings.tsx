@@ -1,25 +1,31 @@
 import { type LanguageChoice, type Text, t, viewName } from "./i18n";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, BookOpen, ChevronDown, Inbox, Info, LogOut, type LucideIcon, PenLine, Plus, RefreshCw, Search, Shield, Square, Sun, Trash2, User } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronDown, Inbox, Info, LogOut, type LucideIcon, PenLine, Plus, RefreshCw, Search, Shield, Signature, Square, Sun, Trash2, User, X } from "lucide-react";
 import { type Notices, type View, type Waiting, api } from "./api";
-import { Confirm, IconButton, Menu, Modal, Toggle, btn } from "./components/ui";
-import { type Closing, type MarkRead, type Pane, type Theme, type useReading, type useWriting } from "./preferences";
+import { Confirm, IconButton, Menu, Modal, Radios, Row, Toggle, btn } from "./components/ui";
+import { type Closing, type MarkRead, type Pane, type Theme, type Undo, type useReading, type useWriting } from "./preferences";
 import { type Clock, fold, size } from "./format";
+import { AddAccount } from "./AddAccount";
+import { Signatures } from "./Signatures";
 
 declare const __VERSION__: string;
 
-export type Tab = "accounts" | "appearance" | "views" | "reading" | "writing" | "privacy" | "about";
+// Only Windows has a page where the person chooses the program for `mailto:` links.
+const windows = /Windows/.test(navigator.userAgent);
+
+export type Tab = "accounts" | "signatures" | "appearance" | "views" | "reading" | "writing" | "privacy" | "about";
 
 type Group = Extract<Text, "Correo" | "Interfaz">;
 
 // Only what nido has. `items` feed the search: each setting with the page it lives in.
 const tabs: { id: Tab; name: Text; group: Group; icon: LucideIcon; items: Text[] }[] = [
-  { id: "accounts", name: "Cuentas", group: "Correo", icon: User, items: ["Añadir cuenta de Gmail", "Cerrar sesión", "Sincronizar ahora", "Nombre del remitente"] },
+  { id: "accounts", name: "Cuentas", group: "Correo", icon: User, items: ["Añadir cuenta", "Cerrar sesión", "Sincronizar ahora", "Nombre del remitente"] },
+  { id: "signatures", name: "Firmas", group: "Correo", icon: Signature, items: ["Nueva firma", "Firma por defecto"] },
   { id: "views", name: "Bandejas", group: "Correo", icon: Inbox, items: ["Bandejas visibles en la barra lateral"] },
   { id: "reading", name: "Lectura", group: "Correo", icon: BookOpen, items: ["Marcar como leído", "Avisos de correo nuevo"] },
-  { id: "writing", name: "Redacción", group: "Correo", icon: PenLine, items: ["Revisar la ortografía", "Corregir al escribir", "Idioma de los mensajes"] },
+  { id: "writing", name: "Redacción", group: "Correo", icon: PenLine, items: ["Revisar la ortografía", "Corregir al escribir", "Idioma de los mensajes", "Deshacer el envío", ...(windows ? (["Programa de correo predeterminado"] as const) : [])] },
   { id: "privacy", name: "Privacidad", group: "Correo", icon: Shield, items: ["Bloquear imágenes remotas", "Confirmar antes de abrir un enlace"] },
-  { id: "appearance", name: "Apariencia", group: "Interfaz", icon: Sun, items: ["Idioma de la app", "Formato de hora", "Tema", "Panel de lectura", "Al cerrar la ventana", "Extracto en la lista"] },
+  { id: "appearance", name: "Apariencia", group: "Interfaz", icon: Sun, items: ["Idioma de la app", "Formato de hora", "Tema", "Panel de lectura", "Al cerrar la ventana", "Desplazamiento suave", "Extracto en la lista"] },
   { id: "about", name: "Acerca de", group: "Interfaz", icon: Info, items: ["Versión", "Licencias de terceros"] },
 ];
 const groups: Group[] = ["Correo", "Interfaz"];
@@ -61,61 +67,25 @@ const markReads: { id: MarkRead; name: Text }[] = [
   { id: "never", name: "Solo a mano" },
 ];
 
+const undos: { id: Undo; name: Text }[] = [
+  { id: "0", name: "Al instante" },
+  { id: "5", name: "5 segundos" },
+  { id: "10", name: "10 segundos" },
+  { id: "30", name: "30 segundos" },
+  { id: "60", name: "1 minuto" },
+];
+
 const notices: { id: Notices; name: Text }[] = [
   { id: "full", name: "Remitente y asunto" },
   { id: "plain", name: "Sin detalles" },
   { id: "off", name: "No avisar" },
 ];
 
-/** One of a few options, all on screen. Arrows move through them and choose, as in any radio group. */
-function Radios<T extends string>({ label, options, value, onChange, className, children }: {
-  label: string;
-  options: { id: T; name: string }[];
-  value: T;
-  onChange: (id: T) => void;
-  className: string;
-  children: (option: { id: T; name: string }) => React.ReactNode;
-}) {
-  return (
-    <div
-      role="radiogroup"
-      aria-label={label}
-      className="flex gap-0.5"
-      onKeyDown={(e) => {
-        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-        if (!step) return;
-        e.preventDefault();
-        const next = (options.findIndex((o) => o.id === value) + step + options.length) % options.length;
-        onChange(options[next].id);
-        e.currentTarget.querySelectorAll<HTMLElement>("[role=radio]")[next]?.focus();
-      }}
-    >
-      {options.map((o) => (
-        <button key={o.id} role="radio" aria-checked={value === o.id} tabIndex={value === o.id ? 0 : -1} onClick={() => onChange(o.id)} className={className}>
-          {children(o)}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 /** Every word of `query` starts a word of `text`, ignoring case and accents. */
 const matches = (text: string, query: string) => {
   const words = fold(text).split(/\s+/);
   return fold(query).split(/\s+/).filter(Boolean).every((q) => words.some((w) => w.startsWith(q)));
 };
-
-function Row({ name, description, children }: { name: string; description?: string; children: React.ReactNode }) {
-  return (
-    <div className="flex min-h-12 items-center gap-6 border-b border-border py-[9px]">
-      <span className="min-w-0 flex-1">
-        <span className="block text-[13.5px] [overflow-wrap:anywhere]">{name}</span>
-        {description && <span className="block text-xs leading-[1.45] text-subtle-foreground">{description}</span>}
-      </span>
-      {children}
-    </div>
-  );
-}
 
 /** Each in its own language, to find it from any other. */
 const nameOfLanguage = (code: string) => {
@@ -172,7 +142,12 @@ interface Props {
   accounts: string[];
   busy: "sync" | "login" | "download" | "remove" | null;
   onSync: () => void;
+  /** Signs in on the provider's own page. */
   onAddAccount: () => void;
+  /** An account was connected with a form: it is time to download its mail. */
+  onAccountAdded: () => void;
+  /** The provider of each account, by address. */
+  providers: Record<string, string>;
   onCancelLogin: () => void;
   onStopSync: () => void;
   /** Resolves when the removal is over, failed or not (the error is in `error`). */
@@ -193,6 +168,8 @@ interface Props {
   onPane: (pane: Pane) => void;
   snippet: boolean;
   onSnippet: (on: boolean) => void;
+  smooth: boolean;
+  onSmooth: (on: boolean) => void;
   views: View[];
   hidden: string[];
   onHidden: (ids: string[]) => void;
@@ -239,6 +216,8 @@ function Nav({ p }: { p: Props }) {
           onKeyDown={(e) => e.key === "Escape" && setQuery("")}
           className="min-w-0 flex-1 bg-transparent text-[13px] text-foreground outline-none placeholder:text-subtle-foreground"
         />
+        {/* In the label, so the focus goes back to the field. */}
+        {query && <button type="button" aria-label={t("Borrar la búsqueda")} title={t("Borrar la búsqueda")} className="-mr-2 grid size-7 shrink-0 place-items-center rounded-full text-foreground hover:bg-accent" onClick={(e) => { setQuery(""); e.currentTarget.closest("label")?.querySelector("input")?.focus(); }}><X size={15} strokeWidth={1.7} aria-hidden /></button>}
       </label>
       <div ref={nav} onKeyDown={keys} className="min-h-0 flex-1 overflow-y-auto">
         {q ? (
@@ -349,6 +328,7 @@ function SenderName({ account }: { account: string }) {
 
 function Accounts({ p, onRemove }: { p: Props; onRemove: (email: string) => void }) {
   const [chosen, setChosen] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const selected = p.accounts.find((a) => a === chosen) ?? p.accounts[0];
   return (
     <main className="grid h-full min-h-0 grid-cols-[320px_minmax(0,1fr)]">
@@ -368,7 +348,7 @@ function Accounts({ p, onRemove }: { p: Props; onRemove: (email: string) => void
                 <span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-[13px] uppercase" aria-hidden>{a[0]}</span>
                 <span className="min-w-0">
                   <span className="block truncate text-[13.5px]">{nameOf(a)}</span>
-                  <span className="block truncate text-xs text-subtle-foreground" title={a}>{a} · Gmail</span>
+                  <span className="block truncate text-xs text-subtle-foreground" title={a}>{a} · {p.providers[a] ?? ""}</span>
                 </span>
               </button>
             </li>
@@ -377,7 +357,7 @@ function Accounts({ p, onRemove }: { p: Props; onRemove: (email: string) => void
       </section>
       <div className="flex min-h-0 flex-col">
         <div data-tauri-drag-region className="flex h-[52px] shrink-0 items-center gap-2 border-b border-border bg-header pl-3 pr-[124px]">
-          <button className={`${btn.soft} shrink-0`} disabled={p.busy === "login" || p.busy === "remove"} onClick={p.onAddAccount}>
+          <button className={`${btn.soft} shrink-0`} disabled={p.busy === "login" || p.busy === "remove"} onClick={() => setAdding(true)}>
             <Plus size={16} aria-hidden />
             {p.busy === "login" ? t("Esperando al navegador…") : t("Añadir cuenta")}
           </button>
@@ -404,7 +384,7 @@ function Accounts({ p, onRemove }: { p: Props; onRemove: (email: string) => void
                   <span className="grid size-16 shrink-0 place-items-center rounded-full bg-secondary text-[22px] uppercase" aria-hidden>{selected[0]}</span>
                   <div className="min-w-0">
                     <h2 className="font-display text-[30px] font-normal leading-[1.1] [overflow-wrap:anywhere]">{nameOf(selected)}</h2>
-                    <p className="mt-1 text-[13px] text-subtle-foreground [overflow-wrap:anywhere]">{selected} · Gmail</p>
+                    <p className="mt-1 text-[13px] text-subtle-foreground [overflow-wrap:anywhere]">{selected} · {p.providers[selected] ?? ""}</p>
                   </div>
                 </div>
                 <SenderName key={selected} account={selected} />
@@ -416,6 +396,7 @@ function Accounts({ p, onRemove }: { p: Props; onRemove: (email: string) => void
           </div>
         </div>
       </div>
+          {adding && <AddAccount onClose={() => setAdding(false)} onBrowser={() => p.onAddAccount()} onAdded={p.onAccountAdded} />}
     </main>
   );
 }
@@ -434,6 +415,8 @@ export function Settings(p: Props) {
       <Nav p={p} />
       {p.tab === "accounts" ? (
         <Accounts p={p} onRemove={setRemoving} />
+      ) : p.tab === "signatures" ? (
+        <Signatures accounts={p.accounts} />
       ) : (
         <main className="min-h-0 overflow-y-auto">
           <header data-tauri-drag-region className="px-10 pb-3.5 pt-[18px]">
@@ -445,20 +428,20 @@ export function Settings(p: Props) {
             {p.tab === "appearance" && (
               <>
                 <Section title={t("Idioma y hora")}>
-                  <Row name={t("Idioma de la app")} description={t("Sistema: el de tu equipo o, si nido no lo tiene, inglés.")}>
-                    <Radios label={t("Idioma de la app")} options={languages()} value={p.language} onChange={p.onLanguage} className="h-7 rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground">
+                  <Row name={t("Idioma de la app")} description={t("Sistema: el de tu equipo o, si Nido no lo tiene, inglés.")}>
+                    <Radios label={t("Idioma de la app")} options={languages()} value={p.language} onChange={p.onLanguage} className={btn.choice}>
                       {(o) => o.name}
                     </Radios>
                   </Row>
                   <Row name={t("Formato de hora")} description={t("Cómo se ven las horas en la lista y en los correos.")}>
-                    <Radios label={t("Formato de hora")} options={clocks.map((o) => ({ ...o, name: t(o.name) }))} value={p.clock} onChange={p.onClock} className="h-7 whitespace-nowrap rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground">
+                    <Radios label={t("Formato de hora")} options={clocks.map((o) => ({ ...o, name: t(o.name) }))} value={p.clock} onChange={p.onClock} className={btn.choice}>
                       {(o) => o.name}
                     </Radios>
                   </Row>
                 </Section>
                 <Section title={t("Aspecto")}>
                   <Row name={t("Tema")} description={t("Claro, oscuro o el que use Windows.")}>
-                    <Radios label={t("Tema")} options={themes.map((o) => ({ ...o, name: t(o.name) }))} value={p.theme} onChange={p.onTheme} className="h-7 rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground">
+                    <Radios label={t("Tema")} options={themes.map((o) => ({ ...o, name: t(o.name) }))} value={p.theme} onChange={p.onTheme} className={btn.choice}>
                       {(o) => o.name}
                     </Radios>
                   </Row>
@@ -483,9 +466,12 @@ export function Settings(p: Props) {
                     </Radios>
                   </Row>
                   <Row name={t("Al cerrar la ventana")}>
-                    <Radios label={t("Al cerrar la ventana")} options={closings.map((o) => ({ ...o, name: t(o.name) }))} value={p.closing} onChange={p.onClosing} className="h-7 whitespace-nowrap rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground">
+                    <Radios label={t("Al cerrar la ventana")} options={closings.map((o) => ({ ...o, name: t(o.name) }))} value={p.closing} onChange={p.onClosing} className={btn.choice}>
                       {(o) => o.name}
                     </Radios>
+                  </Row>
+                  <Row name={t("Desplazamiento suave")} description={t("La rueda del ratón se desliza en lugar de saltar.")}>
+                    <Toggle label={t("Desplazamiento suave")} checked={p.smooth} onChange={p.onSmooth} />
                   </Row>
                 </Section>
                 <Section title={t("Lista")}>
@@ -497,13 +483,13 @@ export function Settings(p: Props) {
             )}
             {p.tab === "reading" && (
               <Section title={t("Mensajes")}>
-                <Row name={t("Marcar como leído")} description={t("Al abrir un correo o cuando lleva ese tiempo abierto. También se marca en Gmail.")}>
-                  <Radios label={t("Marcar como leído")} options={markReads.map((o) => ({ ...o, name: t(o.name) }))} value={p.reading.markRead} onChange={p.reading.setMarkRead} className="h-7 whitespace-nowrap rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground">
+                <Row name={t("Marcar como leído")} description={t("Al abrir un correo o cuando lleva ese tiempo abierto. También se marca en el servidor.")}>
+                  <Radios label={t("Marcar como leído")} options={markReads.map((o) => ({ ...o, name: t(o.name) }))} value={p.reading.markRead} onChange={p.reading.setMarkRead} className={btn.choice}>
                     {(o) => o.name}
                   </Radios>
                 </Row>
                 <Row name={t("Avisos de correo nuevo")}>
-                  <Radios label={t("Avisos de correo nuevo")} options={notices.map((o) => ({ ...o, name: t(o.name) }))} value={p.reading.notices} onChange={p.reading.setNotices} className="h-7 whitespace-nowrap rounded-full px-3 text-[12.5px] text-muted-foreground hover:bg-muted aria-checked:bg-accent aria-checked:text-foreground">
+                  <Radios label={t("Avisos de correo nuevo")} options={notices.map((o) => ({ ...o, name: t(o.name) }))} value={p.reading.notices} onChange={p.reading.setNotices} className={btn.choice}>
                     {(o) => o.name}
                   </Radios>
                 </Row>
@@ -511,6 +497,20 @@ export function Settings(p: Props) {
             )}
             {p.tab === "writing" && (
               <>
+              <Section title={t("Envío")}>
+                <Row name={t("Deshacer el envío")} description={t("Cuánto espera un mensaje en la bandeja de salida tras pulsar Enviar, por si te arrepientes.")}>
+                  <Radios label={t("Deshacer el envío")} options={undos.map((o) => ({ ...o, name: t(o.name) }))} value={p.writing.undo} onChange={p.writing.setUndo} className={btn.choice}>
+                    {(o) => o.name}
+                  </Radios>
+                </Row>
+              </Section>
+              {windows && (
+                <Section title={t("Programa de correo")}>
+                  <Row name={t("Programa de correo predeterminado")} description={t("Para que los enlaces de correo (mailto:) de cualquier página o programa se abran en Nido. Windows te deja elegirlo a ti: se abre su página de aplicaciones predeterminadas, donde pones Nido en MAILTO.")}>
+                    <button className={btn.soft} onClick={() => void api.openDefaultApps().catch(() => {})}>{t("Abrir los ajustes de Windows")}</button>
+                  </Row>
+                </Section>
+              )}
               <Section title={t("Ortografía")}>
                 <Row name={t("Revisar la ortografía")} description={t("Subraya las faltas del mensaje. El clic derecho sobre una palabra da sugerencias. El texto no sale de tu equipo.")}>
                   <Toggle label={t("Revisar la ortografía")} checked={p.writing.spelling} onChange={p.writing.setSpelling} />
@@ -611,7 +611,7 @@ export function Settings(p: Props) {
           onClose={() => setRemoving(null)}
         >
           <span className="text-foreground [overflow-wrap:anywhere]">{removing}</span>
-          <p className="mt-1.5">{t("Se borran de este equipo su acceso y el correo descargado. En Gmail no cambia nada.")}</p>
+          <p className="mt-1.5">{t("Se borran de este equipo su acceso y el correo descargado. En el servidor no cambia nada.")}</p>
           {unsent > 0 && <p className="mt-1.5 text-foreground">{unsent === 1 ? t("Se perderá 1 mensaje que está en la bandeja de salida sin enviar.") : t("Se perderán {n} mensajes que están en la bandeja de salida sin enviar.", { n: unsent })}</p>}
         </Confirm>
       )}

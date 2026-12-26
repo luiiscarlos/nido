@@ -15,7 +15,7 @@ use nido_store::Store;
 
 /// Base de datos local (cifrada); por defecto, dentro de la carpeta no versionada.
 const DB_ENV: &str = "NIDO_DB";
-const DB_PATH: &str = ".local/nido.db";
+const DB_PATH: &str = "_local/nido.db";
 
 const USAGE: &str = "\
 Uso:
@@ -26,7 +26,7 @@ Uso:
   nido sync                       sincronizar todas las cuentas de la base local
   nido unified <vista> [página]   bandeja de todas las cuentas: inbox, sent, drafts, archive,
                                   trash, junk, all, unread, starred, me, attachments,
-                                  today o muted
+                                  today, muted o flagged
   nido pin <correo> <conversación>     fijar una conversación (id de `threads`); `unpin` la suelta
   nido threads <correo> <buzón> [página]   conversaciones de la base local (ids de `mailboxes`)
   nido unread <correo>            conversaciones sin leer por buzón, en la base local
@@ -129,6 +129,7 @@ fn gmail_oauth() -> Result<OAuth> {
         auth_url: nido_gmail::AUTH_URL.into(),
         token_url: nido_gmail::TOKEN_URL.into(),
         scopes: vec![nido_gmail::SCOPE.into()],
+        optional_scopes: vec![],
         auth_params: nido_gmail::AUTH_PARAMS
             .map(|(k, v)| (k.into(), v.into()))
             .into(),
@@ -326,6 +327,7 @@ fn unified(view: &str, page: usize) -> Result<()> {
         "attachments" => SmartMailbox::Attachments,
         "today" => SmartMailbox::Today,
         "muted" => SmartMailbox::Muted,
+        "flagged" => SmartMailbox::Flagged,
         _ => return Err(Error::Protocol("unknown view".into())),
     };
     list(&Scope::Smart(view), page, true)
@@ -393,7 +395,7 @@ async fn prefetch(email: &str) -> Result<()> {
 }
 
 /// Where `save` puts attachments if no folder is given: inside the folder that is not versioned.
-const DOWNLOADS_PATH: &str = ".local/adjuntos";
+const DOWNLOADS_PATH: &str = "_local/adjuntos";
 
 async fn save(email: &str, id: &str, n: &str, dir: Option<&str>) -> Result<()> {
     let index = match n.parse::<usize>() {
@@ -546,6 +548,7 @@ async fn send(
         to,
         cc,
         bcc,
+        reply_to: vec![],
         subject: subject.into(),
         body: MessageBody {
             text: Some(stdin_text()?),

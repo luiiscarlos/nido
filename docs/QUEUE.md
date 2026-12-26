@@ -1,0 +1,124 @@
+# Cola de tareas
+
+Detalle de cada bloque en `plan/03-diseno.md`.
+
+- [ ] (parada, a la espera de Luis) Probar con Gmail real (lo hace Luis): parar una descarga a mitad, abrir sin conexión un correo precargado y añadir una cuenta mientras otra se descarga. También enviar una respuesta y un reenvío, y silenciar un hilo y ver que la respuesta siguiente se archiva al sincronizar; responder a un correo que pida otra dirección; las notificaciones y sus botones, también desde el centro de notificaciones; y cerrar la ventana con cada una de las tres opciones y volver desde el icono
+- [ ] (parada, a la espera de Luis) Probar los instaladores: abrir un `.eml` con nido; abrir nido en Linux (ventana, icono, notificaciones y sesión guardada) y en un Windows de 32 bits
+- [ ] (parada, a la espera de Luis) Probar las cuentas IMAP con un servidor real (bloque 5 de `plan/08-imap.md`, con una cuenta de prueba) y el onboarding en la ventana real, con Gmail y con IMAP, también en el tema claro
+- [ ] (parada: Luis la deja para más adelante) Vaciar la papelera: aviso arriba de la lista de «Papelera» para borrar del todo lo que hay en ella, con confirmación. Antes, decidir con Luis: en Gmail el borrado definitivo pide el permiso completo (`https://mail.google.com/`), más amplio que el actual, y volver a iniciar sesión
+- [ ] (parada, a la espera de Luis) Fotos de contacto con Google real (la People API ya está activada): volver a añadir la cuenta, encender «Fotos de contacto», ver las fotos en correos recién descargados y mirar si `contacts.readonly` cuenta como sensible (`plan/10-imagen-remitente.md`)
+
+## Hechas
+
+- [x] Logos de 49 marcas conocidas en la imagen del remitente, los que ellas mismas dan a los programas de correo (`plan/10-imagen-remitente.md`) · `feat/logos-marcas` (#129)
+- [x] Pantalla propia para imprimir en Windows: vista previa, impresora, copias, páginas, orientación, color, caras y guardar como PDF (`plan/03-diseno.md`) · `feat/pantalla-imprimir` (#128)
+- [x] Imagen del remitente: foto del contacto de Google, icono según el tipo de remitente confirmado, o inicial · `feat/imagen-remitente` (#127)
+- [x] Ayuda con las palabras reservadas al entrar en el buscador, y etiquetas con el color en las líneas del icono · `feat/imagen-remitente` (#127)
+- [x] Abrir archivos `.eml` con nido · `feat/abrir-eml` (#126)
+- [x] Búsqueda con palabras reservadas (`from:`, `to:`, `subject:`, `in:`, `before:`, `since:`, `is:`, `has:`) unidas con `AND` u `OR` (`plan/09-busqueda.md`) · `feat/busqueda-palabras` (#125)
+- [x] Crear etiquetas de Gmail y cambiarles el color desde nido · `feat/crear-etiquetas` (#124)
+- [x] Marcar conversaciones con una bandera, aparte de la estrella, y verlas juntas en «Con bandera» · `feat/bandera` (#123)
+- [x] Color de las etiquetas de Gmail en su icono (barra lateral, «Etiquetar como…» y correo abierto) · `feat/color-etiquetas` (#122)
+- [x] Saltar a una fecha en la lista de correo, en su menú «⋯» · `feat/saltar-a-fecha` (#121)
+- [x] Imprimir un correo y descargarlo como `.eml`, en el menú «⋯» del mensaje · `feat/cuerpo-claro-oscuro` (#120)
+- [x] Cambiar entre claro y oscuro el cuerpo de un correo abierto, en el menú «⋯» del mensaje · `feat/cuerpo-claro-oscuro` (#120)
+- [x] Pasar el diseño completo de la app a un artefacto, comentarlo y llevar los cambios al código · #119
+- [x] Seleccionar todas las conversaciones de la vista, no solo las cargadas · `feat/diseno-lienzo`
+- [x] Desplazamiento suave con la rueda del ratón, con su opción en Ajustes → Apariencia · `feat/diseno-lienzo`
+- [x] Ver una sola cuenta o todas: en el menú «⋯» de la lista y con Ctrl+1, Ctrl+2… · `feat/diseno-lienzo`
+- [x] Onboarding para conectar cuentas al inicio (solo la primera vez, sin cuentas): bienvenida con el pájaro, Gmail o IMAP, hasta 5 cuentas y descarga a la vista con contador; con su foco y teclado · `feat/onboarding` y `fix/onboarding-foco` (#117)
+- [x] Proveedor IMAP/SMTP genérico en `crates/providers/imap`, independiente de `gmail`, y conectar esas cuentas desde Ajustes (`plan/08-imap.md`) · `feat/imap` (#114, #116)
+- [x] Los proveedores de correo, en `crates/providers/` · `chore/carpeta-providers` (#115)
+- [x] Bajar la RAM en segundo plano: al cerrar con «seguir en segundo plano» se destruye la ventana (el webview) y un bucle en Rust sigue sincronizando, entregando la bandeja de salida y avisando; el icono recrea la ventana. Medido: unos 160 MB con la ventana y 7 MB sin ella · `feat/segundo-plano-sin-webview` (#113)
+- [x] Abrir en nido los enlaces `mailto:` de un correo, y ser el programa de correo de Windows (instalador, `mailto:` desde el sistema y botón en Ajustes) · `feat/mailto` (#112)
+- [x] Firmas, bloque 1 (varias por cuenta, una por defecto, con formato; pestaña «Firmas» en Ajustes y menú «Firma» en el redactor) y, en la misma rama, los arreglos del redactor: destinatarios como insignias, «Responder a», barra de formato, filas Cc/Cco que se cierran, «Seleccionar» en el listado y acciones centradas · `feat/firmas-y-redactor` (#111)
+- [x] Firmas, bloque 3: una imagen incrustada en la firma (PNG, JPEG o GIF, cifrada en la base y sin metadatos) y plantillas propias con huecos `{{…}}`, por cuenta · `feat/firmas-y-redactor`
+- [x] Firmas, bloque 2: plantillas de firma, con galería, formulario y vista previa en vivo (`plan/07-firmas.md`) · `feat/firmas-y-redactor`
+- [x] Aviso con botón en lugar de ventana negra si algo falla al pintar (`ErrorBoundary`), y tope al bucle de `FormatBar` («Maximum update depth exceeded» en la app real) · `feat/firmas-y-redactor`
+- [x] Botón «Seleccionar» de vuelta arriba del listado, a la izquierda del filtro y con fondo; al seleccionar pasa a «Cancelar», el filtro se pliega con una animación y «Seleccionar todo» va al menú Opciones · `feat/firmas-y-redactor`
+- [x] Deshacer envío: tras «Enviar» el mensaje se retiene 5, 10 o 30 segundos en la bandeja de salida (o nada, a elegir en Ajustes → Redacción) con «Deshacer» (`plan/04`) · `feat/deshacer-envio` (#110)
+- [x] Autocompletar destinatarios con las direcciones de la base local · `feat/autocompletar-destinatarios` (#109)
+- [x] Escribir «Nido» con mayúscula en los textos que ve el usuario (bandeja del sistema, notificaciones, ventana y `ui/src/en.ts`) · `chore/pulido-textos`
+- [x] Carpetas renombradas: `.docs/` pasa a `docs/` y `.local/` a `_local/`, donde también va ahora lo no versionado de `docs/` (diario, notas, `PREMIUM`, `SECURITY-NOTES`) · `chore/pulido-textos`
+- [x] Repo público con licencia MPL-2.0 y documentos públicos en inglés (#100–#102, #105); releases `v0.2.0`, `v0.2.1` (solo Windows x64, recompiladas con `ammonia` 4.2.7, #104) y `v0.2.2` (Windows x64 y x86, Linux `.deb`), publicadas el 2026-12-23
+- [x] Release `v0.1.0` publicada el 2026-12-21, para Windows x64
+- [x] Cerrar la ventana deja nido en segundo plano, con icono junto al reloj (abrir y salir); en Ajustes → Apariencia: seguir en segundo plano, minimizar o cerrar por completo · `feat/segundo-plano`
+- [x] Aviso de correo nuevo en Windows, con nido abierto y sin estar delante; en Ajustes → Lectura: remitente y asunto, sin detalles o no avisar. Con botones: marcar como leído, mover a la papelera (solo si es un correo, y solo ese) y cerrar · `feat/aviso-correo`
+- [x] Responder a la dirección que pide el mensaje (`Reply-To`); en los correos ya descargados se pregunta a Gmail al responder · `fix/direccion-respuesta`
+- [x] Avisos de licencias de terceros: `ui/licenses.mjs` los reúne en cada `npm run build` (crates, npm, fuentes y diccionarios) y se leen en Ajustes → Acerca de. Si una dependencia no trae su licencia, la construcción falla y dice cuál · `feat/avisos-licencias`
+- [x] Quitar el botón «Seleccionar» de debajo del buscador; se selecciona desde el menú contextual de cada correo · `feat/silenciar-hilos`
+- [x] Silenciar hilos, con la bandeja «Hilos silenciados»: se archivan, y las respuestas nuevas también, en cada sincronización · `feat/silenciar-hilos`
+- [x] Más bandejas en la barra lateral: «Para mí o en copia», «Adjuntos» y «Hoy»; con varias cuentas, la entrada de cada una y los nombres con «Todos». Se ordenan y ocultan en el mismo diálogo. «Marcados» queda en «Destacados» (en Gmail son lo mismo) y «Hilos silenciados» va con la tarea de silenciar · `feat/mas-bandejas`
+- [x] Botones que salen al pasar el ratón por un correo: sin pastilla, con el extracto desvanecido hasta el color de la fila (propuesta A de la página «Botones de fila» del artefacto) · `feat/botones-fila`
+- [x] Formato de texto en el redactor, con citas con formato al responder y reenviar (`plan/06-formato.md`)
+- [x] Sincronización más automática: cada minuto y al volver a la ventana; el estado sale unos segundos en el sitio de «N mensajes, N sin leer», con animación, y el botón pasa al menú «···» · `feat/sincronizar-discreta`
+- [x] Formato de hora en Ajustes → Apariencia: 24 horas (de serie) o 12 horas (AM/PM) · `feat/formato-hora`
+- [x] Filtro, orden y sentido en un solo menú junto a «···»; buscadores con el fondo de los botones, sin borde y a todo el ancho; punto de no leído algo mayor y línea entre correos a la altura del texto por los dos lados · `feat/filtro-y-orden`
+- [x] Cuándo marcar un correo como leído, en Ajustes → Lectura: al abrirlo (de serie), a los 5 segundos, a los 2 minutos o solo a mano · `feat/marcar-leido`
+- [x] Colores nuevos: oscuro más gris y claro en blanco y grises, sin crema, con tres tonos en cada uno; línea entre correos a la altura del texto y resaltado más suave al pasar el ratón · `feat/colores`
+- [x] Corrector en el redactor, propio y sin depender del sistema: subrayado y sugerencias (#75), «Corregir al escribir» (#76) y más idiomas que se descargan al elegirlos · `feat/idiomas-corrector`
+- [x] El mensaje del redactor ya no se rodea de un recuadro pegado al texto al escribir · `feat/corregir-al-escribir`
+- [x] Idioma de la app: español e inglés, a elegir en Ajustes; por defecto el del sistema, o inglés si es otro · `feat/idioma`
+- [x] Botones de plegar, opciones y acciones con el mismo estilo: los de la franja de acciones, agrupados en una sola pastilla por cada separador, pero independientes · `feat/botones-agrupados` (#73)
+- [x] Bandeja de salida: enviar sin conexión, en dos bloques (`plan/04-bandeja-de-salida.md`) · `feat/bandeja-salida` (#70) y `feat/bandeja-salida-ventana` (#72)
+- [x] Aviso de «Modo desarrollo» en la barra lateral, justo encima de la sincronización, solo al arrancar la app en desarrollo · `feat/cabecera-lista` (#71)
+- [x] Cabecera de la lista: menú «···» con Ajustes y Organizar bandejas en lugar del nombre de la cuenta, y el botón de plegar a la derecha de la barra lateral, que al plegarla pasa a la izquierda del título con una animación · `feat/cabecera-lista` (#71)
+- [x] Errores traducibles: la ventana recibe los errores como código y los traduce en `ui/src/errors.ts`; los textos de `Error` pasan a inglés · `feat/errores-traducibles` (#69)
+- [x] Marca: el pájaro de origami de nido-electron en el favicon, la pantalla sin cuentas, la app y el instalador · `feat/marca` (#66)
+- [x] «Archivar» solo se ofrece si la conversación está en la bandeja, y «Devolver a la bandeja de entrada» si está archivada, en cualquier vista · `fix/archivar-archivadas` (#65)
+- [x] En papelera y spam, la fila de una conversación se resume solo con los mensajes que están allí · `fix/fila-papelera` (#64)
+- [x] Ventana estática: sin rebote al desplazar de más, texto seleccionable solo dentro de un correo y en los campos, y nunca el menú del navegador · `fix/ventana-estatica` (#63)
+- [x] Diseño F: panel de lectura a la derecha, abajo u oculto, con la fila de una línea · `feat/panel-lectura` (#62)
+- [x] Diseño E: «Reenviar como adjunto» en la lista y el lector · `feat/reenviar-adjunto` (#61)
+- [x] Diseño E: orden y filtros de la lista, y «Etiquetar como» en el menú contextual · `feat/orden-filtros` (#60)
+- [x] Diseño D: «Etiquetar como» en la franja, con búsqueda y estado marcada o parcial · `feat/etiquetar` (#59)
+- [x] Guardar correo ya no se frena al crecer la base: el índice de búsqueda se busca por número de fila · `fix/guardado-lento`
+- [x] Diseño C: recuento «N mensajes» en la cabecera de la lista y contadores de no leídos solo con lo que hay en cada buzón · `feat/recuento-mensajes`
+- [x] Diseño B: diálogo para elegir y reordenar bandejas · `feat/reordenar-bandejas`
+- [x] Nombre del remitente en los correos que se envían · `feat/nombre-remitente`
+- [x] «Responder» en un mensaje propio va a quienes lo recibieron, y «Sincronizado ahora» ya no se corta · `fix/responder-propio`
+- [x] Responder a todos, en el lector y en el menú de la lista · `feat/responder-a-todos`
+- [x] Diseño A: fidelidad (franja, «⋯» del mensaje, etiquetas, pie de la barra lateral, pesos, ficha de cuenta, menú «De») · `feat/ui-fidelidad`
+- [x] La sincronización automática de las demás cuentas sigue cada 5 minutos mientras una se descarga · `fix/sincronizar-durante-descarga`
+- [x] Borradores en Gmail: se guardan al parar de escribir y al cerrar la ventana, y se siguen desde «Borradores» · `feat/borradores` (#50)
+- [x] Menú contextual de la lista (sin «Responder a todos» ni «Reenviar como adjunto», que no existen aún) · `feat/menu-contextual` (#49)
+- [x] Ajustes de la lista y la franja: acciones centradas al seleccionar, estrella en la fila, desarchivar desde «Archivados», «No es spam» con el icono tachado, paneles proporcionales a la ventana, punto de no leído alineado y «Nido» en Windows · `fix/ajustes-lista`
+- [x] Precarga de cuerpos en la app, tras sincronizar cada cuenta · `feat/precarga-cuerpos`
+- [x] Cuentas sincronizadas a la vez, y añadir una cuenta sin esperar a la sincronización de otra · `feat/precarga-cuerpos`
+- [x] Parar una descarga en curso, para poder añadir otra cuenta o cerrar sesión · `feat/parar-descarga` (#46)
+- [x] Sincronizar sola al abrir y cada 5 minutos · `feat/sincronizar-sola` (#45)
+- [x] Recuperar de la papelera y del spam, «No es spam» y vista de spam unificada · `fix/recuperar-papelera-spam` (#43)
+- [x] Diseño 6/6, primera parte: selección múltiple y spam · `feat/ui-herramientas` (#42)
+- [x] Vista «Archivados» con Gmail · `fix/vista-archivados` (dentro de #42)
+- [x] Diseño 5/6: ajustes · `feat/ui-ajustes-diseno` (dentro de #42)
+- [x] Credenciales de Google solo por `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` (app, CLI e instalador); fuera la variable con la ruta a un JSON y su lectura · `chore/credenciales-google-por-entorno` (#40)
+- [x] Diseño de nido-electron 4/6: barra lateral por cuentas (sin el diálogo de reordenar, ver Diseño B) · `feat/ui-barra-cuentas` (#38)
+- [x] Diseño de nido-electron 3/6: lector (sin «⋯» ni etiquetas, ver Diseño A) · `feat/ui-lector-diseno` (#37)
+- [x] Diseño G: formato de los correos HTML y cuerpo según el tema · `feat/formato-html` (#44)
+- [x] Diseño de nido-electron 2/6: lista · `feat/ui-lista-diseno` (#36)
+- [x] Diseño de nido-electron 1/6: marco (ventana sin barra de título, columnas, tokens) · `feat/ui-marco`
+- [x] Lista de mensajes virtualizada (plan 02, bloque D) · `feat/ui-lista-virtual`
+- [x] Diseño 3/3 · `feat/ui-ajustes`: página de Ajustes (cuentas, tema, extracto, bandejas visibles y privacidad)
+- [x] Diseño 2/3 · `feat/ui-correo`: pantalla de correo con Tailwind y el diseño nuevo; shadcn (Radix) para menú, diálogo y tooltips
+- [x] Diseño 1/3 · `feat/ui-tailwind`: Tailwind v4 (sin preflight hasta rehacer las pantallas), tokens de los dos temas y fuentes dentro de la app
+- [x] UI 3 · `feat/ui-sesion`: iniciar sesión con Gmail y sincronizar desde la app (comandos `accounts`, `add_account` y `sync`; credenciales de Google incrustadas al compilar con `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`)
+- [x] `release.yml`: instaladores de Windows con el CLI de Tauri (sin `tauri-action`) al subir un tag `v*` de `main` (plan 02, bloque C); necesita `client_id`/`client_secret` como secretos de GitHub
+- [x] UI 2 · `feat/ui-lector`: lector (texto; HTML saneado con `ammonia` en iframe aislado) y abrir conversación (cuerpos ya guardados; el HTML sin enlaces ni imágenes; bajar del servidor llega con el login de la UI 3)
+- [x] UI 1 · `feat/ui-lectura`: puente núcleo→UI (comandos de Tauri `views` y `threads`, texto limpio de caracteres de control y bidi) y estructura de tres paneles con los tokens oscuros de la maqueta (barra lateral, lista de conversaciones con fijadas, panel de lectura vacío)
+- [x] Esqueleto de Tauri: `tauri/` (ventana que llama a un comando del núcleo, permisos y CSP mínimos, instancia única) y `ui/` (React, TypeScript, Vite); CI con Node, `npm audit` y licencias de npm, y librerías de WebKit en Ubuntu (rama `feat/tauri-esqueleto`)
+- [x] Fase 11 · `feat/cuerpos`: guardar cuerpos cifrados (descarga bajo demanda y precarga acotada), búsqueda local también en cuerpos y guardar adjuntos a disco (PR #16)
+- [x] Fase 10a · `feat/ux-nucleo` (el resaltado de coincidencias lo hace la UI, sin rangos del núcleo): acciones que actualizan la copia local, `threadId` (conversaciones), `headers` paginado, contadores de no leídos por buzón, extracto (`snippet`), participantes y nº de mensajes del hilo
+- [x] Fase 10b · `feat/multicuenta`: **multicuenta unificada** (cabeceras, contadores y sincronización de todas las cuentas; bandejas unificadas por rol: «All Inboxes», no leídos, destacados…; orden y visibilidad de las bandejas como preferencias locales) e **hilos fijados** (estado local por cuenta)
+- [x] Fase 9 · `feat/buscar`: búsqueda local (FTS5) y en el servidor, combinadas (PR #12)
+- [x] Remate de la fase 7 · `feat/enviar-completo`: reenviar con adjuntos, `--cc`/`--bcc` en el CLI y error propio sin sesión
+- [x] `NOTAS.md` → `NOTES.md`, configuración en inglés y `guia-luis.md` → `_local/GUIDE.md` actualizada (rama `feat/config-ingles`)
+- [x] Fase 7 · `feat/enviar`
+- [x] Fase 6 · `feat/leer-mensaje` (PR #6)
+- [x] Fase 5 · `feat/sync` (PR #5)
+- [x] Fase 4 · `feat/store` (PR #4)
+- [x] Fase 3 · `feat/gmail-api` (PR #3)
+- [x] Fase 2 · `feat/oauth` (PR #2)
+- [x] Fase 1 · `feat/dominio` (PR #1)
+- [x] Revisar los planes: correcciones, huecos de los puertos y decisiones pendientes en `plan/01` y `plan/02`
+- [x] Scaffold del repo: workspace hexagonal, CI, `CLAUDE.md`, planes, licencia; `main` y `develop` subidas a GitHub (commit `e283453`)
+- [x] Decidir alcance del MVP, stack y arquitectura (ver `plan/01-nucleo.md`)

@@ -5,13 +5,13 @@ use std::collections::HashSet;
 use nido_app::search::{Server, search as search_account};
 use nido_app::text::printable;
 use nido_domain::model::{AccountId, Change, Mailbox, MailboxRole, MessageHeader, ThreadSummary};
-use nido_domain::ports::{MessageStore, Mutes};
+use nido_domain::ports::{FlaggedThreads, MailLabels, MessageStore, Mutes};
 use nido_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::failure::Failure;
-use crate::session::backend_of;
-use crate::views::{Place, ThreadDto, thread_dtos};
+use crate::session::{backend_of, label_colors};
+use crate::views::{Place, ThreadDto, split_box_id, thread_dtos};
 
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -27,6 +27,8 @@ pub enum Action {
     },
     Pin,
     Unpin,
+    Flag,
+    Unflag,
     /// Archives it, and whatever arrives in it from now on.
     Mute,
     /// What arrives stays in the inbox again. Nothing comes back by itself.
@@ -111,6 +113,10 @@ pub async fn act(
         store.set_pinned(&id, thread, matches!(action, Action::Pin))?;
         return Ok(true);
     }
+    if let Action::Flag | Action::Unflag = action {
+        store.set_thread_flag(&id, thread, matches!(action, Action::Flag))?;
+        return Ok(true);
+    }
     if let Action::Unmute = action {
         store.set_muted(&id, thread, false)?;
         return Ok(true);
@@ -188,7 +194,9 @@ pub async fn act(
             )
         }
         Action::Trash => (all(|_| true), None),
-        Action::Pin | Action::Unpin | Action::Unmute => unreachable!("handled above"),
+        Action::Pin | Action::Unpin | Action::Flag | Action::Unflag | Action::Unmute => {
+            unreachable!("handled above")
+        }
     };
     let mut synced = true;
     for (done, header) in targets.iter().enumerate() {
@@ -245,8 +253,56 @@ pub fn move_targets(store: &Store, account: String) -> Result<Vec<MailboxDto>, F
 pub struct LabelDto {
     id: String,
     name: String,
+    color: Option<String>,
     /// How many of the conversations asked about carry it, in any of their messages.
     threads: usize,
+}
+
+#[derive(Serialize)]
+pub struct ThreadLabels {
+    labels: Vec<LabelDto>,
+    /// More of them can be made.
+    create: bool,
+}
+
+/// Makes a label on the server and keeps it here without waiting for the next sync. Returns its id.
+pub async fn create_label(store: &Store, account: String, name: &str) -> Result<String, Failure> {
+    let id = AccountId(account);
+    let name = name.trim();
+    if store
+        .mailboxes(&id)?
+        .iter()
+        .any(|m| m.name.to_lowercase() == name.to_lowercase())
+    {
+        return Err("labelExists".into());
+    }
+    let label = backend_of(store, &id.0)?.create_label(name).await?;
+    let made = label.id.clone();
+    // Read again: a sync may have brought it meanwhile.
+    let mut all = store.mailboxes(&id)?;
+    all.retain(|m| m.id != made);
+    all.push(label);
+    store.save_mailboxes(&id, &all)?;
+    Ok(made)
+}
+
+/// Paints the label of the view `view` (`mb:<account>/<mailbox>`), on the server and here.
+pub async fn color_label(store: &Store, view: &str, color: &str) -> Result<(), Failure> {
+    let (account, label) = split_box_id(view).ok_or("unknownLabel")?;
+    let id = AccountId(account.into());
+    let known = |m: &Mailbox| m.id == label && is_label(m);
+    if !store.mailboxes(&id)?.iter().any(known) {
+        return Err("unknownLabel".into());
+    }
+    backend_of(store, account)?
+        .set_label_color(label, color)
+        .await?;
+    // Read again: a sync may have changed them meanwhile.
+    let mut all = store.mailboxes(&id)?;
+    for m in all.iter_mut().filter(|m| known(m)) {
+        m.color = Some(color.into());
+    }
+    Ok(store.save_mailboxes(&id, &all)?)
 }
 
 /// The person's labels and how many of the conversations `ids` carry each one.
@@ -255,13 +311,17 @@ pub fn thread_labels(
     account: String,
     ids: &[String],
     place: Option<Place>,
-) -> Result<Vec<LabelDto>, Failure> {
+) -> Result<ThreadLabels, Failure> {
     let account = AccountId(account);
     let threads = ids
         .iter()
         .map(|id| store.thread(&account, id, place.map(Place::role)))
         .collect::<Result<Vec<_>, _>>()?;
-    Ok(store
+    let create = store
+        .accounts()?
+        .iter()
+        .any(|a| a.id == account && !label_colors(a).is_empty());
+    let labels = store
         .mailboxes(&account)?
         .into_iter()
         .filter(is_label)
@@ -272,8 +332,10 @@ pub fn thread_labels(
                 .filter(|t| t.iter().any(|h| h.mailboxes.contains(&m.id)))
                 .count(),
             id: m.id,
+            color: m.color,
         })
-        .collect())
+        .collect();
+    Ok(ThreadLabels { labels, create })
 }
 
 #[derive(Serialize)]
@@ -343,6 +405,7 @@ mod tests {
 
     fn header(account: &str, id: &str, thread: &str, date: i64) -> MessageHeader {
         MessageHeader {
+            verified: false,
             key: MessageKey {
                 account: AccountId(account.into()),
                 id: id.into(),
@@ -375,6 +438,7 @@ mod tests {
             id: id.into(),
             name: id.into(),
             role,
+            color: None,
         });
         let go = |action: Action, place| {
             let c = relocation(&boxes, &action, place).unwrap();
@@ -407,6 +471,7 @@ mod tests {
             id: id.into(),
             name: name.into(),
             role: None,
+            color: None,
         });
         let mut messages = ["with", "without", "draft"].map(|id| header("a", id, "t", 1));
         messages[0].mailboxes = vec!["Label_1".into()];

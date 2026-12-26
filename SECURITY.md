@@ -1,6 +1,6 @@
 # Security
 
-nido stores email, account access credentials and personal data. If you find a security issue, thank you for reporting it before talking about it in public.
+Nido stores email, account access credentials and personal data. If you find a security issue, thank you for reporting it before talking about it in public.
 
 ## How to report
 
@@ -10,13 +10,13 @@ Don't open a public issue or pull request for a security issue, and don't post t
 
 It helps a lot to include:
 
-- The nido version and the system (Windows or Linux, 64- or 32-bit).
+- The Nido version and the system (Windows or Linux, 64- or 32-bit).
 - What the issue allows and how to reproduce it, step by step.
 - If a specific email is needed to trigger it, its source (`.eml`) without personal data.
 
 ## What happens next
 
-You'll get an acknowledgement, the report will be looked into and, if it is a real issue, it will be fixed in a new version. Once that version is out, the issue can be disclosed, with credit to whoever found it if they want it. nido is a small project: there are no guaranteed deadlines.
+You'll get an acknowledgement, the report will be looked into and, if it is a real issue, it will be fixed in a new version. Once that version is out, the issue can be disclosed, with credit to whoever found it if they want it. Nido is a small project: there are no guaranteed deadlines.
 
 ## Supported versions
 
@@ -35,4 +35,4 @@ These do not count as security issues:
 
 - That the Google client secret ships inside the installer: desktop apps can't hide it, and Google expects this.
 - That the installer is unsigned and Windows warns when opening it.
-- Issues in a dependency that don't affect nido: report them directly to that project.
+- Issues in a dependency that don't affect Nido: report them directly to that project.

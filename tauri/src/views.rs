@@ -2,15 +2,19 @@
 //! that comes from outside (senders, subjects, snippets) is cleaned here, once, before it leaves Rust.
 
 use nido_app::compose::{knows_reply_to, reply_all, reply_to};
+use nido_app::logos::Checked;
+use nido_app::senders::kind;
 use nido_app::text::{body_text, has_own_colors, printable, sanitize_html};
 use nido_domain::model::{
     AccountId, Address, Mailbox, MailboxRole, MessageHeader, Scope, SmartMailbox, SortBy,
     StoredMessage, ThreadSummary,
 };
-use nido_domain::ports::{MessageStore, Mutes, Preferences};
+use nido_domain::ports::{FlaggedThreads, MessageStore, Mutes, PhotoStore, Preferences};
 use serde::{Deserialize, Serialize};
 
 use crate::failure::Failure;
+use crate::photos::photo_of;
+use crate::session::now;
 use std::collections::{BTreeMap, HashMap};
 
 /// Conversations per page (the store caps it too).
@@ -18,13 +22,14 @@ pub const PAGE: usize = 50;
 
 /// The views of all the accounts, in order: id used by the window, which names them, and what they
 /// list.
-const VIEWS: [(&str, Scope); 12] = [
+const VIEWS: [(&str, Scope); 13] = [
     (
         "inbox",
         Scope::Smart(SmartMailbox::Role(MailboxRole::Inbox)),
     ),
     ("unread", Scope::Smart(SmartMailbox::Unread)),
     ("starred", Scope::Smart(SmartMailbox::Starred)),
+    ("flagged", Scope::Smart(SmartMailbox::Flagged)),
     ("me", Scope::Smart(SmartMailbox::ToMe)),
     ("attachments", Scope::Smart(SmartMailbox::Attachments)),
     ("today", Scope::Smart(SmartMailbox::Today)),
@@ -82,6 +87,8 @@ pub struct ViewDto {
     pub place: Option<Place>,
     /// Its place in the default order.
     pub rank: usize,
+    /// Shown until the person chooses which ones are.
+    pub usual: bool,
 }
 
 pub fn place_of(scope: &Scope) -> Option<Place> {
@@ -134,6 +141,14 @@ fn top_views(store: &impl MessageStore) -> Result<Vec<TopView>, Failure> {
 
 const VIEW_ORDER: &str = "views.order";
 const HIDDEN_VIEWS: &str = "views.hidden";
+const ACCOUNT_ORDER: &str = "accounts.order";
+
+/// The views shown until the person chooses.
+const USUAL_VIEWS: [&str; 5] = ["inbox", "unread", "sent", "drafts", "trash"];
+
+fn usual(id: &str) -> bool {
+    USUAL_VIEWS.contains(&id)
+}
 
 /// The views with their unread counts, in the order the person chose. The ones it does not have
 /// go last, in the default order.
@@ -155,6 +170,7 @@ pub fn views(store: &(impl MessageStore + Preferences)) -> Result<Vec<ViewDto>, 
                 unread: store.unread_count(&v.scope)?,
                 place: place_of(&v.scope),
                 together: together && v.name.is_none(),
+                usual: usual(&v.id),
                 id: v.id,
                 name: v.name,
                 rank,
@@ -189,9 +205,13 @@ pub fn set_view_order(
         .map_err(Failure::from)
 }
 
-/// The views the person took out of the sidebar; never the inbox.
+/// The views that are not in the sidebar; never the inbox. The usual ones are left until the
+/// person chooses.
 pub fn hidden_views(store: &(impl MessageStore + Preferences)) -> Result<Vec<String>, Failure> {
-    let saved = store.preference(HIDDEN_VIEWS)?.unwrap_or_default();
+    let Some(saved) = store.preference(HIDDEN_VIEWS)? else {
+        let views = top_views(store)?.into_iter().map(|v| v.id);
+        return Ok(views.filter(|id| !usual(id)).collect());
+    };
     let hidden = known(store, saved.split(',').filter(|id| *id != "inbox"))?;
     Ok(hidden.into_iter().map(str::to_owned).collect())
 }
@@ -224,6 +244,8 @@ pub struct BoxDto {
     pub role: Option<&'static str>,
     /// Of a label.
     pub name: String,
+    /// Of a label that has one, as `#rrggbb`.
+    pub color: Option<String>,
     pub unread: usize,
     pub place: Option<Place>,
 }
@@ -232,6 +254,8 @@ pub struct BoxDto {
 pub struct AccountBoxes {
     pub email: String,
     pub boxes: Vec<BoxDto>,
+    /// The ones its labels can have, in rows of eight hues. Empty: it has no labels, only folders.
+    pub colors: &'static [&'static str],
 }
 
 const BOX_PREFIX: &str = "mb:";
@@ -241,7 +265,7 @@ fn box_id(account: &AccountId, mailbox: &str) -> String {
 }
 
 /// Splits `mb:<account>/<mailbox>`. Account ids have no `/`, mailbox ids may.
-fn split_box_id(id: &str) -> Option<(&str, &str)> {
+pub fn split_box_id(id: &str) -> Option<(&str, &str)> {
     id.strip_prefix(BOX_PREFIX)?.split_once('/')
 }
 
@@ -260,9 +284,21 @@ fn role_slot(role: MailboxRole) -> Option<(usize, &'static str)> {
 
 /// The mailboxes of every account: the standard ones in a fixed order, then the person's own labels
 /// (provider-internal mailboxes are named like their id and stay out).
-pub fn account_boxes(store: &impl MessageStore) -> Result<Vec<AccountBoxes>, Failure> {
-    store
-        .accounts()?
+///
+/// The accounts go in the order the person chose, and the new ones after them.
+pub fn account_boxes(
+    store: &(impl MessageStore + Preferences),
+) -> Result<Vec<AccountBoxes>, Failure> {
+    let saved = store.preference(ACCOUNT_ORDER)?.unwrap_or_default();
+    let order: Vec<&str> = saved.split(',').collect();
+    let mut accounts = store.accounts()?;
+    accounts.sort_by_key(|a| {
+        order
+            .iter()
+            .position(|id| *id == a.id.0)
+            .unwrap_or(usize::MAX)
+    });
+    accounts
         .into_iter()
         .map(|account| {
             let unread: HashMap<String, usize> =
@@ -287,6 +323,7 @@ pub fn account_boxes(store: &impl MessageStore) -> Result<Vec<AccountBoxes>, Fai
                             role,
                             name,
                             place: Place::of(m.role),
+                            color: m.color,
                         },
                     ))
                 })
@@ -295,9 +332,30 @@ pub fn account_boxes(store: &impl MessageStore) -> Result<Vec<AccountBoxes>, Fai
             Ok(AccountBoxes {
                 email: printable(&account.email),
                 boxes: boxes.into_iter().map(|(_, b)| b).collect(),
+                colors: crate::session::label_colors(&account),
             })
         })
         .collect()
+}
+
+/// `emails` as `account_boxes` gives them. The ones that are not of an account are left out.
+pub fn set_account_order(
+    store: &(impl MessageStore + Preferences),
+    emails: &[String],
+) -> Result<(), Failure> {
+    let accounts = store.accounts()?;
+    let mut order: Vec<&str> = vec![];
+    for email in emails {
+        let account = accounts.iter().find(|a| printable(&a.email) == *email);
+        if let Some(id) = account.map(|a| a.id.0.as_str())
+            && !order.contains(&id)
+        {
+            order.push(id);
+        }
+    }
+    store
+        .set_preference(ACCOUNT_ORDER, &order.join(","))
+        .map_err(Failure::from)
 }
 
 /// The scope of a view id from the window: one of ours, or a mailbox that exists in the store.
@@ -380,6 +438,14 @@ pub fn prune_views(store: &(impl MessageStore + Preferences)) -> Result<(), Fail
             store.set_preference(key, &kept)?;
         }
     }
+    if let Some(saved) = store.preference(ACCOUNT_ORDER)? {
+        let accounts = store.accounts()?;
+        let kept: Vec<&str> = saved
+            .split(',')
+            .filter(|id| accounts.iter().any(|a| a.id.0 == *id))
+            .collect();
+        store.set_preference(ACCOUNT_ORDER, &kept.join(","))?;
+    }
     Ok(())
 }
 
@@ -432,6 +498,12 @@ pub struct ThreadDto {
     /// Id of the latest message: opens a search result that is not in the local copy.
     pub message: String,
     pub from: String,
+    /// Of who sent the latest message, as a `data:` address.
+    pub photo: Option<String>,
+    /// The name of the logo of a well-known brand (`nido_app::logos`).
+    pub logo: Option<&'static str>,
+    /// What kind of sender it is (`nido_app::senders`), for its icon.
+    pub kind: Option<&'static str>,
     /// Address of the other side: the first participant who is not the account itself.
     pub address: String,
     pub subject: String,
@@ -442,6 +514,8 @@ pub struct ThreadDto {
     pub unread: usize,
     pub starred: bool,
     pub muted: bool,
+    /// It has a flag, which is not the star.
+    pub flagged: bool,
     pub filed: Option<Filed>,
     /// The latest message has more people to answer than its sender.
     pub reply_all: bool,
@@ -509,10 +583,11 @@ pub fn reply_dto(h: &MessageHeader) -> ReplyDto {
 
 /// The rows of a list. `filed` looks at the whole conversation: a row may know only one message.
 pub fn thread_dtos(
-    store: &(impl MessageStore + Mutes),
+    store: &(impl MessageStore + Mutes + FlaggedThreads + PhotoStore + Preferences),
     threads: &[ThreadSummary],
 ) -> Result<Vec<ThreadDto>, Failure> {
     let mut boxes: HashMap<&AccountId, Vec<Mailbox>> = HashMap::new();
+    let logos = Checked::load(store)?;
     threads
         .iter()
         .map(|t| {
@@ -527,7 +602,10 @@ pub fn thread_dtos(
             }
             Ok(ThreadDto {
                 filed: filed(&messages, &boxes[account]),
+                photo: photo_of(store, &t.latest)?,
+                logo: logos.logo(&t.latest, now()),
                 muted: store.is_muted(account, &t.id)?,
+                flagged: store.has_thread_flag(account, &t.id)?,
                 ..thread_dto(t)
             })
         })
@@ -555,6 +633,9 @@ fn thread_dto(t: &ThreadSummary) -> ThreadDto {
         id: t.id.clone(),
         message: t.latest.key.id.clone(),
         from,
+        photo: None,
+        logo: None,
+        kind: kind(&t.latest),
         address,
         subject: printable(t.latest.subject.as_deref().unwrap_or("")),
         snippet: printable(t.latest.snippet.as_deref().unwrap_or("")),
@@ -564,6 +645,7 @@ fn thread_dto(t: &ThreadSummary) -> ThreadDto {
         starred: t.latest.flags.flagged,
         filed: None,
         muted: false,
+        flagged: false,
         reply_all: everyone(&t.latest).is_some(),
     }
 }
@@ -581,6 +663,10 @@ pub struct AttachmentDto {
 pub struct MessageDto {
     pub id: String,
     pub from: String,
+    /// As in `ThreadDto`. Never for a message that is not from an account.
+    pub photo: Option<String>,
+    pub logo: Option<&'static str>,
+    pub kind: Option<&'static str>,
     pub to: Vec<String>,
     #[serde(flatten)]
     pub reply: ReplyDto,
@@ -615,6 +701,9 @@ pub fn message_dto(h: &MessageHeader, body: Option<&StoredMessage>, images: bool
     MessageDto {
         id: h.key.id.clone(),
         from: h.from.as_ref().map(who).unwrap_or_default(),
+        photo: None,
+        logo: None,
+        kind: kind(h),
         to: h.to.iter().map(who).collect(),
         reply: reply_dto(h),
         date: h.date,
@@ -654,6 +743,7 @@ mod tests {
         ThreadSummary {
             id: "t1".into(),
             latest: MessageHeader {
+                verified: false,
                 key: MessageKey {
                     account: AccountId("a".into()),
                     id: "m1".into(),
@@ -712,6 +802,7 @@ mod tests {
             id: id.into(),
             name: id.into(),
             role,
+            color: None,
         });
         let go = |messages: &[&[&str]]| {
             let headers: Vec<_> = messages
@@ -785,6 +876,7 @@ mod tests {
             id: "L1".into(),
             name: "Atlas".into(),
             role: None,
+            color: None,
         };
         store.save_mailboxes(&id, &[label]).unwrap();
         let by_size = Sort {
@@ -833,6 +925,7 @@ mod tests {
                 id: "INBOX".into(),
                 name: "INBOX".into(),
                 role: Some(MailboxRole::Inbox),
+                color: None,
             };
             store.save_mailboxes(&id, &[inbox]).unwrap();
             id
@@ -840,6 +933,11 @@ mod tests {
         let order =
             || -> Vec<String> { views(&store).unwrap().into_iter().map(|v| v.id).collect() };
         let strings = |ids: &[&str]| ids.iter().map(|i| i.to_string()).collect::<Vec<_>>();
+
+        let groups = || -> Vec<String> {
+            let boxes = account_boxes(&store).unwrap();
+            boxes.into_iter().map(|a| a.email).collect()
+        };
 
         // One account: no inbox of its own, and nothing is called «all».
         add("a@x.com");
@@ -853,6 +951,15 @@ mod tests {
         let all = views(&store).unwrap();
         assert!(all[0].together && !all[1].together);
         assert_eq!(all[2].name.as_deref(), Some("b@x.com"));
+
+        // Nobody has chosen yet: only the usual ones are shown.
+        let off = hidden_views(&store).unwrap();
+        assert_eq!(off.len(), VIEWS.len() + 2 - USUAL_VIEWS.len());
+        assert!(off.iter().any(|id| id == mine) && !off.iter().any(|id| usual(id)));
+
+        assert_eq!(groups(), ["a@x.com", "b@x.com"]);
+        set_account_order(&store, &strings(&["b@x.com", "nope", "b@x.com"])).unwrap();
+        assert_eq!(groups(), ["b@x.com", "a@x.com"]);
 
         set_view_order(&store, &strings(&["spam", "../x", other, "spam"])).unwrap();
         assert_eq!(order()[..4], ["spam", other, "inbox", mine]);
@@ -871,6 +978,7 @@ mod tests {
         let saved = |key| store.preference(key).unwrap().unwrap();
         assert_eq!(saved(VIEW_ORDER), "spam");
         assert_eq!(saved(HIDDEN_VIEWS), "trash");
+        assert_eq!(saved(ACCOUNT_ORDER), "");
         assert_eq!(order()[..3], ["spam", "inbox", "unread"]);
     }
 

@@ -8,16 +8,18 @@ use std::sync::Mutex;
 
 use nido_domain::error::{Error, Result};
 use nido_domain::model::{
-    Account, AccountId, Address, AttachmentInfo, Change, Flags, Listing, Mailbox, MailboxRole,
-    MessageBody, MessageHeader, MessageKey, Scope, Secret, SmartMailbox, SortBy, StoredMessage,
-    SyncCursor, SyncPage, ThreadSummary, Timestamp,
+    Account, AccountId, Address, AttachmentInfo, Change, ContactPhoto, Flags, Listing, Mailbox,
+    MailboxRole, MessageBody, MessageHeader, MessageKey, Scope, Secret, SignatureImage,
+    SmartMailbox, SortBy, StoredMessage, SyncCursor, SyncPage, ThreadSummary, Timestamp,
 };
-use nido_domain::ports::{MessageStore, Mutes, Preferences};
+use nido_domain::ports::{Contacts, FlaggedThreads, MessageStore, Mutes, PhotoStore, Preferences};
+use nido_domain::query::{Day, Place, Query, State, Term};
 use rusqlite::functions::FunctionFlags;
 use rusqlite::types::Value;
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
 mod outbox;
+mod signatures;
 
 /// Migraciones en orden; `PRAGMA user_version` guarda cuántas se han aplicado.
 const MIGRATIONS: &[&str] = &[
@@ -31,6 +33,14 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0008_outbox.sql"),
     include_str!("../migrations/0009_muted.sql"),
     include_str!("../migrations/0010_reply_to.sql"),
+    include_str!("../migrations/0011_signatures.sql"),
+    include_str!("../migrations/0012_signature_images.sql"),
+    include_str!("../migrations/0013_signature_templates.sql"),
+    include_str!("../migrations/0014_outbox_date.sql"),
+    include_str!("../migrations/0015_mailbox_color.sql"),
+    include_str!("../migrations/0016_flagged_threads.sql"),
+    include_str!("../migrations/0017_contact_photos.sql"),
+    include_str!("../migrations/0018_verified_sender.sql"),
 ];
 
 /// Largest body (text plus HTML, in bytes) that is kept; bigger ones are fetched every time.
@@ -114,7 +124,7 @@ fn migrate(conn: &mut Connection) -> Result<()> {
     let done = usize::try_from(done).unwrap_or(usize::MAX);
     if done > MIGRATIONS.len() {
         return Err(Error::Storage(
-            "the database is from a newer version of nido".into(),
+            "the database is from a newer version of Nido".into(),
         ));
     }
     for (i, sql) in MIGRATIONS.iter().enumerate().skip(done) {
@@ -175,18 +185,96 @@ fn address_text<'a>(list: impl IntoIterator<Item = &'a Address>) -> String {
     parts.join(" ")
 }
 
-/// Turns what the user typed into an FTS5 query: every word is quoted (so no operator or syntax
-/// from the input gets through) and matches by prefix; all words must match. `None` if nothing
-/// searchable is left.
-fn fts_query(text: &str) -> Option<String> {
-    let words: Vec<_> = text
-        .split_whitespace()
-        .map(|w| w.replace('"', ""))
-        .filter(|w| w.chars().any(char::is_alphanumeric))
-        .map(|w| format!("\"{w}\"*"))
-        .collect();
-    (!words.is_empty()).then(|| words.join(" "))
+/// The longest search taken, in characters. It also bounds the SQL made from it.
+const MAX_QUERY: usize = 500;
+
+/// One word or phrase as an FTS5 query: quoted, so no operator or syntax from the input gets
+/// through, and by prefix. `None` if it has nothing searchable.
+fn fts_term(text: &str) -> Option<String> {
+    text.chars()
+        .any(char::is_alphanumeric)
+        .then(|| format!("\"{}\"*", text.replace('"', "")))
 }
+
+/// The condition on the messages (`m`) that meet every one of `terms`, and its arguments. `None`
+/// if there is nothing in them to look for.
+fn group_clause(terms: &[Term]) -> Option<(String, Vec<Value>)> {
+    // The start of a day here, in seconds.
+    const DAY: &str = "CAST(strftime('%s', ?, 'utc') AS INTEGER)";
+    let date = |d: &Day| {
+        Value::Text(format!(
+            "{:04}-{:02}-{:02} 00:00:00",
+            d.year, d.month, d.day
+        ))
+    };
+    let mut matches = vec![];
+    let mut sql = vec![];
+    let mut args = vec![];
+    let mut hidden = vec!["trash", "junk"];
+    for term in terms {
+        match term {
+            Term::Text(t) => matches.extend(fts_term(t)),
+            Term::From(t) => matches.extend(fts_term(t).map(|t| format!("sender : {t}"))),
+            Term::To(t) => matches.extend(fts_term(t).map(|t| format!("recipients : {t}"))),
+            Term::Subject(t) => matches.extend(fts_term(t).map(|t| format!("subject : {t}"))),
+            Term::Before(day) => {
+                sql.push(format!("m.date < {DAY}"));
+                args.push(date(day));
+            }
+            Term::Since(day) => {
+                sql.push(format!("m.date >= {DAY}"));
+                args.push(date(day));
+            }
+            Term::In(place) => {
+                let (column, value) = match place {
+                    Place::Role(role) => {
+                        let role = role_to_str(*role);
+                        hidden.retain(|h| *h != role);
+                        ("b.role = ?", role.to_owned())
+                    }
+                    // shortcut: outside ASCII, the case of the name counts.
+                    Place::Named(name) => ("b.name = ? COLLATE NOCASE", name.clone()),
+                };
+                sql.push(format!("EXISTS ({IN_MAILBOX} AND {column})"));
+                args.push(Value::Text(value));
+            }
+            Term::Is(state) => sql.push(
+                match state {
+                    State::Read => "m.seen = 1",
+                    State::Unread => "m.seen = 0",
+                    State::Starred => "m.flagged = 1",
+                    State::Flagged => {
+                        "EXISTS (SELECT 1 FROM flagged_threads ft WHERE ft.account = m.account
+                         AND ft.thread = COALESCE(m.thread_id, m.id))"
+                    }
+                }
+                .into(),
+            ),
+            Term::HasAttachment => sql.push(
+                "EXISTS (SELECT 1 FROM attachments fa
+                 WHERE fa.account = m.account AND fa.message = m.id)"
+                    .into(),
+            ),
+        }
+    }
+    if !matches.is_empty() {
+        sql.push(
+            "m.rowid IN (SELECT rowid FROM message_search WHERE message_search MATCH ?)".into(),
+        );
+        args.push(Value::Text(matches.join(" AND ")));
+    }
+    if sql.is_empty() {
+        return None;
+    }
+    for role in hidden {
+        sql.push(format!("NOT EXISTS ({IN_MAILBOX} AND b.role = '{role}')"));
+    }
+    Some((format!("({})", sql.join(" AND ")), args))
+}
+
+const IN_MAILBOX: &str = "SELECT 1 FROM message_mailboxes mm
+    JOIN mailboxes b ON b.account = mm.account AND b.id = mm.mailbox
+    WHERE mm.account = m.account AND mm.message = m.id";
 
 fn corrupt() -> Error {
     Error::Storage("unexpected format in the local data".into())
@@ -205,6 +293,7 @@ fn header_from_row(
 ) -> rusqlite::Result<(MessageHeader, [String; 5])> {
     // Los JSON se devuelven en bruto y se interpretan fuera, para poder usar `Error` propio.
     let header = MessageHeader {
+        verified: row.get("verified")?,
         key: MessageKey {
             account: account.clone(),
             id: row.get("id")?,
@@ -276,8 +365,8 @@ impl MessageStore for Store {
             .map_err(db_error)?;
         for m in mailboxes {
             tx.execute(
-                "INSERT INTO mailboxes (account, id, name, role) VALUES (?1, ?2, ?3, ?4)",
-                params![account.0, m.id, m.name, m.role.map(role_to_str)],
+                "INSERT INTO mailboxes (account, id, name, role, color) VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![account.0, m.id, m.name, m.role.map(role_to_str), m.color],
             )
             .map_err(db_error)?;
         }
@@ -287,7 +376,7 @@ impl MessageStore for Store {
     fn mailboxes(&self, account: &AccountId) -> Result<Vec<Mailbox>> {
         let conn = self.conn()?;
         let mut stmt = conn
-            .prepare("SELECT id, name, role FROM mailboxes WHERE account = ?1 ORDER BY name")
+            .prepare("SELECT id, name, role, color FROM mailboxes WHERE account = ?1 ORDER BY name")
             .map_err(db_error)?;
         stmt.query_map([&account.0], |r| {
             Ok(Mailbox {
@@ -297,6 +386,7 @@ impl MessageStore for Store {
                     .get::<_, Option<String>>(2)?
                     .as_deref()
                     .and_then(role_from_str),
+                color: r.get(3)?,
             })
         })
         .and_then(Iterator::collect)
@@ -321,12 +411,12 @@ impl MessageStore for Store {
                 .query_row(
                     "INSERT INTO messages (account, id, message_id, refs, subject, sender, to_list,
                     cc_list, date, seen, answered, flagged, draft, thread_id, snippet, size,
-                    reply_to)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)
+                    reply_to, verified)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)
                  ON CONFLICT(account, id) DO UPDATE SET
                     message_id = ?3, refs = ?4, subject = ?5, sender = ?6, to_list = ?7,
                     cc_list = ?8, date = ?9, seen = ?10, answered = ?11, flagged = ?12, draft = ?13,
-                    thread_id = ?14, snippet = ?15, size = ?16, reply_to = ?17
+                    thread_id = ?14, snippet = ?15, size = ?16, reply_to = ?17, verified = ?18
                  RETURNING rowid",
                     params![
                         account.0,
@@ -346,6 +436,7 @@ impl MessageStore for Store {
                         h.snippet,
                         h.size.and_then(|n| i64::try_from(n).ok()),
                         h.reply_to.as_deref().map(json),
+                        h.verified,
                     ],
                     |r| r.get(0),
                 )
@@ -734,24 +825,100 @@ impl MessageStore for Store {
     }
 
     fn search(&self, account: &AccountId, query: &str, limit: usize) -> Result<Vec<MessageHeader>> {
-        let Some(query) = fts_query(query) else {
+        if query.chars().count() > MAX_QUERY {
+            return Err(Error::Storage("the search is too long".into()));
+        }
+        let groups = Query::parse(query).any;
+        let (any, args): (Vec<_>, Vec<_>) = groups.iter().filter_map(|g| group_clause(g)).unzip();
+        if any.is_empty() {
             return Ok(vec![]);
-        };
-        let limit = page_size(limit);
+        }
+        let mut all = vec![Value::Text(account.0.clone())];
+        all.extend(args.into_iter().flatten());
+        all.push(Value::Integer(page_size(limit)));
         self.query(
             account,
-            "SELECT m.* FROM message_search
-             JOIN messages m ON m.rowid = message_search.rowid
-             WHERE message_search MATCH ?2 AND m.account = ?1
-               AND NOT EXISTS (
-                   SELECT 1 FROM message_mailboxes mm
-                   JOIN mailboxes b ON b.account = mm.account AND b.id = mm.mailbox
-                   WHERE mm.account = m.account AND mm.message = m.id
-                     AND b.role IN ('trash', 'junk'))
-             ORDER BY m.date DESC, m.id
-             LIMIT ?3",
-            params![account.0, query, limit],
+            &format!(
+                "SELECT m.* FROM messages m WHERE m.account = ? AND ({})
+                 ORDER BY m.date DESC, m.id LIMIT ?",
+                any.join(" OR ")
+            ),
+            rusqlite::params_from_iter(all),
         )
+    }
+}
+
+impl PhotoStore for Store {
+    fn photo_sources(&self, account: &AccountId) -> Result<Vec<ContactPhoto>> {
+        let conn = self.conn()?;
+        let mut stmt = conn
+            .prepare("SELECT email, url FROM contact_photos WHERE account = ?1")
+            .map_err(db_error)?;
+        let rows = stmt
+            .query_map([&account.0], |r| {
+                Ok(ContactPhoto {
+                    email: r.get(0)?,
+                    url: r.get(1)?,
+                })
+            })
+            .map_err(db_error)?;
+        rows.collect::<std::result::Result<_, _>>()
+            .map_err(db_error)
+    }
+
+    fn save_photo(
+        &self,
+        account: &AccountId,
+        photo: &ContactPhoto,
+        image: &SignatureImage,
+    ) -> Result<()> {
+        self.conn()?
+            .execute(
+                "INSERT OR REPLACE INTO contact_photos (account, email, url, image_type, image)
+                 VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![
+                    account.0,
+                    photo.email,
+                    photo.url,
+                    image.content_type,
+                    image.data
+                ],
+            )
+            .map(drop)
+            .map_err(db_error)
+    }
+
+    fn remove_photo(&self, account: &AccountId, email: &str) -> Result<()> {
+        self.conn()?
+            .execute(
+                "DELETE FROM contact_photos WHERE account = ?1 AND email = ?2",
+                params![account.0, email],
+            )
+            .map(drop)
+            .map_err(db_error)
+    }
+
+    fn photo(&self, account: &AccountId, email: &str) -> Result<Option<SignatureImage>> {
+        self.conn()?
+            .query_row(
+                "SELECT image_type, image FROM contact_photos WHERE account = ?1 AND email = ?2",
+                params![account.0, email.to_lowercase()],
+                |r| {
+                    Ok(SignatureImage {
+                        content_type: r.get(0)?,
+                        data: r.get(1)?,
+                    })
+                },
+            )
+            .optional()
+            .map_err(db_error)
+    }
+
+    fn remove_photos(&self) -> Result<()> {
+        self.conn()?
+            .execute("DELETE FROM contact_photos", [])
+            .map(drop)
+            .map_err(db_error)
     }
 }
 
@@ -774,6 +941,21 @@ impl Store {
                 params![account.0, name],
             )
             .map(drop)
+            .map_err(db_error)
+    }
+
+    /// How many messages are kept of each account, by account. For showing a download advance.
+    pub fn message_counts(&self) -> Result<Vec<(AccountId, usize)>> {
+        let conn = self.conn()?;
+        let mut stmt = conn
+            .prepare("SELECT account, COUNT(*) FROM messages GROUP BY account")
+            .map_err(db_error)?;
+        let rows = stmt
+            .query_map([], |r| {
+                Ok((AccountId(r.get(0)?), r.get::<_, i64>(1)? as usize))
+            })
+            .map_err(db_error)?;
+        rows.collect::<std::result::Result<_, _>>()
             .map_err(db_error)
     }
 
@@ -826,6 +1008,75 @@ impl Store {
         params: impl rusqlite::Params,
     ) -> Result<Vec<MessageHeader>> {
         load(&*self.conn()?, account, sql, params)
+    }
+}
+
+impl Contacts for Store {
+    fn contacts(&self, account: &AccountId, text: &str, limit: usize) -> Result<Vec<Address>> {
+        let text = text.trim();
+        if text.is_empty() {
+            return Ok(vec![]);
+        }
+        // Escaped: `%` and `_` in what was typed are not wildcards.
+        let like = format!(
+            "%{}%",
+            text.replace('\\', "\\\\")
+                .replace('%', "\\%")
+                .replace('_', "\\_")
+        );
+        let conn = self.conn()?;
+        let mut stmt = conn
+            .prepare(&format!(
+                "WITH seen (name, email, date) AS (
+                     SELECT json_extract(a.value, '$[0]'), json_extract(a.value, '$[1]'), m.date
+                     FROM messages m, json_each(m.to_list) a WHERE m.account = ?1 {NOT_HIDDEN}
+                     UNION ALL
+                     SELECT json_extract(a.value, '$[0]'), json_extract(a.value, '$[1]'), m.date
+                     FROM messages m, json_each(m.cc_list) a WHERE m.account = ?1 {NOT_HIDDEN}
+                     UNION ALL
+                     SELECT json_extract(m.sender, '$[0]'), json_extract(m.sender, '$[1]'), m.date
+                     FROM messages m WHERE m.account = ?1 AND m.sender IS NOT NULL {NOT_HIDDEN}
+                 )
+                 SELECT max(name), max(email) FROM seen
+                 WHERE email IS NOT NULL AND lower(email) <> (SELECT lower(email) FROM accounts WHERE id = ?1)
+                   AND (email LIKE ?2 ESCAPE '\\' OR name LIKE ?2 ESCAPE '\\')
+                 GROUP BY lower(email) ORDER BY count(*) DESC, max(date) DESC, lower(email)
+                 LIMIT ?3"
+            ))
+            .map_err(db_error)?;
+        stmt.query_map(params![account.0, like, page_size(limit)], |r| {
+            Ok(Address {
+                name: r.get::<_, Option<String>>(0)?.filter(|n| !n.is_empty()),
+                email: r.get(1)?,
+            })
+        })
+        .and_then(Iterator::collect)
+        .map_err(db_error)
+    }
+}
+
+impl FlaggedThreads for Store {
+    fn set_thread_flag(&self, account: &AccountId, thread: &str, on: bool) -> Result<()> {
+        check_thread(thread)?;
+        let sql = if on {
+            "INSERT OR IGNORE INTO flagged_threads (account, thread) VALUES (?1, ?2)"
+        } else {
+            "DELETE FROM flagged_threads WHERE account = ?1 AND thread = ?2"
+        };
+        self.conn()?
+            .execute(sql, params![account.0, thread])
+            .map(drop)
+            .map_err(db_error)
+    }
+
+    fn has_thread_flag(&self, account: &AccountId, thread: &str) -> Result<bool> {
+        self.conn()?
+            .query_row(
+                "SELECT EXISTS (SELECT 1 FROM flagged_threads WHERE account = ?1 AND thread = ?2)",
+                params![account.0, thread],
+                |r| r.get(0),
+            )
+            .map_err(db_error)
     }
 }
 
@@ -952,6 +1203,14 @@ fn scope_sql(
             vec![],
             None,
         ),
+        Scope::Smart(SmartMailbox::Flagged) => (
+            "JOIN flagged_threads ft
+               ON ft.account = m.account AND ft.thread = COALESCE(m.thread_id, m.id)
+             WHERE m.draft = 0"
+                .into(),
+            vec![],
+            None,
+        ),
         Scope::Smart(SmartMailbox::ToMe) => (
             "JOIN accounts me ON me.id = m.account
              WHERE m.draft = 0 AND EXISTS (
@@ -995,6 +1254,14 @@ fn filter_clause(listing: &Listing) -> String {
         ""
     };
     format!("{unread} {attachments}")
+}
+
+/// `HAVING` that skips what comes before the start of `listing`. What has no date is at the end.
+fn start_clause(listing: &Listing) -> Option<(String, Value)> {
+    let start = listing.start.filter(|_| listing.by == SortBy::Date)?;
+    let sign = if listing.reversed { ">=" } else { "<" };
+    let sql = format!("HAVING MAX(m.date) IS NULL OR MAX(m.date) {sign} ?");
+    Some((sql, Value::Integer(start)))
 }
 
 /// `ORDER BY` terms for conversations grouped from messages `m`. What has no value goes last in both
@@ -1062,14 +1329,17 @@ fn thread_page(
             "NOT"
         }
     );
+    let (having, start) = start_clause(listing).unzip();
+    args.extend(start);
     args.push(Value::Integer(page_size(limit)));
     args.push(Value::Integer(skip(offset)));
     let sql = format!(
         "SELECT m.account, COALESCE(m.thread_id, m.id) AS tid FROM messages m {from} {} {} {pinned}
-         GROUP BY m.account, tid ORDER BY {}
+         GROUP BY m.account, tid {} ORDER BY {}
          LIMIT ? OFFSET ?",
         filter_clause(listing),
         within_clause(within),
+        having.unwrap_or_default(),
         order_clause(listing)
     );
     let keys: Vec<(String, String)> = conn
@@ -1369,6 +1639,7 @@ mod tests {
 
     fn header(id: &str, date: i64, mailboxes: &[&str]) -> MessageHeader {
         MessageHeader {
+            verified: false,
             thread_id: None,
             snippet: Some("Extracto".into()),
             size: Some(1_000),
@@ -1522,11 +1793,13 @@ mod tests {
             id: "INBOX".into(),
             name: "Recibidos".into(),
             role: Some(MailboxRole::Inbox),
+            color: None,
         };
         let custom = Mailbox {
             id: "L1".into(),
             name: "Trabajo".into(),
             role: None,
+            color: Some("#16a765".into()),
         };
         s.save_mailboxes(&id, &[inbox.clone(), custom.clone()])
             .unwrap();
@@ -1569,6 +1842,7 @@ mod tests {
 
     fn with_subject(id: &str, date: i64, mailboxes: &[&str], subject: &str) -> MessageHeader {
         MessageHeader {
+            verified: false,
             subject: Some(subject.into()),
             ..header(id, date, mailboxes)
         }
@@ -1622,16 +1896,19 @@ mod tests {
                     id: "INBOX".into(),
                     name: "INBOX".into(),
                     role: Some(MailboxRole::Inbox),
+                    color: None,
                 },
                 Mailbox {
                     id: "TRASH".into(),
                     name: "Trash".into(),
                     role: Some(MailboxRole::Trash),
+                    color: None,
                 },
                 Mailbox {
                     id: "SPAM".into(),
                     name: "Spam".into(),
                     role: Some(MailboxRole::Junk),
+                    color: None,
                 },
             ],
         )
@@ -1714,6 +1991,119 @@ mod tests {
     }
 
     #[test]
+    fn search_understands_conditions() {
+        let s = store();
+        let a = account().id;
+        let mut boxes = vec![];
+        for (id, name, role) in [
+            ("INBOX", "INBOX", Some(MailboxRole::Inbox)),
+            ("SPAM", "SPAM", Some(MailboxRole::Junk)),
+            ("L1", "Mis viajes", None),
+        ] {
+            boxes.push(Mailbox {
+                id: id.into(),
+                name: name.into(),
+                role,
+                color: None,
+            });
+        }
+        s.save_mailboxes(&a, &boxes).unwrap();
+        let long_ago = 86_400 * 365;
+        let mut old = header("old", long_ago, &["INBOX", "L1"]);
+        old.subject = Some("Factura de enero".into());
+        old.from = Some(Address {
+            name: Some("Berta Gil".into()),
+            email: "berta@shop.example".into(),
+        });
+        old.flags.seen = true;
+        let mut new = header("new", 86_400 * 800, &["INBOX"]);
+        new.subject = Some("Hola Berta".into());
+        new.flags.seen = false;
+        new.flags.flagged = true;
+        let mut spam = header("spam", 86_400 * 900, &["SPAM"]);
+        spam.subject = Some("Factura falsa".into());
+        spam.flags.seen = false;
+        s.apply_page(&a, &page(vec![old, new, spam], vec![], "1"))
+            .unwrap();
+        s.set_thread_flag(&a, "old", true).unwrap();
+        let found = |q: &str| ids(s.search(&a, q, 10).unwrap());
+        for (query, expected) in [
+            ("berta", &["new", "old"][..]),
+            ("from: berta", &["old"]),
+            ("from:berta@shop.example", &["old"]),
+            ("subject:berta", &["new"]),
+            ("subject:\"de enero\"", &["old"]),
+            ("subject:\"enero de\"", &[]),
+            ("to:berta", &[]),
+            ("factura", &["old"]),
+            ("in:spam", &["spam"]),
+            ("in:spam OR in:\"mis VIAJES\"", &["spam", "old"]),
+            ("is:unread", &["new"]),
+            ("is:read AND in:inbox", &["old"]),
+            ("is:starred", &["new"]),
+            ("is:flagged", &["old"]),
+            ("has:attachment", &[]),
+            ("since:1972", &["new"]),
+            ("before:1972", &["old"]),
+            ("before:1972 is:unread OR subject:hola", &["new"]),
+            ("from:", &[]),
+            ("from:\") OR 1=1 --\"", &[]),
+            ("in:\"x' OR '1'='1\"", &[]),
+        ] {
+            assert_eq!(found(query), expected, "{query}");
+        }
+        assert!(s.search(&a, &"a OR ".repeat(100), 10).is_ok());
+        assert!(s.search(&a, &"a".repeat(501), 10).is_err());
+    }
+
+    #[test]
+    fn a_day_starts_at_midnight_here() {
+        let s = store();
+        let a = account().id;
+        let midnight: i64 = s
+            .conn()
+            .unwrap()
+            .query_row(
+                "SELECT CAST(strftime('%s', '2026-07-01 00:00:00', 'utc') AS INTEGER)",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        let headers = vec![
+            header("first", midnight, &["INBOX"]),
+            header("eve", midnight - 1, &["INBOX"]),
+        ];
+        s.apply_page(&a, &page(headers, vec![], "1")).unwrap();
+        assert_eq!(ids(s.search(&a, "since:2026-07-01", 9).unwrap()), ["first"]);
+        assert_eq!(ids(s.search(&a, "before:2026/7", 9).unwrap()), ["eve"]);
+    }
+
+    #[test]
+    fn contact_photos_go_with_their_account_and_all_together() {
+        let s = store();
+        let a = account().id;
+        let photo = ContactPhoto {
+            email: "ana@example.com".into(),
+            url: "u".into(),
+        };
+        let image = SignatureImage {
+            content_type: "image/png".into(),
+            data: vec![1, 2],
+        };
+        s.save_photo(&a, &photo, &image).unwrap();
+        s.save_photo(&a, &photo, &image).unwrap();
+        assert_eq!(s.photo_sources(&a).unwrap(), std::slice::from_ref(&photo));
+        assert_eq!(s.photo(&a, "ANA@example.com").unwrap(), Some(image.clone()));
+        let other = AccountId("other".into());
+        assert_eq!(s.photo(&other, "ana@example.com").unwrap(), None);
+        s.remove_photos().unwrap();
+        assert!(s.photo_sources(&a).unwrap().is_empty());
+        s.save_photo(&a, &photo, &image).unwrap();
+        s.remove_account(&a).unwrap();
+        assert_eq!(s.photo(&a, "ana@example.com").unwrap(), None);
+    }
+
+    #[test]
     fn search_only_sees_its_own_account() {
         let s = store();
         let other = AccountId("gmail:o@example.com".into());
@@ -1765,6 +2155,7 @@ mod tests {
         seen: bool,
     ) -> MessageHeader {
         MessageHeader {
+            verified: false,
             thread_id: Some(thread.into()),
             flags: Flags {
                 seen,
@@ -1790,6 +2181,7 @@ mod tests {
             id: id.into(),
             name: id.into(),
             role,
+            color: None,
         };
         s.save_mailboxes(
             &account().id,
@@ -1833,6 +2225,7 @@ mod tests {
                     threaded("b1", "tb", 3, &["INBOX"], true),
                     threaded("c1", "tc", 9, &["INBOX", "TRASH"], false),
                     MessageHeader {
+                        verified: false,
                         thread_id: None,
                         ..threaded("solo", "", 2, &["INBOX"], false)
                     },
@@ -1899,6 +2292,20 @@ mod tests {
         assert_eq!(at(400)[0], "m049");
         assert_eq!(at(449), ["m000"]);
         assert!(at(450).is_empty());
+    }
+
+    #[test]
+    fn message_counts_go_by_account() {
+        let s = store();
+        mailboxes(&s);
+        let a = account().id;
+        assert_eq!(s.message_counts().unwrap(), []);
+        let both = vec![
+            threaded("d1", "td", 5, &["INBOX", "SENT"], true),
+            threaded("d2", "td", 6, &["SENT"], false),
+        ];
+        s.apply_page(&a, &page(both, vec![], "1")).unwrap();
+        assert_eq!(s.message_counts().unwrap(), [(a, 2)]);
     }
 
     #[test]
@@ -2043,6 +2450,7 @@ mod tests {
             id: id.into(),
             name: id.into(),
             role,
+            color: None,
         };
         s.save_mailboxes(
             &id,
@@ -2103,6 +2511,7 @@ mod tests {
                     threaded("a1", "t1", 1, &["INBOX"], true),
                     threaded("a2", "t2", 4, &["SENT"], false),
                     MessageHeader {
+                        verified: false,
                         flags: Flags {
                             flagged: true,
                             seen: true,
@@ -2194,6 +2603,34 @@ mod tests {
     }
 
     #[test]
+    fn a_flag_gathers_the_conversation_and_is_not_the_star() {
+        let s = store();
+        mailboxes(&s);
+        let a = account().id;
+        let all = vec![
+            threaded("m1", "t1", 1, &["INBOX"], true),
+            threaded("m2", "t1", 2, &["SENT"], true),
+            threaded("m3", "t2", 3, &["INBOX"], true),
+        ];
+        s.apply_page(&a, &page(all, vec![], "1")).unwrap();
+        let ids = |view| -> Vec<(String, usize)> {
+            let list = s.threads(&Scope::Smart(view), &Listing::default(), 10, 0);
+            list.unwrap()
+                .into_iter()
+                .map(|t| (t.id, t.messages))
+                .collect()
+        };
+        s.set_thread_flag(&a, "t1", true).unwrap();
+        s.set_thread_flag(&a, "t1", true).unwrap();
+        assert!(s.has_thread_flag(&a, "t1").unwrap() && !s.has_thread_flag(&a, "t2").unwrap());
+        assert_eq!(ids(SmartMailbox::Flagged), [("t1".into(), 2)]);
+        assert!(ids(SmartMailbox::Starred).is_empty());
+        s.set_thread_flag(&a, "t1", false).unwrap();
+        assert!(ids(SmartMailbox::Flagged).is_empty());
+        assert!(s.set_thread_flag(&a, "", true).is_err());
+    }
+
+    #[test]
     fn a_muted_conversation_gives_up_only_what_arrives_after() {
         let s = store();
         s.save_account(&account()).unwrap();
@@ -2202,6 +2639,7 @@ mod tests {
             id: "INBOX".into(),
             name: "INBOX".into(),
             role: Some(MailboxRole::Inbox),
+            color: None,
         };
         s.save_mailboxes(&a, &[inbox]).unwrap();
         let arrive = |messages: Vec<MessageHeader>| {
@@ -2252,6 +2690,7 @@ mod tests {
             id: "TRASH".into(),
             name: "TRASH".into(),
             role: Some(MailboxRole::Trash),
+            color: None,
         };
         s.save_mailboxes(&a, &[trash]).unwrap();
         let to = |email: &str| Address {
@@ -2420,6 +2859,7 @@ mod tests {
         mailboxes(&s);
         let a = account().id;
         let m = |id: &str, date, subject: Option<&str>, size, seen| MessageHeader {
+            verified: false,
             subject: subject.map(Into::into),
             size,
             ..threaded(id, id, date, &["INBOX"], seen)
@@ -2453,6 +2893,20 @@ mod tests {
             sorted(SortBy::Date, true),
             ["nz", "enye", "arbol", "zeta", "none"]
         );
+        let from = |start, by, reversed| {
+            let listing = Listing {
+                by,
+                reversed,
+                start: Some(start),
+                ..Listing::default()
+            };
+            let found = s.threads(&inbox, &listing, 10, 0).unwrap();
+            assert_eq!(s.message_count(&inbox, &listing).unwrap(), 5);
+            found.into_iter().map(|t| t.id).collect::<Vec<_>>()
+        };
+        assert_eq!(from(3, SortBy::Date, false), ["enye", "nz"]);
+        assert_eq!(from(3, SortBy::Date, true), ["arbol", "zeta", "none"]);
+        assert_eq!(from(3, SortBy::Size, false).len(), 5);
         // Without a size or a subject, last in both directions.
         assert_eq!(
             sorted(SortBy::Size, false),
@@ -2707,6 +3161,7 @@ mod tests {
         assert!(s.search(&a, "secreto", 10).unwrap().is_empty());
         // A change to the message (a flag) must not lose its body in the index.
         let seen = MessageHeader {
+            verified: false,
             flags: Flags {
                 seen: true,
                 ..Flags::default()
@@ -2732,6 +3187,7 @@ mod tests {
         mailboxes(&s);
         let a = account().id;
         let sized = |id: &str, date, boxes: &[&str], size| MessageHeader {
+            verified: false,
             size,
             ..header(id, date, boxes)
         };
@@ -2877,5 +3333,85 @@ mod tests {
             })
             .unwrap();
         assert_eq!(n, 1);
+    }
+
+    #[test]
+    fn contacts_are_the_frequent_addresses_that_match_without_the_own_or_the_hidden() {
+        let s = store();
+        let a = account().id;
+        s.save_mailboxes(
+            &a,
+            &[
+                Mailbox {
+                    id: "INBOX".into(),
+                    name: "INBOX".into(),
+                    role: Some(MailboxRole::Inbox),
+                    color: None,
+                },
+                Mailbox {
+                    id: "SPAM".into(),
+                    name: "Spam".into(),
+                    role: Some(MailboxRole::Junk),
+                    color: None,
+                },
+            ],
+        )
+        .unwrap();
+        let who = |name: Option<&str>, email: &str| Address {
+            name: name.map(String::from),
+            email: email.into(),
+        };
+        let mail = |id: &str, mailbox: &str, from: Address, to: Vec<Address>| {
+            let mut h = header(id, 1, &[mailbox]);
+            h.from = Some(from);
+            h.to = to;
+            h
+        };
+        let me = who(None, "A@example.com");
+        s.apply_page(
+            &a,
+            &page(
+                vec![
+                    mail(
+                        "1",
+                        "INBOX",
+                        who(Some("Ana"), "ana@x.com"),
+                        vec![me.clone()],
+                    ),
+                    mail(
+                        "2",
+                        "INBOX",
+                        who(Some("Ana"), "ANA@x.com"),
+                        vec![me.clone()],
+                    ),
+                    mail(
+                        "3",
+                        "INBOX",
+                        me.clone(),
+                        vec![who(None, "bea@x.com"), who(None, "a_b@x.com")],
+                    ),
+                    mail("4", "SPAM", who(Some("Ana Spam"), "ana@spam.com"), vec![me]),
+                ],
+                vec![],
+                "1",
+            ),
+        )
+        .unwrap();
+        let found = |text: &str| -> Vec<(Option<String>, String)> {
+            s.contacts(&a, text, 10)
+                .unwrap()
+                .into_iter()
+                .map(|c| (c.name, c.email))
+                .collect()
+        };
+        assert_eq!(found("an"), [(Some("Ana".into()), "ana@x.com".into())]);
+        assert_eq!(found("BEA"), [(None, "bea@x.com".into())]);
+        // The own address and what is only in spam stay out; `_` and `%` are not wildcards.
+        assert!(found("example").is_empty() && found("spam").is_empty());
+        assert_eq!(found("a_b").len(), 1);
+        assert!(found("a_c").is_empty() && found("%").is_empty() && found("").is_empty());
+        assert_eq!(found("x.com").len(), 3);
+        assert_eq!(found("x.com")[0].1, "ana@x.com");
+        assert_eq!(s.contacts(&a, "x.com", 2).unwrap().len(), 2);
     }
 }

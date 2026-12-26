@@ -1,25 +1,30 @@
+import { number } from "./format";
 import { setLanguage, t, useLanguage, viewName } from "./i18n";
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { type AccountBoxes, type Action, type Filters, type SearchResults, type Sort, type Thread, type UnifiedView, type Waiting, api } from "./api";
+import { type AccountBoxes, type Action, type FileMessage, type Filters, type SearchResults, type Sort, type Thread, type UnifiedView, type Waiting, api } from "./api";
 import { Sidebar } from "./Sidebar";
 import { Settings, type Tab } from "./Settings";
 import { currentNotices, useAppearance, useReading, useWriting } from "./preferences";
 import { held, putIcon, quit, stays } from "./closing";
 import { Tooltip } from "radix-ui";
-import { ArrowLeft, SquarePen } from "lucide-react";
+import { SquarePen } from "lucide-react";
 import { Resizer, WindowControls, slide, useColumns } from "./components/frame";
-import { Organize } from "./Organize";
+import { Onboarding } from "./Onboarding";
 import { Outbox } from "./Outbox";
-import { Reader, Toolbar } from "./Reader";
+import { FileReader, Reader, Slot, Toolbar } from "./Reader";
 import { Confirm, IconButton, btn } from "./components/ui";
-import { Composer, type Start, forwardAttachedOf, forwardOf, replyAllTo, replyTo, resume, rewrite } from "./Composer";
+import { listen } from "@tauri-apps/api/event";
+import { Toast, Toasts } from "./components/Toast";
+import { mailto } from "./mailto";
+import { ErrorBoundary, detail } from "./components/ErrorBoundary";
+import { Composer, type Control, type Start, forwardAttachedOf, forwardOf, reopen, replyAllTo, replyTo, resume, rewrite } from "./Composer";
 import { type Answer, type Open, ThreadList } from "./ThreadList";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/bricolage-grotesque";
 import "./theme.css";
-import logo from "./nido.svg";
 
 /** From the start of one sync to the next automatic one. */
 const SYNC_EVERY = 60_000;
@@ -27,8 +32,10 @@ const SYNC_EVERY = 60_000;
 const SYNC_ON_RETURN = 15_000;
 /** Between one attempt to send the outbox and the next. */
 const DELIVER_EVERY = 5 * 60_000;
+/** How long the notice of a message kept as a draft stays (ms). */
+const KEPT_FOR = 10_000;
 
-const NO_FILTERS: Filters = { unread: false, attachments: false };
+const NO_FILTERS: Filters = { unread: false, attachments: false, start: null };
 
 function App() {
   const [views, setViews] = useState<UnifiedView[]>([]);
@@ -46,6 +53,7 @@ function App() {
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
   const [accounts, setAccounts] = useState<string[] | null>(null);
+  const [providers, setProviders] = useState<Record<string, string>>({});
   const [task, setTask] = useState<"login" | "remove" | null>(null);
   // The syncs running: an account added meanwhile downloads in one of its own ("download").
   const [syncs, setSyncs] = useState<("sync" | "download")[]>([]);
@@ -99,16 +107,19 @@ function App() {
       .then(() => api.setHiddenViews(ids))
       .catch((e) => setError(String(e)));
   };
-  const [organizing, setOrganizing] = useState(false);
-  const organize = (order: string[], off: string[]) => {
-    setOrganizing(false);
+  const organize = (order: string[], off: string[], emails: string[]) => {
     hide(off);
     setViews((vs) => [...vs].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)));
+    setGroups((gs) => [...gs].sort((a, b) => emails.indexOf(a.email) - emails.indexOf(b.email)));
     saving.current = saving.current
       .then(() => api.setViewOrder(order))
+      .then(() => api.setAccountOrder(emails))
       .catch((e) => setError(String(e)))
+      // Not while the sidebar is still moving.
+      .then(() => new Promise((done) => setTimeout(done, 300)))
       // What was kept, if it failed or a reload that started before brought the old order.
-      .then(() => api.views().then(setViews, () => {}));
+      .then(() => Promise.all([api.views().then(setViews, () => {}), api.accountMailboxes().then(setGroups, () => {})]))
+      .then(() => {});
   };
   // A form in progress is never replaced by another one.
   const compose = (start: Start) => setDraft((current) => current ?? start);
@@ -143,6 +154,7 @@ function App() {
     api.views().then(setViews).catch((e) => setError(String(e)));
     api.accountMailboxes().then(setGroups).catch((e) => setError(String(e)));
     api.accounts().then(setAccounts).catch((e) => setError(String(e)));
+    api.accountProviders().then(setProviders).catch((e) => setError(String(e)));
     loadOutbox().catch((e) => setError(String(e)));
   }, [stamp]);
 
@@ -180,19 +192,48 @@ function App() {
       });
   };
 
+  // The account is already saved: all that is left is to bring its mail.
+  const accountAdded = () =>
+    run(async () => {
+      setStamp((n) => n + 1);
+      await sync("download");
+    });
+
+  // Kept apart from `error`, which the reload that follows clears.
+  const [loginError, setLoginError] = useState<string | null>(null);
   const addAccount = () =>
     run(async () => {
       setTask("login");
+      setLoginError(null);
       try {
         await api.addAccount();
+      } catch (e) {
+        setLoginError(String(e));
+        throw e;
       } finally {
         setTask(null);
       }
+      askPhotos((n) => n + 1);
       // Nothing awaited since `setTask(null)`: with the first account, the automatic sync would
       // start in between.
       setStamp((n) => n + 1);
       await sync("download");
     });
+
+  // The photos of the contacts: brought when the window starts, when they are turned on and when an account is added.
+  const { photos } = appearance;
+  const [photosAsked, askPhotos] = useState(0);
+  const hadPhotos = useRef<boolean | null>(null);
+  useEffect(() => {
+    const starting = hadPhotos.current === null;
+    hadPhotos.current = photos;
+    if (!photos && starting) return;
+    api.showPhotos(photos).then((refused) => {
+      setStamp((n) => n + 1);
+      if (refused.length > 0) setNote(t("Sin permiso para ver los contactos de {accounts}. Para ver sus fotos, vuelve a añadir la cuenta en Ajustes → Cuentas y acepta ese permiso; no se borra nada.", { accounts: refused.join(", ") }));
+      // Without a connection, the ones of the last time are still here.
+    }, (e) => { if (!starting) setError(String(e)); });
+  }, [photos, photosAsked]);
 
   // Answers that arrive after the view, its order or its filters changed are dropped (`current`
   // counts the lists), so they never mix.
@@ -245,6 +286,7 @@ function App() {
   const order = (next: Sort) => {
     current.current++; // a list asked for before would bring the old order back
     setSort(next);
+    setFilters((f) => (f.start === null ? f : { ...f, start: null }));
     setActError(null);
     saving.current = saving.current
       .then(() => api.setSort(view, next))
@@ -390,13 +432,45 @@ function App() {
       if (!next.delete(keyOf(t))) next.set(keyOf(t), t);
       return next;
     });
-  const markAll = (list: Thread[]) =>
-    setMarks((m) => (list.every((t) => m.has(keyOf(t))) ? new Map() : new Map(list.map((t) => [keyOf(t), t]))));
+  // Counts the selections: one that ends stops the ticking that was still going on for it.
+  const ticking = useRef(0);
+  // One at a time, whoever asks: the end of one would hide or let go of the other. `halt` stops it.
+  const working = useRef(false);
+  const halt = useRef(false);
+  const markAll = async (on: boolean) => {
+    const turn = ++ticking.current;
+    const add = (list: Thread[]) => setMarks((m) => new Map([...m, ...list.map((t) => [keyOf(t), t] as const)]));
+    if (!on) return setMarks(new Map());
+    if (searching) return add(found?.threads ?? []);
+    add([...pinned, ...threads]);
+    if (!more || working.current) return;
+    // The rest of the view, page by page. No action until they are all ticked: it would be for some of them.
+    working.current = true;
+    setActing(true);
+    setActError(null);
+    try {
+      for (let offset = 0, left = true; left; ) {
+        const page = await api.threads(view, offset, filters);
+        if (ticking.current !== turn) return;
+        add([...page.pinned, ...page.threads]);
+        offset += page.threads.length;
+        left = page.more;
+      }
+    } catch (e) {
+      if (ticking.current === turn) setActError(String(e));
+    } finally {
+      working.current = false;
+      setActing(false);
+    }
+  };
   const select = (on: boolean) => {
+    ticking.current++;
+    if (!on) halt.current = true;
     setSelecting(on);
     if (!on) setMarks(new Map());
   };
   useEffect(() => {
+    ticking.current++;
     setSelecting(false);
     setMarks(new Map());
   }, [view, searching, filters]);
@@ -404,7 +478,11 @@ function App() {
     if (marks.size === 0) return;
     const clear = (e: KeyboardEvent) => {
       // Not when the Esc is closing a menu or a dialog.
-      if (e.key === "Escape" && !(e.target instanceof HTMLInputElement) && !document.querySelector("[role=menu],[role=dialog],[role=alertdialog]")) setMarks(new Map());
+      if (e.key === "Escape" && !(e.target instanceof HTMLInputElement) && !document.querySelector("[role=menu],[role=dialog],[role=alertdialog]")) {
+        ticking.current++;
+        halt.current = true;
+        setMarks(new Map());
+      }
     };
     window.addEventListener("keydown", clear, true);
     return () => window.removeEventListener("keydown", clear, true);
@@ -413,14 +491,21 @@ function App() {
   const [acting, setActing] = useState(false);
   // Apart from `error`, which the reload that follows every action clears.
   const [actError, setActError] = useState<string | null>(null);
+  // How far an action on many conversations has got, and whether to stop it.
+  const [progress, setProgress] = useState<{ done: number; all: number } | null>(null);
   const act = async (ts: Pick<Thread, "account" | "id">[], action: Action, from = place) => {
+    if (working.current) return setActError(t("Espera a que termine lo que está en marcha."));
+    working.current = true;
     setActing(true);
     setActError(null);
     const done = new Set<string>();
     // Done in Gmail, but not in the local copy yet: what is open stays as it was.
     const late = new Set<string>();
+    halt.current = false;
     try {
       for (const t of ts) {
+        if (halt.current) break;
+        if (ts.length > 10) setProgress({ done: done.size, all: ts.length });
         if (!(await api.act(t.account, t.id, action, from))) late.add(keyOf(t));
         done.add(keyOf(t));
       }
@@ -434,6 +519,7 @@ function App() {
         case "star": case "unstar": return { ...o, starred: action.kind === "star" };
         case "label": return o;
         case "unmute": return { ...o, muted: false };
+        case "flag": case "unflag": return { ...o, flagged: action.kind === "flag" };
         case "pin": case "unpin": return { ...o, pinned: action.kind === "pin" };
         default: return null;
       }
@@ -441,6 +527,8 @@ function App() {
     setOpen((o) => (o && done.has(keyOf(o)) && !late.has(keyOf(o)) ? after(o) : o));
     // What was not reached stays ticked, to try again.
     setMarks((m) => new Map([...m].filter(([k]) => !done.has(k))));
+    setProgress(null);
+    working.current = false;
     setActing(false);
     // Reload even after a failure: part of it may have been applied.
     setStamp((n) => n + 1);
@@ -448,7 +536,9 @@ function App() {
   // Marks what is being read. Not with `act`: its reload would take the conversation out of «Unread»
   // while it is read, drop the pages loaded and repeat the search, and a failure (no connection)
   // interrupts nobody: it just stays unread.
-  const unreadOpen = open?.unread && !settings && !draft ? keyOf(open) : null;
+  // The answer to what is open is written under it; anything else takes the whole pane.
+  const inline = !!draft?.under && !!open && draft.under === keyOf(open);
+  const unreadOpen = open?.unread && !settings && (!draft || inline) ? keyOf(open) : null;
   useEffect(() => {
     if (!open || !unreadOpen || reading.markRead === "never") return;
     const timer = setTimeout(async () => {
@@ -462,21 +552,116 @@ function App() {
     }, Number(reading.markRead) * 1000);
     return () => clearTimeout(timer);
   }, [unreadOpen, reading.markRead]);
-  const answer = async (t: Thread, kind: Answer) => {
+  const openOf = (t: Thread): Open => ({ account: t.account, id: t.id, message: t.message, pinned: pinned.includes(t), starred: t.starred, flagged: t.flagged, muted: t.muted, unread: t.unread > 0, place, filed: t.filed });
+  /** `show`: the conversation, if it is not the open one. */
+  const answer = async (t: Pick<Thread, "account" | "id" | "message">, kind: Answer, show?: Open, from = place) => {
     setActError(null);
     try {
       // A search result may not be in the local copy.
-      const m = (await api.thread(t.account, t.id, place)).at(-1) ?? (await api.messageBody(t.account, t.message));
-      compose(await (m.draft ? resume : { reply: replyTo, replyAll: replyAllTo, forward: forwardOf, forwardAttached: forwardAttachedOf }[kind])(t.account, m));
+      const m = (await api.thread(t.account, t.id, from)).at(-1) ?? (await api.messageBody(t.account, t.message));
+      const start = await (m.draft ? resume : { reply: replyTo, replyAll: replyAllTo, forward: forwardOf, forwardAttached: forwardAttachedOf }[kind])(t.account, m);
+      if (m.draft) return compose(start);
+      if (show) {
+        opener.current = document.activeElement;
+        setOpen((o) => (o && keyOf(o) === keyOf(show) ? o : show));
+      }
+      compose({ ...start, under: keyOf(t) });
     } catch (e) {
       setActError(String(e));
     }
   };
-  const closeDraft = (drafts: boolean, queued?: { why: string | null }) => {
-    if (queued) setNote(queued.why ? t("El mensaje espera en la bandeja de salida: {why}.", { why: queued.why }) : t("El mensaje espera en la bandeja de salida."));
+  // The message just sent, held in the outbox for a few seconds so that it can be taken back.
+  const [undo, setUndoState] = useState<number | null>(null);
+  // Also in a ref: `closeDraft` may be the one of an older render.
+  const pending = useRef<number | null>(null);
+  const setUndo = (id: number | null) => {
+    pending.current = id;
+    setUndoState(id);
+  };
+  const letGo = (id: number) =>
+    api.releaseQueued(id).then(() => latestDeliver.current()).catch((e) => setError(String(e)));
+  useEffect(() => {
+    if (undo === null) return;
+    const timer = setTimeout(() => {
+      setUndo(null);
+      void letGo(undo);
+    }, Number(proofing.undo) * 1000);
+    return () => clearTimeout(timer);
+  }, [undo]);
+  // Held for undoing when the window closed: they were sent, so they go now.
+  useEffect(() => {
+    api.outbox()
+      .then((items) => Promise.all(items.filter((w) => w.held === "undo").map((w) => api.releaseQueued(w.id))))
+      .then(loadOutbox)
+      .catch((e) => setError(String(e)));
+  }, []);
+  // Something else wants the place of the composer (a message of the list): with nothing to lose it
+  // goes at once; with something written it is kept as a draft, and a notice offers to go back to it.
+  const control = useRef<Control | null>(null);
+  const after = useRef<(() => void) | null>(null);
+  const [kept, setKept] = useState<{ account: string; id: string } | null>(null);
+  useEffect(() => {
+    if (!kept) return;
+    const timer = setTimeout(() => setKept(null), KEPT_FOR);
+    return () => clearTimeout(timer);
+  }, [kept]);
+  const leaveThen = async (go: () => void, how: "save" | "discard") => {
+    if (after.current) return; // one is already leaving: a second click does nothing
+    const composer = control.current;
+    // The composer failed to paint (its notice is up) or is gone: close it as that notice does.
+    if (!composer) {
+      closeDraft(false);
+      go();
+      return;
+    }
+    after.current = go;
+    await composer[how]();
+    const closed = after.current === null; // `closeDraft` ran it; if not, the composer could not close and stays
+    after.current = null;
+    if (closed && how === "save") setKept(composer?.saved() ?? null);
+  };
+  const unlessWriting = (go: () => void) => {
+    if (!draft) go();
+    else void leaveThen(go, control.current?.dirty() ? "save" : "discard");
+  };
+  // A `mailto:` link that the system hands to Nido (it is listed as a program for those links).
+  const incoming = useRef<(link: string) => void>(() => {});
+  incoming.current = (link) => {
+    const start = accounts?.[0] ? mailto(link, accounts[0]) : null;
+    if (start) unlessWriting(() => compose(start));
+  };
+  // A `.eml` file that the system hands to Nido. Shown until something else is opened.
+  const [file, setFile] = useState<FileMessage | null>(null);
+  const showFile = useRef<(file: FileMessage) => void>(() => {});
+  showFile.current = (file) => unlessWriting(() => { setOpen(null); setFile(file); });
+  useEffect(() => { if (open) setFile(null); }, [open]);
+  const firstAccount = accounts?.[0] ?? null;
+  useEffect(() => {
+    if (!firstAccount) return;
+    const take = () => void api.takeFile().then((file) => file && showFile.current(file), (e) => setError(String(e)));
+    take();
+    const listening = listen("file-arrived", take);
+    return () => void listening.then((stop) => stop());
+  }, [firstAccount]);
+  useEffect(() => {
+    if (!firstAccount) return;
+    const take = () => void api.takeMailto().then((link) => link && incoming.current(link)).catch(() => {});
+    take();
+    const listening = listen("mailto-arrived", take);
+    return () => void listening.then((stop) => stop());
+  }, [firstAccount]);
+  const closeDraft = (drafts: boolean, queued?: { why?: string | null; undo?: number }) => {
+    if (queued?.undo !== undefined) {
+      // Only one at a time: the one before goes out now.
+      if (pending.current !== null) void letGo(pending.current);
+      setUndo(queued.undo);
+    } else if (queued) setNote(queued.why ? t("El mensaje espera en la bandeja de salida: {why}.", { why: queued.why }) : t("El mensaje espera en la bandeja de salida."));
     // The message shown is a version of the draft that no longer exists.
     if (draft?.saved && drafts) setOpen(null);
     setDraft(null);
+    const next = after.current;
+    after.current = null;
+    next?.();
     if (drafts) void sync("sync").catch(() => {}).finally(() => setStamp((n) => n + 1));
     loadOutbox().catch((e) => setError(String(e)));
   };
@@ -485,10 +670,33 @@ function App() {
     setStamp((n) => n + 1);
   };
 
+  const idle = () => {
+    if (marks.size > 0) return { title: marks.size === 1 ? t("1 conversación seleccionada") : t("{n} conversaciones seleccionadas", { n: marks.size }), note: t("Elige qué hacer con ellas en la barra de arriba.") };
+    if (searching) return { title: t("Resultados de «{text}»", { text: query.trim() }), note: t("Elige uno para leerlo aquí.") };
+    if (view === "outbox") return { title: outbox.length === 1 ? t("1 mensaje por enviar") : t("{n} mensajes por enviar", { n: outbox.length }), note: t("Puedes enviarlos, editarlos o descartarlos desde la lista.") };
+    if (place === "trash" && total === 0) return { title: t("La papelera está vacía"), note: t("Lo que borres aparecerá aquí.") };
+    return { title: total === 0 ? t("No hay correos en esta bandeja") : t("Selecciona un correo para leerlo") };
+  };
+
+  // Where the form is drawn: it moves between the pane and the conversation without starting again.
+  const [host] = useState(() => {
+    const div = document.createElement("div");
+    div.className = "contents";
+    return div;
+  });
+
   const { pane } = appearance;
-  const noAccounts = accounts?.length === 0;
+  // The first start: shown until the person leaves it, even when the first account is already there.
+  // Once: removing the last account later goes to Settings, not back to the greeting.
+  const [welcome, setWelcome] = useState(false);
+  const greeted = useRef(false);
+  useEffect(() => {
+    if (accounts === null || greeted.current) return;
+    greeted.current = true;
+    if (accounts.length === 0) setWelcome(true);
+  }, [accounts]);
   // Without a pane of its own, what is read or written takes the place of the list.
-  const covering = pane === "hidden" && (open !== null || draft !== null || noAccounts);
+  const covering = pane === "hidden" && (open !== null || file !== null || draft !== null || welcome);
   const reader = useRef<HTMLElement>(null);
   const opener = useRef<Element | null>(null);
   // What had the focus is no longer on screen. A form takes it by itself.
@@ -497,17 +705,58 @@ function App() {
     if (!covering) {
       if (opener.current instanceof HTMLElement) opener.current.focus();
       opener.current = null;
-    } else if (open && !draft) reader.current?.focus();
+    } else if ((open || file) && !draft) reader.current?.focus();
   }, [covering, draft === null]);
+  const go = (v: string) => {
+    setView(v);
+    uncover();
+  };
+  // Everything together, and each account alone: its inbox, once it has been synced.
+  const alone = groups.flatMap((g) => views.find((v) => v.id.startsWith("mb:") && v.name === g.email) ?? []);
+  const scopes = alone.length > 1 ? [{ id: "inbox", label: t("Todas las cuentas") }, ...alone.map((v) => ({ id: v.id, label: viewName(v) }))] : [];
+  const pick = (n: number) => {
+    if (!scopes[n]) return;
+    setQuery("");
+    go(scopes[n].id);
+  };
+  const choose = useRef(pick);
+  choose.current = (n) => {
+    if (!settings && !welcome && !document.querySelector("[role=menu],[role=dialog],[role=alertdialog]")) pick(n);
+  };
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1];
+      // Alt too: AltGr, which writes with the same keys, comes as Ctrl and Alt.
+      if (!digit || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+      e.preventDefault();
+      choose.current(Number(digit) - 1);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
   const uncover = () => {
     if (pane !== "hidden" || settings || draft) return;
     opener.current = null; // the focus goes elsewhere
     setOpen(null);
+    setFile(null);
   };
 
   return (
     <Tooltip.Provider delayDuration={450}>
     <WindowControls />
+    {welcome && (
+      <Onboarding
+        accounts={accounts ?? []}
+        syncing={syncing}
+        ended={syncEnd}
+        waiting={task === "login"}
+        failed={loginError}
+        onBrowser={addAccount}
+        onCancelLogin={() => void api.cancelLogin()}
+        onAdded={accountAdded}
+        onEnter={() => setWelcome(false)}
+      />
+    )}
     {settings && (
       <Settings
         tab={settings}
@@ -520,6 +769,8 @@ function App() {
         busy={busy}
         onSync={() => run(() => sync("sync"))}
         onAddAccount={addAccount}
+        onAccountAdded={accountAdded}
+        providers={providers}
         onCancelLogin={() => void api.cancelLogin()}
         onStopSync={() => void api.stopSync()}
         onRemoveAccount={(email) =>
@@ -546,6 +797,8 @@ function App() {
         onPane={appearance.setPane}
         snippet={appearance.snippet}
         onSnippet={appearance.setSnippet}
+        smooth={appearance.smooth}
+        onSmooth={appearance.setSmooth}
         views={views}
         hidden={hidden}
         onHidden={hide}
@@ -554,6 +807,7 @@ function App() {
     {/* Stays mounted behind the settings: a message being written is not lost. */}
     <div
       data-pane={pane}
+      inert={welcome}
       className={settings ? "hidden" : `group/mail relative grid h-full ${columns.sliding ? `transition-[grid-template-columns] ${slide}` : ""}`}
       // The same elements in every layout, only placed elsewhere: a message being written is kept.
       style={{
@@ -568,14 +822,17 @@ function App() {
       <div className="grid min-h-0 grid-cols-[minmax(0,1fr)]" style={{ width: columns.sidebar.shown }}>
       <Sidebar
         onCollapse={columns.toggle}
-        views={views.filter((v) => !hidden.includes(v.id))}
+        views={views}
+        hidden={hidden}
+        onOrganize={organize}
+        onSync={busy === null && hasAccounts ? () => void run(() => sync("sync")) : null}
+        onStopSync={busy === "sync" || busy === "download" ? () => void api.stopSync() : null}
+        onSettings={() => setSettings("accounts")}
         accounts={groups}
-        outbox={outbox.length}
+        outbox={outbox.filter((w) => w.held !== "undo").length}
         current={view}
-        onSelect={(v) => {
-          setView(v);
-          uncover();
-        }}
+        onSelect={go}
+        onPaint={(id, color) => api.colorLabel(id, color).then(recount)}
       />
       </div>
       </div>
@@ -590,6 +847,8 @@ function App() {
             editing={draft?.queued ?? null}
             writing={writing}
             busy={handling}
+            severalAccounts={(accounts?.length ?? 0) > 1}
+            wide={pane !== "right"}
             onSend={(id) => void handle(async () => { await api.releaseQueued(id); await deliver(); })}
             onEdit={(id) => void handle(async () => compose(await rewrite(id)))}
             onDiscard={(id) => void handle(() => api.discardQueued(id, true))}
@@ -599,24 +858,24 @@ function App() {
         severalAccounts={(searching || !group) && (accounts?.length ?? 0) > 1}
         collapsed={columns.collapsed}
         onExpand={columns.toggle}
-        hasAccounts={hasAccounts}
         busy={busy}
         connected={connected}
         syncEnd={syncEnd}
         syncedAt={syncedAt}
-        onSync={() => run(() => sync("sync"))}
         onCancelLogin={() => void api.cancelLogin()}
-        onStopSync={() => void api.stopSync()}
-        onSettings={() => setSettings("accounts")}
-        onOrganize={() => setOrganizing(true)}
+        scopes={scopes.map(({ id, label }, i) => ({ label, checked: !searching && view === id, keys: `Ctrl ${i + 1}`, select: () => pick(i) }))}
+        onAccounts={() => setSettings("accounts")}
         onAct={act}
-        onAnswer={draft ? null : answer}
+        onAnswer={draft ? null : (t, kind) => void answer(t, kind, openOf(t))}
         acting={acting}
         place={place}
         open={open}
         onOpen={(o) => {
-          opener.current = document.activeElement;
-          setOpen(o);
+          const opener_ = document.activeElement;
+          unlessWriting(() => {
+            opener.current = opener_;
+            setOpen(o);
+          });
         }}
         wide={pane !== "right"}
         onSearch={uncover}
@@ -634,41 +893,39 @@ function App() {
         filters={filters}
         onFilters={setFilters}
         snippet={appearance.snippet}
+        photos={appearance.photos}
+        onPhotos={appearance.setPhotos}
         selecting={selecting}
         onSelecting={select}
         marks={marks}
         onMark={mark}
-        onMarkAll={markAll}
+        onMarkAll={(on) => void markAll(on)}
       />
       </div>
       <div className={`row-start-1 min-w-0 ${pane === "right" ? "col-start-3" : "col-start-2"}`}>
-        <div data-tauri-drag-region className="@container relative flex h-[52px] shrink-0 items-center gap-1 border-b border-border bg-header pl-3 pr-[124px]">
-          {covering && open && !draft && (
-            <IconButton label={t("Volver a la lista")} onClick={() => setOpen(null)}><ArrowLeft size={16} aria-hidden /></IconButton>
-          )}
-          <button
-            aria-label={t("Redactar")}
-            className={`${btn.soft} @max-[660px]:px-[9px]`}
+        {/* Three columns: what is to the left (at least as wide as the window buttons, which are to the right), the actions, and the room of the window buttons. So the actions are in the middle of the pane, and not in the middle of what is left. */}
+        <div data-tauri-drag-region className="@container relative grid h-[52px] shrink-0 grid-cols-[minmax(124px,max-content)_minmax(0,1fr)_124px] items-center border-b border-border bg-header">
+          <div data-tauri-drag-region className="flex items-center gap-1 pl-3">
+          <IconButton
+            label={t("Redactar")}
+            className={btn.round}
             disabled={!accounts?.length || draft !== null}
             onClick={() => compose({ account: accounts?.[0] ?? "", mode: { kind: "new" }, to: "", subject: "" })}
           >
-            <SquarePen size={16} aria-hidden />
-            <span className="@max-[660px]:hidden">{t("Redactar")}</span>
-          </button>
+            <SquarePen size={16} strokeWidth={1.6} aria-hidden />
+          </IconButton>
+          </div>
           <Toolbar
             key={open ? `${open.account}/${open.id}` : ""}
-            open={draft ? null : open}
-            marked={draft ? [] : [...marks.values()].map((t) => ({ account: t.account, id: t.id, message: t.message, pinned: false, starred: t.starred, muted: t.muted, unread: t.unread > 0, place, filed: t.filed }))}
+            open={draft && !inline ? null : open}
+            marked={draft && !inline ? [] : [...marks.values()].map(openOf)}
             acting={acting}
             onChanged={changed}
-            onBatch={(done) => {
-              // What was not reached stays ticked, to try again.
-              setMarks((m) => new Map([...m].filter(([k]) => !done.includes(k))));
-              setOpen((o) => (o && done.includes(`${o.account}/${o.id}`) ? null : o));
-              setStamp((n) => n + 1);
-            }}
-            onClearMarks={() => setMarks(new Map())}
+            onBatch={(action) => void act([...marks.values()], action)}
+            onAnswer={draft ? null : (kind) => open && void answer(open, kind, undefined, open.place)}
+            onLeave={unlessWriting}
           />
+          <span data-tauri-drag-region aria-hidden />
         </div>
         {note && <p role="status" className="px-6 py-3 text-[13px] text-muted-foreground">{note}</p>}
         {(actError ?? error) && <p role="alert" className="px-6 py-3 text-[13px]">{actError ?? error}</p>}
@@ -679,37 +936,79 @@ function App() {
         className={pane === "hidden" && !covering ? "hidden" : `relative flex min-h-0 min-w-0 flex-col outline-none! ${pane === "right" ? "col-start-3 row-start-2" : pane === "bottom" ? "col-start-2 row-start-3 border-t border-border" : "col-start-2 row-start-2"}`}
       >
         {pane === "bottom" && <Resizer label={t("Alto de la lista")} column={columns.rows} />}
-        {noAccounts && (
-          <div className="flex min-h-0 flex-1 flex-col items-center justify-center-safe gap-5 overflow-y-auto px-6 py-3 [&>*]:shrink-0">
-            <img src={logo} alt="" className="size-20" />
-            <div className="text-center font-display font-light">
-              <p className="text-[30px] leading-[1.12] tracking-[-0.02em]">Nido</p>
-              <p className="mt-1.5 text-[22px] text-muted-foreground">{t("Añade una cuenta de Gmail para empezar")}</p>
-            </div>
-            <button className={btn.soft} onClick={() => setSettings("accounts")}>{t("Ir a Cuentas")}</button>
-          </div>
+        {draft && !inline && <Slot host={host} className="contents" />}
+        {!draft && !open && file && firstAccount && (
+          <FileReader
+            key={file.n}
+            file={file}
+            account={firstAccount}
+            onCompose={(start) => unlessWriting(() => compose(start))}
+            onSearch={(text) => { setQuery(text.slice(0, 500)); uncover(); }}
+            onNote={setNote}
+            onClose={() => setFile(null)}
+          />
         )}
-        {draft && (
-          <Composer start={draft} accounts={accounts ?? []} onClose={closeDraft} onLeave={mayLeave} onUnqueued={loadOutbox} spelling={proofing.dictionary} correcting={proofing.correcting} />
-        )}
-        {!draft && accounts?.length !== 0 && (
+        {(!draft || inline) && accounts?.length !== 0 && (open || !file) && (
           <Reader
             open={open}
+            photos={photos}
             boxes={groups.flatMap((g) => g.boxes)}
             stamp={stamp}
             acting={acting}
-            onAct={(action) => open && void act([open], action, open.place)}
-            onCompose={compose}
+            onAct={(action) => open && unlessWriting(() => void act([open], action, open.place))}
+            onCompose={(start) => unlessWriting(() => compose(open && start.mode.kind !== "new" && start.mode.kind !== "draft" ? { ...start, under: keyOf(open) } : start))}
+            onSearch={(text) => { setQuery(text.slice(0, 500)); uncover(); }}
+            onNote={setNote}
+            idle={idle()}
+            reply={inline ? host : null}
+            onBack={pane === "hidden" ? () => unlessWriting(() => setOpen(null)) : undefined}
           />
+        )}
+        {draft && createPortal(
+          <ErrorBoundary
+            fallback={(error, where) => (
+              <div role="alert" className="flex min-h-0 flex-1 flex-col items-center justify-center-safe gap-4 px-6 text-center">
+                <p className="text-[15px]">{t("El redactor ha fallado y no se puede mostrar.")}</p>
+                <p className="max-w-[520px] break-words text-xs text-subtle-foreground">{detail(error)}{where && <><br />{where}</>}</p>
+                <button className={btn.soft} onClick={() => closeDraft(false)}>{t("Cerrar el redactor")}</button>
+              </div>
+            )}
+          >
+            <Composer start={draft} accounts={accounts ?? []} control={control} onClose={closeDraft} onLeave={mayLeave} onUnqueued={loadOutbox} inline={inline} onSignatures={() => setSettings("signatures")} configuring={settings !== null} spelling={proofing.dictionary} checking={proofing.spelling} onChecking={proofing.setSpelling} correcting={proofing.correcting} holding={proofing.undo !== "0"} />
+          </ErrorBoundary>,
+          host,
         )}
       </main>
     </div>
+    <Toasts>
+      {progress && (
+        <Toast action={{ label: t("Parar"), onClick: () => { halt.current = true; } }}>{t("Hecho en {done} de {all}", { done: number(progress.done), all: number(progress.all) })}</Toast>
+      )}
+      {undo !== null && (
+        <Toast
+          key={undo}
+          duration={Number(proofing.undo) * 1000}
+          action={{ label: t("Deshacer"), disabled: draft !== null || handling, onClick: () => { const id = undo; setUndo(null); void handle(async () => compose(await rewrite(id))); } }}
+        >
+          {t("Mensaje enviado")}
+        </Toast>
+      )}
+      {kept && (
+        <Toast
+          key={kept.id}
+          duration={KEPT_FOR}
+          action={{ label: t("Volver"), disabled: draft !== null || handling, onClick: () => { const k = kept; setKept(null); void handle(async () => compose(await reopen(k.account, k.id))); } }}
+          onClose={() => setKept(null)}
+        >
+          {t("Mensaje guardado como borrador")}
+        </Toast>
+      )}
+    </Toasts>
     {leaving && (
-      <Confirm title={outbox.length === 1 ? t("Hay 1 mensaje sin enviar") : t("Hay {n} mensajes sin enviar", { n: outbox.length })} action={t("Cerrar nido")} onConfirm={() => void getCurrentWindow().destroy()} onClose={() => setLeaving(false)}>
-        {t(outbox.length === 1 ? "Se queda guardado en la bandeja de salida. Con nido cerrado no se envía nada." : "Se quedan guardados en la bandeja de salida. Con nido cerrado no se envía nada.")}
+      <Confirm title={outbox.length === 1 ? t("Hay 1 mensaje sin enviar") : t("Hay {n} mensajes sin enviar", { n: outbox.length })} action={t("Cerrar Nido")} onConfirm={() => void getCurrentWindow().destroy()} onClose={() => setLeaving(false)}>
+        {t(outbox.length === 1 ? "Se queda guardado en la bandeja de salida. Con Nido cerrado no se envía nada." : "Se quedan guardados en la bandeja de salida. Con Nido cerrado no se envía nada.")}
       </Confirm>
     )}
-    {organizing && views.length > 0 && <Organize views={views} hidden={hidden} onSave={organize} onClose={() => setOrganizing(false)} />}
     </Tooltip.Provider>
   );
 }
@@ -719,6 +1018,16 @@ window.addEventListener("contextmenu", (e) => e.preventDefault());
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary
+      fallback={(error, where) => (
+        <div role="alert" className="flex h-full flex-col items-center justify-center-safe gap-4 px-6 text-center">
+          <p className="text-[15px]">{t("Algo ha fallado al mostrar la ventana.")}</p>
+          <p className="max-w-[520px] break-words text-xs text-subtle-foreground">{detail(error)}{where && <><br />{where}</>}</p>
+          <button className={btn.soft} onClick={() => location.reload()}>{t("Volver a cargar")}</button>
+        </div>
+      )}
+    >
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 );

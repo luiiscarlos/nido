@@ -51,7 +51,7 @@ export function t(text: Text, values: Record<string, string | number> = {}): str
 }
 
 const standard: Record<string, Text> = {
-  inbox: "Bandeja de entrada", unread: "No leídos", starred: "Destacados", sent: "Enviados",
+  inbox: "Bandeja de entrada", unread: "No leídos", starred: "Destacados", flagged: "Con bandera", sent: "Enviados",
   me: "Para mí o en copia", attachments: "Adjuntos", today: "Hoy", muted: "Hilos silenciados",
   drafts: "Borradores", archive: "Archivados", trash: "Papelera", spam: "Spam",
 };

@@ -9,9 +9,10 @@
 
 use crate::error::{Error, Result};
 use crate::model::{
-    Account, AccountId, Attachment, AttachmentInfo, Change, Delivery, Listing, Mailbox,
-    MailboxRole, Message, MessageBody, MessageHeader, MessageKey, OutgoingMessage, Queued, Scope,
-    Secret, StoredMessage, SyncCursor, SyncPage, ThreadSummary, Timestamp, Waiting,
+    Account, AccountId, Address, Attachment, AttachmentInfo, Change, ContactPhoto, Delivery,
+    Listing, Mailbox, MailboxRole, Message, MessageBody, MessageHeader, MessageKey,
+    OutgoingMessage, Queued, Scope, Secret, Signature, SignatureImage, SignatureTemplate,
+    StoredMessage, SyncCursor, SyncPage, ThreadSummary, Timestamp, Waiting,
 };
 
 /// Entrega un access token válido para una cuenta, renovándolo si hace falta.
@@ -81,9 +82,9 @@ pub trait MailBackend {
     /// Borrar es mover a la papelera: el mensaje se puede recuperar.
     fn trash(&self, key: &MessageKey) -> impl Future<Output = Result<()>> + Send;
 
-    /// Busca en el servidor, también en los cuerpos y adjuntos que no se guardan en local. La
-    /// consulta usa la sintaxis del proveedor (se pasa tal cual). Como mucho `limit` resultados,
-    /// de más reciente a más antiguo.
+    /// Searches on the server, also in the bodies and attachments not kept here. `query` is read
+    /// as in `query::Query`; what the server cannot look for is left to the local search. At most
+    /// `limit` results, newest first.
     fn search(
         &self,
         query: &str,
@@ -93,6 +94,14 @@ pub trait MailBackend {
 
 pub trait MailSender {
     fn send(&self, message: &OutgoingMessage) -> impl Future<Output = Result<()>> + Send;
+}
+
+/// Labels of the person on the server. Only for providers that have them: folders are not labels.
+pub trait MailLabels {
+    fn create_label(&self, name: &str) -> impl Future<Output = Result<Mailbox>> + Send;
+
+    /// `color`: one of those the provider offers.
+    fn set_label_color(&self, id: &str, color: &str) -> impl Future<Output = Result<()>> + Send;
 }
 
 /// Drafts kept by the provider, so they can also be finished elsewhere. Each has an opaque id that
@@ -222,9 +231,9 @@ pub trait MessageStore {
     /// Deja el mensaje solo en el buzón de la papelera, igual que tras `trash`.
     fn apply_trash(&self, key: &MessageKey, trash_mailbox: &str) -> Result<()>;
 
-    /// Busca en la copia local, sin red: palabras sueltas (cada una por prefijo, sin distinguir
-    /// mayúsculas ni acentos) en asunto, remitente y destinatarios. Deja fuera la papelera y el
-    /// spam. De más reciente a más antiguo, como mucho `limit`.
+    /// Searches the local copy, without network. `query` is read as in `query::Query`; words match
+    /// by prefix, whatever their case and accents. The trash and spam are left out unless the
+    /// query names them. Newest first, at most `limit`.
     fn search(&self, account: &AccountId, query: &str, limit: usize) -> Result<Vec<MessageHeader>>;
 }
 
@@ -239,6 +248,92 @@ pub trait Mutes {
     fn muted_arrivals(&self, account: &AccountId) -> Result<Vec<MessageKey>>;
     /// Deals with a message, and with the older ones of its conversation.
     fn settle_muted(&self, key: &MessageKey) -> Result<()>;
+}
+
+/// Conversations with a flag (`ThreadSummary::id`), which is not the star (`Flags::flagged`). Kept
+/// only on this computer: Gmail has nothing like it, and in IMAP the star is already `\Flagged`.
+pub trait FlaggedThreads {
+    fn set_thread_flag(&self, account: &AccountId, thread: &str, on: bool) -> Result<()>;
+    fn has_thread_flag(&self, account: &AccountId, thread: &str) -> Result<bool>;
+}
+
+/// People the account has written to or heard from, to suggest as recipients. Read from the mail
+/// already kept on this computer.
+pub trait Contacts {
+    /// Up to `limit` addresses of `account` whose name or address contains `text`, the most
+    /// frequent first. Never the account's own address, nor those only seen in trash or spam.
+    fn contacts(&self, account: &AccountId, text: &str, limit: usize) -> Result<Vec<Address>>;
+}
+
+/// The photos of the person's contacts, for the providers that have them.
+pub trait ContactPhotos {
+    /// Where each one is, without repeating an address. `Error::Unsupported` if the person did not
+    /// give permission.
+    fn contact_photos(&self) -> impl Future<Output = Result<Vec<ContactPhoto>>> + Send;
+    /// The bytes of one, as they come: not to be trusted.
+    fn contact_photo(&self, url: &str) -> impl Future<Output = Result<Vec<u8>>> + Send;
+}
+
+/// The authority that signs the certificates of the logos.
+pub trait Revocations {
+    /// The ones of `serials`, in hexadecimal, that it has revoked. An error if it cannot be known.
+    fn revoked(&self, serials: &[&str]) -> impl Future<Output = Result<Vec<String>>> + Send;
+}
+
+/// The photos of the contacts kept on this computer.
+pub trait PhotoStore {
+    fn photo_sources(&self, account: &AccountId) -> Result<Vec<ContactPhoto>>;
+    /// `image`: already checked. In place of the one of that address, if there was one.
+    fn save_photo(
+        &self,
+        account: &AccountId,
+        photo: &ContactPhoto,
+        image: &SignatureImage,
+    ) -> Result<()>;
+    fn remove_photo(&self, account: &AccountId, email: &str) -> Result<()>;
+    /// `email`: in any case.
+    fn photo(&self, account: &AccountId, email: &str) -> Result<Option<SignatureImage>>;
+    /// The ones of every account.
+    fn remove_photos(&self) -> Result<()>;
+}
+
+/// Signatures, several per account and at most one the default. Kept only on this computer.
+pub trait Signatures {
+    /// In the order they were made.
+    fn signatures(&self, account: &AccountId) -> Result<Vec<Signature>>;
+    fn signature(&self, account: &AccountId, id: i64) -> Result<Option<Signature>>;
+    /// `id`: `None` makes a new one, which is the default if it is the first of the account.
+    /// Returns its id. The adapter refuses what is too big, but does not clean `html`.
+    fn save_signature(
+        &self,
+        account: &AccountId,
+        id: Option<i64>,
+        name: &str,
+        html: &str,
+    ) -> Result<i64>;
+    fn delete_signature(&self, account: &AccountId, id: i64) -> Result<()>;
+    /// `None`: no signature is the default.
+    fn set_default_signature(&self, account: &AccountId, id: Option<i64>) -> Result<()>;
+    /// The picture of a signature, if it has one. Listing the signatures does not read it.
+    fn signature_image(&self, account: &AccountId, id: i64) -> Result<Option<SignatureImage>>;
+    /// `None` takes it away. The adapter refuses what is too big, but does not look at what the
+    /// picture is made of: that is checked before.
+    fn set_signature_image(
+        &self,
+        account: &AccountId,
+        id: i64,
+        image: Option<&SignatureImage>,
+    ) -> Result<()>;
+}
+
+/// The designs of signature an account keeps (see `SignatureTemplate`).
+pub trait SignatureTemplates {
+    /// In the order they were made.
+    fn signature_templates(&self, account: &AccountId) -> Result<Vec<SignatureTemplate>>;
+    /// Makes a new one and returns its id. The adapter refuses what is too big or too many, but
+    /// does not clean `html`.
+    fn save_signature_template(&self, account: &AccountId, name: &str, html: &str) -> Result<i64>;
+    fn delete_signature_template(&self, account: &AccountId, id: i64) -> Result<()>;
 }
 
 /// Mail waiting to be sent, kept until the provider has taken it. Never logged: it is whole messages.
@@ -304,6 +399,7 @@ mod tests {
 
     fn header(id: &str, seen: bool) -> MessageHeader {
         MessageHeader {
+            verified: false,
             thread_id: None,
             snippet: None,
             size: None,
@@ -333,6 +429,7 @@ mod tests {
                 id: "INBOX".into(),
                 name: "INBOX".into(),
                 role: Some(MailboxRole::Inbox),
+                color: None,
             }])
         }
         async fn sync(&self, cursor: Option<&SyncCursor>) -> Result<SyncPage> {

@@ -143,6 +143,7 @@ mod tests {
                     id: id.into(),
                     name: id.into(),
                     role: Some(MailboxRole::Trash),
+                    color: None,
                 })
                 .into_iter()
                 .collect())

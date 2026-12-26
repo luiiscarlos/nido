@@ -2,12 +2,18 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod actions;
+mod background;
 mod compose;
 mod failure;
+mod files;
+mod mailto;
 mod navigation;
 mod notices;
 mod outbox;
+mod photos;
+mod print;
 mod session;
+mod signatures;
 mod spelling;
 mod tray;
 mod views;
@@ -16,6 +22,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use failure::Failure;
+use nido_app::logos::Checked;
 use nido_app::text::printable;
 use nido_domain::model::{AccountId, Language, Listing, MessageKey};
 use nido_domain::ports::{MailBackend, MessageStore};
@@ -98,7 +105,16 @@ fn account_mailboxes(
     account_boxes(&*core.store(&app)?)
 }
 
-/// The views the person took out of the sidebar.
+#[tauri::command(async)]
+fn set_account_order(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    emails: Vec<String>,
+) -> Result<(), Failure> {
+    views::set_account_order(&*core.store(&app)?, &emails)
+}
+
+/// The views that are not in the sidebar.
 #[tauri::command(async)]
 fn hidden_views(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<Vec<String>, Failure> {
     views::hidden_views(&*core.store(&app)?)
@@ -114,7 +130,7 @@ fn set_hidden_views(
 }
 
 /// A page of conversations of a view, in the order kept for it; the pinned ones come only with the
-/// first page.
+/// first page, unless the list starts further down, at `start`.
 #[tauri::command(async)]
 fn threads(
     app: tauri::AppHandle,
@@ -123,6 +139,7 @@ fn threads(
     offset: usize,
     unread: bool,
     attachments: bool,
+    start: Option<i64>,
 ) -> Result<ThreadsPage, Failure> {
     let store = core.store(&app)?;
     let scope = &view_scope(&*store, &view)?;
@@ -132,8 +149,9 @@ fn threads(
         reversed: sort.reversed,
         unread,
         attachments,
+        start,
     };
-    let pinned = if offset == 0 {
+    let pinned = if offset == 0 && start.is_none() {
         store.pinned_threads(scope, listing)?
     } else {
         vec![]
@@ -179,11 +197,15 @@ fn thread(
     }
     let store = core.store(&app)?;
     let headers = store.thread(&AccountId(account), &id, place.map(Place::role))?;
+    let logos = Checked::load(&*store)?;
     headers
         .iter()
         .map(|h| {
             let body = store.body(&h.key)?;
-            Ok(message_dto(h, body.as_ref(), false))
+            let mut dto = message_dto(h, body.as_ref(), false);
+            dto.photo = photos::photo_of(&*store, h)?;
+            dto.logo = logos.logo(h, session::now());
+            Ok(dto)
         })
         .collect()
 }
@@ -214,7 +236,10 @@ async fn message_body(
     if header.reply_to.is_none() {
         header.reply_to.clone_from(&message.header.reply_to);
     }
-    Ok(message_dto(&header, Some(&message), images))
+    let mut dto = message_dto(&header, Some(&message), images);
+    dto.photo = photos::photo_of(&*store, &header)?;
+    dto.logo = Checked::load(&*store)?.logo(&header, session::now());
+    Ok(dto)
 }
 
 /// Who the replies to a message go to, asking the server. For those kept before nido noted it.
@@ -270,11 +295,45 @@ fn thread_labels(
     account: String,
     ids: Vec<String>,
     place: Option<Place>,
-) -> Result<Vec<actions::LabelDto>, Failure> {
+) -> Result<actions::ThreadLabels, Failure> {
     if !plain_id(&account) || !ids.iter().all(|id| plain_id(id)) {
         return Err("badConversation".into());
     }
     actions::thread_labels(&*core.store(&app)?, account, &ids, place)
+}
+
+/// Makes a label and returns its id.
+#[tauri::command]
+async fn create_label(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    account: String,
+    name: String,
+) -> Result<String, Failure> {
+    actions::create_label(&*core.store(&app)?, account, &name).await
+}
+
+/// Paints the label of a view, with one of the colours `account_boxes` offers.
+#[tauri::command]
+async fn color_label(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    view: String,
+    color: String,
+) -> Result<(), Failure> {
+    actions::color_label(&*core.store(&app)?, &view, &color).await
+}
+
+/// Brings the photos of the contacts of every account, or deletes them. Returns the accounts that
+/// did not give permission.
+#[tauri::command]
+async fn show_photos(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    on: bool,
+) -> Result<Vec<String>, Failure> {
+    let store = core.store(&app)?;
+    photos::show(&store, on).await
 }
 
 #[tauri::command]
@@ -302,6 +361,19 @@ fn open_link(url: String) -> Result<(), Failure> {
     tauri_plugin_opener::open_url(url.as_str(), None::<&str>).map_err(|_| "linkNotOpened".into())
 }
 
+/// Windows does not let an app make itself the default: this opens the page where the person does it.
+#[tauri::command(async)]
+fn open_default_apps() -> Result<(), Failure> {
+    #[cfg(windows)]
+    return tauri_plugin_opener::open_url(
+        "ms-settings:defaultapps?registeredAppUser=Nido",
+        None::<&str>,
+    )
+    .map_err(|_| "linkNotOpened".into());
+    #[cfg(not(windows))]
+    Err("linkNotOpened".into())
+}
+
 /// The language of the window, for what is written outside it.
 fn language_of(code: &str) -> Language {
     if code == "es" {
@@ -318,6 +390,7 @@ async fn send(
     draft: compose::Draft,
     saved: Option<String>,
     replaces: Option<i64>,
+    hold: bool,
     language: String,
 ) -> Result<outbox::Fate, Failure> {
     let store = core.store(&app)?;
@@ -326,6 +399,7 @@ async fn send(
         draft,
         saved.as_deref(),
         replaces,
+        hold,
         language_of(&language),
     )
     .await
@@ -423,14 +497,15 @@ async fn open_draft(
     compose::open_draft(&store, &key).await
 }
 
-/// Saves an attachment in the Downloads folder and returns the file name.
+/// Saves an attachment in the Downloads folder, or the whole message without an `index`, and
+/// returns the file name.
 #[tauri::command]
 async fn save_attachment(
     app: tauri::AppHandle,
     core: tauri::State<'_, Core>,
     account: String,
     id: String,
-    index: usize,
+    index: Option<usize>,
 ) -> Result<String, Failure> {
     if !plain_id(&account) || !plain_id(&id) {
         return Err("badMessage".into());
@@ -467,6 +542,150 @@ fn accounts(app: tauri::AppHandle, core: tauri::State<Core>) -> Result<Vec<Strin
     Ok(accounts.iter().map(|a| printable(&a.email)).collect())
 }
 
+/// The provider of each connected account, by its address, as the window names it.
+#[tauri::command(async)]
+fn account_providers(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+) -> Result<std::collections::BTreeMap<String, String>, Failure> {
+    let accounts = core.store(&app)?.accounts()?;
+    Ok(accounts
+        .iter()
+        .map(|a| (printable(&a.email), session::provider_name(&a.provider)))
+        .collect())
+}
+
+/// How many messages are saved of each account, by address: the advance of a download.
+#[tauri::command(async)]
+fn downloaded(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+) -> Result<std::collections::BTreeMap<String, usize>, Failure> {
+    let store = core.store(&app)?;
+    let counts = store.message_counts()?;
+    Ok(store
+        .accounts()?
+        .iter()
+        .map(|a| {
+            let n = counts
+                .iter()
+                .find(|(id, _)| *id == a.id)
+                .map_or(0, |(_, n)| *n);
+            (printable(&a.email), n)
+        })
+        .collect())
+}
+
+/// Addresses of an account that match what is typed in a recipient field.
+#[tauri::command(async)]
+fn contacts(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    text: String,
+) -> Result<Vec<compose::Contact>, Failure> {
+    compose::contacts(&*core.store(&app)?, &account, &text)
+}
+
+/// The signatures of an account, in the order they were made.
+#[tauri::command(async)]
+fn signatures(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+) -> Result<Vec<signatures::SignatureDto>, Failure> {
+    signatures::list(&*core.store(&app)?, &account)
+}
+
+/// `id`: `None` makes a new one. Returns its id.
+#[tauri::command(async)]
+fn save_signature(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    id: Option<i64>,
+    name: String,
+    html: String,
+) -> Result<i64, Failure> {
+    signatures::save(&*core.store(&app)?, &account, id, &name, &html)
+}
+
+/// The picture of a signature, if it has one.
+#[tauri::command(async)]
+fn signature_image(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    id: i64,
+) -> Result<Option<signatures::ImageDto>, Failure> {
+    signatures::image(&*core.store(&app)?, &account, id)
+}
+
+/// `data`: the file in base64, which is checked here; `None` takes the picture away.
+#[tauri::command(async)]
+fn set_signature_image(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    id: i64,
+    data: Option<String>,
+) -> Result<(), Failure> {
+    signatures::set_image(&*core.store(&app)?, &account, id, data.as_deref())
+}
+
+/// The designs of signature of an account, in the order they were made.
+#[tauri::command(async)]
+fn signature_templates(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+) -> Result<Vec<signatures::TemplateDto>, Failure> {
+    signatures::templates(&*core.store(&app)?, &account)
+}
+
+/// Returns the id of the new design.
+#[tauri::command(async)]
+fn save_signature_template(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    name: String,
+    html: String,
+) -> Result<i64, Failure> {
+    signatures::save_template(&*core.store(&app)?, &account, &name, &html)
+}
+
+#[tauri::command(async)]
+fn delete_signature_template(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    id: i64,
+) -> Result<(), Failure> {
+    signatures::delete_template(&*core.store(&app)?, &account, id)
+}
+
+#[tauri::command(async)]
+fn delete_signature(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    id: i64,
+) -> Result<(), Failure> {
+    signatures::delete(&*core.store(&app)?, &account, id)
+}
+
+/// `id`: `None` leaves the account without a default.
+#[tauri::command(async)]
+fn set_default_signature(
+    app: tauri::AppHandle,
+    core: tauri::State<Core>,
+    account: String,
+    id: Option<i64>,
+) -> Result<(), Failure> {
+    signatures::set_default(&*core.store(&app)?, &account, id)
+}
+
 /// The name that goes with the address on what an account sends; empty if it has none.
 #[tauri::command(async)]
 fn sender_name(
@@ -499,6 +718,25 @@ async fn add_account(
     session::add_account(&store, language_of(&language)).await
 }
 
+/// Connects an account with an IMAP server. The window calls `sync` afterwards.
+#[tauri::command]
+async fn add_imap_account(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    email: String,
+    password: String,
+    settings: nido_imap::ImapSettings,
+) -> Result<String, Failure> {
+    let store = core.store(&app)?;
+    session::add_imap_account(&store, &email, password, settings).await
+}
+
+/// The providers an account can be connected with, for the window to offer.
+#[tauri::command]
+fn providers() -> Vec<session::ProviderDto> {
+    session::providers()
+}
+
 #[tauri::command]
 fn stop_sync() {
     session::stop_sync();
@@ -515,6 +753,7 @@ async fn sync(
 ) -> Result<bool, Failure> {
     let store = core.store(&app)?;
     let kept = store.clone();
+    background::remember(notices, language_of(&language));
     session::sync_all(
         &store,
         move || {
@@ -536,15 +775,42 @@ fn tray_icon(app: tauri::AppHandle, shown: bool, language: String) -> Result<(),
     tray::put(&app, language_of(&language)).map_err(|_| "noTrayIcon".into())
 }
 
+/// Closes the window and goes on without it, from the icon next to the clock.
+#[tauri::command]
+fn go_background(app: tauri::AppHandle) {
+    background::go(&app);
+}
+
 fn main() {
     tauri::Builder::default()
         // A second process would race to create the database key: focus the first window instead.
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+        .plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            mailto::arrived(app, &app.state::<mailto::Waiting>(), &args);
+            files::arrived(app, &args);
             tray::to_front(app);
         }))
         .plugin(navigation::guard())
         .manage(Core::default())
         .manage(spelling::Speller::default())
+        .manage(mailto::Waiting::default())
+        .manage(files::Waiting::default())
+        .manage(files::Opened::default())
+        .manage(print::Printing::default())
+        .register_uri_scheme_protocol(print::SCHEME, print::document)
+        .on_window_event(|window, event| {
+            if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
+                print::close_all(window.app_handle());
+            }
+        })
+        .setup(|app| {
+            // Started by the system to open a link or a file: the window asks for it once it is ready.
+            let args: Vec<_> = std::env::args_os()
+                .map(|a| a.to_string_lossy().into_owned())
+                .collect();
+            mailto::keep(&app.state::<mailto::Waiting>(), &args);
+            files::arrived(app.handle(), &args);
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             core_status,
             views,
@@ -552,6 +818,7 @@ fn main() {
             account_mailboxes,
             hidden_views,
             set_hidden_views,
+            set_account_order,
             threads,
             thread,
             set_sort,
@@ -560,8 +827,21 @@ fn main() {
             act,
             move_targets,
             thread_labels,
+            create_label,
+            color_label,
             search,
+            show_photos,
             open_link,
+            open_default_apps,
+            mailto::take_mailto,
+            files::take_file,
+            files::file_pictures,
+            files::save_from_file,
+            print::print_open,
+            print::print_preview,
+            print::print_page,
+            print::print_send,
+            print::print_close,
             cancel_login,
             send,
             save_draft,
@@ -570,12 +850,27 @@ fn main() {
             save_attachment,
             remove_account,
             accounts,
+            contacts,
+            signatures,
+            save_signature,
+            signature_image,
+            set_signature_image,
+            signature_templates,
+            save_signature_template,
+            delete_signature_template,
+            delete_signature,
+            set_default_signature,
             sender_name,
             set_sender_name,
             add_account,
+            add_imap_account,
+            providers,
+            account_providers,
+            downloaded,
             sync,
             stop_sync,
             tray_icon,
+            go_background,
             outbox,
             deliver_outbox,
             release_queued,
@@ -589,13 +884,54 @@ fn main() {
             spelling::download_dictionary,
             spelling::remove_dictionary
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running nido");
+        .build(tauri::generate_context!())
+        .expect("error while building nido")
+        .run(|_, event| {
+            if let tauri::RunEvent::ExitRequested {
+                code: None, api, ..
+            } = event
+                && background::keeps_running()
+            {
+                api.prevent_exit();
+            }
+        });
 }
 
 #[cfg(test)]
 mod tests {
     use super::{openable, plain_id};
+
+    /// A command that is registered but not declared in `build.rs` and allowed in the capabilities
+    /// is refused by Tauri at run time, and nothing in the build says so.
+    #[test]
+    fn every_command_is_declared_and_allowed_to_the_window() {
+        let source = include_str!("main.rs");
+        let handler = source
+            .split("generate_handler![")
+            .nth(1)
+            .and_then(|rest| rest.split(']').next())
+            .expect("the handler list");
+        let commands: Vec<&str> = handler
+            .lines()
+            .map(|l| l.trim().trim_end_matches(','))
+            .filter(|l| !l.is_empty() && !l.starts_with("//"))
+            .collect();
+        assert!(commands.len() > 40, "{commands:?}");
+        let build = include_str!("../build.rs");
+        let capabilities = include_str!("../capabilities/default.json");
+        for command in commands {
+            let command = command.rsplit("::").next().unwrap_or(command);
+            assert!(
+                build.contains(&format!("\"{command}\"")),
+                "{command} is not in build.rs"
+            );
+            let permission = format!("\"allow-{}\"", command.replace('_', "-"));
+            assert!(
+                capabilities.contains(&permission),
+                "{command} is not allowed in the capabilities"
+            );
+        }
+    }
 
     #[test]
     fn only_web_and_mail_links_are_opened() {

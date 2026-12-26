@@ -25,6 +25,8 @@ pub struct WaitingDto {
     account: String,
     to: String,
     subject: String,
+    /// When it went into the outbox, in Unix seconds.
+    date: Option<i64>,
     /// It may have been sent.
     tried: bool,
     held: Option<&'static str>,
@@ -38,11 +40,13 @@ fn dto(w: &Waiting, accounts: &[Account]) -> WaitingDto {
         account: account.map(|a| printable(&a.email)).unwrap_or_default(),
         to: to.join(", "),
         subject: printable(&w.subject),
+        date: w.date,
         tried: w.delivery.tried,
         held: w.delivery.held.map(|held| match held {
             Held::Rejected => "rejected",
             Held::DraftGone => "draftGone",
             Held::Editing => "editing",
+            Held::Undo => "undo",
         }),
     }
 }
@@ -96,6 +100,10 @@ pub async fn deliver(store: &Store) -> Result<Delivered, Failure> {
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Fate {
     Sent,
+    /// In the outbox, held for a few seconds so that it can be taken back.
+    Held {
+        id: i64,
+    },
     /// In the outbox, and why if it is known.
     Waiting {
         why: Option<Failure>,
@@ -132,6 +140,24 @@ pub async fn send(
         Outcome::DraftGone => Fate::DraftGone,
         Outcome::Rejected { draft } => Fate::Rejected { draft },
     })
+}
+
+/// Keeps a message in the outbox, held, until the window releases it or takes it back.
+/// `replaces`: as in `send`.
+pub async fn hold(
+    store: &Store,
+    account: &Account,
+    message: &OutgoingMessage,
+    draft: Option<&str>,
+    replaces: Option<i64>,
+) -> Result<Fate, Failure> {
+    let _one = DELIVERING.lock().await;
+    let id = nido_app::outbox::hold(store, &account.id, message, draft)?;
+    if let Some(old) = replaces {
+        // Held as well, so at worst it stays in sight.
+        let _ = store.dequeue(old);
+    }
+    Ok(Fate::Held { id })
 }
 
 /// Lets a message that was held go out with the next delivery.
@@ -198,6 +224,7 @@ mod tests {
     fn the_window_knows_what_became_of_it() {
         let json = |s: &Fate| serde_json::to_string(s).unwrap();
         assert_eq!(json(&Fate::DraftGone), r#"{"kind":"draftGone"}"#);
+        assert_eq!(json(&Fate::Held { id: 7 }), r#"{"kind":"held","id":7}"#);
         assert_eq!(
             json(&Fate::Waiting { why: None }),
             r#"{"kind":"waiting","why":null}"#

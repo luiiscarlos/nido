@@ -14,7 +14,7 @@ path = "src/main.rs"
 nido-app = { path = "../app" }
 nido-auth = { path = "../auth" }
 nido-domain = { path = "../domain" }
-nido-gmail = { path = "../gmail" }
+nido-gmail = { path = "../providers/gmail" }
 nido-store = { path = "../store" }
 tokio = { version = "1", features = ["macros", "rt"] }
 

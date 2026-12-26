@@ -15,11 +15,12 @@ fn held_str(held: Held) -> &'static str {
         Held::Rejected => "rejected",
         Held::DraftGone => "draft_gone",
         Held::Editing => "editing",
+        Held::Undo => "undo",
     }
 }
 
 fn held_from(text: &str) -> Result<Held> {
-    [Held::Rejected, Held::DraftGone, Held::Editing]
+    [Held::Rejected, Held::DraftGone, Held::Editing, Held::Undo]
         .into_iter()
         .find(|h| held_str(*h) == text)
         .ok_or_else(corrupt)
@@ -32,6 +33,7 @@ fn message_json(m: &OutgoingMessage) -> Value {
         "to": list(&m.to),
         "cc": list(&m.cc),
         "bcc": list(&m.bcc),
+        "reply_to": list(&m.reply_to),
         "subject": m.subject,
         "text": m.body.text,
         "html": m.body.html,
@@ -50,12 +52,18 @@ fn message_from(v: &Value, attachments: Vec<OutgoingAttachment>) -> Option<Outgo
             .map(address_from_json)
             .collect::<Option<Vec<_>>>()
     };
+    // Missing in what was kept before Reply-To could be written; if it is there, it must be right.
+    let reply_to = match v.get("reply_to") {
+        None => vec![],
+        Some(_) => list("reply_to")?,
+    };
     let references = v["references"].as_array()?.iter();
     Some(OutgoingMessage {
         from: address_from_json(&v["from"])?,
         to: list("to")?,
         cc: list("cc")?,
         bcc: list("bcc")?,
+        reply_to,
         subject: text("subject")?,
         body: MessageBody {
             text: text("text"),
@@ -70,7 +78,7 @@ fn message_from(v: &Value, attachments: Vec<OutgoingAttachment>) -> Option<Outgo
     })
 }
 
-const COLUMNS: &str = "id, account, message, draft, tried, held";
+const COLUMNS: &str = "id, account, message, draft, tried, held, queued_at";
 
 /// A row of `COLUMNS`, with the message still as JSON.
 struct Row {
@@ -80,6 +88,7 @@ struct Row {
     draft: Option<String>,
     tried: bool,
     held: Option<String>,
+    date: Option<i64>,
 }
 
 impl Row {
@@ -91,6 +100,7 @@ impl Row {
             draft: r.get(3)?,
             tried: r.get(4)?,
             held: r.get(5)?,
+            date: r.get(6)?,
         })
     }
 
@@ -110,7 +120,7 @@ impl Row {
     fn whole(self, conn: &Connection) -> Result<Queued> {
         let attachments = conn
             .prepare(
-                "SELECT filename, content_type, data FROM outbox_files
+                "SELECT filename, content_type, data, content_id FROM outbox_files
                  WHERE item = ?1 ORDER BY position",
             )
             .and_then(|mut s| {
@@ -119,6 +129,7 @@ impl Row {
                         filename: r.get(0)?,
                         content_type: r.get(1)?,
                         data: r.get(2)?,
+                        content_id: r.get(3)?,
                     })
                 })?
                 .collect()
@@ -142,21 +153,23 @@ impl Outbox for Store {
         let mut conn = self.conn()?;
         let tx = conn.transaction().map_err(db_error)?;
         tx.execute(
-            "INSERT INTO outbox (account, message, draft) VALUES (?1, ?2, ?3)",
+            "INSERT INTO outbox (account, message, draft, queued_at)
+             VALUES (?1, ?2, ?3, unixepoch())",
             params![account.0, message_json(message).to_string(), draft],
         )
         .map_err(db_error)?;
         let id = tx.last_insert_rowid();
         for (position, file) in message.attachments.iter().enumerate() {
             tx.execute(
-                "INSERT INTO outbox_files (item, position, filename, content_type, data)
-                 VALUES (?1, ?2, ?3, ?4, ?5)",
+                "INSERT INTO outbox_files (item, position, filename, content_type, data, content_id)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
                 params![
                     id,
                     position as i64,
                     file.filename,
                     file.content_type,
-                    file.data
+                    file.data,
+                    file.content_id
                 ],
             )
             .map_err(db_error)?;
@@ -209,6 +222,7 @@ impl Outbox for Store {
                     account: AccountId(row.account),
                     to: message.to,
                     subject: message.subject,
+                    date: row.date,
                 })
             })
             .collect()
@@ -243,6 +257,16 @@ mod tests {
     use crate::tests::{account, store};
     use nido_domain::model::Address;
 
+    #[test]
+    fn a_message_kept_before_reply_to_existed_is_still_read() {
+        let mut json = message_json(&message("viejo"));
+        assert_eq!(json["reply_to"].as_array().map(Vec::len), Some(1));
+        json.as_object_mut().unwrap().remove("reply_to");
+        let m = message_from(&json, vec![]).unwrap();
+        assert!(m.reply_to.is_empty());
+        assert_eq!(m.subject, "viejo");
+    }
+
     fn message(subject: &str) -> OutgoingMessage {
         let who = |name: Option<&str>, email: &str| Address {
             name: name.map(Into::into),
@@ -253,6 +277,7 @@ mod tests {
             to: vec![who(None, "b@example.com")],
             cc: vec![who(None, "c@example.com")],
             bcc: vec![who(None, "d@example.com")],
+            reply_to: vec![who(None, "r@example.com")],
             subject: subject.into(),
             body: MessageBody {
                 text: Some("línea\n\"dos\"".into()),
@@ -266,6 +291,8 @@ mod tests {
                     filename: name.into(),
                     content_type: "text/plain".into(),
                     data: vec![0, 255, 10],
+                    // One goes inside the message and the other is a file.
+                    content_id: (name == "dos").then(|| "pic@nido".into()),
                 })
                 .into(),
         }
@@ -301,11 +328,15 @@ mod tests {
         s.set_delivery(id, &delivery).unwrap();
         assert_eq!(s.next_queued(&a, 0).unwrap(), None);
         assert_eq!(s.queued(id).unwrap().unwrap().delivery, delivery);
+        delivery.held = Some(Held::Undo);
+        s.set_delivery(id, &delivery).unwrap();
+        assert_eq!(s.queued(id).unwrap().unwrap().delivery, delivery);
         delivery.held = Some(Held::Editing);
         s.set_delivery(id, &delivery).unwrap();
         let listed = s.waiting().unwrap().remove(0);
         assert!(listed.id == id && listed.account == a && listed.delivery == delivery);
         assert!(listed.subject == "one" && listed.to == message("one").to);
+        assert!(listed.date.is_some_and(|d| d > 1_700_000_000));
         assert!(s.queued(id + 1).unwrap().is_none());
     }
 

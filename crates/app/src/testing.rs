@@ -21,6 +21,7 @@ pub fn key(id: &str) -> MessageKey {
 
 pub fn header(id: &str) -> MessageHeader {
     MessageHeader {
+        verified: false,
         key: key(id),
         mailboxes: vec![],
         message_id: None,
