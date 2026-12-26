@@ -275,6 +275,10 @@ export const api = {
   downloadDictionary: (code: string) => call<void>("download_dictionary", { code }),
   removeDictionary: (code: string) => call<void>("remove_dictionary", { code }),
   openLink: (url: string) => call<void>("open_link", { url }),
+  /** The `mailto:` link that the system handed to Nido and the window has not read yet. */
+  takeMailto: () => call<string | null>("take_mailto"),
+  /** Windows: the page where the person makes Nido the program for `mailto:` links. */
+  openDefaultApps: () => call<void>("open_default_apps"),
   cancelLogin: () => call<void>("cancel_login"),
   thread: (account: string, id: string, place: Place) => call<Message[]>("thread", { account, id, place }),
   messageBody: (account: string, id: string, images = false) =>

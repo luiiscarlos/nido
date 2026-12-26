@@ -4,6 +4,7 @@
 mod actions;
 mod compose;
 mod failure;
+mod mailto;
 mod navigation;
 mod notices;
 mod outbox;
@@ -301,6 +302,19 @@ fn openable(url: &str) -> Option<tauri::Url> {
 fn open_link(url: String) -> Result<(), Failure> {
     let url = openable(&url).ok_or("badLink")?;
     tauri_plugin_opener::open_url(url.as_str(), None::<&str>).map_err(|_| "linkNotOpened".into())
+}
+
+/// Windows does not let an app make itself the default: this opens the page where the person does it.
+#[tauri::command(async)]
+fn open_default_apps() -> Result<(), Failure> {
+    #[cfg(windows)]
+    return tauri_plugin_opener::open_url(
+        "ms-settings:defaultapps?registeredAppUser=Nido",
+        None::<&str>,
+    )
+    .map_err(|_| "linkNotOpened".into());
+    #[cfg(not(windows))]
+    Err("linkNotOpened".into())
 }
 
 /// The language of the window, for what is written outside it.
@@ -652,12 +666,22 @@ fn tray_icon(app: tauri::AppHandle, shown: bool, language: String) -> Result<(),
 fn main() {
     tauri::Builder::default()
         // A second process would race to create the database key: focus the first window instead.
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+        .plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            mailto::arrived(app, &app.state::<mailto::Waiting>(), &args);
             tray::to_front(app);
         }))
         .plugin(navigation::guard())
         .manage(Core::default())
         .manage(spelling::Speller::default())
+        .manage(mailto::Waiting::default())
+        .setup(|app| {
+            // Started by the system to open a link: the window asks for it once it is ready.
+            mailto::keep(
+                &app.state::<mailto::Waiting>(),
+                &std::env::args().collect::<Vec<_>>(),
+            );
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             core_status,
             views,
@@ -675,6 +699,8 @@ fn main() {
             thread_labels,
             search,
             open_link,
+            open_default_apps,
+            mailto::take_mailto,
             cancel_login,
             send,
             save_draft,

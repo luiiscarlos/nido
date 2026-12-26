@@ -9,6 +9,9 @@ import { Signatures } from "./Signatures";
 
 declare const __VERSION__: string;
 
+// Only Windows has a page where the person chooses the program for `mailto:` links.
+const windows = /Windows/.test(navigator.userAgent);
+
 export type Tab = "accounts" | "signatures" | "appearance" | "views" | "reading" | "writing" | "privacy" | "about";
 
 type Group = Extract<Text, "Correo" | "Interfaz">;
@@ -19,7 +22,7 @@ const tabs: { id: Tab; name: Text; group: Group; icon: LucideIcon; items: Text[]
   { id: "signatures", name: "Firmas", group: "Correo", icon: Signature, items: ["Nueva firma", "Firma por defecto"] },
   { id: "views", name: "Bandejas", group: "Correo", icon: Inbox, items: ["Bandejas visibles en la barra lateral"] },
   { id: "reading", name: "Lectura", group: "Correo", icon: BookOpen, items: ["Marcar como leído", "Avisos de correo nuevo"] },
-  { id: "writing", name: "Redacción", group: "Correo", icon: PenLine, items: ["Revisar la ortografía", "Corregir al escribir", "Idioma de los mensajes", "Deshacer el envío"] },
+  { id: "writing", name: "Redacción", group: "Correo", icon: PenLine, items: ["Revisar la ortografía", "Corregir al escribir", "Idioma de los mensajes", "Deshacer el envío", ...(windows ? (["Programa de correo predeterminado"] as const) : [])] },
   { id: "privacy", name: "Privacidad", group: "Correo", icon: Shield, items: ["Bloquear imágenes remotas", "Confirmar antes de abrir un enlace"] },
   { id: "appearance", name: "Apariencia", group: "Interfaz", icon: Sun, items: ["Idioma de la app", "Formato de hora", "Tema", "Panel de lectura", "Al cerrar la ventana", "Extracto en la lista"] },
   { id: "about", name: "Acerca de", group: "Interfaz", icon: Info, items: ["Versión", "Licencias de terceros"] },
@@ -530,6 +533,13 @@ export function Settings(p: Props) {
                   </Radios>
                 </Row>
               </Section>
+              {windows && (
+                <Section title={t("Programa de correo")}>
+                  <Row name={t("Programa de correo predeterminado")} description={t("Para que los enlaces de correo (mailto:) de cualquier página o programa se abran en Nido. Windows te deja elegirlo a ti: se abre su página de aplicaciones predeterminadas, donde pones Nido en MAILTO.")}>
+                    <button className={btn.soft} onClick={() => void api.openDefaultApps().catch(() => {})}>{t("Abrir los ajustes de Windows")}</button>
+                  </Row>
+                </Section>
+              )}
               <Section title={t("Ortografía")}>
                 <Row name={t("Revisar la ortografía")} description={t("Subraya las faltas del mensaje. El clic derecho sobre una palabra da sugerencias. El texto no sale de tu equipo.")}>
                   <Toggle label={t("Revisar la ortografía")} checked={p.writing.spelling} onChange={p.writing.setSpelling} />

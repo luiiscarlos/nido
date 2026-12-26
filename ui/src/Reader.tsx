@@ -7,6 +7,7 @@ import { Bell, BellOff, Archive, ChevronDown, ChevronRight, Ellipsis, File, Fold
 import { Confirm, IconButton, Menu, type MenuItem, btn } from "./components/ui";
 import { useDark } from "./preferences";
 import { LabelMenu } from "./LabelMenu";
+import { mailto } from "./mailto";
 import { filing, type Open, restore } from "./ThreadList";
 
 // No scripts, no network, no navigation: only what `sanitize_html` left. `allow-same-origin` (without
@@ -483,7 +484,7 @@ export function Reader({ open, boxes, stamp, acting, onAct, onCompose }: Props) 
           </button>
         ) : (
           <section key={m.id} id={`msg-${m.id}`} className="border-b border-border px-10 py-3.5">
-            <MessageView account={open.account} m={m} actions={actions} acting={acting} onCompose={onCompose} onLink={setLink} />
+            <MessageView account={open.account} m={m} actions={actions} acting={acting} onCompose={onCompose} onLink={(url) => { const start = mailto(url, open.account); if (start) onCompose(start); else setLink(url); }} />
           </section>
         ),
       )}

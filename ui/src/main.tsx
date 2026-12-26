@@ -14,9 +14,11 @@ import { Organize } from "./Organize";
 import { Outbox } from "./Outbox";
 import { Reader, Toolbar } from "./Reader";
 import { Confirm, IconButton, btn } from "./components/ui";
+import { listen } from "@tauri-apps/api/event";
 import { Toast, Toasts } from "./components/Toast";
+import { mailto } from "./mailto";
 import { ErrorBoundary, detail } from "./components/ErrorBoundary";
-import { Composer, type Start, forwardAttachedOf, forwardOf, replyAllTo, replyTo, resume, rewrite } from "./Composer";
+import { Composer, type Control, type Start, forwardAttachedOf, forwardOf, reopen, replyAllTo, replyTo, resume, rewrite } from "./Composer";
 import { type Answer, type Open, ThreadList } from "./ThreadList";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/bricolage-grotesque";
@@ -29,6 +31,8 @@ const SYNC_EVERY = 60_000;
 const SYNC_ON_RETURN = 15_000;
 /** Between one attempt to send the outbox and the next. */
 const DELIVER_EVERY = 5 * 60_000;
+/** How long the notice of a message kept as a draft stays (ms). */
+const KEPT_FOR = 10_000;
 
 const NO_FILTERS: Filters = { unread: false, attachments: false };
 
@@ -499,6 +503,49 @@ function App() {
       .then(loadOutbox)
       .catch((e) => setError(String(e)));
   }, []);
+  // Something else wants the place of the composer (a message of the list): with nothing to lose it
+  // goes at once; with something written it is kept as a draft, and a notice offers to go back to it.
+  const control = useRef<Control | null>(null);
+  const after = useRef<(() => void) | null>(null);
+  const [kept, setKept] = useState<{ account: string; id: string } | null>(null);
+  useEffect(() => {
+    if (!kept) return;
+    const timer = setTimeout(() => setKept(null), KEPT_FOR);
+    return () => clearTimeout(timer);
+  }, [kept]);
+  const leaveThen = async (go: () => void, how: "save" | "discard") => {
+    if (after.current) return; // one is already leaving: a second click does nothing
+    const composer = control.current;
+    // The composer failed to paint (its notice is up) or is gone: close it as that notice does.
+    if (!composer) {
+      closeDraft(false);
+      go();
+      return;
+    }
+    after.current = go;
+    await composer[how]();
+    const closed = after.current === null; // `closeDraft` ran it; if not, the composer could not close and stays
+    after.current = null;
+    if (closed && how === "save") setKept(composer?.saved() ?? null);
+  };
+  const unlessWriting = (go: () => void) => {
+    if (!draft) go();
+    else void leaveThen(go, control.current?.dirty() ? "save" : "discard");
+  };
+  // A `mailto:` link that the system hands to Nido (it is listed as a program for those links).
+  const incoming = useRef<(link: string) => void>(() => {});
+  incoming.current = (link) => {
+    const start = accounts?.[0] ? mailto(link, accounts[0]) : null;
+    if (start) unlessWriting(() => compose(start));
+  };
+  const firstAccount = accounts?.[0] ?? null;
+  useEffect(() => {
+    if (!firstAccount) return;
+    const take = () => void api.takeMailto().then((link) => link && incoming.current(link)).catch(() => {});
+    take();
+    const listening = listen("mailto-arrived", take);
+    return () => void listening.then((stop) => stop());
+  }, [firstAccount]);
   const closeDraft = (drafts: boolean, queued?: { why?: string | null; undo?: number }) => {
     if (queued?.undo !== undefined) {
       // Only one at a time: the one before goes out now.
@@ -508,6 +555,9 @@ function App() {
     // The message shown is a version of the draft that no longer exists.
     if (draft?.saved && drafts) setOpen(null);
     setDraft(null);
+    const next = after.current;
+    after.current = null;
+    next?.();
     if (drafts) void sync("sync").catch(() => {}).finally(() => setStamp((n) => n + 1));
     loadOutbox().catch((e) => setError(String(e)));
   };
@@ -646,8 +696,11 @@ function App() {
         place={place}
         open={open}
         onOpen={(o) => {
-          opener.current = document.activeElement;
-          setOpen(o);
+          const opener_ = document.activeElement;
+          unlessWriting(() => {
+            opener.current = opener_;
+            setOpen(o);
+          });
         }}
         wide={pane !== "right"}
         onSearch={uncover}
@@ -734,7 +787,7 @@ function App() {
               </div>
             )}
           >
-            <Composer start={draft} accounts={accounts ?? []} onClose={closeDraft} onLeave={mayLeave} onUnqueued={loadOutbox} spelling={proofing.dictionary} correcting={proofing.correcting} holding={proofing.undo !== "0"} />
+            <Composer start={draft} accounts={accounts ?? []} control={control} onClose={closeDraft} onLeave={mayLeave} onUnqueued={loadOutbox} spelling={proofing.dictionary} correcting={proofing.correcting} holding={proofing.undo !== "0"} />
           </ErrorBoundary>
         )}
         {!draft && accounts?.length !== 0 && (
@@ -757,6 +810,16 @@ function App() {
           action={{ label: t("Deshacer"), disabled: draft !== null || handling, onClick: () => { const id = undo; setUndo(null); void handle(async () => compose(await rewrite(id))); } }}
         >
           {t("Mensaje enviado")}
+        </Toast>
+      )}
+      {kept && (
+        <Toast
+          key={kept.id}
+          duration={KEPT_FOR}
+          action={{ label: t("Volver a él"), disabled: draft !== null || handling, onClick: () => { const k = kept; setKept(null); void handle(async () => compose(await reopen(k.account, k.id))); } }}
+          onClose={() => setKept(null)}
+        >
+          {t("Mensaje guardado como borrador")}
         </Toast>
       )}
     </Toasts>
