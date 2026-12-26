@@ -6,7 +6,7 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] (parada, a la espera de Luis) Probar los instaladores: abrir un `.eml` con nido; abrir nido en Linux (ventana, icono, notificaciones y sesión guardada) y en un Windows de 32 bits
 - [ ] (parada, a la espera de Luis) Probar las cuentas IMAP con un servidor real (bloque 5 de `plan/08-imap.md`, con una cuenta de prueba) y el onboarding en la ventana real, con Gmail y con IMAP, también en el tema claro
 - [ ] (parada: Luis la deja para más adelante) Vaciar la papelera: aviso arriba de la lista de «Papelera» para borrar del todo lo que hay en ella, con confirmación. Antes, decidir con Luis: en Gmail el borrado definitivo pide el permiso completo (`https://mail.google.com/`), más amplio que el actual, y volver a iniciar sesión
-- [ ] (parada, a la espera de Luis) Fotos de contacto con Google real: activar la People API y añadir el permiso `contacts.readonly` en Google Cloud, volver a añadir la cuenta y ver las fotos (`plan/10-imagen-remitente.md`)
+- [ ] (parada, a la espera de Luis) Fotos de contacto con Google real (la People API ya está activada): volver a añadir la cuenta, encender «Fotos de contacto», ver las fotos en correos recién descargados y mirar si `contacts.readonly` cuenta como sensible (`plan/10-imagen-remitente.md`)
 - [ ] Logos de marcas muy conocidas (30 a 50) en la imagen del remitente, revisando las normas de cada una (`plan/10-imagen-remitente.md`)
 
 ## Hechas

@@ -4,20 +4,20 @@ Con «Fotos de contacto» encendido (apagado de serie), la lista y el mensaje mu
 
 1. La foto del contacto de Google.
 2. El logo, si es una marca muy conocida (30 a 50, dentro de la app).
-3. Un icono según el tipo de remitente (tienda, banco, viajes, envíos…), de una lista propia de 200 a 300 dominios.
+3. Un icono de color según el tipo de remitente, de una lista propia de unos 300 dominios.
 4. La inicial, como hoy.
 
 No se pregunta a ningún servicio externo de logos.
 
 ## Estado
 
-Hechos el 1, el 3 y el 4. Los logos quedan para una segunda entrega (`QUEUE.md`): que un archivo tenga licencia libre no da derecho a usar la marca, y cada una tiene sus normas.
+Hechos el 1, el 3 y el 4 (#127). Los logos quedan para una segunda entrega (`QUEUE.md`): que un archivo tenga licencia libre no da derecho a usar la marca, y cada una tiene sus normas.
 
 ## Permiso
 
 - `contacts.readonly`, solo para los contactos guardados. Se pide al conectar la cuenta (decisión de Luis, 2026-12-26) y se puede rechazar: lo demás funciona igual (`OAuthConfig.optional_scopes`).
 - Las cuentas ya conectadas lo dan al volver a añadirlas en Ajustes → Cuentas; no se borra nada. Si falta, la ventana lo avisa.
-- **Pendiente de Luis, antes de publicar:** activar la People API en Google Cloud, añadir el permiso a la pantalla de consentimiento y ver si cuenta como sensible. Si lo es, se suma a la verificación (`plan/02`, bloque A).
+- La People API ya está activada en Google Cloud (Luis, 2026-12-26). **Pendiente de Luis, antes de publicar:** probarlo con una cuenta real y ver si el permiso cuenta como sensible. Si lo es, se suma a la verificación (`plan/02`, bloque A).
 
 ## Contactos
 

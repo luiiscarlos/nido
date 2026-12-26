@@ -24,7 +24,7 @@ Recrear en nido el diseño propio de Luis de `nido-electron`, solo correo y ajus
 | 4. Barra lateral por cuentas | hecha (#38, #56) | — |
 | 5. Ajustes | hecha (#42) | — |
 | 6. Herramientas | hecha (#42, #59 a #61, panel de lectura) | — |
-| 7. Formato de los correos HTML | hecha | cambio manual claro/oscuro (después) |
+| 7. Formato de los correos HTML | hecha (cambio manual claro/oscuro, #120) | — |
 
 ### A. Fidelidad
 Hecho. Lo que no se deduce de la referencia:
@@ -98,7 +98,7 @@ Luis comenta la app entera, dibujada 1:1 en un artefacto, y los cambios pasan al
 - **Desplazamiento suave** (`ui/src/smoothScroll.ts`): la rueda del ratón se desliza; el panel táctil, el teclado y la barra siguen como los da el sistema. La lista solo se vuelve a dibujar cada cuatro filas, no en cada fotograma. Encendido de serie, se apaga en Ajustes → Apariencia y no actúa con «reducir movimiento».
 - **Animaciones** (`ui/src/theme.css`): `page-in` al abrir un mensaje o el redactor y `menu-in` en los menús. Con «reducir movimiento» no hay ninguna.
 
-Dibujado y sin hacer: saltar a una fecha, en la cola. La imagen del remitente (contactos de Google, logos conocidos e iconos por tipo) también está en la cola; los servicios externos de logos quedan fuera, porque revelan quién escribe.
+Hechos después: saltar a una fecha (#121) y la imagen del remitente (#127, `plan/10-imagen-remitente.md`). De la imagen quedan en la cola los logos de marcas; los servicios externos de logos quedan fuera, porque revelan quién escribe.
 
 ## Funciones
 
