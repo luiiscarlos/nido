@@ -135,7 +135,7 @@ export function Menu({ label, icon, disabled, heading, headings, keepOpen, onClo
         {!open && <Tip>{label}</Tip>}
       </Tooltip.Root>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content onCloseAutoFocus={onClosed} align={align} sideOffset={4} collisionPadding={8} className={`${menuBox} max-h-80`}>
+        <DropdownMenu.Content onCloseAutoFocus={onClosed} align={align} sideOffset={4} collisionPadding={8} className={`${menuBox} max-h-(--radix-dropdown-menu-content-available-height)`}>
           {heading && <DropdownMenu.Label className="px-2.5 pb-1.5 pt-1 text-xs text-subtle-foreground">{label}</DropdownMenu.Label>}
           <Items M={DropdownMenu} groups={() => groups} headings={headings} keepOpen={keepOpen} />
         </DropdownMenu.Content>
@@ -179,7 +179,7 @@ export function MenuAt({ at, label, heading, groups, onClose }: { at: DOMRect; l
           align="start"
           sideOffset={4}
           collisionPadding={8}
-          className={menuBox}
+          className={`${menuBox} max-h-(--radix-dropdown-menu-content-available-height)`}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
             if (before instanceof HTMLElement) before.focus({ preventScroll: true });
