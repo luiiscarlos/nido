@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { type ProviderInfo, api } from "./api";
 import { PasswordFormBody } from "./AddAccount";
 import { explain } from "./errors";
@@ -62,7 +62,7 @@ function Planes() {
 type Step = "intro" | "choose" | "imap" | "accounts";
 
 /** The first start: say hello, connect the first accounts and show their mail arriving. */
-export function Onboarding({ accounts, syncing, ended, waiting, onBrowser, onCancelLogin, onAdded, onEnter }: {
+export function Onboarding({ accounts, syncing, ended, waiting, failed, onBrowser, onCancelLogin, onAdded, onEnter }: {
   accounts: string[];
   /** Mail is being downloaded. */
   syncing: boolean;
@@ -70,6 +70,8 @@ export function Onboarding({ accounts, syncing, ended, waiting, onBrowser, onCan
   ended: "failed" | "stopped" | null;
   /** The provider's page is open in the browser. */
   waiting: boolean;
+  /** Why the last sign-in in the browser did not finish. */
+  failed: string | null;
   onBrowser: () => void;
   onCancelLogin: () => void;
   onAdded: () => void;
@@ -102,17 +104,32 @@ export function Onboarding({ accounts, syncing, ended, waiting, onBrowser, onCan
   const finished = !syncing && accounts.length > 0;
   const done = finished && !ended;
   const view = waiting ? "waiting" : step;
+  // The step before had the focus and is gone: the new one is read from its title.
+  const screen = useRef<HTMLDivElement>(null);
+  useEffect(() => screen.current?.querySelector("h1")?.focus(), [view]);
+  // Escape goes one step back.
+  useEffect(() => {
+    const back = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || e.target instanceof HTMLSelectElement) return;
+      if (view === "waiting") onCancelLogin();
+      // Not while the server is checking the password: its answer would have nowhere to go.
+      else if (view === "imap" && !screen.current?.querySelector("[aria-busy=true]")) setStep("choose");
+      else if (view === "choose") setStep(accounts.length > 0 ? "accounts" : "intro");
+    };
+    window.addEventListener("keydown", back);
+    return () => window.removeEventListener("keydown", back);
+  });
   const size = { intro: 168, choose: 72, imap: 56, waiting: 128, accounts: 56, }[view];
 
   return (
-    <div className="fixed inset-0 z-30 flex flex-col items-center justify-center-safe gap-6 overflow-y-auto bg-background px-6 py-10 [&>*]:shrink-0">
+    <div ref={screen} className="fixed inset-0 z-30 flex flex-col items-center justify-center-safe gap-6 overflow-y-auto bg-background px-6 py-10 [&_h1]:outline-none [&>*]:shrink-0">
       <div data-tauri-drag-region className="absolute inset-x-0 top-0 h-10" />
       <Planes />
       <Bird size={size} halo={view === "intro" || view === "waiting"} />
 
       {view === "intro" && (
         <div className="relative flex flex-col items-center gap-6">
-          <h1 className="font-display text-[84px] leading-none font-semibold tracking-[-0.03em]" aria-label="Nido">
+          <h1 tabIndex={-1} className="font-display text-[84px] leading-none font-semibold tracking-[-0.03em]" aria-label="Nido">
             {"Nido".split("").map((c, i) => (
               <span key={i} className="inline-block overflow-hidden pb-[.1em] align-top"><span className="ob-letter" style={{ animationDelay: `${1.7 + i * 0.07}s` }}>{c}</span></span>
             ))}
@@ -125,12 +142,12 @@ export function Onboarding({ accounts, syncing, ended, waiting, onBrowser, onCan
       {view === "choose" && (
         <div className="relative flex w-[min(420px,100%)] flex-col items-center gap-5">
           <div className="ob-rise flex flex-col items-center gap-2 text-center">
-            <h1 className="font-display text-[34px] leading-[1.1] font-semibold tracking-[-0.025em]">{t("Añade tu primera cuenta")}</h1>
+            <h1 tabIndex={-1} className="font-display text-[34px] leading-[1.1] font-semibold tracking-[-0.025em]">{accounts.length > 0 ? t("Añadir otra cuenta") : t("Añade tu primera cuenta")}</h1>
             <p className="text-[15px] text-muted-foreground">{t("Lee Gmail, iCloud y todo tu correo en una sola bandeja.")}</p>
           </div>
           <div className="flex w-[min(340px,100%)] flex-col gap-2">
             {browser && (
-              <button className={`${row} ob-pop`} onClick={() => { setError(null); onBrowser(); }}>
+              <button className={`${row} ob-pop`} onClick={onBrowser}>
                 <Glyph name={browser.name} />{t("Continuar con {provider}", { provider: browser.name })}
               </button>
             )}
@@ -143,21 +160,21 @@ export function Onboarding({ accounts, syncing, ended, waiting, onBrowser, onCan
               <span className="size-8" aria-hidden />{t("Otros proveedores")}
             </button>
           </div>
-          {error && <p role="alert" className="text-[13px]">{error}</p>}
+          {(failed ?? error) && <p role="alert" className="text-center text-[13px]">{failed ?? error}</p>}
           {accounts.length > 0 && <button className={btn.ghost} onClick={() => setStep("accounts")}>{t("Cancelar")}</button>}
         </div>
       )}
 
       {view === "imap" && imap && (
         <div className="relative w-[min(440px,100%)]">
-          <h1 className="ob-rise mb-4 text-center font-display text-[28px] font-semibold tracking-[-0.025em]">{t("Conectar con {provider}", { provider: "IMAP" })}</h1>
+          <h1 tabIndex={-1} className="ob-rise mb-4 text-center font-display text-[28px] font-semibold tracking-[-0.025em]">{t("Conectar con {provider}", { provider: "IMAP" })}</h1>
           <PasswordFormBody provider={imap} onBack={() => setStep("choose")} onClose={() => {}} onAdded={() => { setStep("accounts"); onAdded(); }} />
         </div>
       )}
 
       {view === "waiting" && (
         <div className="relative flex flex-col items-center gap-4 text-center">
-          <h1 className="ob-rise font-display text-[28px] font-semibold tracking-[-0.025em]">{t("Esperando al navegador")}<Dots /></h1>
+          <h1 tabIndex={-1} className="ob-rise font-display text-[28px] font-semibold tracking-[-0.025em]">{t("Esperando al navegador")}<Dots /></h1>
           <p className="ob-rise text-[15px] text-muted-foreground" style={{ animationDelay: ".1s" }}>{t("Termina de iniciar sesión allí y vuelve aquí.")}</p>
           <button className={`${btn.ghost} ob-rise`} style={{ animationDelay: ".2s" }} onClick={onCancelLogin}>{t("Cancelar")}</button>
         </div>
@@ -165,10 +182,10 @@ export function Onboarding({ accounts, syncing, ended, waiting, onBrowser, onCan
 
       {view === "accounts" && (
         <div className="relative flex w-[min(460px,100%)] flex-col gap-4">
-          <h1 className="text-center font-display text-[44px] leading-[1.05] font-semibold tracking-[-0.03em]">
+          <h1 tabIndex={-1} className="text-center font-display text-[44px] leading-[1.05] font-semibold tracking-[-0.03em]">
             {done ? t("Tu bandeja está lista") : finished ? t("Descarga interrumpida") : <>{t("Descargando")}<Dots /></>}
           </h1>
-          <p className="-mt-1.5 text-center text-[15px] text-muted-foreground">{done ? t("Todo está descargado y listo para leer.") : finished ? t("Nido seguirá descargando el resto al sincronizar.") : t("Puedes añadir otra cuenta mientras tanto.")}</p>
+          <p role="status" className="-mt-1.5 text-center text-[15px] text-muted-foreground">{done ? t("Todo está descargado y listo para leer.") : finished ? t("Nido seguirá descargando el resto al sincronizar.") : t("Puedes añadir otra cuenta mientras tanto.")}</p>
           <ul className="mt-1.5 flex flex-col gap-3">
             {accounts.map((email) => (
               <li key={email} className="ob-pop relative flex items-center gap-3.5 overflow-hidden rounded-[14px] border border-border bg-muted px-4 py-3">

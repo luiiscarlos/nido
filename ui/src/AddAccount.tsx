@@ -99,7 +99,7 @@ export function PasswordFormBody({ provider, onBack, onClose, onAdded }: {
   };
 
   return (
-      <form onSubmit={submit} className="mt-4 flex max-h-[calc(100vh-200px)] flex-col gap-3 overflow-y-auto pr-1">
+      <form onSubmit={submit} aria-busy={busy} className="mt-4 flex max-h-[calc(100vh-200px)] flex-col gap-3 overflow-y-auto pr-1">
         {provider.presets.length > 0 && (
           <label className={label}>
             {t("Proveedor")}

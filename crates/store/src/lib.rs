@@ -1965,6 +1965,20 @@ mod tests {
     }
 
     #[test]
+    fn message_counts_go_by_account() {
+        let s = store();
+        mailboxes(&s);
+        let a = account().id;
+        assert_eq!(s.message_counts().unwrap(), []);
+        let both = vec![
+            threaded("d1", "td", 5, &["INBOX", "SENT"], true),
+            threaded("d2", "td", 6, &["SENT"], false),
+        ];
+        s.apply_page(&a, &page(both, vec![], "1")).unwrap();
+        assert_eq!(s.message_counts().unwrap(), [(a, 2)]);
+    }
+
+    #[test]
     fn an_unread_message_counts_only_in_the_mailboxes_it_is_in() {
         let s = store();
         mailboxes(&s);

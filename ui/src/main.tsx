@@ -195,11 +195,17 @@ function App() {
       await sync("download");
     });
 
+  // Kept apart from `error`, which the reload that follows clears.
+  const [loginError, setLoginError] = useState<string | null>(null);
   const addAccount = () =>
     run(async () => {
       setTask("login");
+      setLoginError(null);
       try {
         await api.addAccount();
+      } catch (e) {
+        setLoginError(String(e));
+        throw e;
       } finally {
         setTask(null);
       }
@@ -612,6 +618,7 @@ function App() {
         syncing={syncing}
         ended={syncEnd}
         waiting={task === "login"}
+        failed={loginError}
         onBrowser={addAccount}
         onCancelLogin={() => void api.cancelLogin()}
         onAdded={accountAdded}
@@ -666,6 +673,7 @@ function App() {
     {/* Stays mounted behind the settings: a message being written is not lost. */}
     <div
       data-pane={pane}
+      inert={welcome}
       className={settings ? "hidden" : `group/mail relative grid h-full ${columns.sliding ? `transition-[grid-template-columns] ${slide}` : ""}`}
       // The same elements in every layout, only placed elsewhere: a message being written is kept.
       style={{
