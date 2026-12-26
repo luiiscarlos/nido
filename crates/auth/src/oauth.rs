@@ -38,6 +38,8 @@ pub struct OAuthConfig {
     pub auth_url: String,
     pub token_url: String,
     pub scopes: Vec<String>,
+    /// Asked for too, but the person can refuse them.
+    pub optional_scopes: Vec<String>,
     /// Parámetros extra de la URL de autorización que pida el proveedor.
     pub auth_params: Vec<(String, String)>,
 }
@@ -53,6 +55,7 @@ pub struct OAuth {
     client: Client,
     http: Http,
     scopes: Vec<String>,
+    optional_scopes: Vec<String>,
     auth_params: Vec<(String, String)>,
 }
 
@@ -81,6 +84,7 @@ impl OAuth {
             client,
             http: Http(http),
             scopes: config.scopes,
+            optional_scopes: config.optional_scopes,
             auth_params: config.auth_params,
         })
     }
@@ -102,6 +106,7 @@ impl OAuth {
         let mut request = client
             .authorize_url(CsrfToken::new_random)
             .add_scopes(self.scopes.iter().cloned().map(Scope::new))
+            .add_scopes(self.optional_scopes.iter().cloned().map(Scope::new))
             .set_pkce_challenge(challenge);
         for (name, value) in &self.auth_params {
             request = request.add_extra_param(name.clone(), value.clone());
@@ -368,6 +373,7 @@ mod tests {
             auth_url: "https://example.com/auth".into(),
             token_url: format!("http://127.0.0.1:{port}/token"),
             scopes: vec!["correo".into()],
+            optional_scopes: vec!["contactos".into()],
             auth_params: vec![("access_type".into(), "offline".into())],
         };
         let oauth = OAuth::with_http(config, reqwest::Client::new()).unwrap();
@@ -381,7 +387,7 @@ mod tests {
             let params: HashMap<_, _> = url.query_pairs().into_owned().collect();
             assert_eq!(params["code_challenge_method"], "S256");
             assert_eq!(params["access_type"], "offline");
-            assert_eq!(params["scope"], "correo");
+            assert_eq!(params["scope"], "correo contactos");
             let addr = Url::parse(&params["redirect_uri"]).unwrap();
             let port = addr.port().unwrap();
             let state = params["state"].clone();

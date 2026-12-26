@@ -7,23 +7,28 @@ use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use nido_domain::error::{Error, Result};
 use nido_domain::model::{
-    AccountId, Address, Attachment, AttachmentInfo, Change as MailChange, Flags, MESSAGE, Mailbox,
-    MailboxRole, Message, MessageBody, MessageHeader, MessageKey, OutgoingAttachment,
-    OutgoingMessage, Secret, StoredMessage, SyncCursor, SyncPage,
+    AccountId, Address, Attachment, AttachmentInfo, Change as MailChange, ContactPhoto, Flags,
+    MESSAGE, Mailbox, MailboxRole, Message, MessageBody, MessageHeader, MessageKey,
+    OutgoingAttachment, OutgoingMessage, Secret, StoredMessage, SyncCursor, SyncPage,
 };
-use nido_domain::ports::{Authenticator, MailBackend, MailDrafts, MailLabels, MailSender};
+use nido_domain::ports::{
+    Authenticator, ContactPhotos, MailBackend, MailDrafts, MailLabels, MailSender,
+};
 use nido_mail::build::{build_draft, build_message};
 use nido_mail::mime::{Headers, Parsed, parse_message};
 use reqwest::{Method, Url, redirect};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
+use crate::photos;
 use crate::query::to_gmail;
+use crate::sender::verified;
 
 const BASE_URL: &str = "https://gmail.googleapis.com/gmail/v1/users/me";
 /// Cada cabecera es una petición de 20 unidades de cuota, de 6.000 por minuto.
 const PAGE_SIZE: &str = "50";
-const HEADERS: [&str; 7] = [
+const HEADERS: [&str; 8] = [
+    "Authentication-Results",
     "From",
     "Reply-To",
     "To",
@@ -41,6 +46,7 @@ const MAX_RAW: usize = 64 << 20;
 const MAX_RESPONSE: usize = MAX_RAW + (1 << 20);
 /// Tope de Gmail para un mensaje enviado.
 const MAX_SEND: usize = 25 << 20;
+const MAX_PHOTO: usize = 256 << 10;
 const MAX_RETRIES: u32 = 6;
 /// Largo máximo de una búsqueda y de resultados por búsqueda (cada uno cuesta una petición).
 const MAX_QUERY: usize = 500;
@@ -50,6 +56,8 @@ const MAX_SNIPPET: usize = 200;
 
 pub(crate) enum ApiError {
     Status(u16),
+    /// The person did not give the permission it needs.
+    Scope,
     /// Done, but the answer makes no sense.
     Unreadable,
     Other(Error),
@@ -67,7 +75,7 @@ impl From<ApiError> for Error {
             ApiError::Other(e) => e,
             ApiError::Unreadable => Error::Protocol("unreadable Gmail response".into()),
             ApiError::Status(401) => Error::InvalidCredentials,
-            ApiError::Status(403) => Error::Protocol(
+            ApiError::Scope | ApiError::Status(403) => Error::Protocol(
                 "Gmail denied access (403); check that the Gmail API is enabled".into(),
             ),
             ApiError::Status(404) => Error::NotFound,
@@ -85,6 +93,10 @@ pub(crate) struct Api {
 
 impl Api {
     pub(crate) fn new() -> Result<Self> {
+        Self::at(BASE_URL)
+    }
+
+    pub(crate) fn at(base: &str) -> Result<Self> {
         let http = reqwest::Client::builder()
             .https_only(true)
             .redirect(redirect::Policy::none())
@@ -93,7 +105,7 @@ impl Api {
             .map_err(|_| Error::Network("cannot set up the HTTPS client".into()))?;
         Ok(Self {
             http,
-            base: Url::parse(BASE_URL).expect("URL constante"),
+            base: Url::parse(base).expect("URL constante"),
             retry_delay: Duration::from_secs(1),
         })
     }
@@ -105,6 +117,23 @@ impl Api {
         query: &[(&str, &str)],
     ) -> std::result::Result<T, ApiError> {
         self.request(Method::GET, token, path, query, None).await
+    }
+
+    /// A photo of a contact, without the token: whoever serves it does not need it.
+    pub(crate) async fn photo(&self, url: Url) -> Result<Vec<u8>> {
+        let network = |_| Error::Network("cannot reach Google".into());
+        let mut response = self.http.get(url).send().await.map_err(network)?;
+        if response.status().as_u16() != 200 {
+            return Err(Error::NotFound);
+        }
+        let mut body = Vec::new();
+        while let Some(chunk) = response.chunk().await.map_err(network)? {
+            if body.len() + chunk.len() > MAX_PHOTO {
+                return Err(Error::Protocol("the photo is too large".into()));
+            }
+            body.extend_from_slice(&chunk);
+        }
+        Ok(body)
     }
 
     /// POST con cuerpo JSON. No reintenta los fallos del servidor: el envío pudo haberse hecho.
@@ -168,6 +197,9 @@ impl Api {
                 // Sin el error original: podría citar el contenido del correo.
                 return serde_json::from_slice(&body).map_err(|_| ApiError::Unreadable);
             }
+            if status == 403 && lacks_scope(&body) {
+                return Err(ApiError::Scope);
+            }
             let ambiguous = method == Method::POST && matches!(status, 500 | 502..=504);
             if attempt == MAX_RETRIES || ambiguous || !is_temporary(status, &body) {
                 return Err(ApiError::Status(status));
@@ -185,6 +217,11 @@ fn outage(e: ApiError) -> Error {
         ApiError::Status(s @ (429 | 500..)) => Error::Network(format!("Gmail answered HTTP {s}")),
         e => e.into(),
     }
+}
+
+/// A 403 is also what an API that is not enabled answers; only this reason is the person's.
+fn lacks_scope(body: &[u8]) -> bool {
+    String::from_utf8_lossy(body).contains("ACCESS_TOKEN_SCOPE_INSUFFICIENT")
 }
 
 /// Gmail usa el mismo 403 para la cuota agotada y para la falta de permisos.
@@ -635,13 +672,20 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
     fn header(&self, meta: MessageMeta) -> MessageHeader {
         let fields = meta.payload.map(|p| p.headers).unwrap_or_default();
         let h = nido_mail::mime::parse_headers(fields.iter().map(|h| (&*h.name, &*h.value)));
-        self.header_with(
+        let results = fields
+            .iter()
+            .find(|h| h.name.eq_ignore_ascii_case("Authentication-Results"))
+            .map_or("", |h| &h.value);
+        let from = h.from.as_ref().map_or("", |a| &a.email);
+        let verified = verified(results, from);
+        let header = self.header_with(
             meta.id,
             meta.label_ids,
             meta.internal_date,
             (meta.thread_id, meta.snippet, meta.size_estimate),
             h,
-        )
+        );
+        MessageHeader { verified, ..header }
     }
 
     fn header_with(
@@ -661,6 +705,7 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
             answered: false,
         };
         MessageHeader {
+            verified: false,
             key: self.key(id),
             // Fecha de recepción de Gmail, en milisegundos; la cabecera Date la pone el remitente.
             date: internal_date
@@ -889,6 +934,18 @@ impl<A: Authenticator + Send + Sync> MailBackend for GmailBackend<A> {
             .await?;
         let ids: Vec<_> = list.messages.into_iter().map(|m| m.id).collect();
         Ok(self.headers_of(&ids, true).await?.0)
+    }
+}
+
+impl<A: Authenticator + Send + Sync> ContactPhotos for GmailBackend<A> {
+    async fn contact_photos(&self) -> Result<Vec<ContactPhoto>> {
+        let token = self.auth.access_token(&self.account).await?;
+        photos::list(&photos::api()?, &token).await
+    }
+
+    async fn contact_photo(&self, url: &str) -> Result<Vec<u8>> {
+        let url = photos::google_photo(url).ok_or(Error::NotFound)?;
+        self.api.photo(url).await
     }
 }
 
@@ -1345,6 +1402,43 @@ mod tests {
             "{first}"
         );
         assert!(first.contains("maxResults=50"), "{first}");
+    }
+
+    #[tokio::test]
+    async fn contact_photos_are_read_page_by_page_without_the_drawn_ones() {
+        let (backend, seen) = gmail(|target| {
+            if target.contains("pageToken=2") {
+                let one = r#"{"connections":[{"emailAddresses":[{"value":"b@x.com"}],"photos":[{"url":"https://lh3.googleusercontent.com/b"}]}]}"#;
+                return (200, one.into());
+            }
+            let all = r#"{"nextPageToken":"2","connections":[
+                {"emailAddresses":[{"value":"Ana@X.com"},{"value":"b@x.com"}],"photos":[{"url":"https://lh3.googleusercontent.com/a"}]},
+                {"emailAddresses":[{"value":"c@x.com"}],"photos":[{"url":"https://lh3.googleusercontent.com/c","default":true}]},
+                {"emailAddresses":[{"value":"d@x.com"}],"photos":[{"url":"https://evil.example/d"}]},
+                {"emailAddresses":[{"value":"e@x.com"}]},{}]}"#;
+            (200, all.into())
+        })
+        .await;
+        let found = photos::list(&backend.api, &Secret::new("acceso"))
+            .await
+            .unwrap();
+        let found: Vec<_> = found.iter().map(|p| (&*p.email, &*p.url)).collect();
+        let url = "https://lh3.googleusercontent.com/a";
+        assert_eq!(found, [("ana@x.com", url), ("b@x.com", url)]);
+        assert_eq!(seen.lock().unwrap().len(), 2);
+
+        let (backend, _) = gmail(|_| (403, "{}".into())).await;
+        assert!(matches!(
+            photos::list(&backend.api, &Secret::new("acceso")).await,
+            Err(Error::Protocol(_))
+        ));
+        let refused =
+            r#"{"error":{"code":403,"details":[{"reason":"ACCESS_TOKEN_SCOPE_INSUFFICIENT"}]}}"#;
+        let (backend, _) = gmail(move |_| (403, refused.into())).await;
+        assert!(matches!(
+            photos::list(&backend.api, &Secret::new("acceso")).await,
+            Err(Error::Unsupported(_))
+        ));
     }
 
     #[tokio::test]

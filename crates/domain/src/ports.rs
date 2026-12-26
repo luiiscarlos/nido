@@ -9,10 +9,10 @@
 
 use crate::error::{Error, Result};
 use crate::model::{
-    Account, AccountId, Address, Attachment, AttachmentInfo, Change, Delivery, Listing, Mailbox,
-    MailboxRole, Message, MessageBody, MessageHeader, MessageKey, OutgoingMessage, Queued, Scope,
-    Secret, Signature, SignatureImage, SignatureTemplate, StoredMessage, SyncCursor, SyncPage,
-    ThreadSummary, Timestamp, Waiting,
+    Account, AccountId, Address, Attachment, AttachmentInfo, Change, ContactPhoto, Delivery,
+    Listing, Mailbox, MailboxRole, Message, MessageBody, MessageHeader, MessageKey,
+    OutgoingMessage, Queued, Scope, Secret, Signature, SignatureImage, SignatureTemplate,
+    StoredMessage, SyncCursor, SyncPage, ThreadSummary, Timestamp, Waiting,
 };
 
 /// Entrega un access token válido para una cuenta, renovándolo si hace falta.
@@ -265,6 +265,32 @@ pub trait Contacts {
     fn contacts(&self, account: &AccountId, text: &str, limit: usize) -> Result<Vec<Address>>;
 }
 
+/// The photos of the person's contacts, for the providers that have them.
+pub trait ContactPhotos {
+    /// Where each one is, without repeating an address. `Error::Unsupported` if the person did not
+    /// give permission.
+    fn contact_photos(&self) -> impl Future<Output = Result<Vec<ContactPhoto>>> + Send;
+    /// The bytes of one, as they come: not to be trusted.
+    fn contact_photo(&self, url: &str) -> impl Future<Output = Result<Vec<u8>>> + Send;
+}
+
+/// The photos of the contacts kept on this computer.
+pub trait PhotoStore {
+    fn photo_sources(&self, account: &AccountId) -> Result<Vec<ContactPhoto>>;
+    /// `image`: already checked. In place of the one of that address, if there was one.
+    fn save_photo(
+        &self,
+        account: &AccountId,
+        photo: &ContactPhoto,
+        image: &SignatureImage,
+    ) -> Result<()>;
+    fn remove_photo(&self, account: &AccountId, email: &str) -> Result<()>;
+    /// `email`: in any case.
+    fn photo(&self, account: &AccountId, email: &str) -> Result<Option<SignatureImage>>;
+    /// The ones of every account.
+    fn remove_photos(&self) -> Result<()>;
+}
+
 /// Signatures, several per account and at most one the default. Kept only on this computer.
 pub trait Signatures {
     /// In the order they were made.
@@ -367,6 +393,7 @@ mod tests {
 
     fn header(id: &str, seen: bool) -> MessageHeader {
         MessageHeader {
+            verified: false,
             thread_id: None,
             snippet: None,
             size: None,

@@ -213,11 +213,27 @@ function App() {
       } finally {
         setTask(null);
       }
+      askPhotos((n) => n + 1);
       // Nothing awaited since `setTask(null)`: with the first account, the automatic sync would
       // start in between.
       setStamp((n) => n + 1);
       await sync("download");
     });
+
+  // The photos of the contacts: brought when the window starts, when they are turned on and when an account is added.
+  const { photos } = appearance;
+  const [photosAsked, askPhotos] = useState(0);
+  const hadPhotos = useRef<boolean | null>(null);
+  useEffect(() => {
+    const starting = hadPhotos.current === null;
+    hadPhotos.current = photos;
+    if (!photos && starting) return;
+    api.showPhotos(photos).then((refused) => {
+      setStamp((n) => n + 1);
+      if (refused.length > 0) setNote(t("Sin permiso para ver los contactos de {accounts}. Para ver sus fotos, vuelve a añadir la cuenta en Ajustes → Cuentas y acepta ese permiso; no se borra nada.", { accounts: refused.join(", ") }));
+      // Without a connection, the ones of the last time are still here.
+    }, (e) => { if (!starting) setError(String(e)); });
+  }, [photos, photosAsked]);
 
   // Answers that arrive after the view, its order or its filters changed are dropped (`current`
   // counts the lists), so they never mix.
@@ -935,6 +951,7 @@ function App() {
         {(!draft || inline) && accounts?.length !== 0 && (open || !file) && (
           <Reader
             open={open}
+            photos={photos}
             boxes={groups.flatMap((g) => g.boxes)}
             stamp={stamp}
             acting={acting}

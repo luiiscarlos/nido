@@ -26,6 +26,7 @@
     "allow-create-label",
     "allow-color-label",
     "allow-search",
+    "allow-show-photos",
     "allow-open-link",
     "allow-open-default-apps",
     "allow-take-mailto",

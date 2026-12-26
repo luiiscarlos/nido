@@ -155,6 +155,9 @@ pub struct MessageHeader {
     /// `Reply-To` header, empty if it has none. `None` if not known: the message was kept before
     /// nido asked for it. Not to be trusted: the sender writes it.
     pub reply_to: Option<Vec<Address>>,
+    /// The mail server confirmed that it comes from the domain of `from`. `false` too if it does
+    /// not say, or nido does not know how to ask it.
+    pub verified: bool,
     pub to: Vec<Address>,
     pub cc: Vec<Address>,
     pub date: Option<Timestamp>,
@@ -442,6 +445,19 @@ pub struct SignatureImage {
     pub data: Vec<u8>,
 }
 
+/// Where the photo of a contact is. The address is in lower case.
+#[derive(Clone, PartialEq, Eq)]
+pub struct ContactPhoto {
+    pub email: String,
+    pub url: String,
+}
+
+impl fmt::Debug for ContactPhoto {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ContactPhoto").finish_non_exhaustive()
+    }
+}
+
 impl fmt::Debug for SignatureImage {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("SignatureImage")
@@ -517,6 +533,7 @@ mod tests {
             provider: "gmail".into(),
         };
         let header = MessageHeader {
+            verified: false,
             key: MessageKey {
                 account: account.id.clone(),
                 id: "m1".into(),

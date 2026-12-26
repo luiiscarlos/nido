@@ -1,13 +1,14 @@
 import { type Text, t as tr } from "./i18n";
 import { type ReactElement, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Archive, ArchiveRestore, Bell, BellOff, CalendarDays, Check, ChevronRight, CircleUserRound, Ellipsis, Flag, FlagOff, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, PanelLeftOpen, Paperclip, Pin, PinOff, Reply, ReplyAll, Search, SquareCheck, SquareMinus, Star, StarOff, Tag, Trash2, User, X } from "lucide-react";
-import { IconButton, Menu, type MenuItem, RightClick, btn } from "./components/ui";
+import { Avatar, IconButton, Menu, type MenuItem, RightClick, btn } from "./components/ui";
 import type { Action, Filed, Filters, Place, Sort, Thread } from "./api";
 import { slide } from "./components/frame";
 import { LabelsAt } from "./LabelMenu";
+import { SearchHelp } from "./SearchHelp";
 import { JumpToDate, dayOf, startAt } from "./JumpToDate";
 import { ListTools, active } from "./ListTools";
-import { fold, initial, number, shortDate } from "./format";
+import { fold, number, shortDate } from "./format";
 import { type Busy, SyncStatus } from "./SyncStatus";
 
 export type Answer = "reply" | "replyAll" | "forward" | "forwardAttached";
@@ -194,7 +195,7 @@ function Row({ menu, t, bare, selected, pinned, snippet, photos, wide, query, or
         {unread && !selecting && (
           <span role="img" aria-label={tr("No leída")} className="absolute left-[21px] top-[18px] size-2 rounded-full bg-primary" />
         )}
-        {photos && <span aria-hidden className={`grid shrink-0 place-items-center rounded-full bg-secondary font-semibold ${wide ? "size-7 text-xs" : "absolute left-10 top-3.5 size-9 text-sm"}`}>{initial(t.from)}</span>}
+        {photos && <Avatar from={t.from} photo={t.photo} kind={t.kind} className={wide ? "size-7 text-xs" : "absolute left-10 top-3.5 size-9 text-sm"} />}
         {wide ? (
           <>
             <span className="w-[200px] shrink-0 truncate font-[660]"><Marked text={t.from} query={query} /></span>
@@ -374,6 +375,15 @@ export function ThreadList(props: Props) {
   const count = props.marks.size;
   const selection = tr(count === 1 ? "{n} seleccionado" : "{n} seleccionados", { n: number(count) });
   const search = useRef<HTMLInputElement>(null);
+  // The words it understands: on entering it empty, or with the down arrow.
+  const [help, setHelp] = useState(false);
+  const box = useRef<HTMLFormElement>(null);
+  const words = useRef<HTMLDivElement>(null);
+  const write = (text: string) => {
+    props.onQuery((props.query.trim() ? `${props.query.trimEnd()} ` : "") + text);
+    setHelp(false);
+    search.current?.focus();
+  };
   const options = useRef<HTMLDivElement>(null);
   const [jumping, setJumping] = useState(false);
   const { start } = props.filters;
@@ -441,6 +451,7 @@ export function ThreadList(props: Props) {
           {props.query.trim() ? tr("En todo el correo") : summary(props.total, props.unread, active(props.filters))}
         </SyncStatus>
         <form
+          ref={box}
           role="search"
           className="group/search mt-3 flex h-[34px] items-center gap-3 rounded-full bg-primary/6 px-3 text-subtle-foreground focus-within:bg-primary/14"
           onSubmit={(e) => { e.preventDefault(); props.onSubmit(); }}
@@ -453,15 +464,23 @@ export function ThreadList(props: Props) {
             placeholder={tr("Buscar en todo el correo")}
             maxLength={500}
             value={props.query}
-            onChange={(e) => props.onQuery(e.target.value)}
+            onChange={(e) => { props.onQuery(e.target.value); setHelp(e.target.value === ""); }}
+            onFocus={(e) => { if (!props.query && !words.current?.contains(e.relatedTarget)) setHelp(true); }}
+            onBlur={(e) => { if (!words.current?.contains(e.relatedTarget)) setHelp(false); }}
+            onClick={() => { if (!props.query) setHelp(true); }}
+            onKeyDown={(e) => {
+              if (e.key !== "ArrowDown") return;
+              e.preventDefault();
+              if (help) words.current?.querySelector("button")?.focus();
+              else setHelp(true);
+            }}
             className="min-w-0 flex-1 text-foreground outline-none! placeholder:text-subtle-foreground"
           />
-          {props.query ? (
+          {props.query && (
             <button type="button" aria-label={tr("Borrar la búsqueda")} title={tr("Borrar la búsqueda")} className="-mr-2 grid size-7 shrink-0 place-items-center rounded-full text-foreground hover:bg-accent" onClick={() => { props.onQuery(""); search.current?.focus(); }}><X size={15} strokeWidth={1.7} aria-hidden /></button>
-          ) : (
-            <kbd className="rounded border border-accent px-1.5 font-sans text-[11px] group-focus-within/search:hidden">Ctrl K</kbd>
           )}
         </form>
+        {help && <SearchHelp box={box} list={words} onPick={write} onClose={() => setHelp(false)} />}
         {props.notice && <p role="status" className="mt-2 text-xs text-muted-foreground">{props.notice}</p>}
       </header>
       {jumping && options.current && (

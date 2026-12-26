@@ -22,6 +22,7 @@ fn main() {
             "create_label",
             "color_label",
             "search",
+            "show_photos",
             "open_link",
             "open_default_apps",
             "take_mailto",

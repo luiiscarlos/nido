@@ -232,6 +232,7 @@ mod tests {
     fn original(subject: &str) -> Message {
         Message {
             header: MessageHeader {
+                verified: false,
                 thread_id: None,
                 snippet: None,
                 size: None,

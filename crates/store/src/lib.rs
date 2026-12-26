@@ -8,11 +8,11 @@ use std::sync::Mutex;
 
 use nido_domain::error::{Error, Result};
 use nido_domain::model::{
-    Account, AccountId, Address, AttachmentInfo, Change, Flags, Listing, Mailbox, MailboxRole,
-    MessageBody, MessageHeader, MessageKey, Scope, Secret, SmartMailbox, SortBy, StoredMessage,
-    SyncCursor, SyncPage, ThreadSummary, Timestamp,
+    Account, AccountId, Address, AttachmentInfo, Change, ContactPhoto, Flags, Listing, Mailbox,
+    MailboxRole, MessageBody, MessageHeader, MessageKey, Scope, Secret, SignatureImage,
+    SmartMailbox, SortBy, StoredMessage, SyncCursor, SyncPage, ThreadSummary, Timestamp,
 };
-use nido_domain::ports::{Contacts, FlaggedThreads, MessageStore, Mutes, Preferences};
+use nido_domain::ports::{Contacts, FlaggedThreads, MessageStore, Mutes, PhotoStore, Preferences};
 use nido_domain::query::{Day, Place, Query, State, Term};
 use rusqlite::functions::FunctionFlags;
 use rusqlite::types::Value;
@@ -39,6 +39,8 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0014_outbox_date.sql"),
     include_str!("../migrations/0015_mailbox_color.sql"),
     include_str!("../migrations/0016_flagged_threads.sql"),
+    include_str!("../migrations/0017_contact_photos.sql"),
+    include_str!("../migrations/0018_verified_sender.sql"),
 ];
 
 /// Largest body (text plus HTML, in bytes) that is kept; bigger ones are fetched every time.
@@ -291,6 +293,7 @@ fn header_from_row(
 ) -> rusqlite::Result<(MessageHeader, [String; 5])> {
     // Los JSON se devuelven en bruto y se interpretan fuera, para poder usar `Error` propio.
     let header = MessageHeader {
+        verified: row.get("verified")?,
         key: MessageKey {
             account: account.clone(),
             id: row.get("id")?,
@@ -408,12 +411,12 @@ impl MessageStore for Store {
                 .query_row(
                     "INSERT INTO messages (account, id, message_id, refs, subject, sender, to_list,
                     cc_list, date, seen, answered, flagged, draft, thread_id, snippet, size,
-                    reply_to)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)
+                    reply_to, verified)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)
                  ON CONFLICT(account, id) DO UPDATE SET
                     message_id = ?3, refs = ?4, subject = ?5, sender = ?6, to_list = ?7,
                     cc_list = ?8, date = ?9, seen = ?10, answered = ?11, flagged = ?12, draft = ?13,
-                    thread_id = ?14, snippet = ?15, size = ?16, reply_to = ?17
+                    thread_id = ?14, snippet = ?15, size = ?16, reply_to = ?17, verified = ?18
                  RETURNING rowid",
                     params![
                         account.0,
@@ -433,6 +436,7 @@ impl MessageStore for Store {
                         h.snippet,
                         h.size.and_then(|n| i64::try_from(n).ok()),
                         h.reply_to.as_deref().map(json),
+                        h.verified,
                     ],
                     |r| r.get(0),
                 )
@@ -841,6 +845,80 @@ impl MessageStore for Store {
             ),
             rusqlite::params_from_iter(all),
         )
+    }
+}
+
+impl PhotoStore for Store {
+    fn photo_sources(&self, account: &AccountId) -> Result<Vec<ContactPhoto>> {
+        let conn = self.conn()?;
+        let mut stmt = conn
+            .prepare("SELECT email, url FROM contact_photos WHERE account = ?1")
+            .map_err(db_error)?;
+        let rows = stmt
+            .query_map([&account.0], |r| {
+                Ok(ContactPhoto {
+                    email: r.get(0)?,
+                    url: r.get(1)?,
+                })
+            })
+            .map_err(db_error)?;
+        rows.collect::<std::result::Result<_, _>>()
+            .map_err(db_error)
+    }
+
+    fn save_photo(
+        &self,
+        account: &AccountId,
+        photo: &ContactPhoto,
+        image: &SignatureImage,
+    ) -> Result<()> {
+        self.conn()?
+            .execute(
+                "INSERT OR REPLACE INTO contact_photos (account, email, url, image_type, image)
+                 VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![
+                    account.0,
+                    photo.email,
+                    photo.url,
+                    image.content_type,
+                    image.data
+                ],
+            )
+            .map(drop)
+            .map_err(db_error)
+    }
+
+    fn remove_photo(&self, account: &AccountId, email: &str) -> Result<()> {
+        self.conn()?
+            .execute(
+                "DELETE FROM contact_photos WHERE account = ?1 AND email = ?2",
+                params![account.0, email],
+            )
+            .map(drop)
+            .map_err(db_error)
+    }
+
+    fn photo(&self, account: &AccountId, email: &str) -> Result<Option<SignatureImage>> {
+        self.conn()?
+            .query_row(
+                "SELECT image_type, image FROM contact_photos WHERE account = ?1 AND email = ?2",
+                params![account.0, email.to_lowercase()],
+                |r| {
+                    Ok(SignatureImage {
+                        content_type: r.get(0)?,
+                        data: r.get(1)?,
+                    })
+                },
+            )
+            .optional()
+            .map_err(db_error)
+    }
+
+    fn remove_photos(&self) -> Result<()> {
+        self.conn()?
+            .execute("DELETE FROM contact_photos", [])
+            .map(drop)
+            .map_err(db_error)
     }
 }
 
@@ -1561,6 +1639,7 @@ mod tests {
 
     fn header(id: &str, date: i64, mailboxes: &[&str]) -> MessageHeader {
         MessageHeader {
+            verified: false,
             thread_id: None,
             snippet: Some("Extracto".into()),
             size: Some(1_000),
@@ -1763,6 +1842,7 @@ mod tests {
 
     fn with_subject(id: &str, date: i64, mailboxes: &[&str], subject: &str) -> MessageHeader {
         MessageHeader {
+            verified: false,
             subject: Some(subject.into()),
             ..header(id, date, mailboxes)
         }
@@ -1999,6 +2079,31 @@ mod tests {
     }
 
     #[test]
+    fn contact_photos_go_with_their_account_and_all_together() {
+        let s = store();
+        let a = account().id;
+        let photo = ContactPhoto {
+            email: "ana@example.com".into(),
+            url: "u".into(),
+        };
+        let image = SignatureImage {
+            content_type: "image/png".into(),
+            data: vec![1, 2],
+        };
+        s.save_photo(&a, &photo, &image).unwrap();
+        s.save_photo(&a, &photo, &image).unwrap();
+        assert_eq!(s.photo_sources(&a).unwrap(), std::slice::from_ref(&photo));
+        assert_eq!(s.photo(&a, "ANA@example.com").unwrap(), Some(image.clone()));
+        let other = AccountId("other".into());
+        assert_eq!(s.photo(&other, "ana@example.com").unwrap(), None);
+        s.remove_photos().unwrap();
+        assert!(s.photo_sources(&a).unwrap().is_empty());
+        s.save_photo(&a, &photo, &image).unwrap();
+        s.remove_account(&a).unwrap();
+        assert_eq!(s.photo(&a, "ana@example.com").unwrap(), None);
+    }
+
+    #[test]
     fn search_only_sees_its_own_account() {
         let s = store();
         let other = AccountId("gmail:o@example.com".into());
@@ -2050,6 +2155,7 @@ mod tests {
         seen: bool,
     ) -> MessageHeader {
         MessageHeader {
+            verified: false,
             thread_id: Some(thread.into()),
             flags: Flags {
                 seen,
@@ -2119,6 +2225,7 @@ mod tests {
                     threaded("b1", "tb", 3, &["INBOX"], true),
                     threaded("c1", "tc", 9, &["INBOX", "TRASH"], false),
                     MessageHeader {
+                        verified: false,
                         thread_id: None,
                         ..threaded("solo", "", 2, &["INBOX"], false)
                     },
@@ -2404,6 +2511,7 @@ mod tests {
                     threaded("a1", "t1", 1, &["INBOX"], true),
                     threaded("a2", "t2", 4, &["SENT"], false),
                     MessageHeader {
+                        verified: false,
                         flags: Flags {
                             flagged: true,
                             seen: true,
@@ -2751,6 +2859,7 @@ mod tests {
         mailboxes(&s);
         let a = account().id;
         let m = |id: &str, date, subject: Option<&str>, size, seen| MessageHeader {
+            verified: false,
             subject: subject.map(Into::into),
             size,
             ..threaded(id, id, date, &["INBOX"], seen)
@@ -3052,6 +3161,7 @@ mod tests {
         assert!(s.search(&a, "secreto", 10).unwrap().is_empty());
         // A change to the message (a flag) must not lose its body in the index.
         let seen = MessageHeader {
+            verified: false,
             flags: Flags {
                 seen: true,
                 ..Flags::default()
@@ -3077,6 +3187,7 @@ mod tests {
         mailboxes(&s);
         let a = account().id;
         let sized = |id: &str, date, boxes: &[&str], size| MessageHeader {
+            verified: false,
             size,
             ..header(id, date, boxes)
         };

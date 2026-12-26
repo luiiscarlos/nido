@@ -44,6 +44,10 @@ export interface Thread {
   /** Id of the latest message. */
   message: string;
   from: string;
+  /** Of who sent the latest message, as a `data:` address. */
+  photo: string | null;
+  /** What kind of sender it is, if it is known and confirmed. */
+  kind: SenderKind | null;
   /** Address of the other side of the conversation; may be empty. */
   address: string;
   subject: string;
@@ -107,6 +111,9 @@ export interface Recipients {
   replyKnown: boolean;
 }
 
+/** As in `crates/app/src/senders.rs`. */
+export type SenderKind = "shopping" | "money" | "travel" | "leisure" | "social" | "services";
+
 export interface FileMessage {
   /** What it is asked for by. */
   n: number;
@@ -118,6 +125,9 @@ export interface FileMessage {
 export interface Message extends Recipients {
   id: string;
   from: string;
+  /** `data:` address. */
+  photo: string | null;
+  kind: SenderKind | null;
   to: string[];
   date: number | null;
   subject: string;
@@ -318,6 +328,8 @@ export const api = {
   createLabel: (account: string, name: string) => call<string>("create_label", { account, name }),
   /** `view`: the one of the label. */
   colorLabel: (view: string, color: string) => call<void>("color_label", { view, color }),
+  /** Brings the photos of the contacts, or deletes them. Returns the accounts that did not give permission. */
+  showPhotos: (on: boolean) => call<string[]>("show_photos", { on }),
   search: (query: string, remote: boolean): Promise<SearchResults> =>
     call<Omit<SearchResults, "notice"> & { notice: Failure | null }>("search", { query, remote }).then((r) => ({ ...r, notice: r.notice && explain(r.notice) })),
   /** Where each misspelled word starts and ends. */

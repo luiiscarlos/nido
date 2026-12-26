@@ -10,6 +10,7 @@ mod mailto;
 mod navigation;
 mod notices;
 mod outbox;
+mod photos;
 mod session;
 mod signatures;
 mod spelling;
@@ -198,7 +199,9 @@ fn thread(
         .iter()
         .map(|h| {
             let body = store.body(&h.key)?;
-            Ok(message_dto(h, body.as_ref(), false))
+            let mut dto = message_dto(h, body.as_ref(), false);
+            dto.photo = photos::photo_of(&*store, h)?;
+            Ok(dto)
         })
         .collect()
 }
@@ -229,7 +232,9 @@ async fn message_body(
     if header.reply_to.is_none() {
         header.reply_to.clone_from(&message.header.reply_to);
     }
-    Ok(message_dto(&header, Some(&message), images))
+    let mut dto = message_dto(&header, Some(&message), images);
+    dto.photo = photos::photo_of(&*store, &header)?;
+    Ok(dto)
 }
 
 /// Who the replies to a message go to, asking the server. For those kept before nido noted it.
@@ -312,6 +317,18 @@ async fn color_label(
     color: String,
 ) -> Result<(), Failure> {
     actions::color_label(&*core.store(&app)?, &view, &color).await
+}
+
+/// Brings the photos of the contacts of every account, or deletes them. Returns the accounts that
+/// did not give permission.
+#[tauri::command]
+async fn show_photos(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    on: bool,
+) -> Result<Vec<String>, Failure> {
+    let store = core.store(&app)?;
+    photos::show(&store, on).await
 }
 
 #[tauri::command]
@@ -801,6 +818,7 @@ fn main() {
             create_label,
             color_label,
             search,
+            show_photos,
             open_link,
             open_default_apps,
             mailto::take_mailto,

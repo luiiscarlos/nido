@@ -129,6 +129,7 @@ mod tests {
 
     fn from(id: &str, name: Option<&str>, subject: &str) -> MessageHeader {
         MessageHeader {
+            verified: false,
             from: Some(Address {
                 name: name.map(Into::into),
                 email: format!("{id}@example.com"),

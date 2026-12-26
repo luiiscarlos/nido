@@ -405,6 +405,7 @@ mod tests {
 
     fn header(account: &str, id: &str, thread: &str, date: i64) -> MessageHeader {
         MessageHeader {
+            verified: false,
             key: MessageKey {
                 account: AccountId(account.into()),
                 id: id.into(),

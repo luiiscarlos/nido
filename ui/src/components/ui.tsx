@@ -1,7 +1,9 @@
 // shadcn-style wrappers over Radix, only for the parts with hard keyboard and focus behaviour.
 import { t } from "../i18n";
+import { initial } from "../format";
 import { AlertDialog, ContextMenu, DropdownMenu, Switch, Tooltip } from "radix-ui";
-import { Check, type LucideProps, Tag } from "lucide-react";
+import { Check, Landmark, LayoutGrid, type LucideProps, Plane, Play, ShoppingBag, Tag, Users } from "lucide-react";
+import type { SenderKind } from "../api";
 import { type ComponentProps, type ComponentType, type ReactNode, type RefObject, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -39,9 +41,9 @@ export function IconButton({ label, ...props }: { label: string } & ComponentPro
   );
 }
 
-/** The icon of a label, in its colour. The outline takes some of the text's, so that black shows on dark and white on light. */
+/** The icon of a label, with its lines in its colour: lighter or darker if it would not show on this theme, like black on dark. */
 export const LabelIcon = ({ color, ...props }: LucideProps) => (
-  <Tag aria-hidden {...props} {...(color && { fill: color, style: { color: `color-mix(in oklab, ${color} 50%, var(--foreground))` } })} />
+  <Tag aria-hidden {...props} {...(color && { style: { color: `oklch(from ${color} clamp(var(--line-min), l, var(--line-max)) c h)` } })} />
 );
 
 export function Toggle({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange?: (on: boolean) => void }) {
@@ -272,5 +274,21 @@ export function Confirm({ title, children, action, destructive, onConfirm, onClo
         <button type="button" className={`${btn.primary} ${destructive ? "bg-destructive!" : ""}`} onClick={onConfirm}>{action}</button>
       </div>
     </Modal>
+  );
+}
+
+/** Each with its hue: how light it is depends on the theme. */
+const kinds: Record<SenderKind, [Icon: ComponentType<LucideProps>, hue: number]> = {
+  shopping: [ShoppingBag, 55], money: [Landmark, 150], travel: [Plane, 250], leisure: [Play, 300], social: [Users, 0], services: [LayoutGrid, 195],
+};
+
+/** Who sent something: their photo, if the account has it, the icon of their kind or their initial. */
+export function Avatar({ from, photo, kind, className }: { from: string; photo: string | null; kind: SenderKind | null; className: string }) {
+  if (photo) return <img src={photo} alt="" draggable={false} className={`shrink-0 rounded-full object-cover ${className}`} />;
+  const [Icon, hue] = (kind && kinds[kind]) ?? [];
+  return (
+    <span aria-hidden className={`grid shrink-0 place-items-center rounded-full bg-secondary font-semibold ${className}`} style={Icon && { background: `oklch(var(--kind-back) ${hue})`, color: `oklch(var(--kind) ${hue})` }}>
+      {Icon ? <Icon strokeWidth={1.8} className="size-[45%]" /> : initial(from)}
+    </span>
   );
 }

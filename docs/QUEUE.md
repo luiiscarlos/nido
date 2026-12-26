@@ -6,13 +6,16 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] (parada, a la espera de Luis) Probar los instaladores: abrir un `.eml` con nido; abrir nido en Linux (ventana, icono, notificaciones y sesión guardada) y en un Windows de 32 bits
 - [ ] (parada, a la espera de Luis) Probar las cuentas IMAP con un servidor real (bloque 5 de `plan/08-imap.md`, con una cuenta de prueba) y el onboarding en la ventana real, con Gmail y con IMAP, también en el tema claro
 - [ ] (parada: Luis la deja para más adelante) Vaciar la papelera: aviso arriba de la lista de «Papelera» para borrar del todo lo que hay en ella, con confirmación. Antes, decidir con Luis: en Gmail el borrado definitivo pide el permiso completo (`https://mail.google.com/`), más amplio que el actual, y volver a iniciar sesión
-- [ ] Imagen del remitente («Fotos de contacto»), todo en una sola entrega y sin servicios externos de logos. Se muestra lo primero que haya: la foto del contacto de Google; el logo, si es una marca muy conocida (unos 30 a 50, incluidos en la app); un icono según el tipo de remitente (tienda, música, banco, viajes, envíos, redes…), con una lista propia de 200 a 300 dominios; la inicial. Los dominios de correo personal (`gmail.com`, `icloud.com`, `outlook.com`…) nunca llevan logo ni icono. El logo, solo con el dominio exacto o un subdominio suyo y si el servidor de correo confirma que el remitente es auténtico. Los contactos piden un permiso nuevo de Google y volver a iniciar sesión; apagado de serie. Primero, el plan: permiso exacto, dónde se guardan las fotos, licencia y normas de marca de cada logo
+- [ ] (parada, a la espera de Luis) Fotos de contacto con Google real: activar la People API y añadir el permiso `contacts.readonly` en Google Cloud, volver a añadir la cuenta y ver las fotos (`plan/10-imagen-remitente.md`)
 - [ ] Pantalla propia para imprimir, en vez del diálogo del sistema: vista previa de la hoja y opciones (impresora, copias, páginas, color, doble cara, orientación, guardar como PDF), con «Más opciones…» para abrir el del sistema. Primero el diseño en el artefacto. Windows antes; en Linux se queda el diálogo actual hasta programarlo aparte
+- [ ] Logos de marcas muy conocidas (30 a 50) en la imagen del remitente, revisando las normas de cada una (`plan/10-imagen-remitente.md`)
 
 ## Hechas
 
-- [x] Abrir archivos `.eml` con nido · `feat/abrir-eml`
-- [x] Búsqueda con palabras reservadas (`from:`, `to:`, `subject:`, `in:`, `before:`, `since:`, `is:`, `has:`) unidas con `AND` u `OR` (`plan/09-busqueda.md`) · `feat/busqueda-palabras`
+- [x] Imagen del remitente: foto del contacto de Google, icono según el tipo de remitente confirmado, o inicial · `feat/imagen-remitente`
+- [x] Ayuda con las palabras reservadas al entrar en el buscador, y etiquetas con el color en las líneas del icono · `feat/imagen-remitente`
+- [x] Abrir archivos `.eml` con nido · `feat/abrir-eml` (#126)
+- [x] Búsqueda con palabras reservadas (`from:`, `to:`, `subject:`, `in:`, `before:`, `since:`, `is:`, `has:`) unidas con `AND` u `OR` (`plan/09-busqueda.md`) · `feat/busqueda-palabras` (#125)
 - [x] Crear etiquetas de Gmail y cambiarles el color desde nido · `feat/crear-etiquetas` (#124)
 - [x] Marcar conversaciones con una bandera, aparte de la estrella, y verlas juntas en «Con bandera» · `feat/bandera` (#123)
 - [x] Color de las etiquetas de Gmail en su icono (barra lateral, «Etiquetar como…» y correo abierto) · `feat/color-etiquetas` (#122)

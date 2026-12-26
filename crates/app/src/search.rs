@@ -89,6 +89,7 @@ mod tests {
 
     fn header(id: &str, date: Option<i64>, seen: bool) -> MessageHeader {
         MessageHeader {
+            verified: false,
             thread_id: None,
             snippet: None,
             size: None,
