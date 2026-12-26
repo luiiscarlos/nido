@@ -13,7 +13,7 @@ use webpki::{BorrowedCertRevocationList, CertRevocationList};
 // and leave a logo in sight; check it if these certificates ever decide more than a picture.
 const URL: &str = "http://crl3.digicert.com/DigiCertVerifiedMarkRSA4096SHA2562021CA1.crl";
 const ISSUER: &[u8] = b"DigiCert Verified Mark RSA4096 SHA256 2021 CA1";
-const TIMEOUT: Duration = Duration::from_secs(30);
+const TIMEOUT: Duration = Duration::from_secs(10);
 /// It takes 15 KB today.
 const MAX_SIZE: usize = 2 << 20;
 

@@ -33,6 +33,7 @@ Hechos los cuatro: el 1, el 3 y el 4 en #127, y los logos después.
 - **Lo que piden:** solo junto a correos de los dominios del certificado, sin cambiarlo (se puede escalar y recortar igual que los demás) y mirando al menos cada 7 días si se ha revocado.
 - **Cómo se cumple.** `crates/app/logos.py` comprueba la firma del certificado y saca de él el logo, los dominios y la fecha de fin. nido baja una vez al día como mucho la lista de certificados revocados (`crates/revocation`) y, si la última es de hace 7 días o más, o el certificado ha caducado o está revocado, sale el icono.
 - **Privacidad.** Es un solo archivo, igual para todos: no dice quién escribe a la persona. Solo se pide con «Fotos de contacto» encendido.
+- La lista se pide al abrir la ventana: si pasa abierta más de 7 días, salen los iconos hasta volver a abrirla.
 - La lista se sirve sin TLS y su firma no se comprueba: quien controle la red podría ocultar una revocación, y lo único que conseguiría es que siga saliendo un logo.
 - **Fuera:** las marcas que no publican su logo así (Google, Microsoft, Slack, Instagram, WhatsApp, Correos, Renfe, BBVA, Santander), las que lo publican sin certificado (Spotify, Airbnb, Uber, Discord, CaixaBank) y las de otras autoridades (Wallapop, X, Zalando), que obligarían a pedir más listas.
 - **Antes de cada versión**, ejecutar `crates/app/logos.py`: los certificados duran poco más de un año.

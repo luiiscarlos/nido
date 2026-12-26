@@ -34,8 +34,6 @@ pub async fn show(store: &Store, on: bool) -> Result<Vec<String>, Failure> {
         store.remove_photos()?;
         return Ok(vec![]);
     }
-    // Without a connection, the logos last what is left of their week.
-    let _ = nido_app::logos::refresh(&Authority::default(), store, now()).await;
     let mut refused = vec![];
     let mut failed = None;
     for account in store.accounts()? {
@@ -49,6 +47,8 @@ pub async fn show(store: &Store, on: bool) -> Result<Vec<String>, Failure> {
             Ok(()) => {}
         }
     }
+    // Without a connection, the logos last what is left of their week.
+    let _ = nido_app::logos::refresh(&Authority::default(), store, now()).await;
     if !WANTED.load(Ordering::SeqCst) {
         store.remove_photos()?;
     }

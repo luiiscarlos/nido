@@ -78,6 +78,7 @@ for name, domain in sorted(BRANDS.items()):
     assert not revoked.get_revoked_certificate_by_serial_number(leaf.serial_number), name
     names = leaf.extensions.get_extension_for_oid(ExtensionOID.SUBJECT_ALTERNATIVE_NAME).value
     domains = sorted({d.lower() for d in names.get_values_for_type(x509.DNSName)})
+    assert domain in domains, name
     (ROOT / f"ui/src/logos/{name}.svg").write_bytes(logo(leaf))
     until = int(leaf.not_valid_after_utc.timestamp())
     quoted = ", ".join(f'"{d}"' for d in domains)
