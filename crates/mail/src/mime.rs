@@ -1,7 +1,7 @@
 //! Lectura del formato de correo (RFC 5322 y MIME), común a todos los proveedores.
 
 use mail_parser::MessageParser;
-use nido_domain::model::{Address, Attachment, MessageBody};
+use nido_domain::model::{Address, Attachment, MessageBody, Timestamp};
 
 /// Cabeceras de un mensaje ya interpretadas. Son contenido no fiable: las escribe el remitente.
 #[derive(Default)]
@@ -35,6 +35,8 @@ pub fn parse_headers<'a>(fields: impl IntoIterator<Item = (&'a str, &'a str)>) -
 /// Mensaje completo interpretado. Todo es contenido no fiable.
 pub struct Parsed {
     pub headers: Headers,
+    /// `Date` header: whatever the sender says.
+    pub date: Option<Timestamp>,
     pub body: MessageBody,
     /// It came with HTML of its own (`body.html` is also made up from a plain text).
     pub formatted: bool,
@@ -46,6 +48,7 @@ pub fn parse_message(raw: &[u8]) -> Option<Parsed> {
     let message = MessageParser::default().parse(raw)?;
     Some(Parsed {
         headers: headers_of(&message),
+        date: message.date().map(|d| d.to_timestamp()),
         formatted: message.html_body().any(|part| {
             part.content_type()
                 .and_then(|t| t.subtype().map(|s| s.eq_ignore_ascii_case("html")))

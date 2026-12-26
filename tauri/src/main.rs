@@ -5,6 +5,7 @@ mod actions;
 mod background;
 mod compose;
 mod failure;
+mod files;
 mod mailto;
 mod navigation;
 mod notices;
@@ -763,18 +764,22 @@ fn main() {
         // A second process would race to create the database key: focus the first window instead.
         .plugin(tauri_plugin_single_instance::init(|app, args, _| {
             mailto::arrived(app, &app.state::<mailto::Waiting>(), &args);
+            files::arrived(app, &args);
             tray::to_front(app);
         }))
         .plugin(navigation::guard())
         .manage(Core::default())
         .manage(spelling::Speller::default())
         .manage(mailto::Waiting::default())
+        .manage(files::Waiting::default())
+        .manage(files::Opened::default())
         .setup(|app| {
-            // Started by the system to open a link: the window asks for it once it is ready.
-            mailto::keep(
-                &app.state::<mailto::Waiting>(),
-                &std::env::args().collect::<Vec<_>>(),
-            );
+            // Started by the system to open a link or a file: the window asks for it once it is ready.
+            let args: Vec<_> = std::env::args_os()
+                .map(|a| a.to_string_lossy().into_owned())
+                .collect();
+            mailto::keep(&app.state::<mailto::Waiting>(), &args);
+            files::arrived(app.handle(), &args);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -799,6 +804,9 @@ fn main() {
             open_link,
             open_default_apps,
             mailto::take_mailto,
+            files::take_file,
+            files::file_pictures,
+            files::save_from_file,
             cancel_login,
             send,
             save_draft,

@@ -25,6 +25,7 @@ nido-auth = { path = "../crates/auth" }
 nido-domain = { path = "../crates/domain" }
 nido-gmail = { path = "../crates/providers/gmail" }
 nido-imap = { path = "../crates/providers/imap" }
+nido-mail = { path = "../crates/mail" }
 nido-spell = { path = "../crates/spell" }
 nido-store = { path = "../crates/store" }
 serde = { version = "1", features = ["derive"] }

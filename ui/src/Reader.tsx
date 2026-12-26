@@ -1,7 +1,7 @@
 import { t, viewName } from "./i18n";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Popover } from "radix-ui";
-import { type Action, type Mailbox, type Message, type View, api } from "./api";
+import { type Action, type FileMessage, type Mailbox, type Message, type View, api } from "./api";
 import { initial, longDate, size } from "./format";
 import { type Start, forwardAttachedOf, forwardOf, replyAllTo, replyTo, resume } from "./Composer";
 import { Archive, ArchiveX, ArrowLeft, Bell, BellOff, ChevronDown, ChevronRight, Copy, Ellipsis, File, FileDown, Flag, FlagOff, FolderInput, Forward, Moon, OctagonAlert, Paperclip, PenLine, Pin, PinOff, Printer, Reply, ReplyAll, Search, SquarePen, Star, StarOff, Sun, Tag, Trash2 } from "lucide-react";
@@ -148,15 +148,17 @@ function HtmlBody({ html, images, ownColors, flipped, onLink }: { html: string; 
   );
 }
 
-function Attachments({ account, m }: { account: string; m: Message }) {
+/** Where a message is: its account, or the number of its file (`FileMessage.n`). */
+type Source = string | number;
+
+function Attachments({ account, m }: { account: Source; m: Message }) {
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   if (m.attachments.length === 0) return null;
   const save = (index: number) => {
     setBusy(true);
     setStatus(null);
-    api
-      .saveAttachment(account, m.id, index)
+    (typeof account === "number" ? api.saveFromFile(account, index) : api.saveAttachment(account, m.id, index))
       .then((name) => setStatus(t("Guardado en Descargas: {name}", { name })))
       .catch((e) => setStatus(String(e)))
       .finally(() => setBusy(false));
@@ -181,23 +183,23 @@ function Attachments({ account, m }: { account: string; m: Message }) {
 }
 
 /** `m`: `initial`, or the whole message once it is here (`setM`). */
-function Body({ account, initial, m, setM, flipped, onLink }: { account: string; initial: Message; m: Message; setM: (m: Message) => void; flipped: boolean; onLink: OnLink }) {
+function Body({ account, initial, m, setM, flipped, onLink }: { account: Source; initial: Message; m: Message; setM: (m: Message) => void; flipped: boolean; onLink: OnLink }) {
   const [images, setImages] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
   const showImages = () =>
-    api
-      .messageBody(account, initial.id, true)
+    (typeof account === "number" ? api.filePictures(account) : api.messageBody(account, initial.id, true))
       .then((full) => {
         setM(full);
         setImages(true);
       })
       .catch((e) => setImageError(String(e)));
-  const missing = initial.html === null && initial.text === null;
+  // A file is always whole.
+  const missing = typeof account === "string" && initial.html === null && initial.text === null;
   const [state, setState] = useState<"loading" | "done" | string>(missing ? "loading" : "done");
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!missing) return;
+    if (!missing || typeof account === "number") return;
     let active = true;
     setState("loading");
     api
@@ -480,7 +482,7 @@ const sender = (from: string) => from.replace(/\s*<[^<>]*>$/, "") || from;
 const addressOf = (from: string) => /<([^<>]*)>$/.exec(from)?.[1] ?? (from.includes("@") ? from : "");
 
 interface MessageProps {
-  account: string;
+  account: Source;
   m: Message;
   /** What its menu offers for the whole conversation. */
   actions: (MenuItem | false)[][];
@@ -499,7 +501,7 @@ function MessageView({ account, m, actions, acting, onCompose, onLink }: Message
   const here = full.html !== null || full.text !== null;
   const print = here && { label: t("Imprimir…"), Icon: Printer, select: () => printMessage(full) };
   const [saved, setSaved] = useState<string | null>(null);
-  const download = { label: t("Descargar como .eml"), Icon: FileDown, select: () => {
+  const download = typeof account === "string" && { label: t("Descargar como .eml"), Icon: FileDown, select: () => {
     setSaved(t("Descargando el mensaje…"));
     setError(null);
     api.saveAttachment(account, m.id, null).then((name) => setSaved(t("Guardado en Descargas: {name}", { name })), (e) => { setSaved(null); setError(String(e)); });
@@ -511,14 +513,18 @@ function MessageView({ account, m, actions, acting, onCompose, onLink }: Message
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const edit = () => {
+    if (typeof account === "number") return;
     setOpening(true);
     setError(null);
     resume(account, m).then(onCompose, (e) => setError(String(e))).finally(() => setOpening(false));
   };
-  const reply = { label: t("Responder"), Icon: Reply, select: () => void replyTo(account, m).then(onCompose) };
-  const replyAll = m.replyAll !== null && { label: t("Responder a todos"), Icon: ReplyAll, select: () => void replyAllTo(account, m).then(onCompose) };
-  const forward = { label: t("Reenviar"), Icon: Forward, select: () => onCompose(forwardOf(account, m)) };
-  const attached = { label: t("Reenviar como adjunto"), Icon: Paperclip, select: () => onCompose(forwardAttachedOf(account, m)) };
+  // Not from a file: there is no conversation, and its addresses may be made up.
+  const answers: (MenuItem | false)[] = typeof account === "number" || m.draft ? [] : [
+    { label: t("Responder"), Icon: Reply, select: () => void replyTo(account, m).then(onCompose) },
+    m.replyAll !== null && { label: t("Responder a todos"), Icon: ReplyAll, select: () => void replyAllTo(account, m).then(onCompose) },
+    { label: t("Reenviar"), Icon: Forward, select: () => onCompose(forwardOf(account, m)) },
+    { label: t("Reenviar como adjunto"), Icon: Paperclip, select: () => onCompose(forwardAttachedOf(account, m)) },
+  ];
   return (
     <>
       <header className="mb-4 flex flex-wrap items-start gap-x-3 gap-y-1">
@@ -539,14 +545,14 @@ function MessageView({ account, m, actions, acting, onCompose, onLink }: Message
         {/* Goes under the sender when there is no room for both. */}
         <div className="flex h-[39px] items-center gap-3">
         <time className="text-[13px] tabular-nums text-subtle-foreground">{longDate(m.date)}</time>
-        {m.draft && <button className={`${btn.secondary} shrink-0`} disabled={opening} onClick={edit}><PenLine size={15} aria-hidden />{t("Seguir escribiendo")}</button>}
+        {m.draft && typeof account === "string" && <button className={`${btn.secondary} shrink-0`} disabled={opening} onClick={edit}><PenLine size={15} aria-hidden />{t("Seguir escribiendo")}</button>}
         <Menu
           label={t("Más acciones")}
           align="end"
           className={`${btn.round} shrink-0`}
           disabled={acting}
           icon={<Ellipsis size={16} aria-hidden />}
-          groups={[m.draft ? [] : [reply, replyAll, forward, attached], [look, print, download], ...actions]}
+          groups={[answers, [look, print, download], ...actions]}
         />
         </div>
       </header>
@@ -693,6 +699,36 @@ export function Reader({ open, boxes, stamp, acting, onAct, onCompose, onSearch,
         </button>
       )}
       {link && (writeTo
+        ? <AddressMenu link={link} start={writeTo} onCompose={onCompose} onSearch={onSearch} onNote={onNote} onClose={() => setLink(null)} />
+        : <LinkMenu key={`${link.url}/${link.at.y}`} link={link} onClose={() => setLink(null)} />)}
+    </article>
+  );
+}
+
+type FileProps = Pick<Props, "onCompose" | "onSearch" | "onNote"> & {
+  file: FileMessage;
+  /** The account that writes to its addresses. */
+  account: string;
+  onClose: () => void;
+};
+
+/** A message opened from a file: only to be read. */
+export function FileReader({ file, account, onCompose, onSearch, onNote, onClose }: FileProps) {
+  const [link, setLink] = useState<Link | null>(null);
+  const writeTo = link && mailto(link.url, account);
+  return (
+    <article className={`min-h-0 flex-1 overflow-y-auto [animation:page-in_220ms_var(--ease-nido)] ${page}`}>
+      <header className="border-b border-border px-10 pb-[18px] pt-[26px] group-data-[pane=bottom]/mail:pt-3.5">
+        <h2 className="text-balance font-display text-[30px] font-[560] leading-[1.12] [overflow-wrap:anywhere] group-data-[pane=bottom]/mail:text-2xl">{file.message.subject || t("(sin asunto)")}</h2>
+        <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-header py-2 pl-3.5 pr-2 text-[13px] text-muted-foreground">
+          <span className="min-w-0 [overflow-wrap:anywhere]">{t("Archivo {name}. No está en tu correo, y Nido no puede saber si quien dice enviarlo es quien lo escribió.", { name: file.name })}</span>
+          <button className={`${btn.secondary} shrink-0 text-foreground`} onClick={onClose}>{t("Cerrar el archivo")}</button>
+        </div>
+      </header>
+      <section className="px-10 py-3.5">
+        <MessageView account={file.n} m={file.message} actions={[]} acting={false} onCompose={onCompose} onLink={setLink} />
+      </section>
+      {link && (writeTo?.to
         ? <AddressMenu link={link} start={writeTo} onCompose={onCompose} onSearch={onSearch} onNote={onNote} onClose={() => setLink(null)} />
         : <LinkMenu key={`${link.url}/${link.at.y}`} link={link} onClose={() => setLink(null)} />)}
     </article>
