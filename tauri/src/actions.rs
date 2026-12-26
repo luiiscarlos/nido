@@ -5,13 +5,13 @@ use std::collections::HashSet;
 use nido_app::search::{Server, search as search_account};
 use nido_app::text::printable;
 use nido_domain::model::{AccountId, Change, Mailbox, MailboxRole, MessageHeader, ThreadSummary};
-use nido_domain::ports::{FlaggedThreads, MessageStore, Mutes};
+use nido_domain::ports::{FlaggedThreads, MailLabels, MessageStore, Mutes};
 use nido_store::Store;
 use serde::{Deserialize, Serialize};
 
 use crate::failure::Failure;
-use crate::session::backend_of;
-use crate::views::{Place, ThreadDto, thread_dtos};
+use crate::session::{backend_of, label_colors};
+use crate::views::{Place, ThreadDto, split_box_id, thread_dtos};
 
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -258,19 +258,70 @@ pub struct LabelDto {
     threads: usize,
 }
 
+#[derive(Serialize)]
+pub struct ThreadLabels {
+    labels: Vec<LabelDto>,
+    /// More of them can be made.
+    create: bool,
+}
+
+/// Makes a label on the server and keeps it here without waiting for the next sync. Returns its id.
+pub async fn create_label(store: &Store, account: String, name: &str) -> Result<String, Failure> {
+    let id = AccountId(account);
+    let name = name.trim();
+    if store
+        .mailboxes(&id)?
+        .iter()
+        .any(|m| m.name.to_lowercase() == name.to_lowercase())
+    {
+        return Err("labelExists".into());
+    }
+    let label = backend_of(store, &id.0)?.create_label(name).await?;
+    let made = label.id.clone();
+    // Read again: a sync may have brought it meanwhile.
+    let mut all = store.mailboxes(&id)?;
+    all.retain(|m| m.id != made);
+    all.push(label);
+    store.save_mailboxes(&id, &all)?;
+    Ok(made)
+}
+
+/// Paints the label of the view `view` (`mb:<account>/<mailbox>`), on the server and here.
+pub async fn color_label(store: &Store, view: &str, color: &str) -> Result<(), Failure> {
+    let (account, label) = split_box_id(view).ok_or("unknownLabel")?;
+    let id = AccountId(account.into());
+    let known = |m: &Mailbox| m.id == label && is_label(m);
+    if !store.mailboxes(&id)?.iter().any(known) {
+        return Err("unknownLabel".into());
+    }
+    backend_of(store, account)?
+        .set_label_color(label, color)
+        .await?;
+    // Read again: a sync may have changed them meanwhile.
+    let mut all = store.mailboxes(&id)?;
+    for m in all.iter_mut().filter(|m| known(m)) {
+        m.color = Some(color.into());
+    }
+    Ok(store.save_mailboxes(&id, &all)?)
+}
+
 /// The person's labels and how many of the conversations `ids` carry each one.
 pub fn thread_labels(
     store: &impl MessageStore,
     account: String,
     ids: &[String],
     place: Option<Place>,
-) -> Result<Vec<LabelDto>, Failure> {
+) -> Result<ThreadLabels, Failure> {
     let account = AccountId(account);
     let threads = ids
         .iter()
         .map(|id| store.thread(&account, id, place.map(Place::role)))
         .collect::<Result<Vec<_>, _>>()?;
-    Ok(store
+    let create = store
+        .accounts()?
+        .iter()
+        .any(|a| a.id == account && !label_colors(a).is_empty());
+    let labels = store
         .mailboxes(&account)?
         .into_iter()
         .filter(is_label)
@@ -283,7 +334,8 @@ pub fn thread_labels(
             id: m.id,
             color: m.color,
         })
-        .collect())
+        .collect();
+    Ok(ThreadLabels { labels, create })
 }
 
 #[derive(Serialize)]

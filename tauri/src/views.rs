@@ -250,6 +250,8 @@ pub struct BoxDto {
 pub struct AccountBoxes {
     pub email: String,
     pub boxes: Vec<BoxDto>,
+    /// The ones its labels can have, in rows of eight hues. Empty: it has no labels, only folders.
+    pub colors: &'static [&'static str],
 }
 
 const BOX_PREFIX: &str = "mb:";
@@ -259,7 +261,7 @@ fn box_id(account: &AccountId, mailbox: &str) -> String {
 }
 
 /// Splits `mb:<account>/<mailbox>`. Account ids have no `/`, mailbox ids may.
-fn split_box_id(id: &str) -> Option<(&str, &str)> {
+pub fn split_box_id(id: &str) -> Option<(&str, &str)> {
     id.strip_prefix(BOX_PREFIX)?.split_once('/')
 }
 
@@ -326,6 +328,7 @@ pub fn account_boxes(
             Ok(AccountBoxes {
                 email: printable(&account.email),
                 boxes: boxes.into_iter().map(|(_, b)| b).collect(),
+                colors: crate::session::label_colors(&account),
             })
         })
         .collect()

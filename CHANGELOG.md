@@ -22,6 +22,7 @@ Newest first. Each published version has its `v*` tag and its page on GitHub *Re
 - Nido can be the program for mail links on Windows: the installer lists it among the programs that open `mailto:` links, and Settings → Writing → Default mail program opens the Windows page where you choose it. A link opened from a web page or another program starts Nido (or reaches the one that is open) with a new message filled in. You need to install this version for Windows to list it.
 - Opening a message from the list while you are writing one: if you have written something, it is kept as a draft and the message opens, with a notice that offers "Back"; if there is nothing written, the composer just closes. Before, the message did not open until you closed the composer.
 
+- Gmail labels can be made from "Label as…", by typing a name that does not exist, and painted from the right-click menu of the label in the sidebar.
 - Conversations can carry a flag, apart from the star, and the "Flagged" mailbox gathers them (turn it on with "Edit" in the sidebar). Flags are kept only on this computer.
 - Gmail labels show their colour in the sidebar, in "Label as…" and in the open message, from the next sync.
 - "Jump to a date…" in the options menu of the list opens a calendar and starts the list at that day.

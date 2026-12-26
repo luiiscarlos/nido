@@ -803,6 +803,7 @@ function App() {
         outbox={outbox.filter((w) => w.held !== "undo").length}
         current={view}
         onSelect={go}
+        onPaint={(id, color) => api.colorLabel(id, color).then(recount)}
       />
       </div>
       </div>

@@ -11,7 +11,7 @@ use nido_domain::model::{
     MailboxRole, Message, MessageBody, MessageHeader, MessageKey, OutgoingAttachment,
     OutgoingMessage, Secret, StoredMessage, SyncCursor, SyncPage,
 };
-use nido_domain::ports::{Authenticator, MailBackend, MailDrafts, MailSender};
+use nido_domain::ports::{Authenticator, MailBackend, MailDrafts, MailLabels, MailSender};
 use nido_mail::build::{build_draft, build_message};
 use nido_mail::mime::{Headers, Parsed, parse_message};
 use reqwest::{Method, Url, redirect};
@@ -900,6 +900,44 @@ impl<A: Authenticator + Send + Sync> MailSender for GmailBackend<A> {
     }
 }
 
+/// Longest name Gmail takes for a label.
+const MAX_LABEL: usize = 225;
+
+impl<A: Authenticator + Send + Sync> MailLabels for GmailBackend<A> {
+    async fn create_label(&self, name: &str) -> Result<Mailbox> {
+        let name = name.trim();
+        if name.is_empty() || name.chars().count() > MAX_LABEL || name.chars().any(char::is_control)
+        {
+            return Err(Error::Protocol("bad label name".into()));
+        }
+        let token = self.auth.access_token(&self.account).await?;
+        let body = serde_json::json!({ "name": name });
+        let label: Label = self.api.post(&token, &["labels"], &body).await?;
+        Ok(Mailbox {
+            id: label.id,
+            name: label.name,
+            role: None,
+            color: None,
+        })
+    }
+
+    async fn set_label_color(&self, id: &str, color: &str) -> Result<()> {
+        if !crate::LABEL_COLORS.contains(&color) {
+            return Err(Error::Protocol("bad label colour".into()));
+        }
+        let token = self.auth.access_token(&self.account).await?;
+        // Gmail asks for both. The text is what its own page writes on that background.
+        let body =
+            serde_json::json!({ "color": { "backgroundColor": color, "textColor": "#ffffff" } });
+        let path = ["labels", plain_id(id)?];
+        self.api
+            .request(Method::PATCH, &token, &path, &[], Some(&body))
+            .await
+            .map(|_: serde::de::IgnoredAny| ())
+            .map_err(outage)
+    }
+}
+
 /// A message as Gmail takes it.
 fn encoded(message: &OutgoingMessage, raw: Vec<u8>) -> Result<serde_json::Value> {
     if raw.len() > MAX_SEND {
@@ -912,8 +950,8 @@ fn encoded(message: &OutgoingMessage, raw: Vec<u8>) -> Result<serde_json::Value>
     Ok(body)
 }
 
-/// Draft ids look like `r-123456`. They come back from the window.
-fn draft_id(id: &str) -> Result<&str> {
+/// Draft ids look like `r-123456`, and label ids like `Label_12`. They come back from the window.
+fn plain_id(id: &str) -> Result<&str> {
     let valid = (1..=64).contains(&id.len())
         && id
             .bytes()
@@ -972,7 +1010,7 @@ impl<A: Authenticator + Send + Sync> MailDrafts for GmailBackend<A> {
     async fn save_draft(&self, id: Option<&str>, message: &OutgoingMessage) -> Result<String> {
         let body = serde_json::json!({ "message": encoded(message, build_draft(message)?)? });
         let (method, path) = match id {
-            Some(id) => (Method::PUT, vec!["drafts", draft_id(id)?]),
+            Some(id) => (Method::PUT, vec!["drafts", plain_id(id)?]),
             None => (Method::POST, vec!["drafts"]),
         };
         let token = self.auth.access_token(&self.account).await?;
@@ -986,14 +1024,14 @@ impl<A: Authenticator + Send + Sync> MailDrafts for GmailBackend<A> {
 
     async fn send_draft(&self, id: &str, message: &OutgoingMessage) -> Result<()> {
         let body = serde_json::json!({
-            "id": draft_id(id)?,
+            "id": plain_id(id)?,
             "message": encoded(message, build_message(message)?)?,
         });
         self.act(&["drafts", "send"], &body).await
     }
 
     async fn delete_draft(&self, id: &str) -> Result<()> {
-        let path = ["drafts", draft_id(id)?];
+        let path = ["drafts", plain_id(id)?];
         let token = self.auth.access_token(&self.account).await?;
         let _: serde::de::IgnoredAny = self
             .api
@@ -1510,6 +1548,34 @@ mod tests {
             let result = backend.sync(Some(&SyncCursor(cursor.into()))).await;
             assert!(matches!(result, Err(Error::CursorExpired)), "{cursor}");
         }
+    }
+
+    #[tokio::test]
+    async fn labels_are_made_and_painted_only_with_what_gmail_takes() {
+        let (backend, seen) = gmail(|_| {
+            let label = r#"{"id":"Label_7","name":"Viajes"}"#;
+            (200, label.into())
+        })
+        .await;
+        let label = backend.create_label(" Viajes ").await.unwrap();
+        assert_eq!((&*label.id, &*label.name), ("Label_7", "Viajes"));
+        let color = crate::LABEL_COLORS[3];
+        backend.set_label_color("Label_7", color).await.unwrap();
+        assert_eq!(
+            *seen.lock().unwrap(),
+            [
+                r##"/labels{"name":"Viajes"}"##,
+                r##"/labels/Label_7{"color":{"backgroundColor":"#16a766","textColor":"#ffffff"}}"##
+            ]
+        );
+        // None of these gets to the server.
+        for name in ["", "  ", "a\nb", &"x".repeat(226)] {
+            assert!(backend.create_label(name).await.is_err(), "{name}");
+        }
+        for (id, color) in [("Label_7", "#123456"), ("../drafts", color), ("", color)] {
+            assert!(backend.set_label_color(id, color).await.is_err(), "{id}");
+        }
+        assert_eq!(seen.lock().unwrap().len(), 2);
     }
 
     #[tokio::test]

@@ -1,8 +1,9 @@
 import { t, viewName } from "./i18n";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { Archive, AtSign, BellOff, CalendarDays, Check, ChevronRight, ClockArrowUp, FileText, Flag, GripVertical, Inbox, Info, type LucideIcon, Mail, OctagonAlert, PanelLeftClose, Paperclip, RefreshCw, Send, Settings, Square, Star, Trash2 } from "lucide-react";
+import { Archive, AtSign, BellOff, CalendarDays, Check, ChevronRight, ClockArrowUp, FileText, Flag, GripVertical, Inbox, Info, type LucideIcon, Mail, OctagonAlert, Palette, PanelLeftClose, Paperclip, RefreshCw, Send, Settings, Square, Star, Trash2 } from "lucide-react";
 import type { AccountBoxes, UnifiedView } from "./api";
-import { IconButton, LabelIcon, btn } from "./components/ui";
+import { LabelColors } from "./LabelMenu";
+import { IconButton, LabelIcon, RightClick, btn } from "./components/ui";
 import { slide } from "./components/frame";
 
 interface Props {
@@ -14,6 +15,8 @@ interface Props {
   outbox: number;
   current: string;
   onSelect: (id: string) => void;
+  /** Paints the label of a view. */
+  onPaint: (id: string, color: string) => Promise<void>;
   onCollapse: () => void;
   /** The views and the accounts in their new order, and the views left out. */
   onOrganize: (order: string[], hidden: string[], accounts: string[]) => void;
@@ -93,9 +96,13 @@ function useOrder(ids: string[], nameOf: (id: string) => string, onMove: (ids: s
 
 const Count = ({ n }: { n: number }) => (n > 0 ? <span className="text-xs tabular-nums text-subtle-foreground">{n}</span> : null);
 
-function Group({ account, current, editing, grip, onSelect }: { account: AccountBoxes; current: string; /** Folded meanwhile, and as it was after. */ editing: boolean; grip: ReactNode; onSelect: (id: string) => void }) {
+function Group({ account, current, editing, grip, onSelect, onPaint }: { account: AccountBoxes; current: string; /** Folded meanwhile, and as it was after. */ editing: boolean; grip: ReactNode; onSelect: (id: string) => void; onPaint: Props["onPaint"] }) {
   const key = `sidebarFold:${account.email}`;
   const region = useId();
+  // The label being painted, and its row.
+  const [painting, setPainting] = useState<{ id: string; at: HTMLElement } | null>(null);
+  const rows = useRef(new Map<string, HTMLElement>());
+  const painted = account.boxes.find((b) => b.id === painting?.id);
   const [closed, setClosed] = useState(() => localStorage.getItem(key) === "1");
   const folded = closed || editing;
   const toggle = () => {
@@ -115,21 +122,28 @@ function Group({ account, current, editing, grip, onSelect }: { account: Account
         <div id={region} className="flex min-h-0 flex-col gap-px overflow-hidden" inert={folded}>
           {account.boxes.map((b) => {
             const Icon = b.role && icons[b.role];
-            return (
-              <button key={b.id} title={viewName(b)} className={row} aria-current={b.id === current ? "page" : undefined} onClick={() => onSelect(b.id)}>
+            const button = (
+              <button key={b.id} ref={(el) => { if (el) rows.current.set(b.id, el); else rows.current.delete(b.id); }} title={viewName(b)} className={row} aria-current={b.id === current ? "page" : undefined} onClick={() => onSelect(b.id)}>
                 {Icon ? <Icon {...icon} className="shrink-0" /> : <LabelIcon {...icon} color={b.color ?? undefined} className="shrink-0" />}
                 <span className="min-w-0 flex-1 truncate">{viewName(b)}</span>
                 <Count n={b.unread} />
               </button>
             );
+            if (b.role || account.colors.length === 0) return button;
+            return (
+              <RightClick key={b.id} disabled={false} groups={() => [[{ label: t("Cambiar el color…"), Icon: Palette, opens: true, select: () => setPainting({ id: b.id, at: rows.current.get(b.id)! }) }]]}>
+                {button}
+              </RightClick>
+            );
           })}
         </div>
       </div>
+      {painting && painted && <LabelColors at={painting.at} name={viewName(painted)} colors={account.colors} color={painted.color} onPick={(color) => onPaint(painted.id, color)} onClose={() => setPainting(null)} />}
     </>
   );
 }
 
-export function Sidebar({ views, hidden, accounts, outbox, current, onSelect, onCollapse, onOrganize, onSync, onStopSync, onSettings }: Props) {
+export function Sidebar({ views, hidden, accounts, outbox, current, onSelect, onPaint, onCollapse, onOrganize, onSync, onStopSync, onSettings }: Props) {
   // Which views show and in which order, and the order of the accounts. Nothing is kept until it is done.
   const [edit, setEdit] = useState<{ order: string[]; off: string[]; accounts: string[] } | null>(null);
   const [said, setSaid] = useState("");
@@ -241,7 +255,7 @@ export function Sidebar({ views, hidden, accounts, outbox, current, onSelect, on
         <ul {...byAccount.list} className="shrink-0">
           {groups.map((a) => (
             <li key={a.email} className={`rounded-2xl ${byAccount.dragged === a.email ? "bg-accent" : ""}`}>
-              <Group account={a} current={visible ? "" : current} editing={editing} grip={byAccount.grip(a.email)} onSelect={onSelect} />
+              <Group account={a} current={visible ? "" : current} editing={editing} grip={byAccount.grip(a.email)} onSelect={onSelect} onPaint={onPaint} />
             </li>
           ))}
         </ul>

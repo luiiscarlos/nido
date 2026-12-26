@@ -284,11 +284,33 @@ fn thread_labels(
     account: String,
     ids: Vec<String>,
     place: Option<Place>,
-) -> Result<Vec<actions::LabelDto>, Failure> {
+) -> Result<actions::ThreadLabels, Failure> {
     if !plain_id(&account) || !ids.iter().all(|id| plain_id(id)) {
         return Err("badConversation".into());
     }
     actions::thread_labels(&*core.store(&app)?, account, &ids, place)
+}
+
+/// Makes a label and returns its id.
+#[tauri::command]
+async fn create_label(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    account: String,
+    name: String,
+) -> Result<String, Failure> {
+    actions::create_label(&*core.store(&app)?, account, &name).await
+}
+
+/// Paints the label of a view, with one of the colours `account_boxes` offers.
+#[tauri::command]
+async fn color_label(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    view: String,
+    color: String,
+) -> Result<(), Failure> {
+    actions::color_label(&*core.store(&app)?, &view, &color).await
 }
 
 #[tauri::command]
@@ -771,6 +793,8 @@ fn main() {
             act,
             move_targets,
             thread_labels,
+            create_label,
+            color_label,
             search,
             open_link,
             open_default_apps,
