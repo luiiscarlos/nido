@@ -12,6 +12,7 @@ use nido_domain::model::{
 use nido_domain::ports::{FlaggedThreads, MessageStore, Mutes, PhotoStore, Preferences};
 use serde::{Deserialize, Serialize};
 
+use crate::actions::is_label;
 use crate::failure::Failure;
 use crate::photos::photo_of;
 use crate::session::now;
@@ -252,6 +253,7 @@ pub struct BoxDto {
 
 #[derive(Serialize)]
 pub struct AccountBoxes {
+    pub id: String,
     pub email: String,
     pub boxes: Vec<BoxDto>,
     /// The ones its labels can have, in rows of eight hues. Empty: it has no labels, only folders.
@@ -330,6 +332,7 @@ pub fn account_boxes(
                 .collect();
             boxes.sort_by_key(|(rank, _)| *rank); // stable: labels keep the store's name order
             Ok(AccountBoxes {
+                id: account.id.0.clone(),
                 email: printable(&account.email),
                 boxes: boxes.into_iter().map(|(_, b)| b).collect(),
                 colors: crate::session::label_colors(&account),
@@ -517,6 +520,8 @@ pub struct ThreadDto {
     /// It has a flag, which is not the star.
     pub flagged: bool,
     pub filed: Option<Filed>,
+    /// View ids (`mb:…`, as in `BoxDto`) of the person's labels that some of its messages carry.
+    pub labels: Vec<String>,
     /// The latest message has more people to answer than its sender.
     pub reply_all: bool,
 }
@@ -602,6 +607,12 @@ pub fn thread_dtos(
             }
             Ok(ThreadDto {
                 filed: filed(&messages, &boxes[account]),
+                labels: boxes[account]
+                    .iter()
+                    .filter(|b| is_label(b) && messages.iter().any(|h| h.mailboxes.contains(&b.id)))
+                    .map(|b| box_id(account, &b.id))
+                    .collect(),
+                kind: kind(store, &t.latest)?,
                 photo: photo_of(store, &t.latest)?,
                 logo: logos.logo(&t.latest, now()),
                 muted: store.is_muted(account, &t.id)?,
@@ -635,7 +646,8 @@ fn thread_dto(t: &ThreadSummary) -> ThreadDto {
         from,
         photo: None,
         logo: None,
-        kind: kind(&t.latest),
+        kind: None,
+        labels: vec![],
         address,
         subject: printable(t.latest.subject.as_deref().unwrap_or("")),
         snippet: printable(t.latest.snippet.as_deref().unwrap_or("")),
@@ -703,7 +715,7 @@ pub fn message_dto(h: &MessageHeader, body: Option<&StoredMessage>, images: bool
         from: h.from.as_ref().map(who).unwrap_or_default(),
         photo: None,
         logo: None,
-        kind: kind(h),
+        kind: None,
         to: h.to.iter().map(who).collect(),
         reply: reply_dto(h),
         date: h.date,

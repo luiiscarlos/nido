@@ -361,6 +361,18 @@ impl MailLabels for Backend {
             Backend::Imap(_) => Err(Error::Unsupported("labels on IMAP accounts")),
         }
     }
+    async fn rename_label(&self, id: &str, name: &str) -> CoreResult<()> {
+        match self {
+            Backend::Gmail(b) => b.rename_label(id, name).await,
+            Backend::Imap(_) => Err(Error::Unsupported("labels on IMAP accounts")),
+        }
+    }
+    async fn delete_label(&self, id: &str) -> CoreResult<()> {
+        match self {
+            Backend::Gmail(b) => b.delete_label(id).await,
+            Backend::Imap(_) => Err(Error::Unsupported("labels on IMAP accounts")),
+        }
+    }
     async fn set_label_color(&self, id: &str, color: &str) -> CoreResult<()> {
         match self {
             Backend::Gmail(b) => b.set_label_color(id, color).await,

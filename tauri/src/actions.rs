@@ -4,6 +4,7 @@ use std::collections::HashSet;
 
 use nido_app::search::{Server, search as search_account};
 use nido_app::text::printable;
+use nido_domain::error::Error;
 use nido_domain::model::{AccountId, Change, Mailbox, MailboxRole, MessageHeader, ThreadSummary};
 use nido_domain::ports::{FlaggedThreads, MailLabels, MessageStore, Mutes};
 use nido_store::Store;
@@ -45,7 +46,7 @@ pub enum Action {
 }
 
 /// A mailbox the person made: provider-internal ones are named like their id.
-fn is_label(m: &Mailbox) -> bool {
+pub fn is_label(m: &Mailbox) -> bool {
     m.role.is_none() && m.name != m.id
 }
 
@@ -265,15 +266,31 @@ pub struct ThreadLabels {
     create: bool,
 }
 
+/// The mailbox called `name`: two cannot differ only in case.
+fn named<'a>(all: &'a [Mailbox], name: &str) -> Option<&'a Mailbox> {
+    all.iter()
+        .find(|m| m.name.to_lowercase() == name.to_lowercase())
+}
+
+/// The account and the label of the view `view` (`mb:<account>/<mailbox>`), if it is one.
+fn label_of<'a>(store: &impl MessageStore, view: &'a str) -> Result<(AccountId, &'a str), Failure> {
+    let (account, label) = split_box_id(view).ok_or("unknownLabel")?;
+    let id = AccountId(account.into());
+    if !store
+        .mailboxes(&id)?
+        .iter()
+        .any(|m| m.id == label && is_label(m))
+    {
+        return Err("unknownLabel".into());
+    }
+    Ok((id, label))
+}
+
 /// Makes a label on the server and keeps it here without waiting for the next sync. Returns its id.
 pub async fn create_label(store: &Store, account: String, name: &str) -> Result<String, Failure> {
     let id = AccountId(account);
     let name = name.trim();
-    if store
-        .mailboxes(&id)?
-        .iter()
-        .any(|m| m.name.to_lowercase() == name.to_lowercase())
-    {
+    if named(&store.mailboxes(&id)?, name).is_some() {
         return Err("labelExists".into());
     }
     let label = backend_of(store, &id.0)?.create_label(name).await?;
@@ -288,20 +305,44 @@ pub async fn create_label(store: &Store, account: String, name: &str) -> Result<
 
 /// Paints the label of the view `view` (`mb:<account>/<mailbox>`), on the server and here.
 pub async fn color_label(store: &Store, view: &str, color: &str) -> Result<(), Failure> {
-    let (account, label) = split_box_id(view).ok_or("unknownLabel")?;
-    let id = AccountId(account.into());
-    let known = |m: &Mailbox| m.id == label && is_label(m);
-    if !store.mailboxes(&id)?.iter().any(known) {
-        return Err("unknownLabel".into());
-    }
-    backend_of(store, account)?
+    let (id, label) = label_of(store, view)?;
+    backend_of(store, &id.0)?
         .set_label_color(label, color)
         .await?;
     // Read again: a sync may have changed them meanwhile.
     let mut all = store.mailboxes(&id)?;
-    for m in all.iter_mut().filter(|m| known(m)) {
+    for m in all.iter_mut().filter(|m| m.id == label) {
         m.color = Some(color.into());
     }
+    Ok(store.save_mailboxes(&id, &all)?)
+}
+
+/// Gives another name to the label of a view, on the server and here.
+pub async fn rename_label(store: &Store, view: &str, name: &str) -> Result<(), Failure> {
+    let (id, label) = label_of(store, view)?;
+    let name = name.trim();
+    // Its own name may change only in case.
+    if named(&store.mailboxes(&id)?, name).is_some_and(|m| m.id != label) {
+        return Err("labelExists".into());
+    }
+    backend_of(store, &id.0)?.rename_label(label, name).await?;
+    let mut all = store.mailboxes(&id)?;
+    for m in all.iter_mut().filter(|m| m.id == label) {
+        m.name = name.into();
+    }
+    Ok(store.save_mailboxes(&id, &all)?)
+}
+
+/// Deletes the label of a view, on the server and here. Its messages stay.
+pub async fn delete_label(store: &Store, view: &str) -> Result<(), Failure> {
+    let (id, label) = label_of(store, view)?;
+    match backend_of(store, &id.0)?.delete_label(label).await {
+        // Deleted elsewhere meanwhile.
+        Ok(()) | Err(Error::NotFound) => {}
+        Err(e) => return Err(e.into()),
+    }
+    let mut all = store.mailboxes(&id)?;
+    all.retain(|m| m.id != label);
     Ok(store.save_mailboxes(&id, &all)?)
 }
 

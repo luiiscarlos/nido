@@ -100,6 +100,11 @@ pub trait MailSender {
 pub trait MailLabels {
     fn create_label(&self, name: &str) -> impl Future<Output = Result<Mailbox>> + Send;
 
+    fn rename_label(&self, id: &str, name: &str) -> impl Future<Output = Result<()>> + Send;
+
+    /// Its messages stay, without it. `NotFound`: there is no such label any more.
+    fn delete_label(&self, id: &str) -> impl Future<Output = Result<()>> + Send;
+
     /// `color`: one of those the provider offers.
     fn set_label_color(&self, id: &str, color: &str) -> impl Future<Output = Result<()>> + Send;
 }
@@ -190,6 +195,9 @@ pub trait MessageStore {
 
     /// Cuerpo guardado de un mensaje, con sus adjuntos sin contenido. `None` si no se ha guardado.
     fn body(&self, key: &MessageKey) -> Result<Option<StoredMessage>>;
+
+    /// The first `chars` characters of a kept body, as plain text. `None` if it is not kept.
+    fn body_start(&self, key: &MessageKey, chars: usize) -> Result<Option<String>>;
 
     /// Guarda el cuerpo y la lista de adjuntos de un mensaje que ya está en la copia local, y los
     /// indexa para la búsqueda. Devuelve si lo guardó: no lo hace (sin error) si el cuerpo es demasiado
