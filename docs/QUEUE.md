@@ -10,13 +10,13 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 
 ## Hechas
 
-- [x] Menú de una dirección: aviso al copiarla y textos más cortos · `feat/etiquetas-y-tipos`
-- [x] Tipo de correo según su texto, con palabras clave, y tipo nuevo de seguridad (`plan/10-imagen-remitente.md`) · `feat/etiquetas-y-tipos`
-- [x] Etiquetas de la barra lateral: renombrar y eliminar · `feat/etiquetas-y-tipos`
-- [x] Bandera en cada fila, debajo de la estrella, y en la barra de acciones en su sitio; la estrella, en el menú · `feat/etiquetas-y-tipos`
-- [x] Iconos de las etiquetas en la lista de correo · `feat/etiquetas-y-tipos`
-- [x] Hilos: volver a plegar los mensajes anteriores · `feat/etiquetas-y-tipos`
-- [x] Crear etiquetas desde «Editar», en la barra lateral · `feat/etiquetas-y-tipos`
+- [x] Menú de una dirección: aviso al copiarla y textos más cortos · `feat/etiquetas-y-tipos` (#132)
+- [x] Tipo de correo según su texto, con palabras clave, y tipo nuevo de seguridad (`plan/10-imagen-remitente.md`) · `feat/etiquetas-y-tipos` (#132)
+- [x] Etiquetas de la barra lateral: renombrar y eliminar · `feat/etiquetas-y-tipos` (#132)
+- [x] Bandera en cada fila, debajo de la estrella, y en la barra de acciones en su sitio; la estrella, en el menú · `feat/etiquetas-y-tipos` (#132)
+- [x] Iconos de las etiquetas en la lista de correo · `feat/etiquetas-y-tipos` (#132)
+- [x] Hilos: volver a plegar los mensajes anteriores · `feat/etiquetas-y-tipos` (#132)
+- [x] Crear etiquetas desde «Editar», en la barra lateral · `feat/etiquetas-y-tipos` (#132)
 - [x] Logos de 49 marcas conocidas en la imagen del remitente, los que ellas mismas dan a los programas de correo (`plan/10-imagen-remitente.md`) · `feat/logos-marcas` (#129)
 - [x] Pantalla propia para imprimir en Windows: vista previa, impresora, copias, páginas, orientación, color, caras y guardar como PDF (`plan/03-diseno.md`) · `feat/pantalla-imprimir` (#128)
 - [x] Imagen del remitente: foto del contacto de Google, icono según el tipo de remitente confirmado, o inicial · `feat/imagen-remitente` (#127)
