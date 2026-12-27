@@ -7,6 +7,13 @@ Detalle de cada bloque en `plan/03-diseno.md`.
 - [ ] (parada, a la espera de Luis) Probar las cuentas IMAP con un servidor real (bloque 5 de `plan/08-imap.md`, con una cuenta de prueba) y el onboarding en la ventana real, con Gmail y con IMAP, también en el tema claro
 - [ ] (parada: Luis la deja para más adelante) Vaciar la papelera: aviso arriba de la lista de «Papelera» para borrar del todo lo que hay en ella, con confirmación. Antes, decidir con Luis: en Gmail el borrado definitivo pide el permiso completo (`https://mail.google.com/`), más amplio que el actual, y volver a iniciar sesión
 - [ ] (parada, a la espera de Luis) Fotos de contacto con Google real (la People API ya está activada): volver a añadir la cuenta, encender «Fotos de contacto», ver las fotos en correos recién descargados y mirar si `contacts.readonly` cuenta como sensible (`plan/10-imagen-remitente.md`)
+- [ ] Menú al pulsar una dirección de un correo: al copiarla, aviso flotante de que se ha copiado; y textos más cortos, «Buscar» (*Search*) y «Escribir» (*Write*) en vez de «Buscar sus correos» y «Escribirle un correo»
+- [ ] Tipo de remitente a partir del texto del correo, con palabras clave, para que casi todos tengan icono: por ejemplo, dinero si habla de banco, ETF o inversión, y un tipo nuevo de seguridad (candado) si trae un código o una verificación. Todo en el equipo, sin enviar nada. Antes, decidir con Luis: qué ve la persona en un correo sin remitente confirmado, porque un correo falso de un banco habla de dinero igual que uno verdadero (`plan/10-imagen-remitente.md`)
+- [ ] Etiquetas de la barra lateral: renombrarlas y eliminarlas desde su menú, además de cambiarles el color. Eliminar pide confirmación y no borra los correos
+- [ ] Bandera a mano: botón de bandera en cada fila de la lista, debajo de la estrella; y en la barra de acciones, la bandera en el sitio de la estrella y la estrella dentro del menú de al lado
+- [ ] Etiquetas en la lista de correo: si un correo está en otras bandejas o etiquetas, su icono con su color en la fila (basta el icono)
+- [ ] Hilos: poder plegar de nuevo los mensajes anteriores que se han desplegado; el principal, siempre abierto
+- [ ] Crear bandejas (etiquetas) desde «Editar», en la barra lateral
 
 ## Hechas
 
