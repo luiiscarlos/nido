@@ -264,7 +264,7 @@ export function Toolbar({ open, marked, acting, onChanged, onBatch, onAnswer, on
   const [message, setMessage] = useState<string | null>(null);
   // The labels, where the menu they are chosen from was.
   const [labelling, setLabelling] = useState<{ x: number; y: number } | null>(null);
-  const star = useRef<HTMLDivElement>(null);
+  const last = useRef<HTMLDivElement>(null);
   const batch = marked.length > 0;
   const on = batch ? marked : open ? [open] : [];
   // "Move to" needs one account: its mailboxes.
@@ -296,6 +296,7 @@ export function Toolbar({ open, marked, acting, onChanged, onBatch, onAnswer, on
   const place = on[0]?.place ?? null;
   const back = place ? restore[place] : filing(on) === "restore" ? restore.archive : null;
   const allStarred = on.length > 0 && on.every((t) => t.starred);
+  const allFlagged = on.length > 0 && on.every((t) => t.flagged);
   const icon = { size: 16, strokeWidth: 1.6, "aria-hidden": true } as const;
   const close = () => null;
   const put = (action: Action) => onLeave(() => void run(action, close));
@@ -328,20 +329,23 @@ export function Toolbar({ open, marked, acting, onChanged, onBatch, onAnswer, on
         groups={[targets.map((x) => ({ label: viewName(x), select: () => put({ kind: "move", mailbox: x.id }) }))]}
       />
       </div>
-      <div ref={star} className={btn.group}>
-      {allStarred ? (
-        <IconButton label={t("Quitar estrella")} disabled={off} onClick={() => run({ kind: "unstar" }, (o) => ({ ...o, starred: false }))}><StarOff {...icon} /></IconButton>
+      <div ref={last} className={btn.group}>
+      {allFlagged ? (
+        <IconButton label={t("Quitar bandera")} disabled={off || place !== null} onClick={() => run({ kind: "unflag" }, (o) => ({ ...o, flagged: false }))}><FlagOff {...icon} /></IconButton>
       ) : (
-        <IconButton label={t("Destacar")} disabled={off} onClick={() => run({ kind: "star" }, (o) => ({ ...o, starred: true }))}><Star {...icon} /></IconButton>
+        <IconButton label={t("Marcar con bandera")} disabled={off || place !== null} onClick={() => run({ kind: "flag" }, (o) => ({ ...o, flagged: true }))}><Flag {...icon} /></IconButton>
       )}
       <Menu
         label={t("Más opciones")}
         icon={<ChevronDown {...icon} />}
         disabled={off}
         groups={[[
+          allStarred
+            ? { label: t("Quitar estrella"), Icon: StarOff, select: () => void run({ kind: "unstar" }, (o) => ({ ...o, starred: false })) }
+            : { label: t("Destacar"), Icon: Star, select: () => void run({ kind: "star" }, (o) => ({ ...o, starred: true })) },
           // Where the menu was (240 px wide, centred on its button of 36).
           { label: t("Etiquetar como…"), Icon: Tag, disabled: !account, opens: true, select: () => {
-            const box = star.current?.getBoundingClientRect();
+            const box = last.current?.getBoundingClientRect();
             if (box) setLabelling({ x: box.right - 18 - 120, y: box.bottom });
           } },
           place !== "spam" && { label: t("Marcar como spam"), Icon: OctagonAlert, select: () => put({ kind: "spam" }) },
@@ -380,9 +384,9 @@ function AddressMenu({ link, start, onCompose, onSearch, onNote, onClose }: { li
       heading={link.text !== address}
       onClose={onClose}
       groups={[[
-        { label: t("Copiar la dirección"), Icon: Copy, select: () => void navigator.clipboard.writeText(address).catch(() => onNote(t("No se pudo copiar la dirección"))) },
-        all.length === 1 && { label: t("Buscar sus correos"), Icon: Search, select: () => onSearch(address) },
-        { label: t("Escribirle un correo"), Icon: SquarePen, select: () => onCompose(start) },
+        { label: t("Copiar la dirección"), Icon: Copy, select: () => void navigator.clipboard.writeText(address).then(() => onNote(t("Dirección copiada")), () => onNote(t("No se pudo copiar la dirección"))) },
+        all.length === 1 && { label: t("Buscar"), Icon: Search, select: () => onSearch(address) },
+        { label: t("Escribir"), Icon: SquarePen, select: () => onCompose(start) },
       ]]}
     />
   );
@@ -491,11 +495,13 @@ interface MessageProps {
   /** What its menu offers for the whole conversation. */
   actions: (MenuItem | false)[][];
   acting: boolean;
+  /** Not for the latest message: it is always open. */
+  onFold?: () => void;
   onCompose: (start: Start) => void;
   onLink: OnLink;
 }
 
-function MessageView({ account, m, icons, actions, acting, onCompose, onLink }: MessageProps) {
+function MessageView({ account, m, icons, actions, acting, onFold, onCompose, onLink }: MessageProps) {
   const [details, setDetails] = useState(false);
   const [full, setFull] = useState(m);
   // Only in dark, where a message can be hard to read either way. For this message, while it is open.
@@ -559,6 +565,7 @@ function MessageView({ account, m, icons, actions, acting, onCompose, onLink }: 
           icon={<Ellipsis size={16} aria-hidden />}
           groups={[answers, [look, print, download], ...actions]}
         />
+        {onFold && <IconButton label={t("Plegar el mensaje")} aria-expanded className={`${btn.icon} shrink-0 text-subtle-foreground`} onClick={onFold}><ChevronDown size={14} aria-hidden /></IconButton>}
         </div>
       </header>
       {error && <p role="alert" className="pb-3 text-[13px]">{error}</p>}
@@ -575,11 +582,11 @@ export function Reader({ open, photos, boxes, stamp, acting, onAct, onCompose, o
   const [folded, setFolded] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [link, setLink] = useState<Link | null>(null);
-  // The folded row that was just opened: its button is gone, so focus moves to the open message.
-  const [unfolded, setUnfolded] = useState<string | null>(null);
+  // What was just folded or opened: its button is gone, so focus moves to what took its place.
+  const [turned, setTurned] = useState<{ id: string } | null>(null);
   useEffect(() => {
-    if (unfolded) document.querySelector<HTMLElement>(`[id="msg-${unfolded}"] button`)?.focus();
-  }, [unfolded]);
+    if (turned) document.querySelector<HTMLElement>(`[id="msg-${turned.id}"] button,[aria-controls="msg-${turned.id}"]`)?.focus();
+  }, [turned]);
   const account = open?.account;
   const id = open?.id;
   const latest = open?.message;
@@ -680,7 +687,7 @@ export function Reader({ open, photos, boxes, stamp, acting, onAct, onCompose, o
             aria-controls={`msg-${m.id}`}
             onClick={() => {
               setFolded((f) => new Set([...f].filter((x) => x !== m.id)));
-              setUnfolded(m.id);
+              setTurned({ id: m.id });
             }}
           >
             <span className="max-w-[200px] shrink-0 truncate font-semibold">{sender(m.from)}</span>
@@ -690,7 +697,7 @@ export function Reader({ open, photos, boxes, stamp, acting, onAct, onCompose, o
           </button>
         ) : (
           <section key={m.id} id={`msg-${m.id}`} className={`px-10 py-3.5 ${m === last ? "" : "border-b border-border"}`}>
-            <MessageView account={open.account} m={m} icons={photos} actions={actions} acting={acting} onCompose={onCompose} onLink={(link) => { const start = link && mailto(link.url, open.account); if (start && !start.to) onCompose(start); else setLink(link); }} />
+            <MessageView account={open.account} m={m} icons={photos} actions={actions} acting={acting} onFold={m === last ? undefined : () => { setFolded((f) => new Set([...f, m.id])); setTurned({ id: m.id }); }} onCompose={onCompose} onLink={(link) => { const start = link && mailto(link.url, open.account); if (start && !start.to) onCompose(start); else setLink(link); }} />
           </section>
         ),
       )}

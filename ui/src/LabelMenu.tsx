@@ -3,7 +3,7 @@ import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Popover } from "radix-ui";
 import { Check, Plus } from "lucide-react";
 import { type Label, type Place, api } from "./api";
-import { LabelIcon, menuBox } from "./components/ui";
+import { LabelIcon, btn, menuBox } from "./components/ui";
 import { fold } from "./format";
 
 interface Props {
@@ -107,6 +107,48 @@ function Labels({ account, ids, place, onPick }: Props) {
         </button>
       )}
     </div>
+  );
+}
+
+/** Asks for the name of a label, next to `at`. `onSave` answers once it is done. */
+export function LabelName({ at, title, name = "", action, onSave, onClose }: { at: HTMLElement; title: string; name?: string; action: string; onSave: (name: string) => Promise<void>; onClose: () => void }) {
+  const [text, setText] = useState(name);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const point = useRef(at);
+  const next = text.trim();
+  return (
+    <Popover.Root open onOpenChange={(open) => !open && onClose()}>
+      <Popover.Anchor virtualRef={point} />
+      <Popover.Portal>
+        {/* Escape closes this, and not the edition of the sidebar under it. */}
+        <Popover.Content aria-label={title} align="start" sideOffset={4} collisionPadding={8} className={`${menuBox} p-2.5!`} onKeyDown={(e) => e.key === "Escape" && e.stopPropagation()} onCloseAutoFocus={(e) => { e.preventDefault(); at.focus(); }}>
+          <form
+            className="flex flex-col gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (busy || !next) return;
+              if (next === name) return onClose();
+              setBusy(true);
+              setError(null);
+              onSave(next).then(onClose, (e) => { setError(String(e)); setBusy(false); });
+            }}
+          >
+            <input
+              aria-label={t("Nombre de la etiqueta")}
+              placeholder={t("Nombre de la etiqueta")}
+              value={text}
+              maxLength={225}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => setText(e.target.value)}
+              className="h-8 w-full rounded-lg border border-border bg-muted px-2.5 text-[13px] outline-none! placeholder:text-subtle-foreground focus:border-primary"
+            />
+            {error && <p role="alert" className="text-[13px]">{error}</p>}
+            <button type="submit" disabled={busy || !next} className={`${btn.primary} justify-center`}>{action}</button>
+          </form>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
 

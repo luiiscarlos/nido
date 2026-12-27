@@ -833,6 +833,9 @@ function App() {
         current={view}
         onSelect={go}
         onPaint={(id, color) => api.colorLabel(id, color).then(recount)}
+        onRename={(id, name) => api.renameLabel(id, name).then(recount)}
+        onDelete={(id) => api.deleteLabel(id).then(() => setStamp((n) => n + 1))}
+        onCreate={(account, name) => api.createLabel(account, name).then(() => { setNote(t("Etiqueta «{name}» creada", { name })); recount(); })}
       />
       </div>
       </div>
@@ -881,6 +884,7 @@ function App() {
         onSearch={uncover}
         pinned={searching ? [] : pinned}
         threads={searching ? (found?.threads ?? []) : threads}
+        labels={groups.flatMap((g) => g.boxes).filter((b) => !b.role && (searching || b.id !== view))}
         more={!searching && more}
         loading={searching ? found === null : loading}
         onMore={() => load(threads.length)}
@@ -927,7 +931,6 @@ function App() {
           />
           <span data-tauri-drag-region aria-hidden />
         </div>
-        {note && <p role="status" className="px-6 py-3 text-[13px] text-muted-foreground">{note}</p>}
         {(actError ?? error) && <p role="alert" className="px-6 py-3 text-[13px]">{actError ?? error}</p>}
       </div>
       <main
@@ -981,6 +984,7 @@ function App() {
       </main>
     </div>
     <Toasts>
+      {note && <Toast onClose={() => setNote(null)}>{note}</Toast>}
       {progress && (
         <Toast action={{ label: t("Parar"), onClick: () => { halt.current = true; } }}>{t("Hecho en {done} de {all}", { done: number(progress.done), all: number(progress.all) })}</Toast>
       )}

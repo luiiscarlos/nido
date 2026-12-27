@@ -1,8 +1,8 @@
-import { type Text, t as tr } from "./i18n";
-import { type ReactElement, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type Text, t as tr, viewName } from "./i18n";
+import { type ComponentType, type ReactElement, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Archive, ArchiveRestore, Bell, BellOff, CalendarDays, Check, ChevronRight, CircleUserRound, Ellipsis, Flag, FlagOff, Forward, Inbox, type LucideProps, Mail, MailOpen, OctagonAlert, PanelLeftOpen, Paperclip, Pin, PinOff, Reply, ReplyAll, Search, SquareCheck, SquareMinus, Star, StarOff, Tag, Trash2, User, X } from "lucide-react";
-import { Avatar, IconButton, Menu, type MenuItem, RightClick, btn } from "./components/ui";
-import type { Action, Filed, Filters, Place, Sort, Thread } from "./api";
+import { Avatar, IconButton, LabelIcon, Menu, type MenuItem, RightClick, btn } from "./components/ui";
+import type { Action, Filed, Filters, Place, Sort, Thread, View } from "./api";
 import { slide } from "./components/frame";
 import { LabelsAt } from "./LabelMenu";
 import { SearchHelp } from "./SearchHelp";
@@ -56,6 +56,8 @@ interface Props {
   onOpen: (t: Open) => void;
   pinned: Thread[];
   threads: Thread[];
+  /** The labels that show on the rows that carry them: not the one of the view, which all do. */
+  labels: View[];
   more: boolean;
   loading: boolean;
   onMore: () => void;
@@ -139,6 +141,9 @@ export const rowBox = (wide: boolean, photos = false) =>
 export const rowActions = "pointer-events-none absolute right-3.5 flex items-center rounded-r-lg bg-linear-to-r from-transparent to-(--row) to-[44px] pl-11 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [&>button]:hover:bg-primary/12 focus-within:[&>button]:pointer-events-auto group-hover:[&>button]:pointer-events-auto";
 export const rowHover = "[--row:var(--background)] hover:[--row:color-mix(in_srgb,var(--muted)_45%,var(--background))]";
 
+/** How many labels a row shows, before how many more there are. */
+const MAX_LABELS = 3;
+
 interface RowProps {
   t: Thread;
   /** The line that ends the pinned ones takes the place of its own. */
@@ -151,6 +156,7 @@ interface RowProps {
   query: string;
   /** Which account it belongs to, when there is more than one. */
   origin: string | null;
+  labels: View[];
   acting: boolean;
   place: Place;
   selecting: boolean;
@@ -160,7 +166,21 @@ interface RowProps {
   menu: () => (MenuItem | false)[][];
 }
 
-function Row({ menu, t, bare, selected, pinned, snippet, photos, wide, query, origin, acting, place, selecting, marked, onAct, onOpen }: RowProps) {
+/** The star or the flag of a row: always there once it is on, and otherwise under the pointer. */
+const Mark = ({ on, label, Icon, disabled, selecting, onClick, className }: { on: boolean; label: string; Icon: ComponentType<LucideProps>; disabled: boolean; selecting: boolean; onClick: () => void; className: string }) => (
+  <button
+    type="button"
+    aria-label={label}
+    title={label}
+    disabled={disabled || selecting}
+    onClick={onClick}
+    className={`absolute grid size-5 place-items-center rounded-full text-muted-foreground hover:bg-accent ${on ? "" : selecting ? "hidden" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100"} ${className}`}
+  >
+    <Icon size={14} aria-hidden className={on ? "fill-current" : undefined} />
+  </button>
+);
+
+function Row({ menu, t, bare, selected, pinned, snippet, photos, wide, query, origin, labels, acting, place, selecting, marked, onAct, onOpen }: RowProps) {
   const unread = t.unread > 0;
   const meta = selected ? "text-muted-foreground" : "text-subtle-foreground";
   const icon = { size: 16, "aria-hidden": true } as const;
@@ -170,7 +190,14 @@ function Row({ menu, t, bare, selected, pinned, snippet, photos, wide, query, or
   const end = (
     <>
       {origin && <span className={`truncate text-[13px] ${wide ? "max-w-32 shrink-0" : "min-w-0"} ${meta}`}>{origin}</span>}
-      {t.flagged && <Flag size={12} aria-label={tr("Con bandera")} className="shrink-0 self-center fill-current text-foreground" />}
+      {labels.length > 0 && (
+        <span className="flex shrink-0 items-center gap-1 self-center">
+          {labels.slice(0, MAX_LABELS).map((b) => (
+            <span key={b.id} role="img" aria-label={viewName(b)} title={viewName(b)}><LabelIcon color={b.color ?? undefined} size={12} className={b.color ? undefined : meta} /></span>
+          ))}
+          {labels.length > MAX_LABELS && <span aria-label={tr("Y {n} más", { n: labels.length - MAX_LABELS })} title={labels.slice(MAX_LABELS).map(viewName).join(", ")} role="img" className={`text-[11px] ${meta}`}>+{labels.length - MAX_LABELS}</span>}
+        </span>
+      )}
       {pinned && <Pin size={12} aria-label={tr("Fijada")} className={`shrink-0 self-center ${meta}`} />}
       {t.muted && <BellOff size={12} aria-label={tr("Silenciada")} className={`shrink-0 self-center ${meta}`} />}
       <time className={`shrink-0 text-[13px] tabular-nums ${meta}`}>{shortDate(t.date)}</time>
@@ -216,17 +243,10 @@ function Row({ menu, t, bare, selected, pinned, snippet, photos, wide, query, or
         </>
         )}
       </button>
-      {/* Beside the subject, in the column of marks. */}
-      <button
-        type="button"
-        aria-label={t.starred ? tr("Quitar estrella") : tr("Destacar")}
-        title={t.starred ? tr("Quitar estrella") : tr("Destacar")}
-        disabled={acting || selecting}
-        onClick={() => onAct({ kind: t.starred ? "unstar" : "star" })}
-        className={`absolute ${wide ? "left-9 top-2.5" : "left-[13px] top-[34px]"} grid size-6 place-items-center rounded-full text-muted-foreground hover:bg-accent ${t.starred ? "" : selecting ? "hidden" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100"}`}
-      >
-        <Star size={14} aria-hidden className={t.starred ? "fill-current" : undefined} />
-      </button>
+      {/* The star and, under it, the flag, in the column of marks. */}
+      <Mark on={t.starred} label={t.starred ? tr("Quitar estrella") : tr("Destacar")} Icon={Star} disabled={acting} selecting={selecting} onClick={() => onAct({ kind: t.starred ? "unstar" : "star" })} className={wide ? "left-[38px] top-0.5" : `left-[15px] ${snippet ? "top-[34px]" : "top-[30px]"}`} />
+      {/* There are no flags in the trash nor in spam. */}
+      {!place && <Mark on={t.flagged} label={t.flagged ? tr("Quitar bandera") : tr("Marcar con bandera")} Icon={Flag} disabled={acting} selecting={selecting} onClick={() => onAct({ kind: t.flagged ? "unflag" : "flag" })} className={wide ? "left-[38px] top-[22px]" : `left-[15px] ${snippet ? "top-[56px]" : "top-[48px]"}`} />}
       {!selecting && <div className={`${rowActions} ${wide ? "bottom-0.5 h-10" : snippet ? "bottom-2 h-10" : "bottom-[7px] h-8"}`}>
         {back ? (
           <IconButton label={tr(back.label)} disabled={acting} onClick={() => onAct({ kind: "restore" })}><back.Icon {...icon} /></IconButton>
@@ -316,6 +336,7 @@ export function ThreadList(props: Props) {
       bare={threads.length > 0 && t === pinned.at(-1)}
       query={props.query}
       origin={props.severalAccounts ? address(t.account).split("@")[0] : null}
+      labels={props.labels.filter((b) => t.labels.includes(b.id))}
       acting={props.acting}
       place={props.place}
       selecting={props.selecting}

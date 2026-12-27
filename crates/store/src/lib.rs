@@ -653,6 +653,21 @@ impl MessageStore for Store {
         }))
     }
 
+    fn body_start(&self, key: &MessageKey, chars: usize) -> Result<Option<String>> {
+        self.conn()?
+            .query_row(
+                "SELECT substr(indexed, 1, ?3) FROM bodies WHERE account = ?1 AND id = ?2",
+                params![
+                    key.account.0,
+                    key.id,
+                    i64::try_from(chars).unwrap_or(i64::MAX)
+                ],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(db_error)
+    }
+
     fn save_body(
         &self,
         key: &MessageKey,
@@ -3312,6 +3327,7 @@ mod tests {
             id: "m1".into(),
         };
         s.save_body(&key, &body_of("ciruela"), &[]).unwrap();
+        assert_eq!(s.body_start(&key, 4).unwrap().as_deref(), Some("ciru"));
         assert_eq!(found("ciruela"), ["m1"]);
         assert!(found("manzana").is_empty());
         s.apply_page(&a, &page(vec![], vec![key], "1")).unwrap();

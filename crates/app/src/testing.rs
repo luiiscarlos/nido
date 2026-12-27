@@ -117,6 +117,10 @@ impl MessageStore for Local {
                 attachments: a.clone(),
             }))
     }
+    fn body_start(&self, k: &MessageKey, chars: usize) -> Result<Option<String>> {
+        let text = self.body(k)?.and_then(|b| b.body.text);
+        Ok(text.map(|t| t.chars().take(chars).collect()))
+    }
     fn save_body(&self, k: &MessageKey, b: &MessageBody, a: &[AttachmentInfo]) -> Result<bool> {
         let known = self.known.contains(&k.id.as_str());
         if known {

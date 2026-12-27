@@ -2,7 +2,7 @@
 import { t } from "../i18n";
 import { initial } from "../format";
 import { AlertDialog, ContextMenu, DropdownMenu, Switch, Tooltip } from "radix-ui";
-import { Check, Landmark, LayoutGrid, type LucideProps, Plane, Play, ShoppingBag, Tag, Users } from "lucide-react";
+import { Check, KeyRound, Landmark, LayoutGrid, type LucideProps, Plane, Play, ShoppingBag, Tag, Users } from "lucide-react";
 import type { SenderKind } from "../api";
 import { type ComponentProps, type ComponentType, type ReactNode, type RefObject, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -331,7 +331,7 @@ export function Confirm({ title, children, action, destructive, onConfirm, onClo
 
 /** Each with its hue: how light it is depends on the theme. */
 const kinds: Record<SenderKind, [Icon: ComponentType<LucideProps>, hue: number]> = {
-  shopping: [ShoppingBag, 55], money: [Landmark, 150], travel: [Plane, 250], leisure: [Play, 300], social: [Users, 0], services: [LayoutGrid, 195],
+  shopping: [ShoppingBag, 55], money: [Landmark, 150], travel: [Plane, 250], leisure: [Play, 300], social: [Users, 0], services: [LayoutGrid, 195], security: [KeyRound, 100],
 };
 
 /** By their address. As images: whatever an SVG has inside, it does not run. */

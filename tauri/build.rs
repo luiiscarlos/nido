@@ -21,6 +21,8 @@ fn main() {
             "thread_labels",
             "create_label",
             "color_label",
+            "rename_label",
+            "delete_label",
             "search",
             "show_photos",
             "open_link",

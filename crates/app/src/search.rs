@@ -180,6 +180,9 @@ mod tests {
         fn body(&self, _: &MessageKey) -> Result<Option<StoredMessage>> {
             unimplemented!()
         }
+        fn body_start(&self, _: &MessageKey, _: usize) -> Result<Option<String>> {
+            unimplemented!()
+        }
         fn save_body(&self, _: &MessageKey, _: &MessageBody, _: &[AttachmentInfo]) -> Result<bool> {
             unimplemented!()
         }

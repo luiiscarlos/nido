@@ -203,6 +203,7 @@ fn thread(
         .map(|h| {
             let body = store.body(&h.key)?;
             let mut dto = message_dto(h, body.as_ref(), false);
+            dto.kind = nido_app::senders::kind(&*store, h)?;
             dto.photo = photos::photo_of(&*store, h)?;
             dto.logo = logos.logo(h, session::now());
             Ok(dto)
@@ -237,6 +238,7 @@ async fn message_body(
         header.reply_to.clone_from(&message.header.reply_to);
     }
     let mut dto = message_dto(&header, Some(&message), images);
+    dto.kind = nido_app::senders::kind(&*store, &header)?;
     dto.photo = photos::photo_of(&*store, &header)?;
     dto.logo = Checked::load(&*store)?.logo(&header, session::now());
     Ok(dto)
@@ -322,6 +324,27 @@ async fn color_label(
     color: String,
 ) -> Result<(), Failure> {
     actions::color_label(&*core.store(&app)?, &view, &color).await
+}
+
+/// Gives another name to the label of a view.
+#[tauri::command]
+async fn rename_label(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    view: String,
+    name: String,
+) -> Result<(), Failure> {
+    actions::rename_label(&*core.store(&app)?, &view, &name).await
+}
+
+/// Deletes the label of a view, not its messages.
+#[tauri::command]
+async fn delete_label(
+    app: tauri::AppHandle,
+    core: tauri::State<'_, Core>,
+    view: String,
+) -> Result<(), Failure> {
+    actions::delete_label(&*core.store(&app)?, &view).await
 }
 
 /// Brings the photos of the contacts of every account, or deletes them. Returns the accounts that
@@ -829,6 +852,8 @@ fn main() {
             thread_labels,
             create_label,
             color_label,
+            rename_label,
+            delete_label,
             search,
             show_photos,
             open_link,

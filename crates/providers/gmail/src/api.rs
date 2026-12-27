@@ -962,15 +962,38 @@ impl<A: Authenticator + Send + Sync> MailSender for GmailBackend<A> {
 /// Longest name Gmail takes for a label.
 const MAX_LABEL: usize = 225;
 
+/// `name` as it is sent, if Gmail takes it.
+fn label_name(name: &str) -> Result<&str> {
+    let name = name.trim();
+    let valid = (1..=MAX_LABEL).contains(&name.chars().count()) && !name.contains(char::is_control);
+    valid
+        .then_some(name)
+        .ok_or_else(|| Error::Protocol("bad label name".into()))
+}
+
+impl<A: Authenticator + Send + Sync> GmailBackend<A> {
+    async fn change_label(
+        &self,
+        method: Method,
+        id: &str,
+        body: Option<&serde_json::Value>,
+    ) -> Result<()> {
+        // Not `NotFound`, which would say that the label is already gone.
+        let id = plain_id(id).map_err(|_| Error::Protocol("bad label id".into()))?;
+        let path = ["labels", id];
+        let token = self.auth.access_token(&self.account).await?;
+        self.api
+            .request(method, &token, &path, &[], body)
+            .await
+            .map(|_: serde::de::IgnoredAny| ())
+            .map_err(outage)
+    }
+}
+
 impl<A: Authenticator + Send + Sync> MailLabels for GmailBackend<A> {
     async fn create_label(&self, name: &str) -> Result<Mailbox> {
-        let name = name.trim();
-        if name.is_empty() || name.chars().count() > MAX_LABEL || name.chars().any(char::is_control)
-        {
-            return Err(Error::Protocol("bad label name".into()));
-        }
+        let body = serde_json::json!({ "name": label_name(name)? });
         let token = self.auth.access_token(&self.account).await?;
-        let body = serde_json::json!({ "name": name });
         let label: Label = self.api.post(&token, &["labels"], &body).await?;
         Ok(Mailbox {
             id: label.id,
@@ -980,20 +1003,23 @@ impl<A: Authenticator + Send + Sync> MailLabels for GmailBackend<A> {
         })
     }
 
+    async fn rename_label(&self, id: &str, name: &str) -> Result<()> {
+        let body = serde_json::json!({ "name": label_name(name)? });
+        self.change_label(Method::PATCH, id, Some(&body)).await
+    }
+
+    async fn delete_label(&self, id: &str) -> Result<()> {
+        self.change_label(Method::DELETE, id, None).await
+    }
+
     async fn set_label_color(&self, id: &str, color: &str) -> Result<()> {
         if !crate::LABEL_COLORS.contains(&color) {
             return Err(Error::Protocol("bad label colour".into()));
         }
-        let token = self.auth.access_token(&self.account).await?;
         // Gmail asks for both. The text is what its own page writes on that background.
         let body =
             serde_json::json!({ "color": { "backgroundColor": color, "textColor": "#ffffff" } });
-        let path = ["labels", plain_id(id)?];
-        self.api
-            .request(Method::PATCH, &token, &path, &[], Some(&body))
-            .await
-            .map(|_: serde::de::IgnoredAny| ())
-            .map_err(outage)
+        self.change_label(Method::PATCH, id, Some(&body)).await
     }
 }
 
@@ -1657,21 +1683,30 @@ mod tests {
         assert_eq!((&*label.id, &*label.name), ("Label_7", "Viajes"));
         let color = crate::LABEL_COLORS[3];
         backend.set_label_color("Label_7", color).await.unwrap();
+        backend.rename_label("Label_7", " Rutas ").await.unwrap();
+        backend.delete_label("Label_7").await.unwrap();
         assert_eq!(
             *seen.lock().unwrap(),
             [
                 r##"/labels{"name":"Viajes"}"##,
-                r##"/labels/Label_7{"color":{"backgroundColor":"#16a766","textColor":"#ffffff"}}"##
+                r##"/labels/Label_7{"color":{"backgroundColor":"#16a766","textColor":"#ffffff"}}"##,
+                r##"/labels/Label_7{"name":"Rutas"}"##,
+                "/labels/Label_7",
             ]
         );
         // None of these gets to the server.
         for name in ["", "  ", "a\nb", &"x".repeat(226)] {
             assert!(backend.create_label(name).await.is_err(), "{name}");
+            assert!(
+                backend.rename_label("Label_7", name).await.is_err(),
+                "{name}"
+            );
         }
         for (id, color) in [("Label_7", "#123456"), ("../drafts", color), ("", color)] {
             assert!(backend.set_label_color(id, color).await.is_err(), "{id}");
         }
-        assert_eq!(seen.lock().unwrap().len(), 2);
+        assert!(backend.delete_label("../drafts/r-1").await.is_err());
+        assert_eq!(seen.lock().unwrap().len(), 4);
     }
 
     #[tokio::test]

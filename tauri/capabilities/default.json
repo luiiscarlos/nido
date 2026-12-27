@@ -25,6 +25,8 @@
     "allow-thread-labels",
     "allow-create-label",
     "allow-color-label",
+    "allow-rename-label",
+    "allow-delete-label",
     "allow-search",
     "allow-show-photos",
     "allow-open-link",
