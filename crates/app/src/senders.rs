@@ -460,7 +460,6 @@ const TOPICS: [(&str, &[&str]); 7] = [
             "confirm your account",
             "two factor",
             "two step verification",
-            "sign in",
             "new login",
             "new sign in",
             "new device",
@@ -498,17 +497,13 @@ const TOPICS: [(&str, &[&str]); 7] = [
             "fondo indexado",
             "fondos indexados",
             "fondos de inversion",
-            "acciones",
-            "bolsa",
             "dividendo",
             "dividendos",
-            "cartera",
             "broker",
             "criptomonedas",
             "bitcoin",
             "domiciliacion",
             "extracto",
-            "seguro",
             "poliza",
             "bank",
             "bank account",
@@ -519,7 +514,6 @@ const TOPICS: [(&str, &[&str]); 7] = [
             "invoice",
             "invoices",
             "receipt",
-            "statement",
             "payment",
             "payments",
             "pago",
@@ -606,7 +600,7 @@ const TOPICS: [(&str, &[&str]); 7] = [
             "codigo de descuento",
             "tienda",
             "seguimiento del pedido",
-            "order",
+            "your order",
             "orders",
             "shipped",
             "shipping",
@@ -618,23 +612,19 @@ const TOPICS: [(&str, &[&str]); 7] = [
             "purchase",
             "cart",
             "discount",
-            "sale",
             "coupon",
             "promo code",
             "shop",
-            "store",
         ],
     ),
     (
         "leisure",
         &[
-            "entradas",
             "concierto",
             "conciertos",
             "festival",
             "pelicula",
             "peliculas",
-            "serie",
             "series",
             "estreno",
             "cine",
@@ -650,7 +640,6 @@ const TOPICS: [(&str, &[&str]); 7] = [
             "playlist",
             "gimnasio",
             "entreno",
-            "partido",
             "museo",
             "restaurante",
             "concert",
@@ -711,13 +700,11 @@ const TOPICS: [(&str, &[&str]); 7] = [
             "renovacion",
             "contrato",
             "tarifa",
-            "consumo",
             "incidencia",
             "ticket de soporte",
             "cita previa",
             "cita medica",
             "matricula",
-            "curso",
             "cursos",
             "universidad",
             "webinar",
@@ -730,16 +717,12 @@ const TOPICS: [(&str, &[&str]); 7] = [
             "your plan",
             "your account",
             "renewal",
-            "contract",
             "support ticket",
             "appointment",
-            "course",
-            "courses",
             "university",
             "terms of service",
             "privacy policy",
             "newsletter",
-            "release",
         ],
     ),
 ];
@@ -764,8 +747,10 @@ pub fn kind(store: &impl MessageStore, h: &MessageHeader) -> Result<Option<&'sta
         return Ok(None);
     };
     let domain = domain.to_ascii_lowercase();
-    let brand = domain.split('.').next().unwrap_or("");
-    if PERSONAL.contains(&&*domain) || PERSONAL_BRANDS.contains(&brand) {
+    let (brand, country) = domain.split_once('.').unwrap_or_default();
+    if PERSONAL.contains(&&*domain)
+        || (PERSONAL_BRANDS.contains(&brand) && country.len() <= "com.mx".len())
+    {
         return Ok(None);
     }
     let subject = words(h.subject.as_deref().unwrap_or(""));
@@ -906,6 +891,7 @@ mod tests {
             // One word in the text is not enough, nor is a piece of another word.
             ("Hola", "Quedamos en el banco del parque", None),
             ("Hola", "bancos etfx", None),
+            ("¿Seguro que sí?", "Of course", None),
             ("", "", None),
         ] {
             assert_eq!(of(any, subject, body), expected, "{subject}");
@@ -914,6 +900,10 @@ mod tests {
         assert_eq!(of("a@bbva.es", "Código de seguridad", ""), Some("security"));
         assert_eq!(of("a@bbva.es", "Tu viaje en tren", ""), Some("money"));
         // Not a person, and nothing else known.
+        assert_eq!(
+            of("a@live.empresa.example", "Su factura", ""),
+            Some("money")
+        );
         assert_eq!(of("no-reply@empresa.example", "Hola", ""), Some("services"));
         assert_eq!(of("info.es@empresa.example", "Hola", ""), Some("services"));
         for person in ["ana@gmail.com", "info@hotmail.es", "ana@yahoo.co.uk"] {

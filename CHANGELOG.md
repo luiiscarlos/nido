@@ -5,7 +5,7 @@ Newest first. Each published version has its `v*` tag and its page on GitHub *Re
 ## 0.2.4 (unreleased)
 
 ### New
-- With "Contact photos" on, the icon of a message also comes from what it says, and not only from who sends it: money, travel, shopping, leisure, social networks, services and a new one, a padlock, for codes and sign-ins. It is worked out on your computer. Mail from personal addresses, or from a sender that the mail server did not confirm, keeps its initial.
+- With "Contact photos" on, the icon of a message also comes from what it says, and not only from who sends it: money, travel, shopping, leisure, social networks, services and a new one, a key, for codes and sign-ins. It is worked out on your computer. Mail from personal addresses, or from a sender that the mail server did not confirm, keeps its initial.
 - The labels of the sidebar can be renamed and deleted from their right-click menu (Gmail). Deleting one asks first, and does not delete its messages.
 - "Edit", in the sidebar, has a "+" next to each Gmail account to create a label.
 - Each conversation of the list shows the icons of its labels, in their colours.

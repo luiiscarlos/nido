@@ -978,7 +978,9 @@ impl<A: Authenticator + Send + Sync> GmailBackend<A> {
         id: &str,
         body: Option<&serde_json::Value>,
     ) -> Result<()> {
-        let path = ["labels", plain_id(id)?];
+        // Not `NotFound`, which would say that the label is already gone.
+        let id = plain_id(id).map_err(|_| Error::Protocol("bad label id".into()))?;
+        let path = ["labels", id];
         let token = self.auth.access_token(&self.account).await?;
         self.api
             .request(method, &token, &path, &[], body)

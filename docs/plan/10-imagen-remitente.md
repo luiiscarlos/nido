@@ -40,7 +40,7 @@ Hechos los cuatro: el 1, el 3 y el 4 en #127, y los logos después.
 
 ## Iconos por tipo
 
-- Siete tipos, cada uno con su color: compras, dinero, viajes, ocio, redes sociales y servicios (decisión de Luis, 2026-12-26) y seguridad, con un candado (2026-12-27).
+- Siete tipos, cada uno con su color: compras, dinero, viajes, ocio, redes sociales y servicios (decisión de Luis, 2026-12-26) y seguridad (2026-12-27), con una llave y no un candado: un candado diría que el correo es seguro.
 - **En este orden:** seguridad, si el asunto habla de un código o de un inicio de sesión; el tipo del dominio, si está en la lista; el tema del que más palabras clave haya en el asunto y en los primeros 3000 caracteres; y servicios, si la dirección es de las automáticas (`no-reply@`, `info@`…). Una palabra en el asunto basta; en el texto hacen falta dos distintas.
 - Las palabras, en español e inglés, están en `TOPICS` (`crates/app/src/senders.rs`). Todo se calcula en el equipo cada vez que se pinta la lista: cambiar las palabras cambia también los correos antiguos. Si el texto no se ha descargado, se usa el extracto.
 - Los correos de dominios personales (Gmail, Outlook, Yahoo…) se quedan con la inicial: escribe una persona.
