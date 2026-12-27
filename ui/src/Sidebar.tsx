@@ -1,9 +1,9 @@
 import { t, viewName } from "./i18n";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { Archive, AtSign, BellOff, CalendarDays, Check, ChevronRight, ClockArrowUp, FileText, Flag, GripVertical, Inbox, Info, type LucideIcon, Mail, OctagonAlert, Palette, PanelLeftClose, Paperclip, RefreshCw, Send, Settings, Square, Star, Trash2 } from "lucide-react";
+import { Archive, AtSign, BellOff, CalendarDays, Check, ChevronRight, ClockArrowUp, FileText, Flag, GripVertical, Inbox, Info, type LucideIcon, Mail, OctagonAlert, Palette, PanelLeftClose, Paperclip, PenLine, Plus, RefreshCw, Send, Settings, Square, Star, Trash2 } from "lucide-react";
 import type { AccountBoxes, UnifiedView } from "./api";
-import { LabelColors } from "./LabelMenu";
-import { IconButton, LabelIcon, RightClick, btn } from "./components/ui";
+import { LabelColors, LabelName } from "./LabelMenu";
+import { Confirm, IconButton, LabelIcon, RightClick, btn } from "./components/ui";
 import { slide } from "./components/frame";
 
 interface Props {
@@ -17,6 +17,11 @@ interface Props {
   onSelect: (id: string) => void;
   /** Paints the label of a view. */
   onPaint: (id: string, color: string) => Promise<void>;
+  onRename: (id: string, name: string) => Promise<void>;
+  /** Deletes the label of a view, not its messages. */
+  onDelete: (id: string) => Promise<void>;
+  /** Makes a label in an account. */
+  onCreate: (account: string, name: string) => Promise<void>;
   onCollapse: () => void;
   /** The views and the accounts in their new order, and the views left out. */
   onOrganize: (order: string[], hidden: string[], accounts: string[]) => void;
@@ -96,13 +101,16 @@ function useOrder(ids: string[], nameOf: (id: string) => string, onMove: (ids: s
 
 const Count = ({ n }: { n: number }) => (n > 0 ? <span className="text-xs tabular-nums text-subtle-foreground">{n}</span> : null);
 
-function Group({ account, current, editing, grip, onSelect, onPaint }: { account: AccountBoxes; current: string; /** Folded meanwhile, and as it was after. */ editing: boolean; grip: ReactNode; onSelect: (id: string) => void; onPaint: Props["onPaint"] }) {
+function Group({ account, current, editing, grip, onSelect, onPaint, onRename, onDelete, onCreate }: { account: AccountBoxes; current: string; /** Folded meanwhile, and as it was after. */ editing: boolean; grip: ReactNode; } & Pick<Props, "onSelect" | "onPaint" | "onRename" | "onDelete" | "onCreate">) {
   const key = `sidebarFold:${account.email}`;
   const region = useId();
-  // The label being painted, and its row.
-  const [painting, setPainting] = useState<{ id: string; at: HTMLElement } | null>(null);
+  // The label being changed, and its row; without `id`, a new one.
+  const [change, setChange] = useState<{ how: "paint" | "rename" | "delete" | "create"; id?: string; at: HTMLElement } | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const rows = useRef(new Map<string, HTMLElement>());
-  const painted = account.boxes.find((b) => b.id === painting?.id);
+  const label = account.boxes.find((b) => b.id === change?.id);
+  const done = () => { setChange(null); setFailed(null); };
   const [closed, setClosed] = useState(() => localStorage.getItem(key) === "1");
   const folded = closed || editing;
   const toggle = () => {
@@ -116,7 +124,12 @@ function Group({ account, current, editing, grip, onSelect, onPaint }: { account
           <span className="min-w-0 flex-1 truncate">{account.email}</span>
           <ChevronRight size={12} aria-hidden className={`shrink-0 transition-transform duration-200 motion-reduce:transition-none ${folded ? "" : "rotate-90"}`} />
         </button>
-        <Side show={editing}>{grip}</Side>
+        <Side show={editing}>
+          {account.colors.length > 0 && (
+            <IconButton label={t("Crear etiqueta")} aria-label={t("Crear una etiqueta en {name}", { name: account.email })} className="grid size-7 place-items-center rounded-full text-subtle-foreground hover:bg-accent hover:text-foreground" onClick={(e) => setChange({ how: "create", at: e.currentTarget })}><Plus size={14} aria-hidden /></IconButton>
+          )}
+          {grip}
+        </Side>
       </div>
       <div className={`grid transition-[grid-template-rows] ${slide} ${folded ? "grid-rows-[0fr]" : "grid-rows-[1fr]"}`}>
         <div id={region} className="flex min-h-0 flex-col gap-px overflow-hidden" inert={folded}>
@@ -131,19 +144,44 @@ function Group({ account, current, editing, grip, onSelect, onPaint }: { account
             );
             if (b.role || account.colors.length === 0) return button;
             return (
-              <RightClick key={b.id} disabled={false} groups={() => [[{ label: t("Cambiar el color…"), Icon: Palette, opens: true, select: () => setPainting({ id: b.id, at: rows.current.get(b.id)! }) }]]}>
+              <RightClick key={b.id} disabled={false} groups={() => {
+                const start = (how: "paint" | "rename" | "delete") => ({ opens: true, select: () => setChange({ how, id: b.id, at: rows.current.get(b.id)! }) });
+                return [
+                  [{ label: t("Cambiar el color…"), Icon: Palette, ...start("paint") }, { label: t("Renombrar…"), Icon: PenLine, ...start("rename") }],
+                  [{ label: t("Eliminar…"), Icon: Trash2, ...start("delete") }],
+                ];
+              }}>
                 {button}
               </RightClick>
             );
           })}
         </div>
       </div>
-      {painting && painted && <LabelColors at={painting.at} name={viewName(painted)} colors={account.colors} color={painted.color} onPick={(color) => onPaint(painted.id, color)} onClose={() => setPainting(null)} />}
+      {change?.how === "create" && <LabelName at={change.at} title={t("Crear etiqueta")} action={t("Crear etiqueta")} onSave={(name) => onCreate(account.id, name)} onClose={done} />}
+      {change && label && change.how === "paint" && <LabelColors at={change.at} name={viewName(label)} colors={account.colors} color={label.color} onPick={(color) => onPaint(label.id, color)} onClose={done} />}
+      {change && label && change.how === "rename" && <LabelName at={change.at} title={t("Renombrar")} name={viewName(label)} action={t("Renombrar")} onSave={(name) => onRename(label.id, name)} onClose={done} />}
+      {label && change?.how === "delete" && (
+        <Confirm
+          title={t("¿Eliminar la etiqueta «{name}»?", { name: viewName(label) })}
+          action={t("Eliminar")}
+          destructive
+          onClose={done}
+          onConfirm={() => {
+            if (deleting) return;
+            setDeleting(true);
+            setFailed(null);
+            onDelete(label.id).then(done, (e) => setFailed(String(e))).finally(() => setDeleting(false));
+          }}
+        >
+          {t("Se elimina también de la cuenta. Sus correos no se borran: solo pierden la etiqueta.")}
+          {failed && <p role="alert" className="mt-2 text-foreground">{failed}</p>}
+        </Confirm>
+      )}
     </>
   );
 }
 
-export function Sidebar({ views, hidden, accounts, outbox, current, onSelect, onPaint, onCollapse, onOrganize, onSync, onStopSync, onSettings }: Props) {
+export function Sidebar({ views, hidden, accounts, outbox, current, onSelect, onPaint, onRename, onDelete, onCreate, onCollapse, onOrganize, onSync, onStopSync, onSettings }: Props) {
   // Which views show and in which order, and the order of the accounts. Nothing is kept until it is done.
   const [edit, setEdit] = useState<{ order: string[]; off: string[]; accounts: string[] } | null>(null);
   const [said, setSaid] = useState("");
@@ -255,7 +293,7 @@ export function Sidebar({ views, hidden, accounts, outbox, current, onSelect, on
         <ul {...byAccount.list} className="shrink-0">
           {groups.map((a) => (
             <li key={a.email} className={`rounded-2xl ${byAccount.dragged === a.email ? "bg-accent" : ""}`}>
-              <Group account={a} current={visible ? "" : current} editing={editing} grip={byAccount.grip(a.email)} onSelect={onSelect} onPaint={onPaint} />
+              <Group account={a} current={visible ? "" : current} editing={editing} grip={byAccount.grip(a.email)} onSelect={onSelect} onPaint={onPaint} onRename={onRename} onDelete={onDelete} onCreate={onCreate} />
             </li>
           ))}
         </ul>

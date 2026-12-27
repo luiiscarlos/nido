@@ -28,6 +28,8 @@ export interface UnifiedView extends View {
 }
 
 export interface AccountBoxes {
+  /** What the commands call it, unlike the address. */
+  id: string;
   email: string;
   /** `id` is the view id the list asks for (`mb:<account>/<mailbox>`). */
   boxes: View[];
@@ -48,7 +50,7 @@ export interface Thread {
   photo: string | null;
   /** Of `logos/`. */
   logo: string | null;
-  /** What kind of sender it is, if it is known and confirmed. */
+  /** What kind of mail it is, if the sender is confirmed. */
   kind: SenderKind | null;
   /** Address of the other side of the conversation; may be empty. */
   address: string;
@@ -64,6 +66,8 @@ export interface Thread {
   /** It has a flag, which is not the star. */
   flagged: boolean;
   filed: Filed;
+  /** View ids of the labels that some of its messages carry. */
+  labels: string[];
   /** The latest message has more people to answer than its sender. */
   replyAll: boolean;
 }
@@ -132,7 +136,7 @@ export interface PrintOptions {
 }
 
 /** As in `crates/app/src/senders.rs`. */
-export type SenderKind = "shopping" | "money" | "travel" | "leisure" | "social" | "services";
+export type SenderKind = "shopping" | "money" | "travel" | "leisure" | "social" | "services" | "security";
 
 export interface FileMessage {
   /** What it is asked for by. */
@@ -349,6 +353,9 @@ export const api = {
   /** Returns its id. */
   createLabel: (account: string, name: string) => call<string>("create_label", { account, name }),
   /** `view`: the one of the label. */
+  renameLabel: (view: string, name: string) => call<void>("rename_label", { view, name }),
+  /** Not its messages. */
+  deleteLabel: (view: string) => call<void>("delete_label", { view }),
   colorLabel: (view: string, color: string) => call<void>("color_label", { view, color }),
   /** Brings the photos of the contacts, or deletes them. Returns the accounts that did not give permission. */
   showPhotos: (on: boolean) => call<string[]>("show_photos", { on }),
